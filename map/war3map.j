@@ -32838,7 +32838,7 @@ endif
 endfunction
 // Случайный индекс таверны: в Single Draft — из ещё свободных вариантов игрока, иначе (и если все заняты) — любой
 function HeroBanProtected takes integer rosterType returns boolean
-    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor'
+    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai'
 endfunction
 function RosterRandomAvailable takes integer rosterPlayer,boolean rosterBan returns integer
     local integer rosterSlot=1
