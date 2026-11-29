@@ -263820,56 +263820,60 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     set homuraCastTimer=null
 endfunction
 
-function HomuraWeaponCond takes nothing returns boolean
-    return udg_B and DU2 and (GetUnitTypeId(GetTriggerUnit())=='HHom' or GetUnitTypeId(GetTriggerUnit())=='HHDv') and (GetSpellAbilityId()=='HmW1' or GetSpellAbilityId()=='HmE1')
+function HomuraWCast takes unit caster,integer level,real x,real y,real angle returns nothing
+    local timer volleyTimer
+    local integer volleyId
+    local timer audioTimer
+    local integer audioId
+    local sound burstSound
+    call HomuraCombatAnim(caster,38,4)
+    call HomuraPlayVoice(caster,4989,0.85)
+    call HomuraFxAt("Others\\HakkeStart2.mdx",x+45.*Cos(angle),y+45.*Sin(angle),GetUnitZ(caster)+45.,angle*bj_RADTODEG,0.38,0.38,255,228,208,110)
+    set volleyTimer=CreateTimer()
+    set volleyId=GetHandleId(volleyTimer)
+    call SaveUnitHandle(h,volleyId,0,caster)
+    call SaveReal(h,volleyId,2,angle)
+    call SaveReal(h,volleyId,3,(2.+level)*0.1*GetHeroInt(caster,true))
+    set burstSound=CreateSound("Sound\\Homura\\Homura_W_Burst.mp3",false,false,false,10,10,"DefaultEAXON")
+    call SetSoundVolume(burstSound,127)
+    call SaveSoundHandle(h,volleyId,4,burstSound)
+    call SaveTimerHandle(HH,GetHandleId(caster),StringHash("HomuraUziTimer"),volleyTimer)
+    set audioTimer=CreateTimer()
+    set audioId=GetHandleId(audioTimer)
+    call SaveTimerHandle(h,audioId,0,volleyTimer)
+    call SaveSoundHandle(h,audioId,1,burstSound)
+    call SaveUnitHandle(h,audioId,2,caster)
+    call TimerStart(audioTimer,0.02,true,function HomuraUziAudioWatch)
+    call TSE_TimerStartOwned(volleyTimer,0.08,true,function HomuraUziTick,OwnerOf(caster))
+    set burstSound=null
+    set audioTimer=null
+    set volleyTimer=null
+endfunction
+
+function HomuraECast takes unit caster,integer level,real targetX,real targetY,real distance returns nothing
+    call HomuraCombatAnim(caster,26,5)
+    call SetUnitAnimationOffsetPercent(caster,0.47)
+    call HomuraPlayVoice(caster,4991,1.5)
+    call HomuraLaunchArc(caster,targetX,targetY,"Homura\\HomuraRocket.mdx",(4.+level)*GetHeroInt(caster,true),350.,RMaxBJ(1.,RMinBJ(60.,(distance-200.)/48.)),RMinBJ(1100.,RMaxBJ(0.,(distance-200.)*0.65)),false,false,true)
 endfunction
 
 function HomuraWeaponCast takes nothing returns nothing
-    local unit homuraCaster=GetTriggerUnit()
-    local integer homuraSpell=GetSpellAbilityId()
-    local integer homuraRank=GetUnitAbilityLevel(homuraCaster,homuraSpell)
-    local timer homuraCastTimer
-    local integer homuraCastId
-    local timer homuraSoundWatch
-    local integer homuraSoundKey
-    local sound homuraBurstSound
-    local real homuraTargetX=GetSpellTargetX()
-    local real homuraTargetY=GetSpellTargetY()
-    local real homuraStartX=GetUnitX(homuraCaster)
-    local real homuraStartY=GetUnitY(homuraCaster)
-    local real homuraShotAngle=Atan2(homuraTargetY-homuraStartY,homuraTargetX-homuraStartX)
-    call SetUnitFacingInstant(homuraCaster,homuraShotAngle*bj_RADTODEG)
-    call HomuraCastWind(homuraCaster,homuraShotAngle*bj_RADTODEG,true)
-    if homuraSpell=='HmW1' then
-        call HomuraCombatAnim(homuraCaster,38,4)
-        call HomuraPlayVoice(homuraCaster,4989,0.85)
-        call HomuraFxAt("Others\\HakkeStart2.mdx",homuraStartX+45.*Cos(homuraShotAngle),homuraStartY+45.*Sin(homuraShotAngle),GetUnitZ(homuraCaster)+45.,homuraShotAngle*bj_RADTODEG,0.38,0.38,255,228,208,110)
-        set homuraCastTimer=CreateTimer()
-        set homuraCastId=GetHandleId(homuraCastTimer)
-        call SaveUnitHandle(h,homuraCastId,0,homuraCaster)
-        call SaveReal(h,homuraCastId,2,homuraShotAngle)
-        call SaveReal(h,homuraCastId,3,(2.+homuraRank)*0.1*GetHeroInt(homuraCaster,true))
-        set homuraBurstSound=CreateSound("Sound\\Homura\\Homura_W_Burst.mp3",false,false,false,10,10,"DefaultEAXON")
-        call SetSoundVolume(homuraBurstSound,127)
-        call SaveSoundHandle(h,homuraCastId,4,homuraBurstSound)
-        call SaveTimerHandle(HH,GetHandleId(homuraCaster),StringHash("HomuraUziTimer"),homuraCastTimer)
-        set homuraSoundWatch=CreateTimer()
-        set homuraSoundKey=GetHandleId(homuraSoundWatch)
-        call SaveTimerHandle(h,homuraSoundKey,0,homuraCastTimer)
-        call SaveSoundHandle(h,homuraSoundKey,1,homuraBurstSound)
-        call SaveUnitHandle(h,homuraSoundKey,2,homuraCaster)
-        call TimerStart(homuraSoundWatch,0.02,true,function HomuraUziAudioWatch)
-        call TSE_TimerStartOwned(homuraCastTimer,0.08,true,function HomuraUziTick,OwnerOf(homuraCaster))
-    else
-        call HomuraCombatAnim(homuraCaster,26,5)
-        call SetUnitAnimationOffsetPercent(homuraCaster,0.47)
-        call HomuraPlayVoice(homuraCaster,4991,1.5)
-        call HomuraLaunchArc(homuraCaster,homuraTargetX,homuraTargetY,"Homura\\HomuraRocket.mdx",(4.+homuraRank)*GetHeroInt(homuraCaster,true),350.,RMaxBJ(1.,RMinBJ(60.,(SR1(homuraStartX,homuraStartY,homuraTargetX,homuraTargetY)-200.)/48.)),RMinBJ(1100.,RMaxBJ(0.,SR1(homuraStartX,homuraStartY,homuraTargetX,homuraTargetY)-200.)*0.65),false,false,true)
+    local unit caster=GetTriggerUnit()
+    local integer spell=GetSpellAbilityId()
+    local integer level=GetUnitAbilityLevel(caster,spell)
+    local real targetX=GetSpellTargetX()
+    local real targetY=GetSpellTargetY()
+    local real x=GetUnitX(caster)
+    local real y=GetUnitY(caster)
+    local real angle=Atan2(targetY-y,targetX-x)
+    call SetUnitFacingInstant(caster,angle*bj_RADTODEG)
+    call HomuraCastWind(caster,angle*bj_RADTODEG,true)
+    if spell=='HmW1' then
+        call HomuraWCast(caster,level,x,y,angle)
+    elseif spell=='HmE1' then
+        call HomuraECast(caster,level,targetX,targetY,SR1(x,y,targetX,targetY))
     endif
-    set homuraBurstSound=null
-    set homuraSoundWatch=null
-    set homuraCastTimer=null
-    set homuraCaster=null
+    set caster=null
 endfunction
 
 function HomuraBlinkAbility takes unit homuraMover returns ability
@@ -264690,102 +264694,51 @@ function HomuraQStartCooldown takes unit homuraCaster,integer homuraSpell return
     set homuraCastAbility=null
 endfunction
 
-function HomuraReworkCast takes nothing returns nothing
-    local unit homuraMover=GetTriggerUnit()
-    local integer homuraType=GetUnitTypeId(homuraMover)
-    local integer homuraCastSpell=GetSpellAbilityId()
-    local unit homuraVowAlly
-    local timer homuraMorphDelay
-    local integer homuraMorphKey
-    if udg_B and DU2 and (homuraType=='HHom' or homuraType=='HHDv') then
-        if homuraType=='HHDv' then
-            call ExecuteFunc("HomuraDevilCast")
-        elseif homuraCastSpell=='HmV1' then
-            if homuraType=='HHom' and LoadInteger(HH,GetHandleId(homuraMover),StringHash("HomuraDevilReadyRound"))==round and HomuraTravelAllowed(homuraMover) then
-                set homuraMorphDelay=CreateTimer()
-                set homuraMorphKey=GetHandleId(homuraMorphDelay)
-                call SaveUnitHandle(h,homuraMorphKey,0,homuraMover)
-                call SaveBoolean(h,homuraMorphKey,1,IsUnitInvulnerable(homuraMover))
-                call MapPauseUnit(homuraMover,true)
-                call SetUnitInvulnerable(homuraMover,true)
-                call HomuraCombatAnim(homuraMover,33,6)
-                call HomuraPlayVoice(homuraMover,4997,3.)
-                call StartSound(SndN(5193))
-                call HomuraCastWind(homuraMover,GetUnitFacing(homuraMover),false)
-                call HomuraWitchVisual("v",homuraMover,homuraMover,GetUnitX(homuraMover),GetUnitY(homuraMover))
-                call HomuraGroundWave(GetUnitX(homuraMover),GetUnitY(homuraMover),1.1,165)
-                call TSE_TimerStartOwned(homuraMorphDelay,1.15,false,function HomuraDevilMorphReady,OwnerOf(homuraMover))
-                set homuraMorphDelay=null
-            endif
-        elseif homuraCastSpell=='HmT1' then
-            call HomuraTCast(homuraMover)
-        elseif homuraCastSpell=='HmG1' then
-            call HomuraBlinkCast(homuraMover)
-        elseif homuraCastSpell=='HmF1' or homuraCastSpell=='HmF2' then
-            if HomuraRecallCast(homuraMover,homuraCastSpell) then
-                call HomuraCutBlink(homuraMover)
-            else
-                call HomuraRefundMana(homuraMover,homuraCastSpell)
-            endif
-        elseif homuraCastSpell=='HmD1' and homuraType=='HHom' and GetHeroLevel(homuraMover)>=25 and DU and HomuraTravelAllowed(homuraMover) then
-            set homuraVowAlly=HomuraVowMadoka(homuraMover)
-            if homuraVowAlly!=null then
-                if HomuraVowBind(homuraMover,homuraVowAlly) then
-                    call HomuraCastWind(homuraMover,GetUnitFacing(homuraMover),false)
-                    call HomuraPlayVoice(homuraMover,4993,1.35)
-                    call HomuraVowGoddess(homuraVowAlly)
-                    call HomuraCutBlink(homuraMover)
-                else
-                    call HomuraRefundMana(homuraMover,'HmD1')
-                endif
-            elseif HomuraVowBind(homuraMover,GetSpellTargetUnit()) then
-                call HomuraCastWind(homuraMover,GetUnitFacing(homuraMover),false)
-                call HomuraPlayVoice(homuraMover,4993,1.35)
-                call HomuraCutBlink(homuraMover)
-            else
-                call HomuraRefundMana(homuraMover,'HmD1')
-            endif
-        elseif homuraCastSpell=='HmR1' then
-            if HomuraTravelAllowed(homuraMover) then
-                call HomuraBarrageCast(homuraMover)
-                call HomuraCutBlink(homuraMover)
-            endif
-        elseif (HomuraIsQ(homuraCastSpell) or homuraCastSpell=='HmW1' or homuraCastSpell=='HmE1') then
-            if HomuraIsQ(homuraCastSpell) then
-                call HomuraQStartCooldown(homuraMover,homuraCastSpell)
-                call HomuraQCast(homuraMover)
-            endif
-            call HomuraCutBlink(homuraMover)
-        endif
+function HomuraAwakeningCast takes unit caster returns nothing
+    local timer morphTimer
+    local integer morphId
+    if LoadInteger(HH,GetHandleId(caster),StringHash("HomuraDevilReadyRound"))!=round or not HomuraTravelAllowed(caster) then
+        return
     endif
-    set homuraVowAlly=null
-    set homuraMover=null
+    set morphTimer=CreateTimer()
+    set morphId=GetHandleId(morphTimer)
+    call SaveUnitHandle(h,morphId,0,caster)
+    call SaveBoolean(h,morphId,1,IsUnitInvulnerable(caster))
+    call MapPauseUnit(caster,true)
+    call SetUnitInvulnerable(caster,true)
+    call HomuraCombatAnim(caster,33,6)
+    call HomuraPlayVoice(caster,4997,3.)
+    call StartSound(SndN(5193))
+    call HomuraCastWind(caster,GetUnitFacing(caster),false)
+    call HomuraWitchVisual("v",caster,caster,GetUnitX(caster),GetUnitY(caster))
+    call HomuraGroundWave(GetUnitX(caster),GetUnitY(caster),1.1,165)
+    call TSE_TimerStartOwned(morphTimer,1.15,false,function HomuraDevilMorphReady,OwnerOf(caster))
+    set morphTimer=null
 endfunction
 
-function InitHomuraWeapons takes nothing returns nothing
-    local trigger homuraWeaponTrigger=CreateTrigger()
-    local trigger homuraReworkTrigger=CreateTrigger()
-    local trigger homuraLearnTrigger=CreateTrigger()
-    local trigger homuraRecallDeathTrigger=CreateTrigger()
-    local trigger homuraGrenadeTrigger=CreateTrigger()
-    call TriggerRegisterAnyUnitEventBJ(homuraGrenadeTrigger,EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH)
-    call TriggerAddCondition(homuraGrenadeTrigger,Condition(function HomuraGrenadeOrder))
-    call TriggerAddAction(homuraGrenadeTrigger,function HomuraGrenadeLaunch)
-    set homuraGrenadeTrigger=null
-    call TriggerRegisterAnyUnitEventBJ(homuraReworkTrigger,EVENT_PLAYER_UNIT_SPELL_EFFECT)
-    call TriggerAddAction(homuraReworkTrigger,function HomuraReworkCast)
-    call TriggerRegisterAnyUnitEventBJ(homuraLearnTrigger,EVENT_PLAYER_HERO_SKILL)
-    call TriggerAddAction(homuraLearnTrigger,function HomuraLearn)
-    call TriggerRegisterAnyUnitEventBJ(homuraRecallDeathTrigger,EVENT_PLAYER_UNIT_DEATH)
-    call TriggerAddAction(homuraRecallDeathTrigger,function HomuraRecallDeath)
-    set homuraReworkTrigger=null
-    set homuraLearnTrigger=null
-    set homuraRecallDeathTrigger=null
-    call TriggerRegisterAnyUnitEventBJ(homuraWeaponTrigger,EVENT_PLAYER_UNIT_SPELL_EFFECT)
-    call TriggerAddCondition(homuraWeaponTrigger,Condition(function HomuraWeaponCond))
-    call TriggerAddAction(homuraWeaponTrigger,function HomuraWeaponCast)
-    call ExecuteFunc("InitHomuraDevil")
-    set homuraWeaponTrigger=null
+function HomuraVowCast takes unit caster,unit target returns nothing
+    local unit madoka
+    local unit ally=target
+    if GetHeroLevel(caster)<25 or not DU or not HomuraTravelAllowed(caster) then
+        set ally=null
+        return
+    endif
+    set madoka=HomuraVowMadoka(caster)
+    if madoka!=null then
+        set ally=madoka
+    endif
+    if HomuraVowBind(caster,ally) then
+        call HomuraCastWind(caster,GetUnitFacing(caster),false)
+        call HomuraPlayVoice(caster,4993,1.35)
+        if madoka!=null then
+            call HomuraVowGoddess(madoka)
+        endif
+        call HomuraCutBlink(caster)
+    else
+        call HomuraRefundMana(caster,'HmD1')
+    endif
+    set ally=null
+    set madoka=null
 endfunction
 
 function InitTrig_SinonInt takes nothing returns nothing
@@ -298340,156 +298293,200 @@ function HomuraDevilStepEnd takes nothing returns nothing
     set hdsTimer=null
 endfunction
 
+function HomuraDevilQCast takes unit caster,real x,real y,real intelligence returns nothing
+    local group targets
+    local unit enemy
+    local effect flash
+    call SetUnitAnimationByIndex(caster,6)
+    set flash=HomuraWitchFx("WitchVoidBloom",null,x,y,GetTerrainHeightAt(x,y)+24.,0.,2.3,0.3)
+    if flash!=null then
+        call SetSpecialEffectVertexColour(flash,255,220,255,235)
+    endif
+    call HomuraPlayVoice(caster,5083,2.)
+    call HomuraWitchVisual("q",caster,null,x,y)
+    set targets=CreateGroup()
+    call GroupEnumUnitsInRange(targets,x,y,300.,null)
+    loop
+        set enemy=FirstOfGroup(targets)
+        exitwhen enemy==null
+        call GroupRemoveUnit(targets,enemy)
+        if HomuraCanHit(OwnerOf(caster),enemy) then
+            call myCustomDamage(caster,enemy,7.*intelligence,false,false,null,null,null)
+            if UnitIsAlive(enemy) then
+                call RootUnit(caster,enemy,2.,false,"war3mapImported\\Hell Roots Buff.mdx","origin")
+            endif
+        endif
+    endloop
+    call DestroyGroup(targets)
+    set flash=null
+    set enemy=null
+    set targets=null
+endfunction
+
+function HomuraDevilWCast takes unit caster,unit target,real x,real y,real intelligence returns nothing
+    local timer curseTimer
+    local integer curseId
+    if not HomuraCanHit(OwnerOf(caster),target) then
+        return
+    endif
+    set curseTimer=LoadTimerHandle(HH,GetHandleId(target),StringHash("HdCurse"))
+    if curseTimer!=null then
+        call HomuraDevilCurseClear(curseTimer)
+    endif
+    set curseTimer=CreateTimer()
+    set curseId=GetHandleId(curseTimer)
+    call SaveTimerHandle(HH,GetHandleId(target),StringHash("HdCurse"),curseTimer)
+    call SaveUnitHandle(h,curseId,0,caster)
+    call SaveUnitHandle(h,curseId,1,target)
+    call SaveInteger(h,curseId,4,round)
+    call SaveReal(h,curseId,5,intelligence)
+    call HomuraPlayVoice(caster,5085,2.)
+    call HomuraWitchVisual("w",caster,target,x,y)
+    call Bof_Slow(caster,target,0.2,0.2,1.05,2.,false)
+    call myCustomDamage(caster,target,2.*intelligence,false,false,null,null,null)
+    call TSE_TimerStartOwned(curseTimer,1.,true,function HomuraDevilCurseTick,OwnerOf(caster))
+    set curseTimer=null
+endfunction
+
+function HomuraDevilECast takes unit caster,unit target,real x,real y,real intelligence returns nothing
+    local timer buffTimer
+    local integer buffId
+    local group frozenTarget
+    if not UnitIsAlive(target) or not IsUnitType(target,UNIT_TYPE_HERO) or IsUnitIllusion(target) or not IsUnitAlly(target,OwnerOf(caster)) then
+        return
+    endif
+    call HomuraDevilBuffClear(target)
+    call SetHeroStr(target,GetHeroStr(target,false)+40,true)
+    call SetHeroAgi(target,GetHeroAgi(target,false)+40,true)
+    call SetHeroInt(target,GetHeroInt(target,false)+40,true)
+    call SaveReal(HH,GetHandleId(target),StringHash("HdShieldHP"),7.*intelligence)
+    call SaveReal(HH,GetHandleId(target),StringHash("HdShieldUntil"),TimerGetElapsed(ShnClock)+20.)
+    set buffTimer=CreateTimer()
+    set buffId=GetHandleId(buffTimer)
+    call SaveTimerHandle(HH,GetHandleId(target),StringHash("HdBuff"),buffTimer)
+    call SaveUnitHandle(h,buffId,0,target)
+    call SaveInteger(h,buffId,1,round)
+    call TimerStart(buffTimer,0.1,true,function HomuraDevilBuffTick)
+    if IsUnitInGroup(target,TSE_G) then
+        set frozenTarget=CreateGroup()
+        call GroupAddUnit(frozenTarget,target)
+        call ForGroup(frozenTarget,function TSE_UnfreezeUnit)
+        call GroupRemoveUnit(TSE_G,target)
+        call DestroyGroup(frozenTarget)
+        set frozenTarget=null
+    endif
+    call HomuraPlayVoice(caster,5087,2.)
+    call HomuraWitchVisual("e",caster,target,x,y)
+    set buffTimer=null
+endfunction
+
+function HomuraDevilRCast takes unit caster,real x,real y,real intelligence returns nothing
+    local timer areaTimer=CreateTimer()
+    local integer areaId=GetHandleId(areaTimer)
+    call SaveUnitHandle(h,areaId,0,caster)
+    call SaveReal(h,areaId,1,x)
+    call SaveReal(h,areaId,2,y)
+    call SaveReal(h,areaId,3,10.*intelligence/6.)
+    call SaveInteger(h,areaId,5,round)
+    call HomuraPlayVoice(caster,5089,2.)
+    call HomuraWitchVisual("r",caster,null,x,y)
+    call SaveInteger(h,areaId,4,-1)
+    call HomuraDevilAreaAdvance(areaTimer)
+    call TSE_TimerStartOwned(areaTimer,0.1,true,function HomuraDevilAreaTick,OwnerOf(caster))
+    set areaTimer=null
+endfunction
+
+function HomuraDevilReturnCast takes unit caster returns nothing
+    local timer stepTimer
+    if not HomuraTravelAllowed(caster) then
+        return
+    endif
+    set stepTimer=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HdStep"))
+    if stepTimer!=null and LoadInteger(h,GetHandleId(stepTimer),3)==round then
+        call HomuraDevilStepReturn(caster,stepTimer)
+    else
+        call HomuraDevilStepClear(caster)
+    endif
+    set stepTimer=null
+endfunction
+
+function HomuraDevilStepCast takes unit caster,real x,real y returns nothing
+    local integer casterId=GetHandleId(caster)
+    local real distance
+    local real cooldown
+    local timer stepTimer
+    local integer stepId
+    local ability lastAbility
+    if not HomuraTravelAllowed(caster) or LoadTimerHandle(HH,casterId,StringHash("HdStep"))!=null then
+        return
+    endif
+    set distance=SR1(GetUnitX(caster),GetUnitY(caster),x,y)
+    if distance>1200. then
+        set x=GetUnitX(caster)+(x-GetUnitX(caster))*1200./distance
+        set y=GetUnitY(caster)+(y-GetUnitY(caster))*1200./distance
+    endif
+    if distance<1. or not HomuraLandingAllowed(x,y) or (GetUnitAbilityLevel(caster,'HdG2')==0 and not UnitAddAbility(caster,'HdG2')) then
+        call HomuraRefundMana(caster,'HdG1')
+        call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdG1'),0.)
+        return
+    endif
+    set stepTimer=CreateTimer()
+    set stepId=GetHandleId(stepTimer)
+    call SaveTimerHandle(HH,casterId,StringHash("HdStep"),stepTimer)
+    call SaveUnitHandle(h,stepId,0,caster)
+    call SaveReal(h,stepId,1,GetUnitX(caster))
+    call SaveReal(h,stepId,2,GetUnitY(caster))
+    call SaveInteger(h,stepId,3,round)
+    call HomuraTeleport(caster,x,y)
+    call SaveBoolean(h,stepId,4,LoadBoolean(HH,PH(OwnerOf(caster)),StringHash("HomuraAutoD")))
+    call HomuraPlayVoice(caster,5091,2.)
+    call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdG2'),0.)
+    call HomuraButtonLayout(caster)
+    call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdQ1'),0.)
+    set lastAbility=GetUnitAbility(caster,LoadInteger(HH,casterId,StringHash("HdLastSpell")))
+    if lastAbility!=null then
+        set cooldown=GetAbilityRemainingCooldown(lastAbility)
+        call SetAbilityRemainingCooldown(lastAbility,RMaxBJ(0.,cooldown-RMinBJ(5.,cooldown*0.3)))
+    endif
+    call TSE_TimerStartOwned(stepTimer,3.,false,function HomuraDevilStepEnd,OwnerOf(caster))
+    set lastAbility=null
+    set stepTimer=null
+endfunction
+
 function HomuraDevilCast takes nothing returns nothing
-local unit hdUnit=GetTriggerUnit()
-local unit hdTarget=GetSpellTargetUnit()
-local integer hdSpell=GetSpellAbilityId()
-local integer hdKey=GetHandleId(hdUnit)
-local real hdX=GetSpellTargetX()
-local real hdY=GetSpellTargetY()
-local real hdDistance
-local real hdInt=GetHeroInt(hdUnit,true)
-local timer hdTimer=null
-local integer hdId=0
-local group hdGroup=null
-local unit hdEnemy=null
-local effect hdFlash=null
-local ability hdAbility=null
-if not udg_B or not DU2 or GetUnitTypeId(hdUnit)!='HHDv' then
-set hdUnit=null
-set hdTarget=null
-return
-endif
-if hdSpell=='HdQ1' then
-call SetUnitAnimationByIndex(hdUnit,6)
-set hdFlash=HomuraWitchFx("WitchVoidBloom",null,hdX,hdY,GetTerrainHeightAt(hdX,hdY)+24.,0.,2.3,0.3)
-if hdFlash!=null then
-call SetSpecialEffectVertexColour(hdFlash,255,220,255,235)
-endif
-call HomuraPlayVoice(hdUnit,5083,2.)
-call HomuraWitchVisual("q",hdUnit,null,hdX,hdY)
-set hdGroup=CreateGroup()
-call GroupEnumUnitsInRange(hdGroup,hdX,hdY,300.,null)
-loop
-set hdEnemy=FirstOfGroup(hdGroup)
-exitwhen hdEnemy==null
-call GroupRemoveUnit(hdGroup,hdEnemy)
-if HomuraCanHit(OwnerOf(hdUnit),hdEnemy) then
-call myCustomDamage(hdUnit,hdEnemy,7.*hdInt,false,false,null,null,null)
-if UnitIsAlive(hdEnemy) then
-    call RootUnit(hdUnit,hdEnemy,2.,false,"war3mapImported\\Hell Roots Buff.mdx","origin")
-endif
-endif
-endloop
-call DestroyGroup(hdGroup)
-elseif hdSpell=='HdW1' and HomuraCanHit(OwnerOf(hdUnit),hdTarget) then
-set hdTimer=LoadTimerHandle(HH,GetHandleId(hdTarget),StringHash("HdCurse"))
-if hdTimer!=null then
-call HomuraDevilCurseClear(hdTimer)
-endif
-set hdTimer=CreateTimer()
-set hdId=GetHandleId(hdTimer)
-call SaveTimerHandle(HH,GetHandleId(hdTarget),StringHash("HdCurse"),hdTimer)
-call SaveUnitHandle(h,hdId,0,hdUnit)
-call SaveUnitHandle(h,hdId,1,hdTarget)
-call SaveInteger(h,hdId,4,round)
-call SaveReal(h,hdId,5,hdInt)
-call HomuraPlayVoice(hdUnit,5085,2.)
-call HomuraWitchVisual("w",hdUnit,hdTarget,hdX,hdY)
-call Bof_Slow(hdUnit,hdTarget,0.2,0.2,1.05,2.,false)
-call myCustomDamage(hdUnit,hdTarget,2.*hdInt,false,false,null,null,null)
-call TSE_TimerStartOwned(hdTimer,1.,true,function HomuraDevilCurseTick,OwnerOf(hdUnit))
-elseif hdSpell=='HdE1' and UnitIsAlive(hdTarget) and IsUnitType(hdTarget,UNIT_TYPE_HERO) and not IsUnitIllusion(hdTarget) and IsUnitAlly(hdTarget,OwnerOf(hdUnit)) then
-call HomuraDevilBuffClear(hdTarget)
-call SetHeroStr(hdTarget,GetHeroStr(hdTarget,false)+40,true)
-call SetHeroAgi(hdTarget,GetHeroAgi(hdTarget,false)+40,true)
-call SetHeroInt(hdTarget,GetHeroInt(hdTarget,false)+40,true)
-call SaveReal(HH,GetHandleId(hdTarget),StringHash("HdShieldHP"),7.*hdInt)
-call SaveReal(HH,GetHandleId(hdTarget),StringHash("HdShieldUntil"),TimerGetElapsed(ShnClock)+20.)
-set hdTimer=CreateTimer()
-set hdId=GetHandleId(hdTimer)
-call SaveTimerHandle(HH,GetHandleId(hdTarget),StringHash("HdBuff"),hdTimer)
-call SaveUnitHandle(h,hdId,0,hdTarget)
-call SaveInteger(h,hdId,1,round)
-call TimerStart(hdTimer,0.1,true,function HomuraDevilBuffTick)
-if IsUnitInGroup(hdTarget,TSE_G) then
-set hdGroup=CreateGroup()
-call GroupAddUnit(hdGroup,hdTarget)
-call ForGroup(hdGroup,function TSE_UnfreezeUnit)
-call GroupRemoveUnit(TSE_G,hdTarget)
-call DestroyGroup(hdGroup)
-set hdGroup=null
-endif
-call HomuraPlayVoice(hdUnit,5087,2.)
-call HomuraWitchVisual("e",hdUnit,hdTarget,hdX,hdY)
-elseif hdSpell=='HdR1' then
-set hdTimer=CreateTimer()
-set hdId=GetHandleId(hdTimer)
-call SaveUnitHandle(h,hdId,0,hdUnit)
-call SaveReal(h,hdId,1,hdX)
-call SaveReal(h,hdId,2,hdY)
-call SaveReal(h,hdId,3,10.*hdInt/6.)
-call SaveInteger(h,hdId,5,round)
-call HomuraPlayVoice(hdUnit,5089,2.)
-call HomuraWitchVisual("r",hdUnit,null,hdX,hdY)
-call SaveInteger(h,hdId,4,-1)
-call HomuraDevilAreaAdvance(hdTimer)
-call TSE_TimerStartOwned(hdTimer,0.1,true,function HomuraDevilAreaTick,OwnerOf(hdUnit))
-elseif hdSpell=='HdF1' or hdSpell=='HmF2' then
-if not HomuraRecallCast(hdUnit,hdSpell) then
-call HomuraRefundMana(hdUnit,hdSpell)
-endif
-elseif hdSpell=='HdT1' then
-call HomuraTCast(hdUnit)
-elseif hdSpell=='HdG2' and HomuraTravelAllowed(hdUnit) then
-set hdTimer=LoadTimerHandle(HH,hdKey,StringHash("HdStep"))
-if hdTimer!=null and LoadInteger(h,GetHandleId(hdTimer),3)==round then
-call HomuraDevilStepReturn(hdUnit,hdTimer)
-else
-call HomuraDevilStepClear(hdUnit)
-endif
-elseif hdSpell=='HdG1' and HomuraTravelAllowed(hdUnit) and LoadTimerHandle(HH,hdKey,StringHash("HdStep"))==null then
-set hdDistance=SR1(GetUnitX(hdUnit),GetUnitY(hdUnit),hdX,hdY)
-if hdDistance>1200. then
-set hdX=GetUnitX(hdUnit)+(hdX-GetUnitX(hdUnit))*1200./hdDistance
-set hdY=GetUnitY(hdUnit)+(hdY-GetUnitY(hdUnit))*1200./hdDistance
-endif
-if hdDistance>=1. and HomuraLandingAllowed(hdX,hdY) and (GetUnitAbilityLevel(hdUnit,'HdG2')>0 or UnitAddAbility(hdUnit,'HdG2')) then
-set hdTimer=CreateTimer()
-set hdId=GetHandleId(hdTimer)
-call SaveTimerHandle(HH,hdKey,StringHash("HdStep"),hdTimer)
-call SaveUnitHandle(h,hdId,0,hdUnit)
-call SaveReal(h,hdId,1,GetUnitX(hdUnit))
-call SaveReal(h,hdId,2,GetUnitY(hdUnit))
-call SaveInteger(h,hdId,3,round)
-call HomuraTeleport(hdUnit,hdX,hdY)
-call SaveBoolean(h,hdId,4,LoadBoolean(HH,PH(OwnerOf(hdUnit)),StringHash("HomuraAutoD")))
-call HomuraPlayVoice(hdUnit,5091,2.)
-call SetAbilityRemainingCooldown(GetUnitAbility(hdUnit,'HdG2'),0.)
-call HomuraButtonLayout(hdUnit)
-call SetAbilityRemainingCooldown(GetUnitAbility(hdUnit,'HdQ1'),0.)
-set hdAbility=GetUnitAbility(hdUnit,LoadInteger(HH,hdKey,StringHash("HdLastSpell")))
-if hdAbility!=null then
-set hdDistance=GetAbilityRemainingCooldown(hdAbility)
-call SetAbilityRemainingCooldown(hdAbility,RMaxBJ(0.,hdDistance-RMinBJ(5.,hdDistance*0.3)))
-endif
-call TSE_TimerStartOwned(hdTimer,3.,false,function HomuraDevilStepEnd,OwnerOf(hdUnit))
-else
-call HomuraRefundMana(hdUnit,'HdG1')
-call SetAbilityRemainingCooldown(GetUnitAbility(hdUnit,'HdG1'),0.)
-endif
-endif
-if hdSpell=='HdQ1' or hdSpell=='HdW1' or hdSpell=='HdE1' or hdSpell=='HdR1' then
-call StartAbilityCooldown(GetUnitAbility(hdUnit,hdSpell),GetAbilityBaseRealLevelFieldById(hdSpell,ABILITY_RLF_COOLDOWN,0))
-call SaveInteger(HH,hdKey,StringHash("HdLastSpell"),hdSpell)
-endif
-set hdFlash=null
-set hdEnemy=null
-set hdGroup=null
-set hdAbility=null
-set hdTimer=null
-set hdTarget=null
-set hdUnit=null
+    local unit caster=GetTriggerUnit()
+    local unit target=GetSpellTargetUnit()
+    local integer spell=GetSpellAbilityId()
+    local real x=GetSpellTargetX()
+    local real y=GetSpellTargetY()
+    local real intelligence=GetHeroInt(caster,true)
+    if udg_B and DU2 and GetUnitTypeId(caster)=='HHDv' then
+        if spell=='HdQ1' then
+            call HomuraDevilQCast(caster,x,y,intelligence)
+        elseif spell=='HdW1' then
+            call HomuraDevilWCast(caster,target,x,y,intelligence)
+        elseif spell=='HdE1' then
+            call HomuraDevilECast(caster,target,x,y,intelligence)
+        elseif spell=='HdR1' then
+            call HomuraDevilRCast(caster,x,y,intelligence)
+        elseif spell=='HdF1' or spell=='HmF2' then
+            if not HomuraRecallCast(caster,spell) then
+                call HomuraRefundMana(caster,spell)
+            endif
+        elseif spell=='HdG1' then
+            call HomuraDevilStepCast(caster,x,y)
+        elseif spell=='HdG2' then
+            call HomuraDevilReturnCast(caster)
+        elseif spell=='HdT1' then
+            call HomuraTCast(caster)
+        endif
+        if spell=='HdQ1' or spell=='HdW1' or spell=='HdE1' or spell=='HdR1' then
+            call StartAbilityCooldown(GetUnitAbility(caster,spell),GetAbilityBaseRealLevelFieldById(spell,ABILITY_RLF_COOLDOWN,0))
+            call SaveInteger(HH,GetHandleId(caster),StringHash("HdLastSpell"),spell)
+        endif
+    endif
+    set target=null
+    set caster=null
 endfunction
 
 function InitHomuraDevil takes nothing returns nothing
@@ -298497,6 +298494,87 @@ local trigger hdTrigger=CreateTrigger()
 call TriggerRegisterAnyUnitEventBJ(hdTrigger,EVENT_PLAYER_UNIT_SPELL_EFFECT)
 call TriggerAddAction(hdTrigger,function HomuraDevilCurseCast)
 set hdTrigger=null
+endfunction
+
+function HomuraReworkCond takes nothing returns boolean
+    local integer form=GetUnitTypeId(GetTriggerUnit())
+    local integer spell=GetSpellAbilityId()
+    if not udg_B or not DU2 then
+        return false
+    endif
+    if form=='HHom' then
+        return HomuraIsQ(spell) or spell=='HmW1' or spell=='HmE1' or spell=='HmR1' or spell=='HmG1' or spell=='HmD1' or spell=='HmF1' or spell=='HmF2' or spell=='HmT1' or spell=='HmV1'
+    endif
+    if form=='HHDv' then
+        return spell=='HdQ1' or spell=='HdW1' or spell=='HdE1' or spell=='HdR1' or spell=='HdG1' or spell=='HdG2' or spell=='HdF1' or spell=='HmF2' or spell=='HdT1' or spell=='HmW1' or spell=='HmE1'
+    endif
+    return false
+endfunction
+
+function HomuraReworkCast takes nothing returns nothing
+    local unit caster=GetTriggerUnit()
+    local integer form=GetUnitTypeId(caster)
+    local integer spell=GetSpellAbilityId()
+    if udg_B and DU2 then
+        if form=='HHDv' then
+            if spell=='HmW1' or spell=='HmE1' then
+                call HomuraWeaponCast()
+            else
+                call HomuraDevilCast()
+            endif
+        elseif form=='HHom' then
+            if HomuraIsQ(spell) then
+                call HomuraQStartCooldown(caster,spell)
+                call HomuraQCast(caster)
+                call HomuraCutBlink(caster)
+            elseif spell=='HmW1' or spell=='HmE1' then
+                call HomuraCutBlink(caster)
+                call HomuraWeaponCast()
+            elseif spell=='HmR1' then
+                if HomuraTravelAllowed(caster) then
+                    call HomuraBarrageCast(caster)
+                    call HomuraCutBlink(caster)
+                endif
+            elseif spell=='HmG1' then
+                call HomuraBlinkCast(caster)
+            elseif spell=='HmF1' or spell=='HmF2' then
+                if HomuraRecallCast(caster,spell) then
+                    call HomuraCutBlink(caster)
+                else
+                    call HomuraRefundMana(caster,spell)
+                endif
+            elseif spell=='HmD1' then
+                call HomuraVowCast(caster,GetSpellTargetUnit())
+            elseif spell=='HmV1' then
+                call HomuraAwakeningCast(caster)
+            elseif spell=='HmT1' then
+                call HomuraTCast(caster)
+            endif
+        endif
+    endif
+    set caster=null
+endfunction
+
+function InitHomuraWeapons takes nothing returns nothing
+    local trigger castTrigger=CreateTrigger()
+    local trigger learnTrigger=CreateTrigger()
+    local trigger recallDeathTrigger=CreateTrigger()
+    local trigger grenadeTrigger=CreateTrigger()
+    call TriggerRegisterAnyUnitEventBJ(grenadeTrigger,EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH)
+    call TriggerAddCondition(grenadeTrigger,Condition(function HomuraGrenadeOrder))
+    call TriggerAddAction(grenadeTrigger,function HomuraGrenadeLaunch)
+    call TriggerRegisterAnyUnitEventBJ(castTrigger,EVENT_PLAYER_UNIT_SPELL_EFFECT)
+    call TriggerAddCondition(castTrigger,Condition(function HomuraReworkCond))
+    call TriggerAddAction(castTrigger,function HomuraReworkCast)
+    call TriggerRegisterAnyUnitEventBJ(learnTrigger,EVENT_PLAYER_HERO_SKILL)
+    call TriggerAddAction(learnTrigger,function HomuraLearn)
+    call TriggerRegisterAnyUnitEventBJ(recallDeathTrigger,EVENT_PLAYER_UNIT_DEATH)
+    call TriggerAddAction(recallDeathTrigger,function HomuraRecallDeath)
+    call InitHomuraDevil()
+    set grenadeTrigger=null
+    set castTrigger=null
+    set learnTrigger=null
+    set recallDeathTrigger=null
 endfunction
 
 function HitMarkClear takes unit e returns nothing
@@ -326258,9 +326336,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
 endfunction
 function LANG_DataAll takes nothing returns nothing
 call ExecuteFunc("LANG_Data0")
