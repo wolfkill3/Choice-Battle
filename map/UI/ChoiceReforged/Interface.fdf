@@ -1,0 +1,18 @@
+Frame "GLUEBUTTON" "ChoiceRFButton" {
+    ControlStyle "AUTOTRACK",
+    ControlBackdrop "ChoiceRFNormal",
+    Frame "BACKDROP" "ChoiceRFNormal" {
+        SetAllPoints,
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "ChoiceRFPressed",
+    Frame "BACKDROP" "ChoiceRFPressed" {
+        SetAllPoints,
+        BackdropBlendAll,
+    }
+    ControlDisabledBackdrop "ChoiceRFDisabled",
+    Frame "BACKDROP" "ChoiceRFDisabled" {
+        SetAllPoints,
+        BackdropBlendAll,
+    }
+}
