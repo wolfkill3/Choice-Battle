@@ -62,6 +62,12 @@ timer TSE_CDT=null
 boolean TSE_CDRunning=false
 boolean SG_HeroPicker=false
 integer SG_HeroPage=0
+integer SG_HeroMatches=0
+integer array SG_HeroShown
+framehandle array SG_HeroRow
+framehandle array SG_HeroIcon
+framehandle array SG_HeroText
+string SG_HeroQuery=""
 boolean SG_Picker=false
 integer SG_Page=0
 integer SG_PageStart=0
@@ -3273,6 +3279,9 @@ local real tstX
 local real tstY
 local boolean tstWorld=LoadBoolean(TSE_HT,tstId,StringHash("TSEWorldTimer"))
 local boolean tstInside=false
+if tstFront!=null and GetUnitTypeId(tstFront)==0 then
+set tstFront=null
+endif
 if tstFront!=null then
 set tstX=GetUnitX(tstFront)
 set tstY=GetUnitY(tstFront)
@@ -3368,7 +3377,7 @@ if TSE_TCur>=TSE_TN then
 set TSE_TCur=0
 endif
 set tm=TSE_TL[TSE_TCur]
-if tm!=et and (tm==null or (not TimerIsPeriodic(tm) and TimerGetRemaining(tm)<=0)) then
+if tm!=et and (tm==null or (not HaveSavedReal(TSE_HT,GetHandleId(tm),13) and not TimerIsPeriodic(tm) and TimerGetRemaining(tm)<=0)) then
 call TSE_TDel(TSE_TCur)
 else
 set TSE_TCur=TSE_TCur+1
@@ -3378,9 +3387,83 @@ endloop
 set tm=null
 set et=null
 endfunction
+function TSE_UnqueueTimer takes timer tm returns nothing
+local integer id=GetHandleId(tm)
+local integer i=0
+if not HaveSavedReal(TSE_HT,id,13) then
+return
+endif
+loop
+exitwhen i>=TSE_PN
+if TSE_PT[i]==tm then
+set TSE_PN=TSE_PN-1
+set TSE_PT[i]=TSE_PT[TSE_PN]
+set TSE_PT[TSE_PN]=null
+else
+set i=i+1
+endif
+endloop
+call RemoveSavedReal(TSE_HT,id,11)
+call RemoveSavedBoolean(TSE_HT,id,12)
+call RemoveSavedReal(TSE_HT,id,13)
+endfunction
+
+function TSE_TryPauseTimer takes timer tm,player p returns nothing
+if TSE_On and TSE_PN<8190 and not TimerIsPaused(tm) and TimerGetRemaining(tm)>0. and TSE_ShouldPauseTimer(tm,p) then
+call TSE_TPause(tm)
+set TSE_PT[TSE_PN]=tm
+set TSE_PN=TSE_PN+1
+endif
+endfunction
+
+function TSE_TrackTimer takes timer tm,player p returns nothing
+local integer id=GetHandleId(tm)
+local integer k=LoadInteger(TSE_HT,id,10)
+if p==null and k==0 and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveEffect")) and not LoadBoolean(TSE_HT,id,StringHash("TSEWorldTimer")) then
+return
+endif
+if k==0 then
+call TSE_TPrune(2)
+if TSE_TN>=8000 then
+call TSE_TPrune(300)
+endif
+if TSE_TN>=8100 then
+return
+endif
+set TSE_TL[TSE_TN]=tm
+set TSE_TP[TSE_TN]=p
+set TSE_TN=TSE_TN+1
+set k=TSE_TN
+call SaveInteger(TSE_HT,id,10,k)
+elseif p!=null then
+set TSE_TP[k-1]=p
+endif
+call TSE_TryPauseTimer(tm,TSE_TP[k-1])
+endfunction
+
+function TSE_BindUnitTimer takes timer tm,unit front returns nothing
+if TSE_HT==null or tm==null or front==null then
+return
+endif
+call SaveUnitHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveUnit"),front)
+if TSE_On and TimerGetRemaining(tm)>0. then
+call TSE_TrackTimer(tm,null)
+endif
+endfunction
+
+function TSE_BindEffectTimer takes timer tm,effect front returns nothing
+if TSE_HT==null or tm==null or front==null then
+return
+endif
+call SaveEffectHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveEffect"),front)
+if TSE_On and TimerGetRemaining(tm)>0. then
+call TSE_TrackTimer(tm,null)
+endif
+endfunction
+
 function TSE_TimerStartOwned takes timer tm,real dur,boolean per,code f,player p returns nothing
-local integer k
 local unit tstCaster
+call TSE_UnqueueTimer(tm)
 call TimerStart(tm,dur,per,f)
 if TSE_Ready and LoadUnitHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveUnit"))==null and LoadEffectHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveEffect"))==null then
 set tstCaster=LoadUnitHandle(h,GetHandleId(tm),1)
@@ -3399,50 +3482,17 @@ set p=OwnerOf(tstCaster)
 endif
 set tstCaster=null
 endif
-if p==null then
-return
-endif
-set k=LoadInteger(TSE_HT,GetHandleId(tm),10)
-if k==0 then
-call TSE_TPrune(2)
-if TSE_TN>=8000 then
-call TSE_TPrune(300)
-endif
-if TSE_TN>=8100 then
-return
-endif
-set TSE_TL[TSE_TN]=tm
-set TSE_TN=TSE_TN+1
-set k=TSE_TN
-call SaveInteger(TSE_HT,GetHandleId(tm),10,k)
-endif
-set TSE_TP[k-1]=p
-// запущен во время остановки не исключённым игроком — сразу на паузу до конца остановки
-if TSE_On and TSE_ShouldPauseTimer(tm,p) and TSE_PN<8190 then
-call TSE_TPause(tm)
-set TSE_PT[TSE_PN]=tm
-set TSE_PN=TSE_PN+1
-endif
+call TSE_TrackTimer(tm,p)
 endfunction
 function TSE_TimerStart takes timer tm,real dur,boolean per,code f returns nothing
 call TSE_TimerStartOwned(tm,dur,per,f,TSE_Owner())
 endfunction
 function TSE_DestroyTimer takes timer tm returns nothing
 local integer k=LoadInteger(TSE_HT,GetHandleId(tm),10)
-local integer i=0
 if k>0 then
 call TSE_TDel(k-1)
 endif
-loop
-exitwhen i>=TSE_PN
-if TSE_PT[i]==tm then
-set TSE_PN=TSE_PN-1
-set TSE_PT[i]=TSE_PT[TSE_PN]
-set TSE_PT[TSE_PN]=null
-else
-set i=i+1
-endif
-endloop
+call TSE_UnqueueTimer(tm)
 call RemoveSavedHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveUnit"))
 call RemoveSavedHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveEffect"))
 call RemoveSavedBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEWorldTimer"))
@@ -6258,6 +6308,9 @@ function MyRemoveUnit takes unit newRemoveUnit,real newDur returns nothing
     set RemoveUnitTimer=CreateTimer()
     set id=GetHandleId(RemoveUnitTimer)
     call SaveUnitHandle(h,id,0,newRemoveUnit)
+    if newRemoveUnit!=null and GetUnitAbilityLevel(newRemoveUnit,'Aloc')>0 then
+        call TSE_BindUnitTimer(RemoveUnitTimer,newRemoveUnit)
+    endif
 //call TimerStart(RemoveUnitTimer, newDur, false, function MyRemoveUnitAct)
     call TSE_TimerStart(RemoveUnitTimer, newDur, false, function MyRemoveUnitAct) // 29 окт: стоит при остановке времени
     set RemoveUnitTimer=null
@@ -7487,10 +7540,8 @@ local timer tm
 loop
 exitwhen i>=TSE_TN or TSE_PN>=8190
 set tm=TSE_TL[i]
-if tm!=null and (p==null or TSE_TP[i]==p) and TSE_ShouldPauseTimer(tm,TSE_TP[i]) and not TimerIsPaused(tm) and TimerGetRemaining(tm)>0 then
-call TSE_TPause(tm)
-set TSE_PT[TSE_PN]=tm
-set TSE_PN=TSE_PN+1
+if tm!=null and (p==null or TSE_TP[i]==p) then
+call TSE_TryPauseTimer(tm,TSE_TP[i])
 endif
 set i=i+1
 endloop
@@ -24640,7 +24691,7 @@ endfunction
 // Scripted projectile adapters register their timer and active visuals after launch.
 function WaveRegister takes unit waveFront,timer waveMotion,group waveTargets,group waveVisuals returns nothing
     local integer waveKey=GetHandleId(waveFront)
-    call SaveUnitHandle(TSE_HT,GetHandleId(waveMotion),StringHash("TSEWaveUnit"),waveFront)
+    call TSE_BindUnitTimer(waveMotion,waveFront)
     call SaveUnitHandle(HH,waveKey,StringHash("WaveUnit"),waveFront)
     call SaveTimerHandle(HH,waveKey,StringHash("WaveMotion"),waveMotion)
     call SaveGroupHandle(HH,waveKey,StringHash("WaveTargets"),waveTargets)
@@ -24693,7 +24744,7 @@ endfunction
 
 function WaveRegisterEffect takes effect waveModel,timer waveMotion,effect waveWarning returns nothing
     local integer waveKey=GetHandleId(waveModel)
-    call SaveEffectHandle(TSE_HT,GetHandleId(waveMotion),StringHash("TSEWaveEffect"),waveModel)
+    call TSE_BindEffectTimer(waveMotion,waveModel)
     call SaveEffectHandle(HH,waveKey,StringHash("WaveEffect"),waveModel)
     call SaveEffectHandle(HH,waveKey,StringHash("WaveWarning"),waveWarning)
     call SaveTimerHandle(HH,waveKey,StringHash("WaveMotion"),waveMotion)
@@ -42088,9 +42139,9 @@ call TavRole_Set('HEsc',2073)
 call TavRole_Set('HShn',2067)
 call TavRole_Set('HDMa',81)
 call TavRole_Set('HHit',22)
-call TavRole_Set('HHom',273)
+call TavRole_Set('HHom',83)
 call TavRole_Set('HIor',6)
-call TavRole_Set('HGai',4)
+call TavRole_Set('HGai',2069)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -70946,6 +70997,7 @@ function EffectLifeTime takes effect effectforcreal,real timebeforeclear returns
 local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 call SaveEffectHandle(HH,id,10,effectforcreal)
+call TSE_BindEffectTimer(t,effectforcreal)
 call TSE_TimerStart(t,timebeforeclear,false,function EffectLifeTime1)
 set t=null
 endfunction
@@ -79190,6 +79242,7 @@ call SaveUnitHandle(HH,id,0,u)
 call SaveGroupHandle(HH,id,3,CreateGroup())
 call SaveReal(HH,id,4,a)
 call SaveUnitHandle(HH,id,1,CreateUnit(OwnerOf(u),'e062',x,y,a*bj_RADTODEG))
+call TSE_BindUnitTimer(t,LoadUnitHandle(HH,id,1))
 call TSE_TimerStart(t,0.03,true,function CastKH2)
 set u=null
 set t=null
@@ -81263,6 +81316,7 @@ local real f=GetUnitFacing(u)
 call SaveUnitHandle(HH,id,0,u)
 call SaveUnitHandle(HH,id,1,CreateUnit(OwnerOf(u),'e021',GetUnitX(u)+50.*Cos(f*bj_DEGTORAD),GetUnitY(u)+50.*Cos(f*bj_DEGTORAD),f))
 call SaveUnitHandle(HH,id,2,GetSpellTargetUnit())
+call TSE_BindUnitTimer(t,LoadUnitHandle(HH,id,1))
 call TSE_TimerStart(t,0.04,true,function Trig_Storm_Ring_Actions2)
 set u=null
 set t=null
@@ -81486,6 +81540,7 @@ call SaveReal(h,id,4,GetUnitY(l__d))
 call SaveReal(h,id,6,dmg)
 call SaveReal(h,id,9,range)
 call SaveReal(h,id,10,mas)
+call TSE_BindUnitTimer(t,l__d)
 call TSE_TimerStart(t,0.03,true,function SlashGungnir2)
 set t=null
 endfunction
@@ -82258,7 +82313,8 @@ call UnitApplyTimedLife(n,'BTLF',5)
 call SetUnitTimeScale(n,2)
 call UnitAddAbility(n,'A0KM')
 call UnitAddAbility(n,'A0KN')
-call TSE_TimerStart(t,0.15,true,function XXBurnerCast2)
+call SaveBoolean(TSE_HT,id,StringHash("TSEWorldTimer"),true)
+call TSE_TimerStartOwned(t,0.15,true,function XXBurnerCast2,p)
 set u=null
 set p=null
 set t=null
@@ -83568,6 +83624,7 @@ call SaveReal(h,id,4,GetUnitY(l__d))
 call SaveReal(h,id,6,dmg)
 call SaveReal(h,id,9,range)
 call SaveReal(h,id,10,mas)
+call TSE_BindUnitTimer(t,l__d)
 call TSE_TimerStart(t,0.03,true,function SlashTransparentGiantHand2)
 set t=null
 endfunction
@@ -84507,6 +84564,7 @@ call MapPauseUnit(u,true)
 call SetUnitInvulnerable(u,true)
 call PauseTimer(t)
 call SaveReal(h,id,11,a)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.01,true,function RedHawkCast3)
 else
 call SetUnitAnimation(u,"Spell Four Two")
@@ -84524,6 +84582,7 @@ call MapPauseUnit(u,true)
 call SetUnitInvulnerable(u,true)
 call PauseTimer(t)
 call SaveReal(h,id,11,a)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.01,true,function ThorElephantCast3)
 endif
 endif
@@ -85824,6 +85883,7 @@ call DestroyTrigger(tt)
 call SaveReal(h,id,11,a)
 call UnitRemoveAbility(u,'B00A')
 call SetUnitAcquireRange(u,600)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.02,true,function GintokiKamehamehaCast3)
 endif
 set l__d=null
@@ -88792,6 +88852,7 @@ call SaveUnitHandle(h,id,7,n)
 set soundplay=SndN(962) // Sound\Music\mp3Music\Shana4.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.035,true,function ShanaEndCast2)
 set u=null
 set p=null
@@ -90689,6 +90750,7 @@ set n=CreateUnit(p,'e1VI',x+75*Cos(a),y+75*Sin(a),a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',1.5)
 call SetUnitTimeScale(n,2)
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.05,true,function GenjuGagaiaCast3)
 endif
 set l__d=null
@@ -92452,6 +92514,7 @@ call MapPauseUnit(u,true)
 call StopSound(LoadSoundHandle(h,id,16),false,true) // звук из массива — останавливаем, не удаляем
 call SetUnitScale(l__d,0.8,0.8,0.8)
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.02,true,function ShintenRaihoCast3)
 endif
 set l__d=null
@@ -95142,6 +95205,7 @@ call SaveUnitHandle(h,id,2,CreateUnit(OwnerOf(u),'e07L',x,y,GetUnitFacing(u)))
 set soundplay=SndN(1099) // Sound\Music\mp3Music\MayuriQ.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,2))
 call TSE_TimerStart(t,0.03,true,function HookCast2)
 set u=null
 set t=null
@@ -106544,6 +106608,7 @@ call SetUnitVertexColor(n,0,0,0,0)
 call SaveUnitHandle(HH,id,4,n)
 call SaveReal(HH,id,5,1)
 call SaveReal(HH,id,3,2000)
+call TSE_BindUnitTimer(t,LoadUnitHandle(HH,id,4))
 call TSE_TimerStart(t,0.02,true,function BreakerEnergyWaveCast3)
 else
 call SetControlToUnit(u , u , 0.5 , "doomdebug")
@@ -111890,6 +111955,7 @@ call SaveReal(h,id,4,GetUnitY(l__d))
 call SaveReal(h,id,6,dmg)
 call SaveReal(h,id,9,range)
 call SaveReal(h,id,10,mas)
+call TSE_BindUnitTimer(t,l__d)
 call TSE_TimerStart(t,0.03,true,function Slash_Benihiko2)
 set t=null
 endfunction
@@ -128303,6 +128369,7 @@ call MapPauseUnit(c,false)
 call SaveBoolean(HH,GetHandleId(c),TARGET_ABILITY,false)
 set l__d=CreateUnit(p,'e193',x+10*Cos(a2),y+10*Sin(a2),a2*bj_RADTODEG)
 call SaveUnitHandle(h,id,3,l__d)
+call TSE_BindUnitTimer(t,l__d)
 endif
 if SR(x2,y2,x1,y1)>=80 and i==1 then
 set x2=x2+(40+6*time)*Cos(a)
@@ -150296,6 +150363,7 @@ call SetUnitInvulnerable(u,false)
 call TriggerClearActions(tt)
 call DestroyTrigger(tt)
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.02,true,function DragonRoarCast3)
 endif
 set l__d=null
@@ -156000,6 +156068,14 @@ local real time=LoadReal(h,id,8)
 local integer l__idg=GetHandleId(g)
 // урон по площади и вспышки — через тик (0.18 с), урон x2: тот же урон в секунду, обработчик урона вдвое реже
 local boolean hit=ModuloInteger(R2I(time/0.09+0.5),2)==0
+if TSE_On and TSE_ShouldPauseTimer(t,p) then
+set g=null
+set l__d=null
+set p=null
+set u=null
+set t=null
+return
+endif
 if time<2 then
 call SaveReal(h,id,8,time+0.09)
 call GroupEnumUnitsInRange(G,x,y,600,Base)
@@ -156057,6 +156133,14 @@ local real x=GetUnitX(l__d)+80*Cos(a)
 local real y=GetUnitY(l__d)+80*Sin(a)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
+if TSE_On and TSE_ShouldPauseTimer(t,p) then
+set g=null
+set l__d=null
+set p=null
+set u=null
+set t=null
+return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e0SN',x,y,GetRandomReal(0,359))
@@ -156082,7 +156166,7 @@ call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
 call SetUnitScale(l__d,2.5,2.5,2.5)
 call SetUnitXY_1(l__d,x,y, false)
-call TSE_TimerStart(t,0.09,true,function RasenShurikenCast4)
+call TSE_TimerStartOwned(t,0.09,true,function RasenShurikenCast4,p)
 endif
 set g=null
 set u=null
@@ -156124,8 +156208,9 @@ set n=CreateUnit(p,'e0SM',x+100*Cos(a),y+100*Sin(a),a*bj_RADTODEG)
 call UnitAddAbility(n,0x41305644)
 call UnitRemoveAbility(u,0x41305643)
 call SaveUnitHandle(h,id,7,n)
+call SaveUnitHandle(TSE_HT,id,StringHash("TSEWaveUnit"),n)
 call PauseTimer(t)
-call TSE_TimerStart(t,0.04,true,function RasenShurikenCast3)
+call TSE_TimerStartOwned(t,0.04,true,function RasenShurikenCast3,p)
 endif
 set p=null
 set u=null
@@ -156175,7 +156260,7 @@ call DestroyEffect(AddSpecialEffect("war3mapImported\\shadowclone.mdl",x2,y2))
 set soundplay=SndN(2108) // Sound\Music\mp3Music\FuutonRasenSuriken.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
-call TSE_TimerStart(t,0.1,true,function RasenShurikenCast2)
+call TSE_TimerStartOwned(t,0.1,true,function RasenShurikenCast2,p)
 set u=null
 set p=null
 set t=null
@@ -157431,6 +157516,7 @@ call SaveUnitHandle(h,id,7,CreateUnit(p,'e0UD',x+100*Cos(a),y+100*Sin(a),a*bj_RA
 call UnitApplyTimedLife(CreateUnit(p,'e0UJ',x+100*Cos(a),y+100*Sin(a),(a*bj_RADTODEG)),'BTLF',3)
 call Push3(u,35,a+3.14,300,"Abilities\\Weapons\\AncientProtectorMissile\\AncientProtectorMissile.mdl")
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.02,true,function IceCannonCast3)
 set soundplay=SndN(2137) // Sound\Music\mp3Music\IceMakeCanon.mp3
 call StartSound(soundplay)
@@ -164764,6 +164850,7 @@ call SetUnitTimeScale(u,1)
 call SaveUnitHandle(h,id,7,CreateUnit(p,0x6530574C,x+100*Cos(a),y+100*Sin(a),a*bj_RADTODEG))
 call PauseTimer(t)
 call SaveReal(h,id,17,0)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.02,true,function YasakaMagatamaSasukeCast3)
 endif
 set p=null
@@ -168458,6 +168545,7 @@ elseif GetUnitTypeId(u)!='H06P' then
 endif
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.025,true,function ExcaliburCast3)
 endif
 set l__d=null
@@ -169220,6 +169308,7 @@ call SaveUnitHandle(h,id,7,CreateUnit(p,'e0Y7',x+45*Cos(a),y+45*Sin(a),a*bj_RADT
 call MapPauseUnit(u,true)
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.05,true,function GajeelIronShadowDragonRoarCast3)
 endif
 set l__d=null
@@ -169609,6 +169698,7 @@ set soundplay=SndN(2456) // Sound\Music\mp3Music\GajeelTetsuryunoGoKen.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 call SaveUnitHandle(HH,id,6,CreateUnit(OwnerOf(u),'e0Y7',x+75*Cos(a),y+75*Sin(a),a*bj_RADTODEG))
+call TSE_BindUnitTimer(t,LoadUnitHandle(HH,id,1))
 call TSE_TimerStart(t,0.015,true,function GajeelFistCast2)
 set u=null
 set t=null
@@ -169711,6 +169801,7 @@ call SetUnitTimeScale(n,2)
 call MapPauseUnit(u,false)
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
+call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.03,true,function GajeelDragonRoarCast3)
 endif
 set l__d=null
@@ -271438,6 +271529,12 @@ local real y1=LoadReal(HH,id,12)
 local real dist=LoadReal(HH,id,8)
 local real damage=LoadReal(HH,id,15)
 local real facing=LoadReal(HH,id,3)
+if HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and TSE_On and TSE_ShouldPauseTimer(GetExpiredTimer(),OwnerOf(caster)) then
+set caster=null
+set Dummy=null
+set gr=null
+return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 if time>11 then
@@ -271512,6 +271609,7 @@ if time==0.9 then
 call EffectCreateAndMove(true,EffectID[226],facing,1.5,1.5,1,100,100,100,40,50,Dummy,0,facing)
 endif
 if time==1 then
+call TSE_BindUnitTimer(GetExpiredTimer(),Dummy)
 call EffectCreateAndMove(true,EffectID[0],facing+180,1.5,1.5,0.75,80,20,100,0,50,Dummy,0,facing)
 call EffectCreateAndMove(true,EffectID[6],facing,1.5,0.4,0.4,80,20,100,0,50,Dummy,0,facing)
 call EffectCreateAndMove(true,EffectID[397],facing,1.5,1.25,1,100,100,100,40,50,Dummy,0,facing)
@@ -271523,6 +271621,12 @@ if time>1 and time<10 then
 call MoveUnit(Dummy,Dummy,60,facing)
 call SaveReal(HH,id,8,dist-60)
 call MoveUnit(Dummy,LoadUnitHandle(HH,id,21),0,facing)
+if HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and TSE_On and TSE_ShouldPauseTimer(GetExpiredTimer(),OwnerOf(caster)) then
+set caster=null
+set Dummy=null
+set gr=null
+return
+endif
 call DamageAoeOneTime(caster,x0,y0,350,damage*0.5,gr)
 if dist<=50 or IsTerrainPathable(PolX(x0,50,facing),PolY(y0,50,facing),PATHING_TYPE_FLYABILITY)==true then
 call EffectCreateAndMove(true,"Signum\\[Signum]JeanneDark1mt_baozha1.mdl",GetRandomInt(0,360),1.5,1.25,0.5,90,30,80,20,0,Dummy,0,facing)
@@ -271573,6 +271677,13 @@ local integer Have_balls=LoadInteger(HH,id,10)
 
 local real new_facing=LoadReal(HH, GetHandleId( (OwnerOf( caster )) ), SH_DummyFacing )
 
+if HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and TSE_On and TSE_ShouldPauseTimer(GetExpiredTimer(),OwnerOf(caster)) then
+set caster=null
+set Dummy=null
+set Dummy1=null
+set gr=null
+return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 if time>21 then
@@ -271822,6 +271933,7 @@ call UnitSize(LoadUnitHandle(HH,id,26),1+(time-8.5)*2,1,1)
 call UnitSize(LoadUnitHandle(HH,id,20),0.75+(time-8.5)*0.755,1,1)
 endif
 if time==10 then
+call TSE_BindUnitTimer(GetExpiredTimer(),Dummy)
 call EffectCreateAndMove(true,EffectID[226],facing,1.5,2.25,1,100,100,100,40,150,Dummy,200,facing)
 call EffectCreateAndMove(true,EffectID[0],facing+180,1.5,1.5,0.75,80,20,100,0,150,Dummy,100,facing)
 call EffectCreateAndMove(true,EffectID[6],facing,1.5,0.6,0.4,80,20,100,0,150,Dummy,100,facing)
@@ -271914,6 +272026,13 @@ call MoveUnit(Dummy,Dummy,75,facing)
 call MoveUnit(Dummy,LoadUnitHandle(HH,id,21),0,facing)
 call MoveUnit(Dummy,LoadUnitHandle(HH,id,26),0,facing)
 call SaveReal(HH,id,8,dist-60)
+if HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and TSE_On and TSE_ShouldPauseTimer(GetExpiredTimer(),OwnerOf(caster)) then
+set caster=null
+set Dummy=null
+set Dummy1=null
+set gr=null
+return
+endif
 call DamageAoeOneTime(caster,x0,y0,450,damage,gr)
 if dist<=80 or IsTerrainPathable(PolX(x0,50,facing),PolY(y0,50,facing),PATHING_TYPE_FLYABILITY)==true then
 call SetUnitModel(LoadUnitHandle(HH,id,21),"war3mapImported\\Dummy.mdl")
@@ -271977,7 +272096,7 @@ if dist>3000 then
 set dist=3000
 endif
 call SaveReal(HH,id,8,dist)
-call TSE_TimerStart(t,0.02,true,function Gojo_R2_Fast_Act2)
+call TSE_TimerStartOwned(t,0.02,true,function Gojo_R2_Fast_Act2,OwnerOf(caster))
 else
 call SaveReal(HH,id,8,6000)
 if LoadUnitHandle(HH,GetHandleId(caster),SH_GojoQU)!=null then
@@ -272015,7 +272134,7 @@ call SaveReal(HH,id,11,x0)
 call SaveReal(HH,id,12,y0)
 call SaveReal(HH,id,15,damage)
 call SaveInteger(HH,id,10,Have_balls)
-call TSE_TimerStart(t,0.02,true,function Gojo_R2_Act2)
+call TSE_TimerStartOwned(t,0.02,true,function Gojo_R2_Act2,OwnerOf(caster))
 endif
 set t=null
 endfunction
@@ -275449,11 +275568,11 @@ call SaveStr(SG_DB,'HMin',1,"I01F I01M I01M I046 I04V IBBi I012 I03Q IPlA I06Q I
 call SaveInteger(SG_DB,'HMin',20,9)
 call SaveInteger(SG_DB,'HMin',21,3)
 call SaveStr(SG_DB,'HMad',0,"I01F I01M I01M I054 I018 I066 I040 I00K I06Q I043 IPlA I06R I06W I04T I042")
-call SaveStr(SG_DB,'HHom',0,"I01F I01M I01M I054 I018 I066 I040 I00K I06Q I043 IPlA I06R I06W I04T I042")
+call SaveStr(SG_DB,'HHom',0,"I01F I01M I01M I054 I040 I00W I037 I06Q I06W I00K I043 I04L I06R I018 I04T")
 call SaveStr(SG_DB,'HMad',1,"I01F I01M I01M I054 I04V I00K I066 I040 I018 I06Q I04T I06R I043 IPlA I042")
-call SaveStr(SG_DB,'HHom',1,"I01F I01M I01M I054 I04V I00K I066 I040 I018 I06Q I04T I06R I043 IPlA I042")
+call SaveStr(SG_DB,'HHom',1,"I01F I01M I01M I054 I04V I040 I018 I066 I06R I043 I00K I06Q I04T I04G I06W")
 call SaveInteger(SG_DB,'HMad',20,1)
-call SaveInteger(SG_DB,'HHom',20,1)
+call SaveInteger(SG_DB,'HHom',20,11)
 call SaveInteger(SG_DB,'HMad',21,3)
 call SaveInteger(SG_DB,'HHom',21,3)
 call SaveStr(SG_DB,'H10L',0,"I01F I01M I01M I02W I13R IBBi I012 IPlA I06Q I1S4 I02V I00D IAS0 I04T I03P I06E")
@@ -275551,6 +275670,14 @@ call SaveStr(SG_DB,'HHit',0,"I01F I01M I01M I046 IMDi IBBi I012 I042 I00Q IPlA I
 call SaveStr(SG_DB,'HHit',1,"I01F I01M I01M I046 I04V IBBi I012 I042 I00Q IPlA I06Q I068 I04T I1S4 I03A I03Q")
 call SaveInteger(SG_DB,'HHit',20,9)
 call SaveInteger(SG_DB,'HHit',21,3)
+call SaveStr(SG_DB,'HIor',0,"I01F I01M I01M I046 I00Q I012 I02V I05T I1S4 IMDi I03F I04L IPlA I06Q I03Q")
+call SaveStr(SG_DB,'HIor',1,"I01F I01M I01M I046 I04V I012 I03F I1S4 I05T I068 I00Q IPlA I04T I03P I04L")
+call SaveInteger(SG_DB,'HIor',20,10)
+call SaveInteger(SG_DB,'HIor',21,3)
+call SaveStr(SG_DB,'HGai',0,"I01F I01M I01M I046 I06E I048 I05T I00D I13R I042 IPlA I06Q I04T I03Q I03A")
+call SaveStr(SG_DB,'HGai',1,"I01F I01M I01M I046 I13R I00D I06E I068 I042 I05T IPlA I04T I06R I03P I03A")
+call SaveInteger(SG_DB,'HGai',20,10)
+call SaveInteger(SG_DB,'HGai',21,3)
 call SaveInteger(SG_DB,-2,'H006','H006')
 call SaveInteger(SG_DB,-2,'H007','H006')
 call SaveInteger(SG_DB,-2,'H009','H10L')
@@ -275774,6 +275901,8 @@ call SaveInteger(SG_DB,-2,'HDMa','HDMa')
 call SaveInteger(SG_DB,-2,'HHit','HHit')
 call SaveInteger(SG_DB,-2,'HHom','HHom')
 call SaveInteger(SG_DB,-2,'HHDv','HHom')
+call SaveInteger(SG_DB,-2,'HIor','HIor')
+call SaveInteger(SG_DB,-2,'HGai','HGai')
 call SaveBoolean(SG_DB,-1,'I01W',true)
 call SaveBoolean(SG_DB,-1,'I01H',true)
 call SaveBoolean(SG_DB,-1,'I008',true)
@@ -276097,6 +276226,11 @@ call SaveStr(SG_DB,'HShn',22,"Hirako Shinji")
 call SaveStr(SG_DB,'HDMa',22,"Dead Master")
 call SaveStr(SG_DB,'HHit',22,"Hit")
 call SaveStr(SG_DB,'HHom',22,"Homura Akemi")
+call SaveStr(SG_DB,'HIor',22,"Iori Yagami")
+call SaveStr(SG_DB,'HGai',22,"Might Guy")
+call SaveStr(SG_DB,'HGai',23,"Майто Гай")
+call SaveStr(SG_DB,'HHom',23,"Хомура Акэми Акеми")
+call SaveStr(SG_DB,'HIor',23,"Иори Ягами")
 endfunction
 
 function SG_DataInit takes nothing returns nothing
@@ -276577,6 +276711,10 @@ function SG_Role takes nothing returns string
 local integer sgr=LoadInteger(SG_DB,SG_Hero,20)
 if sgr==9 then
 return Lng("Урон способностями","Spell damage")
+elseif sgr==10 then
+return Lng("Убийца","Assassin")
+elseif sgr==11 then
+return Lng("INT-керри","INT carry")
 elseif sgr==0 then
 return Lng("Магический урон","Magic damage")
 elseif sgr==1 then
@@ -276653,27 +276791,50 @@ call BlzFrameSetEnable(SG_PagePrev,SG_Page>0)
 call BlzFrameSetEnable(SG_PageNext,mode!=2)
 endfunction
 
+// Hero picker and its result rows are local UI state.
 function SG_DrawHeroes takes nothing returns nothing
-local integer si=0
-local integer sh
+local integer sgSearchIndex=0
+local integer sgSearchSlot=0
+local integer sgSearchHero
+local integer sgSearchPageStart=SG_HeroPage*25
+local string sgSearchNeedle=Sh_Lower(SG_HeroQuery)
+local string sgSearchNames
 call BlzFrameSetEnable(SG_NameBox,false)
-call BlzFrameSetText(SG_Hint,Lng("Выберите героя для просмотра или создания гайда.","Choose a hero to view or create a guide."))
+set SG_HeroMatches=0
 loop
-exitwhen si>=6
-set sh=0
-if SG_HeroPage*6+si<SG_RosterN then
-set sh=SG_Roster[SG_HeroPage*6+si]
-endif
-call BlzFrameSetVisible(SG_Row[si],sh!=0)
-if sh!=0 then
-call BlzFrameSetText(SG_Text[si],GetObjectName(sh))
-call BlzFrameSetTextAlignment(SG_Text[si],TEXT_JUSTIFY_MIDDLE,TEXT_JUSTIFY_LEFT)
-call BlzFrameSetTexture(SG_Icon[si],GetUnitBaseStringFieldById(sh,UNIT_SF_ICON_NORMAL),0,true)
-endif
-set si=si+1
+    exitwhen sgSearchIndex>=SG_RosterN
+    set sgSearchHero=SG_Roster[sgSearchIndex]
+    if sgSearchNeedle!="" then
+        set sgSearchNames=GetObjectName(sgSearchHero)+" "+GetUnitBaseStringFieldById(sgSearchHero,UNIT_SF_PROPER_NAME)+" "+GetUnitBaseStringFieldById(sgSearchHero,UNIT_SF_TOOLTIP_NORMAL)+" "+SG_HeroFolder(sgSearchHero)
+        if HaveSavedString(SG_DB,sgSearchHero,23) then
+            set sgSearchNames=sgSearchNames+" "+LoadStr(SG_DB,sgSearchHero,23)
+        endif
+    endif
+    if sgSearchNeedle=="" or StringFind(Sh_Lower(sgSearchNames),sgSearchNeedle,true)>=0 then
+        if SG_HeroMatches>=sgSearchPageStart and sgSearchSlot<25 then
+            set SG_HeroShown[sgSearchSlot]=sgSearchHero
+            call BlzFrameSetText(SG_HeroText[sgSearchSlot],GetObjectName(sgSearchHero))
+            call BlzFrameSetTexture(SG_HeroIcon[sgSearchSlot],GetUnitBaseStringFieldById(sgSearchHero,UNIT_SF_ICON_NORMAL),0,true)
+            call BlzFrameSetVisible(SG_HeroRow[sgSearchSlot],true)
+            set sgSearchSlot=sgSearchSlot+1
+        endif
+        set SG_HeroMatches=SG_HeroMatches+1
+    endif
+    set sgSearchIndex=sgSearchIndex+1
 endloop
+loop
+    exitwhen sgSearchSlot>=25
+    set SG_HeroShown[sgSearchSlot]=0
+    call BlzFrameSetVisible(SG_HeroRow[sgSearchSlot],false)
+    set sgSearchSlot=sgSearchSlot+1
+endloop
+if SG_HeroMatches==0 then
+    call BlzFrameSetText(SG_Hint,Lng("Герои не найдены.","No heroes found."))
+else
+    call BlzFrameSetText(SG_Hint,Lng("Героев: ","Heroes: ")+I2S(SG_HeroMatches)+" / "+I2S(SG_RosterN))
+endif
 call BlzFrameSetEnable(SG_PagePrev,SG_HeroPage>0)
-call BlzFrameSetEnable(SG_PageNext,(SG_HeroPage+1)*6<SG_RosterN)
+call BlzFrameSetEnable(SG_PageNext,sgSearchPageStart+25<SG_HeroMatches)
 endfunction
 
 function SG_ImportCount takes integer iaGuide,integer iaStage returns integer
@@ -277218,10 +277379,17 @@ endif
 endfunction
 
 function SG_SearchChanged takes nothing returns nothing
-if TrigP()!=GetLocalPlayer() or not SG_Open or not SG_ItemPicker then
+if TrigP()!=GetLocalPlayer() or not SG_Open or not ShOpened then
 return
 endif
+if SG_HeroPicker then
+set SG_HeroQuery=GetFrameText(SG_ItemSearch)
+set SG_HeroPage=0
+call SG_DrawHeroes()
+call BlzFrameSetVisible(SG_SearchPrompt,SG_HeroQuery=="")
+elseif SG_ItemPicker then
 call SG_FilterChanged(GetFrameText(SG_ItemSearch))
+endif
 endfunction
 function SG_DrawAllItems takes nothing returns nothing
 local integer edItem=0
@@ -277290,10 +277458,15 @@ function SG_SearchLayout takes nothing returns nothing
 call BlzFrameSetVisible(ShSearch,ShOpened and not SG_Open)
 call BlzFrameSetVisible(ShSearchHint,ShOpened and not SG_Open and ShQuery=="")
 if SG_ItemSearch!=null then
-call BlzFrameSetVisible(SG_SearchBox,SG_Open and ShOpened and SG_ItemPicker)
-call BlzFrameSetVisible(SG_ItemSearch,SG_Open and ShOpened and SG_ItemPicker)
+call BlzFrameSetVisible(SG_SearchBox,SG_Open and ShOpened and (SG_ItemPicker or SG_HeroPicker))
+call BlzFrameSetVisible(SG_ItemSearch,SG_Open and ShOpened and (SG_ItemPicker or SG_HeroPicker))
+if SG_HeroPicker then
+call BlzFrameSetText(SG_SearchPrompt,Lng("Имя героя...","Hero name..."))
+call BlzFrameSetVisible(SG_SearchPrompt,SG_Open and ShOpened and SG_HeroQuery=="")
+else
+call BlzFrameSetText(SG_SearchPrompt,Lng("Название предмета...","Item name..."))
 call BlzFrameSetVisible(SG_SearchPrompt,SG_Open and ShOpened and SG_ItemPicker and (SG_ItemQuery==null or SG_ItemQuery==""))
-
+endif
 endif
 endfunction
 function SG_Refresh takes nothing returns nothing
@@ -277309,11 +277482,11 @@ endif
 if SG_Panel==null then
 return
 endif
-call SG_SearchLayout()
 call BlzFrameSetVisible(SG_OpenButton,ShOpened)
 call BlzFrameSetVisible(SG_Panel,SG_Open and ShOpened)
 call BlzFrameSetVisible(ShList,ShOpened and not SG_Open)
 if not SG_Open or not ShOpened then
+call SG_SearchLayout()
 set SG_DragFrom=-1
 call BlzFrameSetFocus(SG_NameBox,false)
 call BlzFrameSetFocus(SG_ItemSearch,false)
@@ -277330,6 +277503,7 @@ set SG_Hero=erHero
 set SG_Mode=0
 set SG_Select=-1
 endif
+call SG_SearchLayout()
 set erList=SG_List()
 set erPicker=SG_Picker or SG_HeroPicker or SG_ItemPicker
 call SG_ButtonText(SG_Title,GetObjectName(SG_Hero)+" — "+SG_Role())
@@ -277353,14 +277527,13 @@ call BlzFrameSetEnable(SG_ExportAllButton,not SG_ExportAllRunning)
 call BlzFrameSetVisible(SG_NameArea,not erPicker)
 call BlzFrameSetVisible(SG_NameLabel,not erPicker)
 call BlzFrameSetVisible(SG_NameBox,not erPicker)
-call BlzFrameSetVisible(SG_ItemSearch,SG_ItemPicker)
-if SG_ItemPicker then
+if SG_ItemPicker or SG_HeroPicker then
 call BlzFrameSetLevel(SG_ItemSearch,6)
 call SetFramePriority(SG_ItemSearch,20)
 else
 call BlzFrameSetFocus(SG_ItemSearch,false)
 endif
-call BlzFrameSetVisible(SG_ItemSearchLabel,SG_ItemPicker)
+call BlzFrameSetVisible(SG_ItemSearchLabel,SG_ItemPicker or SG_HeroPicker)
 call BlzFrameSetVisible(SG_PagePrev,erPicker)
 call BlzFrameSetVisible(SG_PageNext,erPicker)
 call BlzFrameSetEnable(SG_PagePrev,true)
@@ -277373,7 +277546,7 @@ call BlzFrameSetText(SG_SavePath,Lng("В папке Warcraft III: ","In the Warc
 endif
 loop
 exitwhen erIndex>=12
-call BlzFrameSetVisible(SG_Row[erIndex],erPicker and (erIndex<6 or SG_ItemPicker))
+call BlzFrameSetVisible(SG_Row[erIndex],SG_ItemPicker or (SG_Picker and erIndex<6))
 if not SG_ItemPicker then
 call BlzFrameClearAllPoints(SG_Row[erIndex])
 call BlzFrameSetAbsPoint(SG_Row[erIndex],FRAMEPOINT_CENTER,.308,.425-.023*erIndex)
@@ -277397,6 +277570,14 @@ exitwhen erIndex>=16
 call BlzFrameSetVisible(SG_AllRow[erIndex],not erPicker)
 set erIndex=erIndex+1
 endloop
+if not SG_HeroPicker then
+set erIndex=0
+loop
+exitwhen erIndex>=25
+call BlzFrameSetVisible(SG_HeroRow[erIndex],false)
+set erIndex=erIndex+1
+endloop
+endif
 call BlzFrameSetAbsPoint(SG_Hint,FRAMEPOINT_CENTER,.308,.255)
 call BlzFrameSetAbsPoint(SG_PagePrev,FRAMEPOINT_CENTER,.233,.224)
 call BlzFrameSetAbsPoint(SG_PageNext,FRAMEPOINT_CENTER,.383,.224)
@@ -277835,6 +278016,10 @@ set SG_ItemPicker=false
 set SG_HeroPicker=not SG_HeroPicker
 set SG_Picker=false
 set SG_HeroPage=0
+set SG_HeroQuery=""
+if SG_HeroPicker then
+call SetFrameText(SG_ItemSearch,"")
+endif
 elseif ecTag==3 then
 if SG_CopyGuide() then
 set SG_HeroPicker=false
@@ -277916,7 +278101,7 @@ endif
 elseif (ecTag==15 or ecTag==16) and SG_HeroPicker then
 if ecTag==15 and SG_HeroPage>0 then
 set SG_HeroPage=SG_HeroPage-1
-elseif ecTag==16 and (SG_HeroPage+1)*6<SG_RosterN then
+elseif ecTag==16 and (SG_HeroPage+1)*25<SG_HeroMatches then
 set SG_HeroPage=SG_HeroPage+1
 endif
 elseif ecTag==15 and SG_Page>0 then
@@ -277937,13 +278122,10 @@ call Sh_DrawCraft()
 call Sh_DrawUses()
 call Sh_DrawPrices()
 endif
-elseif ecTag>=100 and ecTag<112 then
-if SG_ItemPicker then
-call SG_PutItem(SG_ItemShown[ecTag-100])
-elseif SG_HeroPicker then
-set ecIndex=SG_HeroPage*6+ecTag-100
-if ecIndex<SG_RosterN then
-set SG_Hero=SG_Roster[ecIndex]
+elseif ecTag>=600 and ecTag<625 and SG_HeroPicker then
+set ecIndex=SG_HeroShown[ecTag-600]
+if ecIndex!=0 then
+set SG_Hero=ecIndex
 set SG_Mode=0
 set SG_Select=-1
 set SG_HeroPicker=false
@@ -277951,6 +278133,9 @@ set SG_Picker=true
 set SG_Page=0
 set SG_PageStart=0
 endif
+elseif ecTag>=100 and ecTag<112 then
+if SG_ItemPicker then
+call SG_PutItem(SG_ItemShown[ecTag-100])
 elseif SG_Picker then
 set SG_Mode=LoadInteger(SG_Custom,-4,ecTag-100)
 set SG_Select=-1
@@ -278146,7 +278331,9 @@ set SG_Roster[139]='HShn'
 set SG_Roster[140]='HDMa'
 set SG_Roster[141]='HHit'
 set SG_Roster[142]='HHom'
-set SG_RosterN=143
+set SG_Roster[143]='HIor'
+set SG_Roster[144]='HGai'
+set SG_RosterN=145
 set SG_DragTrg=CreateTrigger()
 set SG_DropTrg=CreateTrigger()
 call TriggerAddAction(SG_DragTrg,function SG_DragStart)
@@ -278202,6 +278389,24 @@ call BlzFrameSetSize(SG_Text[sgbI],0.270,0.021)
 call BlzFrameSetFont(SG_Text[sgbI],"Fonts\\FRIZQT__.TTF",0.0085,0)
 call SetFrameTextAlignment(SG_Text[sgbI],TEXT_JUSTIFY_MIDDLE,TEXT_JUSTIFY_LEFT)
 call BlzFrameSetEnable(SG_Text[sgbI],false)
+set sgbI=sgbI+1
+endloop
+set sgbI=0
+loop
+exitwhen sgbI>=25
+set SG_HeroRow[sgbI]=SG_Button(SG_Panel,600+sgbI,"",.233+.150*I2R(sgbI/13),.443-.0117*I2R(ModuloInteger(sgbI,13)),.146)
+call BlzFrameSetSize(SG_HeroRow[sgbI],.146,.011)
+set SG_HeroIcon[sgbI]=BlzCreateFrameByType("BACKDROP","SGHeroIcon",SG_HeroRow[sgbI],"",0)
+call BlzFrameSetPoint(SG_HeroIcon[sgbI],FRAMEPOINT_LEFT,SG_HeroRow[sgbI],FRAMEPOINT_LEFT,.002,0.)
+call BlzFrameSetSize(SG_HeroIcon[sgbI],.009,.009)
+call BlzFrameSetEnable(SG_HeroIcon[sgbI],false)
+set SG_HeroText[sgbI]=BlzCreateFrameByType("TEXT","SGHeroText",SG_HeroRow[sgbI],"",0)
+call BlzFrameSetPoint(SG_HeroText[sgbI],FRAMEPOINT_LEFT,SG_HeroRow[sgbI],FRAMEPOINT_LEFT,.014,0.)
+call BlzFrameSetSize(SG_HeroText[sgbI],.130,.011)
+call BlzFrameSetFont(SG_HeroText[sgbI],"Fonts\\FRIZQT__.TTF",.0075,0)
+call SetFrameTextAlignment(SG_HeroText[sgbI],TEXT_JUSTIFY_MIDDLE,TEXT_JUSTIFY_LEFT)
+call BlzFrameSetEnable(SG_HeroText[sgbI],false)
+call BlzFrameSetVisible(SG_HeroRow[sgbI],false)
 set sgbI=sgbI+1
 endloop
 set SG_Hint=BlzCreateFrameByType("TEXT","SGHint",SG_Panel,"",0)
@@ -296709,6 +296914,29 @@ call TriggerRegisterEnterRectSimple(gg_trg_MoveHeroes,Rect(-3904.,7488.,-3136.,7
 call TriggerAddCondition(gg_trg_MoveHeroes,Condition(function Trig_MoveHeroes_Conditions))
 call TriggerAddAction(gg_trg_MoveHeroes,function Trig_MoveHeroes_Actions)
 endfunction
+function Guy_UpdateGateBoard takes unit guyBoardUnit returns nothing
+local integer guyBoardId
+local integer guyBoardGate
+local real guyBoardSeconds
+local timer guyBoardTimer
+local string guyBoardText
+if GetUnitTypeId(guyBoardUnit)!='HGai' or IsUnitIllusion(guyBoardUnit) or not IsUnitSelected(guyBoardUnit,GetLocalPlayer()) or not IsPlayerAlly(GetLocalPlayer(),OwnerOf(guyBoardUnit)) then
+    return
+endif
+set guyBoardId=GetHandleId(guyBoardUnit)
+set guyBoardGate=LoadInteger(HH,guyBoardId,StringHash("GuyGate"))
+set guyBoardText=Lng("|cffffcc00Врата|r: ","|cffffcc00Gates|r: ")+I2S(guyBoardGate)+"/8"
+if guyBoardGate>0 then
+    set guyBoardTimer=LoadTimerHandle(HH,guyBoardId,StringHash("GuyGT"))
+    set guyBoardSeconds=LoadReal(HH,GetHandleId(guyBoardTimer),5)
+    set guyBoardText=guyBoardText+"  ("+I2S(R2I(RMaxBJ(0.,guyBoardSeconds)+.99))+Lng(" сек."," sec.")+")"
+endif
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0),guyBoardText)
+call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+.016)
+call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
+set guyBoardTimer=null
+endfunction
 function Trig_SelectPlayerStatus_Actions takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local player p=TrigP()
@@ -296730,6 +296958,7 @@ if GetLocalPlayer()==p then
 call ShowFrame( ClassBarFrame, true)
 if IsPlayerAlly(p,p2) and p2!=PlayerV(PLAYER_NEUTRAL_PASSIVE) then
 call ShowFrame(GetFrameByName( "CustomLeaderboard", 0 ),false)
+call Guy_UpdateGateBoard(u)
 endif
 set i=0
 loop
@@ -303417,6 +303646,7 @@ endfunction
 function Guy_Slots takes unit caster returns nothing
 local integer gate=Guy_Gate(caster)
 local integer lvl=IMaxBJ(GetUnitAbilityLevel(caster,'GyQ1'),1)
+local integer guyFLevel=0
 if gate>=8 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF4',lvl)
 call Guy_Slot(caster,"GuySG",'GyG1','GyG4',1)
@@ -303430,6 +303660,15 @@ if gate>=6 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF3',lvl)
 elseif gate>=1 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF2',lvl)
+loop
+exitwhen guyFLevel>=5
+if gate==5 then
+call SetAbilityRealLevelField(GetUnitAbility(caster,'GyF2'),ABILITY_RLF_CAST_RANGE,guyFLevel,1200.)
+else
+call SetAbilityRealLevelField(GetUnitAbility(caster,'GyF2'),ABILITY_RLF_CAST_RANGE,guyFLevel,1500.)
+endif
+set guyFLevel=guyFLevel+1
+endloop
 else
 call Guy_Slot(caster,"GuySF",'GyF1','GyF1',lvl)
 endif
@@ -303570,6 +303809,17 @@ call Guy_Eff("Others\\[A]earthdom(nocolor)_new.mdl",GetUnitX(caster),GetUnitY(ca
 call TSE_TimerStart(t,0.1,true,function Guy_E_Wheel2)
 set t=null
 endfunction
+function Guy_ClearAirCharge takes unit caster returns nothing
+local integer guyChargeCaster=GetHandleId(caster)
+local timer guyChargeTimer=LoadTimerHandle(HH,guyChargeCaster,StringHash("GuyAirT"))
+if guyChargeTimer!=null then
+call RemoveSavedHandle(HH,guyChargeCaster,StringHash("GuyAirT"))
+call FlushChildHashtable(HH,GetHandleId(guyChargeTimer))
+call TSE_DestroyTimer(guyChargeTimer)
+endif
+call RemoveSavedInteger(HH,guyChargeCaster,StringHash("GuyAir"))
+set guyChargeTimer=null
+endfunction
 function Guy_E_Close takes unit caster,timer t returns nothing
 local integer id=GetHandleId(t)
 local integer gate=LoadInteger(HH,id,8)
@@ -303588,8 +303838,11 @@ endif
 call AddUnitAnimationProperties(caster,"alternate",false)
 call SaveInteger(HH,GetHandleId(caster),StringHash("GuyGate"),0)
 call RemoveSavedHandle(HH,GetHandleId(caster),StringHash("GuyGT"))
+call RemoveSavedBoolean(HH,GetHandleId(caster),StringHash("GuyNightGuyUsed"))
+call Guy_ClearAirCharge(caster)
 call Guy_Slots(caster)
 call Guy_E_Icon(caster,0)
+call Guy_UpdateGateBoard(caster)
 call AbilityCD(caster,'GyE1',8.*gate)
 if gate>=8 and udg_B and UnitIsAlive(caster) then
 call Guy_E_Wheel(caster)
@@ -303611,11 +303864,10 @@ call SaveReal(HH,id,5,time)
 endif
 if udg_B and UnitIsAlive(caster) and time>0. then
 if gate>=4 then
-call SetWidgetLife(caster,RMaxBJ(GetWidgetLife(caster)-GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.0004*(gate-3),1.))
+call SetWidgetLife(caster,RMaxBJ(GetWidgetLife(caster)-GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.0002*(gate-3),1.))
 endif
-if ModuloInteger(R2I(time*10.+0.5),10)==0 then
-// пыль кольцом под ногами, пока врата открыты; красные следы (дрожь земли с 4 врат, круг на 8) сняты — владелец
-// 1 нояб: «что за красные следы, когда он бегает, убери»
+if not IsUnitPaused(caster) and R2I(time+.99)!=R2I(time+1.09) then
+call Guy_UpdateGateBoard(caster)
 endif
 else
 call Guy_E_Close(caster,t)
@@ -303641,7 +303893,7 @@ local timer t=LoadTimerHandle(HH,cid,StringHash("GuyGT"))
 local timer tm
 local integer id
 local real hp
-if gate>=3+GetUnitAbilityLevel(caster,'GyE1') then
+if gate>=3+GetUnitAbilityLevel(caster,'GyE1') or (gate>=7 and GetHeroLevel(caster)<25) then
 set t=null
 return
 endif
@@ -303664,6 +303916,7 @@ call SaveReal(HH,id,5,30.)
 // guy_fix552: таймер на панели тоже стоит в паузе
 call CreateModeIndicatorWithPauseForm(caster,"ReplaceableTextures\\CommandButtons\\BTNGuyE.blp",30.)
 call SaveInteger(HH,cid,StringHash("GuyGate"),gate)
+call Guy_UpdateGateBoard(caster)
 if old>=1 then
 call UnitRemoveAbility(caster,Guy_Stat(old))
 endif
@@ -304202,7 +304455,7 @@ call sound_play("Guy\\GuyT2.mp3",127)
 call sound_play("Guy\\GuyT2-sfx.mp3",127)
 call Guy_Dmg(caster,target,8.*GetHeroStr(caster,true),null)
 call Push(target,40.,facing*bj_DEGTORAD,500.)
-call AbilityCD(caster,'GyT1',25.)
+call AbilityCD(caster,'GyT1',30.)
 endfunction
 
 //--------------------- D: Kuchiyose no Jutsu (черепаха) ---------------------
@@ -304313,9 +304566,13 @@ local timer t=GetExpiredTimer()
 local unit caster=LoadUnitHandle(HH,GetHandleId(t),1)
 local integer cid=GetHandleId(caster)
 local integer k=LoadInteger(HH,cid,StringHash("GuyAir"))+1
-call SaveInteger(HH,cid,StringHash("GuyAir"),k)
-if k>=3 or GetUnitAbilityLevel(caster,'GyD2')==0 then
-call SaveInteger(HH,cid,StringHash("GuyAir"),3)
+if Guy_Gate(caster)>=8 and UnitIsAlive(caster) then
+call SaveInteger(HH,cid,StringHash("GuyAir"),IMinBJ(k,3))
+if k==1 then
+call SetAbilityRemainingCooldown(GetUnitAbility(caster,'GyD2'),0.)
+endif
+endif
+if k>=3 or Guy_Gate(caster)<8 or not UnitIsAlive(caster) then
 call RemoveSavedHandle(HH,cid,StringHash("GuyAirT"))
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
@@ -304345,14 +304602,15 @@ local unit caster=LoadUnitHandle(HH,id,1)
 local real facing=LoadReal(HH,id,3)
 local integer cnt=LoadInteger(HH,id,9)
 local real ak=facing+30.
+local real guyAirStep=750./(12.*Cos(30.*bj_DEGTORAD))
 local real x
 local real y
 call SaveInteger(HH,id,9,cnt+1)
 if cnt>=3 and cnt<9 then
 set ak=facing-30.
 endif
-set x=PolX(GetUnitX(caster),48.,ak)
-set y=PolY(GetUnitY(caster),48.,ak)
+set x=PolX(GetUnitX(caster),guyAirStep,ak)
+set y=PolY(GetUnitY(caster),guyAirStep,ak)
 if cnt<12 and udg_B and UnitIsAlive(caster) and not IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY) then
 if cnt==0 or cnt==3 or cnt==9 then
 // отскок (ветерки на отскоках, след и пыль в конце сняты — владелец 1 нояб: «не нравятся ветерки, которые остаются после прыжка»)
@@ -304372,18 +304630,24 @@ set caster=null
 set t=null
 endfunction
 function Guy_D2_Act takes unit caster,real x1,real y1 returns nothing
-local timer t=CreateTimer()
-local integer id=GetHandleId(t)
+local timer t=null
+local integer id
 local integer cid=GetHandleId(caster)
 local timer tc=LoadTimerHandle(HH,cid,StringHash("GuyAirT"))
 local integer k=LoadInteger(HH,cid,StringHash("GuyAir"))-1
 local real facing=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+if k<0 or Guy_Gate(caster)<8 then
+set tc=null
+return
+endif
+set t=CreateTimer()
+set id=GetHandleId(t)
 call SaveInteger(HH,cid,StringHash("GuyAir"),k)
 if tc==null then
 set tc=CreateTimer()
 call SaveTimerHandle(HH,cid,StringHash("GuyAirT"),tc)
 call SaveUnitHandle(HH,GetHandleId(tc),1,caster)
-call TSE_TimerStart(tc,3.5,true,function Guy_D2_Charge)
+call TSE_TimerStartOwned(tc,10.,true,function Guy_D2_Charge,OwnerOf(caster))
 endif
 if k<=0 then
 call AbilityCD(caster,'GyD2',TimerGetRemaining(tc))
@@ -304990,9 +305254,18 @@ set caster=null
 set t=null
 endfunction
 function Guy_F4_Act takes unit caster,unit target returns nothing
-local timer t=CreateTimer()
-local integer id=GetHandleId(t)
-local real facing=Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target))
+local timer t=null
+local integer id
+local integer guyNightCaster=GetHandleId(caster)
+local real facing
+if Guy_Gate(caster)<8 or LoadBoolean(HH,guyNightCaster,StringHash("GuyNightGuyUsed")) or target==null or not UnitIsAlive(target) then
+return
+endif
+call SaveBoolean(HH,guyNightCaster,StringHash("GuyNightGuyUsed"),true)
+call DisableUnitAbility(caster,'GyF4',false,true)
+set t=CreateTimer()
+set id=GetHandleId(t)
+set facing=Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target))
 call SaveUnitHandle(HH,id,1,caster)
 call SaveUnitHandle(HH,id,2,target)
 call SaveReal(HH,id,3,facing)
@@ -305201,6 +305474,7 @@ local unit dead=LoadUnitHandle(HH,id,21)
 local real time=LoadReal(HH,id,5)+0.02
 local integer phase=LoadInteger(HH,id,8)
 local real tp=time-LoadReal(HH,id,6)
+local integer guyDomeTick=R2I(tp*50.+0.5)
 local real facing=LoadReal(HH,id,3)
 local real x0
 local real y0
@@ -305350,8 +305624,11 @@ endif
 if ModuloInteger(k,40)==0 then
 call DestroyEffect(AddSpecialEffect("Guy\\EfRasen.mdx",x0,y0))
 endif
-if ModuloInteger(k,25)==0 then
-call GroupEnumUnitsInRange(G,x0,y0,400.+1000.*f,Base)
+if guyDomeTick==25 or guyDomeTick==50 or guyDomeTick==75 then
+call Guy_Area(caster,id,1+guyDomeTick/25,x0,y0,1400.,LoadReal(HH,id,7)/3.,0.)
+endif
+if guyDomeTick>0 and ModuloInteger(guyDomeTick,25)==0 then
+call GroupEnumUnitsInRange(G,x0,y0,1400.,Base)
 loop
 set n0=FirstOfGroup(G)
 exitwhen n0==null
@@ -305389,14 +305666,14 @@ call SaveReal(HH,id,3,Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1))
 // путь 1600 (владелец 1 нояб: «летела дальше», было 1000)
 call SaveReal(HH,id,9,1600.)
 // guy_fix552 (17 ноя, «на скилах вратов по х6 / Асакуджаку, Хирудора, дракон х8», Sekizo x8): Hirudora 8*СИЛ
-call SaveReal(HH,id,7,8.*GetHeroStr(caster,true))
+call SaveReal(HH,id,7,5.*GetHeroStr(caster,true))
 call Guy_Hold(caster,true)
 call SetUnitFacing(caster,LoadReal(HH,id,3))
 call SetUnitAnimationByIndex(caster,37)
 call SetUnitTimeScale(caster,0.6)
 call Guy_Eff("Others\\WindExploreEffect(Bigger).mdl",GetUnitX(caster),GetUnitY(caster),LoadReal(HH,id,3),1.,1.,1.,30.,80.)
 call sound_play("Guy\\GuyG3.mp3",127)
-call Guy_Self(caster,LoadReal(HH,id,7))
+call Guy_Self(caster,2.*LoadReal(HH,id,7))
 call TSE_TimerStart(t,0.02,true,function Guy_G3_Act2)
 set t=null
 endfunction
@@ -323959,15 +324236,15 @@ call LANG_A('GyD1',1,0,"Guy summons a turtle and kicks off toward the cursor. Th
 call LANG_A('GyD1',2,0,"Kuchiyose no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
 call LANG_A('GyD1',3,0,"Guy summons a turtle and kicks off toward the cursor. The turtle flies backward and hits the first enemy in its path.|n|n|cFF00A5FFDamage: 3/3.5/4/4.5/5×STR (E level)|nStun: 0.3 sec.|nDash / turtle travel: 600 / 900|nAvailable at hero level 12|nCooldown: 25 sec.|r")
 call LANG_A('GyD2',0,0,"Hachimon Tonkō: Air Step, (|cffffcc00D|r)")
-call LANG_A('GyD2',1,0,"At the Eighth Gate, Guy instantly dashes toward the cursor.|n|n|cFF00A5FFDash: 500|nCharges: 3|nCharge recovery: 3.5 sec.|r")
+call LANG_A('GyD2',1,0,"At the Eighth Gate, Guy instantly dashes toward the cursor.|n|n|cFF00A5FFDash: 750|nCharges: 3|nCharge recovery: 10 sec.|r")
 call LANG_A('GyD2',2,0,"Hachimon Tonkō: Air Step, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
-call LANG_A('GyD2',3,0,"At the Eighth Gate, Guy instantly dashes toward the cursor.|n|n|cFF00A5FFDash: 500|nCharges: 3|nCharge recovery: 3.5 sec.|r")
-call LANG_A('GyE1',1,0,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
-call LANG_A('GyE1',1,1,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
-call LANG_A('GyE1',1,2,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
-call LANG_A('GyE1',1,3,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
-call LANG_A('GyE1',1,4,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
-call LANG_A('GyE1',3,0,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8: +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.4% HP per sec. and increases incoming damage by 5%. Gate techniqu"+"es deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per gate after clos"+"ing|r")
+call LANG_A('GyD2',3,0,"At the Eighth Gate, Guy instantly dashes toward the cursor.|n|n|cFF00A5FFDash: 750|nCharges: 3|nCharge recovery: 10 sec.|r")
+call LANG_A('GyE1',1,0,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
+call LANG_A('GyE1',1,1,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
+call LANG_A('GyE1',1,2,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
+call LANG_A('GyE1',1,3,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
+call LANG_A('GyE1',1,4,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
+call LANG_A('GyE1',3,0,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
 call LANG_A('GyF1',1,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',1,1,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',1,2,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
@@ -323975,27 +324252,27 @@ call LANG_A('GyF1',1,3,"Guy spins his nunchaku while moving, taking 60% less dam
 call LANG_A('GyF1',1,4,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',2,0,"Soshuga, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,3,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,4,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,3,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,4,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
 call LANG_A('GyF2',2,0,"Omote Renge, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500|nCooldown: 15 sec.|r")
-call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
+call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
+call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
 call LANG_A('GyF3',2,0,"Asakujaku, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF3',3,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1500|nCooldown: 18 sec.|r")
-call LANG_A('GyF4',1,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,1,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,2,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,3,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,4,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',3,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF4',1,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,1,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,2,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,3,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,4,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
 call LANG_A('GyF4',2,0,"Sekizō: Night Guy, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF4',3,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',3,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nStun: 1.5 sec."+"|nKnockback: 400|nRange: 1500|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
 call LANG_A('GyG1',0,0,"Konoha Tsumujikaze, (|cffffcc00G|r)")
 call LANG_A('GyG1',1,0,"Guy spins on his head for 2 sec., pushing enemies away before a final spinning kick. He is invulnerable during the spin.|n|n|cFF00A5FFSpin damage: 1.8/2/2.1/2.3/2.4×STR (E level)|nFinal hit: 4.2/4.6/4.9/5.3/5.6×STR (E level)|nKnockback: 300|nRadius: 300|nAvailable at hero level 12|nCooldown: 25 se"+"c.|r")
 call LANG_A('GyG1',2,0,"Konoha Tsumujikaze, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
@@ -324005,9 +324282,9 @@ call LANG_A('GyG2',1,0,"From gate 3, Guy dashes toward the cursor, launches the 
 call LANG_A('GyG2',2,0,"Ura Renge, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
 call LANG_A('GyG2',3,0,"From gate 3, Guy dashes toward the cursor, launches the first enemy hit and strikes them ten times in the air before slamming them into the ground. Guy takes 10% of the damage.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1.5 sec.|nDash: 600|nKnockback per hit: 500|nCooldown: 25 sec.|r")
 call LANG_A('GyG3',0,0,"Hirudora, (|cffffcc00G|r)")
-call LANG_A('GyG3',1,0,"From gate 7, Guy launches a tiger of compressed air toward the cursor. It explodes at the first enemy hit or at maximum range, leaving a slowing dome for 3.5 sec. Guy takes 10% of the damage.|n|n|cFF00A5FFDamage: 8×STR|nSlow: 50%|nImpact radius: 500|nDome radius: up to 1400|nTravel: 1600|nCooldown:"+" 30 sec.|r")
+call LANG_A('GyG3',1,0,"From gate 7, Guy launches a tiger of compressed air toward the cursor. It explodes at the first enemy hit or at maximum range, leaving a slowing dome for 3.5 sec. Guy takes 10% of the damage.|n|n|cFF00A5FFBlast damage: 5×STR|nDome damage: 5×STR total over 3 ticks (0.5 / 1 / 1.5 sec.)|nSlow: 50%|nI"+"mpact radius: 500|nDome radius: 1400|nTravel: 1600|nCooldown: 30 sec.|r")
 call LANG_A('GyG3',2,0,"Hirudora, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
-call LANG_A('GyG3',3,0,"From gate 7, Guy launches a tiger of compressed air toward the cursor. It explodes at the first enemy hit or at maximum range, leaving a slowing dome for 3.5 sec. Guy takes 10% of the damage.|n|n|cFF00A5FFDamage: 8×STR|nSlow: 50%|nImpact radius: 500|nDome radius: up to 1400|nTravel: 1600|nCooldown:"+" 30 sec.|r")
+call LANG_A('GyG3',3,0,"From gate 7, Guy launches a tiger of compressed air toward the cursor. It explodes at the first enemy hit or at maximum range, leaving a slowing dome for 3.5 sec. Guy takes 10% of the damage.|n|n|cFF00A5FFBlast damage: 5×STR|nDome damage: 5×STR total over 3 ticks (0.5 / 1 / 1.5 sec.)|nSlow: 50%|nI"+"mpact radius: 500|nDome radius: 1400|nTravel: 1600|nCooldown: 30 sec.|r")
 call LANG_A('GyG4',0,0,"Sekizo, (|cffffcc00G|r)")
 call LANG_A('GyG4',1,0,"At gate 8, Guy strikes along a line with compressed air. If he hits an enemy, he follows up with four strikes around them. Guy is invulnerable, the target is held during the combo and Guy takes 10% of the damage.|n|n|cFF00A5FFTotal damage: 8×STR (25%, 15%, 15%, 15%, 30%)|nFinal stun: 1 sec.|nLine: "+"1500 long, 520 wide|nCrater radius: 450|nCooldown: 30 sec.|r")
 call LANG_A('GyG4',2,0,"Sekizo, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
@@ -324032,13 +324309,13 @@ call LANG_A('GyR1',1,3,"Guy spins for 2 sec., drawing enemies into a rising vort
 call LANG_A('GyR1',1,4,"Guy spins for 2 sec., drawing enemies into a rising vortex before a final flying kick scatters them. Guy is invulnerable while spinning.|n|n|cFF00A5FFDamage: 4/5/6/7/8×STR|nStun: 1 sec.|nKnockback: 500|nRadius: 550|nCooldown: 50/48/45/42/40 sec.|r")
 call LANG_A('GyR1',3,0,"Guy spins for 2 sec., drawing enemies into a rising vortex before a final flying kick scatters them. Guy is invulnerable while spinning.|n|n|cFF00A5FFDamage: 4/5/6/7/8×STR|nStun: 1 sec.|nKnockback: 500|nRadius: 550|nCooldown: 50/48/45/42/40 sec.|r")
 call LANG_A('GyT1',0,0,"Konoha Kaiganshō, (|cffffcc00T|r)")
-call LANG_A('GyT1',1,0,"Guy appears in front of the target and lands a stunning punch. For 10 sec., T becomes a stronger follow-up that knocks the enemy away.|n|n|cFF00A5FFDamage: 2×STR, follow-up 8×STR|nStun: 1 sec.|nFollow-up knockback: 500|nRange: 600|nCooldown: 60 sec., 25 sec. after the second punch|r")
+call LANG_A('GyT1',1,0,"Guy appears in front of the target and lands a stunning punch. For 10 sec., T becomes a stronger follow-up that knocks the enemy away.|n|n|cFF00A5FFDamage: 2×STR, follow-up 8×STR|nStun: 1 sec.|nFollow-up knockback: 500|nRange: 1000|nCooldown: 30 sec.|r")
 call LANG_A('GyT1',2,0,"Konoha Kaiganshō, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
-call LANG_A('GyT1',3,0,"Guy appears in front of the target and lands a stunning punch. For 10 sec., T becomes a stronger follow-up that knocks the enemy away.|n|n|cFF00A5FFDamage: 2×STR, follow-up 8×STR|nStun: 1 sec.|nFollow-up knockback: 500|nRange: 600|nCooldown: 60 sec., 25 sec. after the second punch|r")
+call LANG_A('GyT1',3,0,"Guy appears in front of the target and lands a stunning punch. For 10 sec., T becomes a stronger follow-up that knocks the enemy away.|n|n|cFF00A5FFDamage: 2×STR, follow-up 8×STR|nStun: 1 sec.|nFollow-up knockback: 500|nRange: 1000|nCooldown: 30 sec.|r")
 call LANG_A('GyT2',0,0,"Konoha Kaiganshō: Second, (|cffffcc00T|r)")
-call LANG_A('GyT2',1,0,"Guy appears in front of the target and lands a heavy punch that knocks them away.|n|n|cFF00A5FFDamage: 8×STR|nKnockback: 500|nRange: 600|r")
+call LANG_A('GyT2',1,0,"Guy appears in front of the target and lands a heavy punch that knocks them away.|n|n|cFF00A5FFDamage: 8×STR|nKnockback: 500|nRange: 1000|nT cooldown: 30 sec.|r")
 call LANG_A('GyT2',2,0,"Konoha Kaiganshō: Second, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
-call LANG_A('GyT2',3,0,"Guy appears in front of the target and lands a heavy punch that knocks them away.|n|n|cFF00A5FFDamage: 8×STR|nKnockback: 500|nRange: 600|r")
+call LANG_A('GyT2',3,0,"Guy appears in front of the target and lands a heavy punch that knocks them away.|n|n|cFF00A5FFDamage: 8×STR|nKnockback: 500|nRange: 1000|nT cooldown: 30 sec.|r")
 endfunction
 function LANG_Data53 takes nothing returns nothing
 call LANG_A('GyW1',1,0,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nKnockback: 300|nRange: 600|nCooldown: 20 sec.|r")
@@ -325565,12 +325842,12 @@ call LANG_U('HShn',3,"Captain of the 5th Division and leader of the Visored — 
 call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
 call LANG_U('HHit',3,"Hit is the legendary hitman of Universe 6. He skips time for a fraction of a second and strikes vital points: the target never even sees what happened. Every fight makes him stronger.|n|nRole: Assassin, Carry, Disabler|n")
 call LANG_U('HHom',2,"Homura Akemi")
-call LANG_U('HHom',3,"Homura Akemi is a magical girl who can stop and rewind time. Her abilities are in development.|n|nRole: Caster, Disabler, Escape|n")
+call LANG_U('HHom',3,"Homura Akemi is a magical girl who stops time and rewrites events to protect those close to her. She fights with guns and grenades.|n|nRole: Carry, Caster, Disabler, Support|n")
 call LANG_U('HHDv',2,"Homura Akemi")
-call LANG_U('HHDv',3,"Homura Akemi in her Devil form. Her abilities are in development.|n|nRole: Caster, Disabler, Escape|n")
-call LANG_U('HIor',3,"Iori is a melee fighter who chains attacks into follow-ups and controls enemies with purple flames.|n|nRole: Carry, Assassin, Solo Target")
+call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She curses enemies and shields allies from time stops.|n|nRole: Carry, Caster, Disabler, Support|n")
+call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
 call LANG_U('HGai',2,"Might Guy")
-call LANG_U('HGai',3,"The Leaf Village’s taijutsu master opens the Eight Gates to unlock increasingly powerful techniques.|n|nRole: Fighter, Assassin")
+call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
 call LANG_B('BRRV',0,"Rain Aura")
 call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
