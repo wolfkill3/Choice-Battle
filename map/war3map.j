@@ -13800,6 +13800,34 @@ call SND_Add(5191,2,"Voice\\Iori_Summon.mp3",12700)
 call SND_Add(5193,2,"Sound\\Homura\\Homura_Awakening_OST.mp3",3200)
 call SND_Add(5195,2,"Voice\\GuySummon.mp3",12700)
 endfunction
+function SND_HitVoices takes nothing returns nothing
+call SND_Add(5197,2,"Sound\\Hit\\EN\\HitQ1.mp3",12700)
+call SND_Add(5199,2,"Sound\\Hit\\JP\\HitQ1.mp3",12700)
+call SND_Add(5201,2,"Sound\\Hit\\EN\\HitW1.mp3",12700)
+call SND_Add(5203,2,"Sound\\Hit\\JP\\HitW1.mp3",12700)
+call SND_Add(5205,2,"Sound\\Hit\\EN\\HitD1.mp3",12700)
+call SND_Add(5207,2,"Sound\\Hit\\JP\\HitD1.mp3",12700)
+call SND_Add(5209,2,"Sound\\Hit\\EN\\HitE1.mp3",12700)
+call SND_Add(5211,2,"Sound\\Hit\\JP\\HitE1.mp3",12700)
+call SND_Add(5213,2,"Sound\\Hit\\EN\\HitE2.mp3",12700)
+call SND_Add(5215,2,"Sound\\Hit\\JP\\HitE2.mp3",12700)
+call SND_Add(5217,2,"Sound\\Hit\\EN\\HitR1.mp3",12700)
+call SND_Add(5219,2,"Sound\\Hit\\JP\\HitR1.mp3",12700)
+call SND_Add(5221,2,"Sound\\Hit\\EN\\HitF1.mp3",12700)
+call SND_Add(5223,2,"Sound\\Hit\\JP\\HitF1.mp3",12700)
+call SND_Add(5225,2,"Sound\\Hit\\EN\\HitF2.mp3",12700)
+call SND_Add(5227,2,"Sound\\Hit\\JP\\HitF2.mp3",12700)
+call SND_Add(5229,2,"Sound\\Hit\\EN\\HitF3.mp3",12700)
+call SND_Add(5231,2,"Sound\\Hit\\JP\\HitF3.mp3",12700)
+call SND_Add(5233,2,"Sound\\Hit\\EN\\HitF4.mp3",12700)
+call SND_Add(5235,2,"Sound\\Hit\\JP\\HitF4.mp3",12700)
+call SND_Add(5237,2,"Sound\\Hit\\EN\\HitG1.mp3",12700)
+call SND_Add(5239,2,"Sound\\Hit\\JP\\HitG1.mp3",12700)
+call SND_Add(5241,2,"Sound\\Hit\\EN\\HitT1.mp3",12700)
+call SND_Add(5243,2,"Sound\\Hit\\JP\\HitT1.mp3",12700)
+call SND_Add(5245,2,"Sound\\Hit\\EN\\HitT2.mp3",12700)
+call SND_Add(5247,2,"Sound\\Hit\\JP\\HitT2.mp3",12700)
+endfunction
 function SND_ArrInit takes nothing returns nothing
 call ExecuteFunc("SND_Arr0")
 call ExecuteFunc("SND_Arr1")
@@ -13811,6 +13839,7 @@ call ExecuteFunc("SND_Arr6")
 call ExecuteFunc("SND_Arr7")
 call ExecuteFunc("SND_Arr8")
 call ExecuteFunc("SND_Arr9")
+call ExecuteFunc("SND_HitVoices")
 endfunction
 // следующая копия звука по кругу (две одинаковые реплики подряд не обрывают друг друга); громкость — по умолчанию,
 // её могла поменять прошлая точка вызова
@@ -13843,6 +13872,14 @@ endfunction
 
 function SndPlayLocalizedPair takes integer sndEnglishId,integer sndJapaneseId returns nothing
     call SndPlayLocalizedVolumes(sndEnglishId,sndJapaneseId,127,127)
+endfunction
+
+function SndStartLocalLanguage takes sound english,sound japanese returns nothing
+    if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE) then
+        call StartSound(english)
+    else
+        call StartSound(japanese)
+    endif
 endfunction
 
 function SndByPath takes string sbp returns sound
@@ -13880,6 +13917,9 @@ function PickVoiceNow takes nothing returns real
 endfunction
 function PickVoiceWarm takes string pvp returns nothing
     local real pvT=LoadReal(HH,SH_PVWarm,StringHash(pvp))
+    if pvp=="Voice\\HitSummon.mp3" then
+        return
+    endif
     if pvT>0. and PickVoiceNow()-pvT<30. then
         return
     endif
@@ -13905,8 +13945,21 @@ function PickVoiceLate takes nothing returns nothing
     call DestroyTimer(GetExpiredTimer())
 endfunction
 function PickVoice takes string pvp,boolean pvAll,player pvPl returns nothing
-    local real pvT=LoadReal(HH,SH_PVWarm,StringHash(pvp))
+    local real pvT
     local timer pvTm
+    local sound hitEnglish
+    local sound hitJapanese
+    if pvp=="Voice\\HitSummon.mp3" then
+        set hitEnglish=SndN(4933)
+        set hitJapanese=SndN(4941)
+        if pvAll or GetLocalPlayer()==pvPl then
+            call SndStartLocalLanguage(hitEnglish,hitJapanese)
+        endif
+        set hitEnglish=null
+        set hitJapanese=null
+        return
+    endif
+    set pvT=LoadReal(HH,SH_PVWarm,StringHash(pvp))
     if pvT>0. and PickVoiceNow()-pvT>=1. and PickVoiceNow()-pvT<60. then
         call PickVoicePlay(pvp,pvAll,pvPl)
         return
@@ -28122,6 +28175,8 @@ endfunction
 // предзагрузка озвучек и музыки выключена (15 окт): PreloadSound держал звуки в памяти всю игру — сотни МБ при загрузке
 function Trig_VoicePreload_Actions takes nothing returns nothing
 local integer i=0
+call PickVoiceSnd("Voice\\HitSummon.mp3",0)
+call PickVoiceSnd("Voice\\HitSummon-jap.mp3",0)
 //call PreloadSound("Sound\\Music\\mp3Music\\UBW1.mp3")
 //call PreloadSound("Sound\\Music\\mp3Music\\UBW2.mp3")
 //call PreloadSound("Sound\\Music\\mp3Music\\UBW3.mp3")
@@ -28622,11 +28677,7 @@ set l__s="GokuderaPick.mp3"
 elseif id=='H067' then
 set l__s="Tamamo.mp3"
 elseif id=='HHit' then
-if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE) then
 set l__s="HitSummon.mp3"
-else
-set l__s="HitSummon-jap.mp3"
-endif
 elseif id=='HShn' then
 // Хирако (17 окт): голос из видео youtube UzYHGoqx_jA, первые 10 с (ChoiceShinji.mpq)
 set l__s="HirakoSummon.mp3"
@@ -297577,14 +297628,9 @@ function HitSnd takes string sn returns nothing
 set soundplay=SndByPath("Sound\\Hit\\"+sn+".mp3")
 call StartSound(soundplay)
 endfunction
-// реплика FighterZ: язык — по -DB Jap / -DB Eng у слушателя (SOUND_LANGUAGE); обе играют у всех (синхронно), лишняя — с громкостью 0
+// Обе копии выбираются общим кодом. Локальная ветка только запускает звук.
 function HitVo takes string sn returns nothing
-local integer scope_HitVo_v=0
-if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE) then
-set scope_HitVo_v=127
-endif
-call PickVoiceSnd("Sound\\Hit\\EN\\"+sn+".mp3",scope_HitVo_v)
-call PickVoiceSnd("Sound\\Hit\\JP\\"+sn+".mp3",127-scope_HitVo_v)
+call SndStartLocalLanguage(SndByPath("Sound\\Hit\\EN\\"+sn+".mp3"),SndByPath("Sound\\Hit\\JP\\"+sn+".mp3"))
 endfunction
 // первый запуск незагруженного файла в WC3 молчит — прогрев тихим запуском при появлении Хита
 function HitWarm takes nothing returns nothing
