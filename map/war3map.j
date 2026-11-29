@@ -3419,7 +3419,7 @@ endfunction
 function TSE_TrackTimer takes timer tm,player p returns nothing
 local integer id=GetHandleId(tm)
 local integer k=LoadInteger(TSE_HT,id,10)
-if p==null and k==0 and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveEffect")) and not LoadBoolean(TSE_HT,id,StringHash("TSEWorldTimer")) then
+if p==null and k==0 and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveUnit")) and not HaveSavedHandle(TSE_HT,id,StringHash("TSEWaveEffect")) and not LoadBoolean(TSE_HT,id,StringHash("TSEWorldTimer")) and not LoadBoolean(TSE_HT,id,StringHash("TSEEndOfRound")) then
 return
 endif
 if k==0 then
@@ -3487,6 +3487,10 @@ endfunction
 function TSE_TimerStart takes timer tm,real dur,boolean per,code f returns nothing
 call TSE_TimerStartOwned(tm,dur,per,f,TSE_Owner())
 endfunction
+function TSE_MarkRoundTimer takes timer tm returns nothing
+call SaveBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEEndOfRound"),true)
+call TSE_TrackTimer(tm,null)
+endfunction
 function TSE_DestroyTimer takes timer tm returns nothing
 local integer k=LoadInteger(TSE_HT,GetHandleId(tm),10)
 if k>0 then
@@ -3496,6 +3500,7 @@ call TSE_UnqueueTimer(tm)
 call RemoveSavedHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveUnit"))
 call RemoveSavedHandle(TSE_HT,GetHandleId(tm),StringHash("TSEWaveEffect"))
 call RemoveSavedBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEWorldTimer"))
+call RemoveSavedBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEEndOfRound"))
 call DestroyTimer(tm)
 endfunction
 function ItemP takes item it returns player
@@ -7826,8 +7831,8 @@ if tseSoftCount==0 and not IsUnitInGroup(su,TSE_RG) then
 call UnitRemoveAbility(su,'BTRs')
 endif
 call TSE_HoldCooldowns()
-call FlushChildHashtable(TSE_HT,sid)
 call TSE_DestroyTimer(st)
+call FlushChildHashtable(TSE_HT,sid)
 set su=null
 set st=null
 endfunction
@@ -7839,6 +7844,7 @@ call TSE_WatchCooldowns(su)
 call TSE_HoldCooldowns()
 call SaveUnitHandle(TSE_HT,GetHandleId(st),160,su)
 call TSE_TimerStart(st,sd,false,function TSE_SoftEnd)
+call TSE_MarkRoundTimer(st)
 set st=null
 endfunction
 
@@ -8142,6 +8148,13 @@ endif
 set i=i+1
 endloop
 endfunction
+function TSE_RestoreSounds takes nothing returns nothing
+loop
+exitwhen TSE_SN<=0
+set TSE_SN=TSE_SN-1
+call SetSoundVolume(soundStr[TSE_Snd[TSE_SN]],127)
+endloop
+endfunction
 function TSE_PauseRound takes timer tm,integer k returns nothing
 set TSE_RT[k]=false
 if tm!=null and TimerGetRemaining(tm)>0 and not TimerIsPaused(tm) then
@@ -8248,7 +8261,11 @@ endif
 call FlushChildHashtable(TSE_HT,id)
 set u=null
 endfunction
-function TSE_Stop takes nothing returns nothing
+function TSE_DiscardHeldDamage takes nothing returns nothing
+call FlushChildHashtable(TSE_DH,GetHandleId(GetEnumUnit()))
+endfunction
+
+function TSE_StopEx takes boolean applyHeldDamage returns nothing
 local integer i=0
 local integer cnt
 local effect e
@@ -8271,8 +8288,6 @@ call PauseTimer(TSE_End)
 call ForGroup(TSE_G,function TSE_UnfreezeUnit)
 call GroupClear(TSE_G)
 call TSE_ResumeTimers()
-call ForGroup(TSE_HG,function TSE_ReleaseDmg)
-call GroupClear(TSE_HG)
 if TSE_RT[0] then
 call TSE_TResume(TD)
 endif
@@ -8282,15 +8297,13 @@ endif
 if TSE_RT[2] then
 call TSE_TResume(TD4)
 endif
+set TSE_RT[0]=false
+set TSE_RT[1]=false
+set TSE_RT[2]=false
 if TSE_KOH then
 call EnableTrigger(gg_trg_KingOfHill_Enter)
 set TSE_KOH=false
 endif
-loop
-exitwhen TSE_SN<=0
-set TSE_SN=TSE_SN-1
-call SetSoundVolume(soundStr[TSE_Snd[TSE_SN]],127)
-endloop
 // пропавшие за время остановки объекты выкидываются из списков
 call HandleListRemoveEmpty(TSE_Buf)
 call HandleListRemoveEmpty(TSE_Abl)
@@ -8354,7 +8367,41 @@ set e=null
 set pr=null
 set a=null
 set it=null
+if applyHeldDamage then
+call ForGroup(TSE_HG,function TSE_ReleaseDmg)
+else
+call ForGroup(TSE_HG,function TSE_DiscardHeldDamage)
+endif
+call GroupClear(TSE_HG)
+call ExecuteFunc("TSE_RestoreSounds")
 endfunction
+function TSE_Stop takes nothing returns nothing
+call TSE_StopEx(true)
+endfunction
+
+function TSE_FinishRoundTimers takes nothing returns nothing
+local integer i=0
+local timer tm
+loop
+exitwhen i>=TSE_TN
+set tm=TSE_TL[i]
+if tm!=null and TimerGetRemaining(tm)>0. and LoadBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEEndOfRound")) then
+call TimerSetRemaining(tm,.001)
+endif
+set i=i+1
+endloop
+set tm=null
+endfunction
+
+function TSE_EndRound takes nothing returns nothing
+call TSE_StopEx(false)
+// A stored hit may have ended the round while the normal stop was releasing damage.
+call ForGroup(TSE_HG,function TSE_DiscardHeldDamage)
+call GroupClear(TSE_HG)
+call ExecuteFunc("HitTRoundEnd")
+call ExecuteFunc("TSE_FinishRoundTimers")
+endfunction
+
 // area=false — всё (кроме исключённых); area=true — только круг (x, y, r): юниты и снаряды в нём и залетевшие позже,
 // эффекты в нём, таймеры/ожидания/звуки игроков, чей герой заморожен. Таймеры раунда и Царь горы стоят только при общей.
 function TSE_StartEx takes unit src,real dur,boolean area,real x,real y,real r returns nothing
@@ -8386,11 +8433,11 @@ set TSE_KOH=true
 endif
 endif
 set TSE_SN=0
-call TSE_MuteSounds()
 call TimerStart(TSE_Tick,0.1,true,function TSE_TickF)
 if dur>0 then
 call TimerStart(TSE_End,dur,false,function TSE_Stop)
 endif
+call ExecuteFunc("TSE_MuteSounds")
 set wr=null
 endfunction
 function TSE_Start takes unit src,real dur returns nothing
@@ -65898,6 +65945,7 @@ function EndOfChoiceAct takes nothing returns nothing
     set j=0
     set round=round+1
     set udg_B=false
+    call TSE_EndRound()
     call DisableTrigger(gg_trg_KingOfHill_Enter)
     call DisableTrigger(gg_trg_Tower_Enter)
     call SetUnitOwner(TowerUnit,PlayerV(PLAYER_NEUTRAL_PASSIVE),false)
@@ -66596,6 +66644,8 @@ local unit u=GetTriggerUnit()
 local integer idpu=PId(OwnerOf(u))
 local unit c=Hero[idp]
 local group g
+set DU2=false
+call TSE_EndRound()
 if GetUnitTypeId(u)=='H06T' then
 set lucy[idpu]=false
 call UnitRemoveAbility(Lucy[idpu],'ore3')
@@ -66652,7 +66702,6 @@ call DestroyEffect(Tower)
 call DestroyEffect(Fountain)
 set HealRes=0
 set SpeedRes=0
-set DU2=false
 call RemoveTransformation(u)
 call TSE_TimerStart(TD2,30,false,function ResistReductionFunction)
 call GroupEnumUnitsInRect(G,gg_rct_ArenaNormal,null)
@@ -264519,6 +264568,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchSurge",null,GetUnitX(homuraTCaster),GetUn
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+158.,90.,5.8,1.12),200)
 endif
 call TimerStart(homuraTTimer,0.05,true,function HomuraTWatch)
+call TSE_MarkRoundTimer(homuraTTimer)
 set homuraTBlink=null
 set homuraTClock=null
 set homuraTTimer=null
@@ -278905,7 +278955,7 @@ call BlzFrameSetEnable(ShSearchHint,false)
 set ShTrgSearch=CreateTrigger()
 call BlzTriggerRegisterFrameEvent(ShTrgSearch,ShSearch,FRAMEEVENT_EDITBOX_TEXT_CHANGED)
 call TriggerAddAction(ShTrgSearch,function Sh_SearchChanged)
-call TSE_TimerStart(CreateTimer(),0.10,true,function Sh_SearchPoll)
+call TimerStart(CreateTimer(),0.10,true,function Sh_SearchPoll)
 
 // приём: один триггер на всех игроков
 set ShTrgSync=CreateTrigger()
@@ -278919,7 +278969,7 @@ endloop
 call TriggerAddAction(ShTrgSync,function Sh_Sync)
 
 call BlzFrameSetVisible(ShMain,false)
-call TSE_TimerStart(CreateTimer(),0.4,true,function Sh_Tick)
+call TimerStart(CreateTimer(),0.4,true,function Sh_Tick)
 call SG_Build()
 set gameUI=null
 endfunction
@@ -297957,6 +298007,7 @@ set t=CreateTimer()
 call SaveUnitHandle(h,GetHandleId(t),0,e)
 call SaveBoolean(h,GetHandleId(t),1,frc)
 call TSE_TimerStart(t,dur,false,function HitFreezeEnd)
+call TSE_MarkRoundTimer(t)
 set t=null
 return true
 endfunction
@@ -299216,6 +299267,7 @@ call SaveReal(HH,eid,StringHash("HitCageD"),0.)
 if fx!=null then
 call DestroyEffect(fx)
 endif
+if udg_B and DU2 then
 if e!=null and UnitIsAlive(e) then
 call HitFx("BlackGoku\\[AB]SuperBigExpPurpleLow1.mdx",GetUnitX(e),GetUnitY(e),50.,0.6,1.5)
 if scope_HitREnd_d>0 and u!=null then
@@ -299225,6 +299277,7 @@ call SaveInteger(HH,eid,StringHash("TSEReverseIgnore"),IMaxBJ(0,LoadInteger(HH,e
 endif
 endif
 call HitSnd("HitR2new")
+endif
 call FlushChildHashtable(h,id)
 call TSE_DestroyTimer(t)
 set fx=null
@@ -299259,6 +299312,7 @@ call HitFacingIce(GetUnitX(e),GetUnitY(e),2.1,dur,false)
 call HitAnim(u,56,1.,0.6)
 call HitSnd("HitR1")
 call TSE_TimerStart(t,dur,false,function HitREnd)
+call TSE_MarkRoundTimer(t)
 set t=null
 set e=null
 set u=null
@@ -300333,7 +300387,7 @@ call SaveInteger(HH,GetHandleId(htae),StringHash("TSEReverseIgnore"),LoadInteger
 call myCustomDamage(htau,htae,htad,false,false,null,null,null)
 call SaveInteger(HH,GetHandleId(htae),StringHash("TSEReverseIgnore"),IMaxBJ(0,LoadInteger(HH,GetHandleId(htae),StringHash("TSEReverseIgnore"))-1))
 call RemoveSavedBoolean(HH,GetHandleId(htae),StringHash("HitTOwnDamage"))
-if UnitIsAlive(htae) then
+if LoadUnitHandle(h,htai,0)==htau and UnitIsAlive(htae) then
 call SetUnitInvulnerable(htae,true)
 call PauseUnit(htae,true)
 endif
@@ -300341,8 +300395,7 @@ endif
 set htau=null
 set htae=null
 endfunction
-function HitTEnd takes nothing returns nothing
-local timer htt=GetExpiredTimer()
+function HitTFinish takes timer htt,boolean inRound returns nothing
 local integer hti=GetHandleId(htt)
 local unit htu=LoadUnitHandle(h,hti,0)
 local unit hte=LoadUnitHandle(h,hti,1)
@@ -300351,6 +300404,9 @@ local sound htsnd=LoadSoundHandle(h,hti,13)
 local timer htvet=LoadTimerHandle(h,hti,21)
 local effect htice=LoadEffectHandle(h,hti,8)
 local timer htwatch=LoadTimerHandle(h,hti,43)
+if htu!=null and LoadTimerHandle(HH,GetHandleId(htu),StringHash("HitTMain"))==htt then
+call RemoveSavedHandle(HH,GetHandleId(htu),StringHash("HitTMain"))
+endif
 if htwatch!=null then
 call PauseTimer(htwatch)
 call FlushChildHashtable(h,GetHandleId(htwatch))
@@ -300377,9 +300433,6 @@ call StopSound(htsnd,false,true)
 endif
 set htsnd=null
 call HitTTargetRelease(hti)
-if TSE_On and TSE_Src==htu then
-call TSE_Stop()
-endif
 if htice!=null and LoadBoolean(HH,GetHandleId(htice),StringHash("HitOwnFx")) then
 call HitOwnFxKeep(htice,0.1,true)
 endif
@@ -300394,11 +300447,16 @@ endif
 call SetUnitTimeScale(htu,1.)
 call SaveBoolean(HH,GetHandleId(htu),HitK("TAct"),false)
 call HitFRefresh(htu)
-if UnitIsAlive(htu) then
+endif
+if TSE_On and TSE_Src==htu then
+call TSE_Stop()
+endif
+if htu!=null then
+if inRound and udg_B and DU2 and UnitIsAlive(htu) then
 call HitProgress(htu,hte,'HtT1')
 endif
 endif
-if htf and hte!=null and UnitIsAlive(hte) and htu!=null and UnitIsAlive(htu) then
+if inRound and udg_B and DU2 and htf and hte!=null and UnitIsAlive(hte) and htu!=null and UnitIsAlive(htu) then
 call SetControlToUnit(htu,hte,1.5,"stun")
 call Push(hte,50.,LoadReal(h,hti,17),575.)
 if HitMarks(hte)>0 then
@@ -300415,6 +300473,24 @@ set hte=null
 set htu=null
 set htt=null
 endfunction
+function HitTEnd takes nothing returns nothing
+call HitTFinish(GetExpiredTimer(),true)
+endfunction
+
+function HitTRoundEnd takes nothing returns nothing
+local integer slot=0
+local timer htt
+loop
+exitwhen slot>=10
+set htt=LoadTimerHandle(HH,GetHandleId(Hero[slot]),StringHash("HitTMain"))
+if htt!=null then
+call HitTFinish(htt,false)
+endif
+set slot=slot+1
+endloop
+set htt=null
+endfunction
+
 function HitTRebound takes nothing returns nothing
 local timer htrt=GetExpiredTimer()
 local integer htri=GetHandleId(htrt)
@@ -300549,12 +300625,14 @@ call HitTPunchRay(htu,hte,0.45)
 if htj==20 then
 call HitSnd("HitTFinalImpact")
 call HitTApplyDamage(hti,11.*HitAgi(htu))
+if LoadUnitHandle(h,hti,0)==htu then
 call SaveBoolean(h,hti,5,true)
 call SaveReal(h,hti,17,hta+bj_PI)
 call SaveReal(h,hti,33,(.01*I2R(LoadInteger(h,hti,25))))
 call SaveReal(h,hti,38,GetUnitX(htu))
 call SaveReal(h,hti,39,GetUnitY(htu))
 call TSE_TimerStart(htt,0.02,true,function HitTRebound)
+endif
 elseif not UnitIsAlive(hte) then
 call HitTEnd()
 else
@@ -300749,6 +300827,7 @@ local timer htvc=CreateTimer()
 local timer htwatch=CreateTimer()
 local effect htice
 local real htia=Atan2(GetUnitY(hte)-GetUnitY(htu),GetUnitX(hte)-GetUnitX(htu))
+call SaveTimerHandle(HH,GetHandleId(htu),StringHash("HitTMain"),htt)
 call SaveBoolean(h,GetHandleId(htt),14,IsUnitInvulnerable(htu))
 call SaveBoolean(h,GetHandleId(htt),15,IsUnitInvulnerable(hte))
 call SaveBoolean(h,GetHandleId(htt),16,IsUnitPaused(htu))
@@ -325842,7 +325921,7 @@ call LANG_U('HShn',3,"Captain of the 5th Division and leader of the Visored — 
 call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
 call LANG_U('HHit',3,"Hit is the legendary hitman of Universe 6. He skips time for a fraction of a second and strikes vital points: the target never even sees what happened. Every fight makes him stronger.|n|nRole: Assassin, Carry, Disabler|n")
 call LANG_U('HHom',2,"Homura Akemi")
-call LANG_U('HHom',3,"Homura Akemi is a magical girl who stops time and rewrites events to protect those close to her. She fights with guns and grenades.|n|nRole: Carry, Caster, Disabler, Support|n")
+call LANG_U('HHom',3,"A magical girl who switches weapons as she blinks, using bullets, rockets and grenades to attack. She stops time across the map and can return an ally to a saved position. "+"Saving her bonded ally lets her take her Devil form.|n|nRole: Carry, Caster, Disabler, Support|n")
 call LANG_U('HHDv',2,"Homura Akemi")
 call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She curses enemies and shields allies from time stops.|n|nRole: Carry, Caster, Disabler, Support|n")
 call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
