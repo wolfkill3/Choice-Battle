@@ -58938,7 +58938,7 @@ endif
 if hwFollow!=null and UnitIsAlive(hwFollow) and GetUnitTypeId(hwFollow)!=0 then
 call SetSpecialEffectPositionWithZ(hwEffect,GetUnitX(hwFollow),GetUnitY(hwFollow),GetUnitZ(hwFollow)+LoadReal(h,hwKey,4))
 if LoadBoolean(h,hwKey,12) then
-    call SetSpecialEffectYaw(hwEffect,GetUnitFacing(hwFollow))
+    call SetSpecialEffectYaw(hwEffect,GetUnitFacing(hwFollow)+90.)
 endif
 endif
 if hwStage<2 and hwAge<hwLife and LoadBoolean(h,hwKey,9) and hwBeat>LoadInteger(h,hwKey,10) then
@@ -59121,7 +59121,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",hwTarget,hwAimX,hwAimY,hwG
 call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",hwTarget,hwAimX,hwAimY,hwGround+13.,hwFacing,1.14,0.92),154)
 elseif hwButton=="e" then
 call HomuraGroundWave(hwAimX,hwAimY,0.75,145)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.02,20.),155)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget)+90.,2.02,20.),155)
 call HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.86,1.23)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hwTarget,hwAimX,hwAimY,hwGround+28.,hwFacing,1.1,0.72),145)
 call HomuraFxAlpha(HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround+95.,hwFacing+180.,1.62,0.95),170)
@@ -59182,7 +59182,7 @@ call HomuraWitchFx("WitchAwakening",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,1.8
 call HomuraWitchFx("WitchVoidBloom",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.,0.32)
 call HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+38.,hwFacing,2.2,1.)
 call HomuraWitchFx("WitchAwakeningCinders",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.14,1.4)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,hwAimX,hwAimY,hwGround+30.,hwFacing,1.52,0.75),85)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,GetUnitX(hwCaster),GetUnitY(hwCaster),GetUnitZ(hwCaster)+30.,GetUnitFacing(hwCaster)+90.,1.52,0.75),85)
 call HomuraGroundWave(hwAimX,hwAimY,1.85,192)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+170.,hwFacing+130.,4.25,1.18),185)
 call HomuraFxAlpha(HomuraWitchFx("WitchTimeAsh",hwCaster,hwAimX,hwAimY,hwGround+98.,hwFacing,2.6,1.58),170)
@@ -298141,7 +298141,7 @@ if LoadInteger(h,hdrId,-hdrStayKey)==hdrTick-1 then
 set hdrStay=LoadReal(h,hdrId,hdrStayKey)+0.1
 endif
 if hdrStay==0. or ModuloInteger(hdrTick,5)==0 then
-    call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hdrEnemy,GetUnitX(hdrEnemy),GetUnitY(hdrEnemy),GetUnitZ(hdrEnemy)+34.,0.,RMaxBJ(0.40,0.96-hdrStay*0.24),0.53),R2I(RMinBJ(195.,95.+hdrStay*52.)))
+    call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hdrEnemy,GetUnitX(hdrEnemy),GetUnitY(hdrEnemy),GetUnitZ(hdrEnemy)+34.,0.,2.5,0.53),R2I(RMinBJ(195.,95.+hdrStay*52.)))
 endif
 call SaveInteger(h,hdrId,-hdrStayKey,hdrTick)
 call SaveReal(h,hdrId,hdrStayKey,hdrStay)
