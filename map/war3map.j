@@ -1275,6 +1275,15 @@ integer CBS_HkN=0
 framehandle array CBS_AllFr
 integer CBS_AllN=0
 framehandle array CBS_TabTxt
+framehandle array CBS_CommandFr
+integer CBS_CommandN=0
+integer CBS_BotFirst=0
+integer CBS_BotTestFirst=0
+framehandle CBS_BotTitle=null
+framehandle CBS_BotDelay=null
+framehandle CBS_BotFill=null
+framehandle CBS_BotReroll=null
+framehandle CBS_BotSlots=null
 framehandle CBS_SaveTxt=null
 framehandle CBS_LoadTxt=null
 framehandle CBS_HkResetTxt=null
@@ -1308,6 +1317,21 @@ integer array CBS_Ab
 integer array CBS_AbN
 boolean array CBS_AbOk // способность включена и видима (общий опрос CBS_AbScan)
 boolean array CBS_AbTg // способность с целью: не Channel или тип цели Channel не 0
+real array CBS_AbCastRange
+real array CBS_AbRadius
+image array CBS_RangeRing
+boolean array CBS_RangeShown
+real array CBS_RangeSize
+unit CBS_RangeHero=null
+integer CBS_RangeAim=0
+integer CBS_RangeRecent=0
+integer CBS_RangeRecentTicks=0
+integer CBS_RangeTipId=0
+integer CBS_RangeTipLevel=-1
+boolean CBS_RangeTipEnglish=false
+real CBS_RangeTipCast=0.
+real CBS_RangeTipArea=0.
+boolean CBS_RangeTipBlast=false
 hashtable CBS_AbHT=null
 // типы предметов в слотах героев (общий опрос в CBS_AbScan) — для иконок вкладки хоткеев без обращения к предмету у себя
 integer array CBS_ItT
@@ -1340,8 +1364,15 @@ string array CBS_MmTex
 boolean CBS_MmOn=false
 // иконки героев на миникарте: всегда или никогда (опция у себя, по умолчанию включена); места 10..29 — иллюзии и клоны
 boolean CBS_MmOpt=true
+integer CBS_Wide=-1
+framehandle CBS_WideTxt=null
 framehandle CBS_MmChk=null
 framehandle CBS_MmLbl=null
+framehandle CBS_RangeKeyText=null
+integer CBS_RangeKeyCode=18
+oskeytype CBS_RangeKey=OSKEY_ALT
+boolean CBS_RangeKeyWait=false
+boolean CBS_RangeAltWas=false
 integer array CBS_MmCol
 unit array CBS_IlU
 integer CBS_IlN=0
@@ -31280,11 +31311,8 @@ if ShOpened then
 set ShOpened=false
 if ShMbWas then
 set ShMbWas=false
-// фрейм multiboard — взятый при загрузке у всех (GetOriginFrame здесь, у одного игрока, — рассинхрон)
 if CBS_OfMb!=null then
 call ShowFrame(CBS_OfMb,true)
-else
-call ShowFrame(GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0),true)
 endif
 endif
 if ShMain!=null then
@@ -48539,12 +48567,6 @@ function Trig_StatusBar_Actions takes nothing returns nothing
     call ShowFrame( OpenShopButtonText, true )
     call SetFrameRelativePoint( OpenShopButtonText, FRAMEPOINT_CENTER, OpenShopButton, FRAMEPOINT_CENTER, .00033, .0 )
 
-    set tOnPress = CreateTrigger( )
-    set tOnUnPress = CreateTrigger( )
-    call TriggerRegisterFrameEvent( tOnPress, OpenShopButton, FRAMEEVENT_MOUSE_DOWN )
-    call TriggerRegisterFrameEvent( tOnUnPress, OpenShopButton, FRAMEEVENT_MOUSE_UP )
-    call TriggerAddAction( tOnPress, function OnButtonPress )
-    call TriggerAddAction( tOnUnPress, function OnButtonUnpress )
     // клик ведёт в Sh_Toggle — она объявлена ниже, поэтому действие вешает Sh_Init;
     // триггер создаёт тот, кто успеет первым
     if ShTrgOpen==null then
@@ -50201,6 +50223,7 @@ endloop
 call MultiboardDisplay(mbg,true)
 call MultiboardMinimize(mbg,true)
 call MultiboardMinimize(mbg,false)
+set CBS_OfMb=GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0)
 set mbitem=null
 call UpdateMultiboard()
 
@@ -62739,6 +62762,15 @@ endif
 return ""
 endfunction
 // надписи — и при загрузке, и при -en / -ru
+function CBS_DisplayText takes nothing returns nothing
+local string wide=Lng("Авто","Auto")
+if CBS_Wide==1 then
+set wide=Lng("Вкл.","On")
+elseif CBS_Wide==0 then
+set wide=Lng("Выкл.","Off")
+endif
+call SetFrameText(CBS_WideTxt,Lng("Широкий экран","Widescreen")+" · "+wide)
+endfunction
 function CBS_LangRefresh takes nothing returns nothing
 if CBS_FrN==0 then
 return
@@ -62753,7 +62785,7 @@ endif
 call SetFrameText(HPB_MText[0],Lng("Настройки карты","Map settings"))
 call SetFrameText(CBS_Head[0],"|cFFFFA500"+Lng("Полоски HP","HP bars")+"|r")
 call SetFrameText(CBS_Head[1],"|cFFFFA500"+Lng("Язык","Language")+"|r")
-call SetFrameText(CBS_Head[2],"|cFFFFA500"+Lng("Команды (как в чате)","Commands (same as chat)")+"|r")
+call SetFrameText(CBS_Head[2],Lng("Команды","Commands"))
 call SetFrameText(CBS_DbLbl,"|cFFFFA500"+Lng("Озвучка DB","DB voice")+"|r")
 call SetFrameText(CBS_Head[3],"|cFFFFA500"+Lng("Цвета: свой / союзники / враги","Colours: own / allies / enemies")+"|r")
 call SetFrameText(CBS_Head[4],"|cFFFFA500"+Lng("Масштаб","Scale")+"|r")
@@ -62782,16 +62814,23 @@ call SetFrameText(CBS_Fr[CBS_ResetC+1],Lng("Сбросить цвета","Reset 
 call SetFrameText(CBS_Fr[CBS_ResetS+1],Lng("Сброс","Reset"))
 call SetFrameText(CBS_TabTxt[0],Lng("Основное","General"))
 call SetFrameText(CBS_TabTxt[1],Lng("Хоткеи","Hotkeys"))
+call SetFrameText(CBS_TabTxt[2],Lng("Команды","Commands"))
+call SetFrameText(CBS_BotTitle,Lng("Боты","Bots"))
+call SetFrameText(CBS_BotFill,Lng("Включить ботов","Enable bots"))
+call SetFrameText(CBS_BotDelay,Lng("Задержка: ","Delay: ")+I2S(BOT_OrderDelayMs)+Lng(" мс"," ms"))
+call SetFrameText(CBS_BotReroll,Lng("Сменить всех ботов","Reroll all bots"))
+call SetFrameText(CBS_BotSlots,Lng("Сменить бота по слоту","Reroll bot by slot"))
 call SetFrameText(CBS_SaveTxt,Lng("Сохранить","Save"))
 call SetFrameText(CBS_LoadTxt,Lng("Загрузить","Load"))
+call CBS_DisplayText()
 call SetFrameText(CBS_HkHead[0],"|cFFFFA500"+Lng("Предметы","Items")+"|r")
 call SetFrameText(CBS_HkNote[0],Lng("Клавиша нажимает эту кнопку на панели игры (не во время набора в чате).","The key presses this button on the game panel (not while typing in chat)."))
 call SetFrameText(CBS_HkNote[1],Lng("Если клавиша уже занята в игре, сработает и её действие.","If the key is already used by the game, its action works too."))
 call SetFrameText(CBS_HkResetTxt,Lng("Сбросить хоткеи","Reset hotkeys"))
 call SetFrameText(CBS_AlLbl,Lng("Автопрокачка способностей","Auto-learn abilities"))
-call SetFrameText(CBS_QcLbl,Lng("Квиккаст: каст сразу в курсор по клавише","Quick cast: cast at the cursor on key press"))
-call SetFrameText(CBS_MmLbl,Lng("Иконки героев на миникарте","Hero icons on the minimap"))
-call SetFrameText(CBS_SmLbl,Lng("Смарткаст: каст в курсор, когда клавишу отпустили","Smart cast: cast at the cursor on key release"))
+call SetFrameText(CBS_QcLbl,Lng("Квиккаст: при нажатии","Quick cast: on key press"))
+call SetFrameText(CBS_MmLbl,Lng("Миникарта: герои","Minimap hero icons"))
+call SetFrameText(CBS_SmLbl,Lng("Смарткаст: при отпускании","Smart cast: on key release"))
 call ExecuteFunc("CBS_HkRefresh")
 endfunction
 // ---- цвета полосок и ползунки (всё локально, без синхронизации) ----
@@ -62910,6 +62949,8 @@ function CBS_RgbShow takes nothing returns nothing
 local integer cbK=0
 local boolean cbM=HPB_MOpen and CBS_Tab==0
 local boolean cbV=cbM and CBS_ColSel>=0
+local boolean cbC=HPB_MOpen and CBS_Tab==2
+local boolean cbRed=GetLocalPlayer()==Player(0)
 loop
 exitwhen cbK>=CBS_RgbN
 call ShowFrame(CBS_RgbFr[cbK],cbV)
@@ -62947,6 +62988,12 @@ set cbK=0
 loop
 exitwhen cbK>=CBS_AllN
 call ShowFrame(CBS_AllFr[cbK],HPB_MOpen)
+set cbK=cbK+1
+endloop
+set cbK=0
+loop
+exitwhen cbK>=CBS_CommandN
+call ShowFrame(CBS_CommandFr[cbK],cbC and (cbK<CBS_BotFirst or (cbRed and (cbK<CBS_BotTestFirst or udg_test))))
 set cbK=cbK+1
 endloop
 endfunction
@@ -63160,6 +63207,16 @@ local integer cbS
 local string cbT
 if CBS_FrN==0 then
 return
+endif
+if CBS_RangeKeyText!=null then
+set cbT="Alt"
+set cbS=CBS_KeyByCode(CBS_RangeKeyCode)
+if CBS_RangeKeyWait then
+set cbT="?"
+elseif cbS>0 then
+set cbT=CBS_KeyName[cbS-1]
+endif
+call SetFrameText(CBS_RangeKeyText,Lng("Кольца: ","Range rings: ")+cbT)
 endif
 if ShHotText!=null then
 if ShHotWait then
@@ -63458,6 +63515,338 @@ set cbH=.12
 endif
 return x>=cbL and x<=cbL+cbW and y>=cbB and y<=cbB+cbH
 endfunction
+function CBS_RangeNumber takes string text, string label returns real
+local integer start=StringFind(text,"\n"+label,false)
+local integer stop
+local integer i
+local integer digitsEnd
+local string c
+if start<0 then
+return 0.
+endif
+set start=start+StringLength(label)+1
+set stop=StringLength(text)
+loop
+exitwhen start>=stop or SubString(text,start,start+1)!=" "
+set start=start+1
+endloop
+set i=start
+loop
+exitwhen i>=stop
+set c=SubString(text,i,i+1)
+exitwhen StringFind("0123456789",c,true)<0
+set i=i+1
+endloop
+if i==start then
+return 0.
+endif
+set digitsEnd=i
+loop
+exitwhen i>=stop or (SubString(text,i,i+1)!=" " and SubString(text,i,i+1)!="\r")
+set i=i+1
+endloop
+set c=SubString(text,i,stop)
+// An interval, formula or multistage measurement is not a single radius.
+if c=="" or SubString(c,0,1)=="\n" or SubString(c,0,3)=="ед." then
+return I2R(S2I(SubString(text,start,digitsEnd)))
+endif
+return 0.
+endfunction
+function CBS_RangeDescriptionId takes unit hero, integer id returns integer
+local integer owner=PH(OwnerOf(hero))
+local integer mode
+// These switches share a cast button. The badge descriptions have one value per mode.
+if id=='GKQ1' then
+return 'GKQ2'+IMaxBJ(0,IMinBJ(4,R2I(LoadReal(HH,owner,VariationQHash))))
+elseif id=='GKW1' or id=='GKW5' then
+set mode=R2I(LoadReal(HH,owner,VariationWHash))
+if mode>=3 and mode<=4 then
+return 'GKW6'+mode-3
+elseif mode>=0 and mode<=2 then
+return 'GKW2'+mode
+endif
+elseif id=='GKT1' then
+if LoadReal(HH,owner,VariationTHash)==1. then
+return 'GKT3'
+endif
+return 'GKT2'
+elseif id=='A0H8' and (GetUnitTypeId(hero)=='H02F' or GetUnitTypeId(hero)=='H05Y') then
+if LoadReal(HH,owner,VariationTHash)==1. then
+return 'KrT2'
+endif
+return 'KrT1'
+elseif id=='HtW1' then
+return 'HtWa'+IMaxBJ(0,IMinBJ(2,LoadInteger(HH,owner,StringHash("HitVW"))))
+elseif id=='HtE1' then
+return 'HtEa'+IMaxBJ(0,IMinBJ(1,LoadInteger(HH,owner,StringHash("HitVE"))))
+endif
+return id
+endfunction
+function CBS_RangeTip takes integer id, integer rank returns nothing
+local string text
+local integer i
+if CBS_RangeTipId==id and CBS_RangeTipLevel==rank and CBS_RangeTipEnglish==LANG_EN then
+return
+endif
+set CBS_RangeTipId=id
+set CBS_RangeTipLevel=rank
+set CBS_RangeTipEnglish=LANG_EN
+set text=GetAbilityBaseStringLevelFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,rank)
+if text==null or text=="" then
+set text=GetAbilityBaseStringFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED)
+endif
+if text==null then
+set text=""
+endif
+set text="\n"+StringReplace(StringReplace(text,"|n","\n",true),"|r","",false)
+loop
+set i=StringFind(text,"|c",false)
+exitwhen i<0
+set text=SubString(text,0,i)+SubString(text,i+10,StringLength(text))
+endloop
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Cast range:")
+if CBS_RangeTipCast==0. then
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Range:")
+endif
+if CBS_RangeTipCast==0. then
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность применения:")
+endif
+if CBS_RangeTipCast==0. then
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность:")
+endif
+if CBS_RangeTipCast==0. then
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Dash range:")
+endif
+if CBS_RangeTipCast==0. then
+set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность рывка:")
+endif
+set CBS_RangeTipBlast=false
+set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE:")
+if CBS_RangeTipArea==0. then
+set CBS_RangeTipArea=CBS_RangeNumber(text,"Радиус:")
+endif
+if CBS_RangeTipArea==0. then
+set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE of explosion:")
+if CBS_RangeTipArea==0. then
+set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE взрыва:")
+endif
+if CBS_RangeTipArea==0. then
+set CBS_RangeTipArea=CBS_RangeNumber(text,"Blast radius:")
+endif
+if CBS_RangeTipArea==0. then
+set CBS_RangeTipArea=CBS_RangeNumber(text,"Радиус взрыва:")
+endif
+set CBS_RangeTipBlast=CBS_RangeTipArea>0.
+endif
+endfunction
+function CBS_RangeDraw takes integer index, real radius, real x, real y returns nothing
+local image ring=CBS_RangeRing[index]
+local real half
+local boolean visible=radius>0. and radius<=6500.
+if ring==null then
+return
+endif
+if visible then
+// The texture has four transparent pixels beyond the ring.
+set half=radius*256./248.
+if CBS_RangeSize[index]!=half then
+set CBS_RangeSize[index]=half
+call SetImageSize(ring,half*2.)
+endif
+call SetImagePosition(ring,x-half,y-half,0.)
+endif
+if CBS_RangeShown[index]!=visible then
+set CBS_RangeShown[index]=visible
+call ShowImage(ring,visible)
+endif
+set ring=null
+endfunction
+function CBS_RangeHoveredSlot takes nothing returns integer
+local integer slot=0
+local real x=GetMouseScreenRelativeX()
+local real y=GetMouseScreenRelativeY()
+local real calibratedX=CBS_MouseX()
+local real calibratedY=CBS_MouseY()
+local integer calibratedSlot=-1
+local framehandle commandFrame
+loop
+exitwhen slot==12
+set commandFrame=CBS_SlotFr[6+slot]
+if commandFrame!=null and IsFrameVisible(commandFrame) then
+if CBS_InFr(commandFrame,x,y) then
+set commandFrame=null
+return slot
+endif
+if calibratedSlot<0 and CBS_InFr(commandFrame,calibratedX,calibratedY) then
+set calibratedSlot=slot
+endif
+endif
+set slot=slot+1
+endloop
+set commandFrame=null
+return calibratedSlot
+endfunction
+function CBS_RangeEntry takes integer playerIndex, integer slot, integer id returns integer
+local integer i=0
+local integer key
+local integer candidate
+local integer best=-1
+local integer score
+local integer bestScore=-1
+local unit hero=Hero[playerIndex]
+local string icon
+if slot>=0 then
+set icon=GetFrameTexture(CBS_SlotFr[6+slot],1)
+endif
+loop
+exitwhen i>=CBS_AbN[playerIndex]
+set key=playerIndex*60+i
+set candidate=CBS_Ab[key]
+if (id==candidate or (id==0 and slot>=0 and slot==GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_X)+4*GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_Y))) and GetUnitAbilityLevel(hero,candidate)>0 and IsUnitAbilityVisible(hero,candidate) then
+set score=0
+if slot>=0 and icon==GetAbilityBaseStringFieldById(candidate,ABILITY_SF_ICON_NORMAL) then
+set score=score+4
+endif
+if CBS_AbOk[key] then
+set score=score+1
+endif
+if score>bestScore then
+set bestScore=score
+set best=key
+endif
+endif
+set i=i+1
+endloop
+set hero=null
+return best
+endfunction
+function CBS_RangeTick takes nothing returns nothing
+local integer playerIndex=CBS_Me(PId(GetLocalPlayer()))
+local unit hero
+local integer slot
+local integer entry=-1
+local integer id=0
+local integer descriptionId
+local integer rank
+local integer k=0
+local real x=0.
+local real y=0.
+local real areaX=0.
+local real areaY=0.
+local real attack=0.
+local real reach=0.
+local real area=0.
+local real angle
+local boolean aiming=IsCursorInTargetMode()
+if playerIndex>=0 and playerIndex<10 and IsKeyPressed(CBS_RangeKey) and not HPB_MOpen and not ShOpened and not Sh_Typing() then
+set hero=Hero[playerIndex]
+endif
+if hero!=CBS_RangeHero or hero==null then
+set CBS_RangeHero=hero
+set CBS_RangeAim=0
+set CBS_RangeRecent=0
+set CBS_RangeRecentTicks=0
+endif
+if hero!=null and UnitIsAlive(hero) and IsUnitSelected(hero,GetLocalPlayer()) then
+set x=GetUnitX(hero)
+set y=GetUnitY(hero)
+set areaX=x
+set areaY=y
+set slot=CBS_RangeHoveredSlot()
+if slot>=0 then
+set entry=CBS_RangeEntry(playerIndex,slot,0)
+endif
+if entry>=0 then
+set CBS_RangeRecent=CBS_Ab[entry]
+set CBS_RangeRecentTicks=12
+elseif CBS_RangeRecentTicks>0 then
+set CBS_RangeRecentTicks=CBS_RangeRecentTicks-1
+endif
+if aiming and CBS_RangeAim==0 then
+loop
+exitwhen k>=CBS_KeyN or id!=0
+if IsKeyPressed(CBS_Key[k]) and not CBS_KeyWas[k] then
+set id=CBS_AbByKeyT(CBS_KeyCode[k],true)
+endif
+set k=k+1
+endloop
+if id==0 and CBS_RangeRecentTicks>0 then
+set id=CBS_RangeRecent
+endif
+set CBS_RangeAim=id
+elseif not aiming then
+set CBS_RangeAim=0
+endif
+if aiming and CBS_RangeAim!=0 then
+set entry=CBS_RangeEntry(playerIndex,-1,CBS_RangeAim)
+if slot<0 then
+set areaX=GetMouseWorldX()
+set areaY=GetMouseWorldY()
+endif
+endif
+if entry>=0 then
+set id=CBS_Ab[entry]
+set rank=IMaxBJ(0,IMinBJ(GetUnitAbilityLevel(hero,id),GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS))-1)
+set descriptionId=CBS_RangeDescriptionId(hero,id)
+call CBS_RangeTip(descriptionId,IMaxBJ(0,IMinBJ(rank,GetAbilityBaseIntegerFieldById(descriptionId,ABILITY_IF_LEVELS)-1)))
+set reach=CBS_AbCastRange[entry]
+set area=CBS_AbRadius[entry]
+if reach<=0. then
+set reach=GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_CAST_RANGE,rank)
+endif
+if area<=0. then
+set area=GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_AREA_OF_EFFECT,rank)
+endif
+if CBS_RangeTipCast>0. and (descriptionId!=id or reach==GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_CAST_RANGE,rank) or reach<=0. or reach>6500.) then
+set reach=CBS_RangeTipCast
+endif
+if CBS_RangeTipArea>0. and (descriptionId!=id or area==GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_AREA_OF_EFFECT,rank) or area<=0.) then
+set area=CBS_RangeTipArea
+endif
+if id=='HdQ1' then
+set area=HOMURA_DEVIL_Q_RADIUS
+elseif id=='HdR1' then
+set area=HOMURA_DEVIL_R_RADIUS
+elseif id=='HmP0' then
+set reach=1500.
+elseif id=='HmB0' then
+set reach=2500.
+set area=300.
+elseif id=='HmN0' then
+set reach=4000.
+elseif id=='HmE1' then
+set area=350.
+elseif id=='HmF1' then
+set reach=1200.
+elseif id=='HdF1' or id=='HmF2' then
+set reach=0.
+elseif id=='HmD1' then
+set reach=750.
+elseif id=='HdG1' then
+set reach=1200.
+endif
+if id=='GKQ1' and CBS_RangeTipBlast then
+if aiming and CBS_RangeAim==id and slot<0 and reach>0. and reach<=6500. then
+set angle=Atan2(areaY-y,areaX-x)
+set areaX=x+reach*Cos(angle)
+set areaY=y+reach*Sin(angle)
+else
+set area=0.
+endif
+endif
+else
+set attack=GetUnitAttackRangeByIndex(hero,0)
+endif
+else
+set CBS_RangeAim=0
+set CBS_RangeRecent=0
+set CBS_RangeRecentTicks=0
+endif
+call CBS_RangeDraw(0,attack,x,y)
+call CBS_RangeDraw(1,reach,x,y)
+call CBS_RangeDraw(2,area,areaX,areaY)
+set hero=null
+endfunction
 function CBS_QcSend takes integer cbId returns nothing
 local real cbX=GetMouseWorldX()
 local real cbY=GetMouseWorldY()
@@ -63632,20 +64021,32 @@ local integer cbS
 local integer cbA=0
 local boolean cbP
 local framehandle cbF
-local boolean cbCapturing=ShHotWait or CBS_BindWait>=0
+local boolean cbCapturing=ShHotWait or CBS_RangeKeyWait or CBS_BindWait>=0
 local boolean cbShopDown=false
 local boolean cbEnabled=not CBS_OffHas(64)
 set CBS_KT=CBS_KT+1
-if cbEnabled and ShHotWait then
+if cbEnabled and (ShHotWait or CBS_RangeKeyWait) then
     if not HPB_MOpen or CBS_Tab!=1 or IsKeyPressed(OSKEY_ESCAPE) then
         set ShHotWait=false
+        set CBS_RangeKeyWait=false
+        call CBS_HkRefresh()
+    elseif CBS_RangeKeyWait and IsKeyPressed(OSKEY_ALT) and not CBS_RangeAltWas then
+        set CBS_RangeKeyCode=18
+        set CBS_RangeKey=OSKEY_ALT
+        set CBS_RangeKeyWait=false
         call CBS_HkRefresh()
     else
         loop
-            exitwhen cbK>=CBS_KeyN or not ShHotWait
+            exitwhen cbK>=CBS_KeyN or (not ShHotWait and not CBS_RangeKeyWait)
             if IsKeyPressed(CBS_Key[cbK]) and not CBS_KeyWas[cbK] then
-                set ShHotCode=CBS_KeyCode[cbK]
-                set ShHotWait=false
+                if CBS_RangeKeyWait then
+                    set CBS_RangeKeyCode=CBS_KeyCode[cbK]
+                    set CBS_RangeKey=CBS_Key[cbK]
+                    set CBS_RangeKeyWait=false
+                else
+                    set ShHotCode=CBS_KeyCode[cbK]
+                    set ShHotWait=false
+                endif
                 call CBS_HkRefresh()
             endif
             set cbK=cbK+1
@@ -63684,6 +64085,7 @@ set cbK=cbK+1
 endloop
 endif
 endif
+set CBS_RangeAltWas=IsKeyPressed(OSKEY_ALT)
 set cbK=0
 loop
     exitwhen cbK>=CBS_KeyN or cbShopDown
@@ -63765,6 +64167,7 @@ endif
 if CBS_QC or CBS_SC then
 call CBS_QcTick(cbP)
 endif
+call CBS_RangeTick()
 set cbK=0
 loop
 exitwhen cbK>=CBS_KeyN
@@ -63883,6 +64286,8 @@ set cbD=cbD+";0"
 endif
 set cbI=cbI+1
 endloop
+set cbD=cbD+";"+I2S(CBS_Wide)
+set cbD=cbD+";"+I2S(CBS_RangeKeyCode)
 return cbD
 endfunction
 // файл — скрипт Preload: при чтении (Preloader) выполняется вставленный вызов SetPlayerName(Player(14), данные)
@@ -63900,12 +64305,17 @@ local integer cbI=0
 local integer cbV
 local real cbR
 local integer shopKey
+local integer rangeKey
+local string wideSetting
 call SetPlayerName(PlayerV(14),"")
 call Preloader(CBS_FILE)
 set cbD=GetPlayerName(PlayerV(14))
 call SetPlayerName(PlayerV(14),cbN)
 set ShHotCode=66
 set ShHotWait=false
+set CBS_RangeKeyCode=18
+set CBS_RangeKey=OSKEY_ALT
+set CBS_RangeKeyWait=false
 if CBS_Tok(cbD,0)!="CB1" then
 call CBS_HkRefresh()
 if cbSay then
@@ -63964,6 +64374,18 @@ set shopKey=S2I(CBS_Tok(cbD,49))
 if CBS_KeyByCode(shopKey)>0 then
 set ShHotCode=shopKey
 endif
+set rangeKey=S2I(CBS_Tok(cbD,54))
+set cbV=CBS_KeyByCode(rangeKey)
+if cbV>0 then
+set CBS_RangeKeyCode=rangeKey
+set CBS_RangeKey=CBS_Key[cbV-1]
+endif
+set wideSetting=CBS_Tok(cbD,53)
+if wideSetting=="0" or wideSetting=="1" then
+set CBS_Wide=S2I(wideSetting)
+call SetWidescreenState(CBS_Wide==1)
+endif
+call CBS_DisplayText()
 // озвучка DB: флаг SOUND_LANGUAGE читается только для локального игрока (какой звук играть у себя),
 // поэтому из файла выставляем его сразу и локально, без синхронизации (через 3 с она у игрока не срабатывала)
 if CBS_Tok(cbD,47)=="1" then
@@ -64010,19 +64432,24 @@ endif
 endfunction
 // вкладки: активная — золотой текст
 function CBS_TabPaint takes nothing returns nothing
-if CBS_Tab==0 then
-call SetFrameTextColour(CBS_TabTxt[0],0xFFFFD700)
-call SetFrameTextColour(CBS_TabTxt[1],0xFF909090)
+local integer cbK=0
+loop
+exitwhen cbK==3
+if CBS_Tab==cbK then
+call SetFrameTextColour(CBS_TabTxt[cbK],0xFFFFD700)
 else
-call SetFrameTextColour(CBS_TabTxt[0],0xFF909090)
-call SetFrameTextColour(CBS_TabTxt[1],0xFFFFD700)
+call SetFrameTextColour(CBS_TabTxt[cbK],0xFF909090)
 endif
+set cbK=cbK+1
+endloop
 endfunction
 // локальные кнопки окна: 200..202 — выбор цвета (повторное нажатие прячет ползунки), 210 — сброс цветов, 211 — сброс масштабов,
 // 212 — сброс хоткеев, 220 / 221 — вкладки, 300 / 301 — сохранить / загрузить, 400..417 — ячейка хоткея
 function CBS_Local takes integer cbK returns nothing
 local integer cbI=0
 if cbK>=400 and cbK<418 then
+set ShHotWait=false
+set CBS_RangeKeyWait=false
 if CBS_BindWait==CBS_CellSlot(cbK-400) then
 set CBS_BindWait=-1
 else
@@ -64040,9 +64467,11 @@ elseif cbK>=230 and cbK<=231 then
 set CBS_HkPage=cbK-230
 set CBS_BindWait=-1
 call CBS_HkRefresh()
-elseif cbK==213 then
+elseif cbK==213 or cbK==214 then
 set CBS_BindWait=-1
-set ShHotWait=true
+set ShHotWait=cbK==213
+set CBS_RangeKeyWait=cbK==214
+set CBS_RangeAltWas=IsKeyPressed(OSKEY_ALT)
 set cbI=0
 loop
 exitwhen cbI>=CBS_KeyN
@@ -64053,6 +64482,9 @@ call CBS_HkRefresh()
 elseif cbK==212 then
 set ShHotCode=66
 set ShHotWait=false
+set CBS_RangeKeyCode=18
+set CBS_RangeKey=OSKEY_ALT
+set CBS_RangeKeyWait=false
 loop
 exitwhen cbI>29
 set CBS_Bind[cbI]=0
@@ -64060,9 +64492,11 @@ set cbI=cbI+1
 endloop
 set CBS_BindWait=-1
 call CBS_HkRefresh()
-elseif cbK==220 or cbK==221 then
+elseif cbK>=220 and cbK<=222 then
 set CBS_Tab=cbK-220
 set CBS_BindWait=-1
+set ShHotWait=false
+set CBS_RangeKeyWait=false
 set CBS_Drag=-1
 call CBS_TabPaint()
 call HPB_MenuShow(HPB_MOpen)
@@ -64073,6 +64507,14 @@ call CBS_HkRefresh()
 elseif cbK==242 then
 set CBS_MmOpt=CBS_MmOpt==false
 call CBS_RgbShow()
+elseif cbK==243 then
+if CBS_Wide==1 then
+set CBS_Wide=0
+else
+set CBS_Wide=1
+endif
+call SetWidescreenState(CBS_Wide==1)
+call CBS_DisplayText()
 elseif cbK==240 or cbK==241 then
 // квиккаст и смарткаст — не вместе
 if cbK==240 then
@@ -64201,7 +64643,11 @@ function CBS_Click takes nothing returns nothing
 local integer cbK
 if TrigP()==GetLocalPlayer() then
 set cbK=GetFrameContext(GetTriggerFrame())
-if cbK>=200 then
+if cbK>=500 and cbK<=513 then
+if GetLocalPlayer()==Player(0) then
+call SendSyncData("CBBT",I2S(cbK))
+endif
+elseif cbK>=200 then
 call CBS_Local(cbK)
 else
 call SendSyncData("CBST",I2S(cbK))
@@ -64496,6 +64942,8 @@ local ability cbA
 local integer cbX
 local integer cbY
 local unit cbU
+local integer rangeIndex
+local integer rank
 // иллюзии героев и клоны (Наруто H14F, Тобирама H34X, Итачи H007) — для иконок на миникарте; общий код у всех
 set CBS_IlN=0
 if CBS_IlG!=null then
@@ -64534,9 +64982,15 @@ exitwhen cbA==null
 // только способности с кнопкой (иконкой): без инвентаря, движения, атаки и прочих служебных
 if GetAbilityBaseStringFieldById(GetAbilityTypeId(cbA),ABILITY_SF_ICON_NORMAL)!="" and GetAbilityBaseStringFieldById(GetAbilityTypeId(cbA),ABILITY_SF_ICON_NORMAL)!=null then
 set CBS_Ab[cbP*60+CBS_AbN[cbP]]=GetAbilityTypeId(cbA)
+set rangeIndex=cbP*60+CBS_AbN[cbP]
+set CBS_AbCastRange[rangeIndex]=0.
+set CBS_AbRadius[rangeIndex]=0.
 // скрытая способность (выключенная стадия): поля экземпляра не читаем — крит Game.dll (15 окт)
 if IsUnitAbilityVisible(Hero[cbP],GetAbilityTypeId(cbA)) and GetUnitAbilityLevel(Hero[cbP],GetAbilityTypeId(cbA))>0 then
 set CBS_AbOk[cbP*60+CBS_AbN[cbP]]=IsAbilityEnabled(cbA)
+set rank=CBS_QcLv(Hero[cbP],GetAbilityTypeId(cbA))
+set CBS_AbCastRange[rangeIndex]=GetAbilityRealLevelField(cbA,ABILITY_RLF_CAST_RANGE,rank)
+set CBS_AbRadius[rangeIndex]=GetAbilityRealLevelField(cbA,ABILITY_RLF_AREA_OF_EFFECT,rank)
 // тип цели — из таблицы способности (поля экземпляра не читаем)
 set CBS_AbTg[cbP*60+CBS_AbN[cbP]]=CBS_QcNcl(Hero[cbP],GetAbilityTypeId(cbA))=="" or GetAbilityBaseIntegerLevelFieldById(GetAbilityTypeId(cbA),ABILITY_ILF_TARGET_TYPE,CBS_QcLv(Hero[cbP],GetAbilityTypeId(cbA)))!=0
 else
@@ -65186,7 +65640,8 @@ local integer cbK=0
 local framehandle cbF
 local real cbX
 local real cbY
-local integer cbN=0 // занятых мест в списке команд
+local integer cbN=0
+local integer commandStart
 if HPB_Menu==null or CBS_FrN>0 then
 return
 endif
@@ -65214,14 +65669,18 @@ elseif cbK==1 then
 //call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.007),CBS_PY(-.0955))
 call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.152))
 elseif cbK==2 then
-//call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.007),CBS_PY(-.1195))
-call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.200))
+call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.042))
 elseif cbK==3 then
 call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.016),CBS_PY(-.166))
 else
 call SetFrameRelativePoint(CBS_Head[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.042))
 endif
+if cbK==2 then
+set CBS_CommandFr[CBS_CommandN]=CBS_Head[cbK]
+set CBS_CommandN=CBS_CommandN+1
+else
 call CBS_Add(CBS_Head[cbK])
+endif
 set cbK=cbK+1
 endloop
 // цвета «свой / союзники / враги»: образцы-кнопки, под ними подписи; нажатие открывает ползунки R/G/B
@@ -65322,36 +65781,70 @@ set CBS_DbLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSDbVoiceLabel",HPB_Men
 call CBS_Add(CBS_DbLbl)
 call CBS_Button(105,"-DB Jap",.330,-.168,.05,cbT)
 call CBS_Button(106,"-DB Eng",.388,-.168,.05,cbT)
-// команды: столбец, кнопка с командой и подпись справа
+// Вкладка команд: общие команды и параметры экрана справа, управление ботами слева.
+set commandStart=CBS_FrN
 set cbK=0
 loop
 exitwhen cbK>=11
 // -mr, -cr, -damage, -tdamage, -theal в окне не нужны (остались в чате)
-if cbK!=2 and cbK!=3 and cbK!=4 and cbK!=5 and cbK!=6 then
-//set cbX=.007+.117*(cbN/4)
-//set cbY=-.128-.0165*ModuloInteger(cbN,4)
+if cbK<2 or cbK>=7 then
 set cbX=.252
-//set cbY=-.200-.029*cbN
-set cbY=-.212-.027*cbN
+set cbY=-.060-.030*cbN
 set cbN=cbN+1
 call CBS_Button(cbK,CBS_Cmd(cbK),cbX,cbY,.07,cbT)
-set CBS_Lbl[cbK]=CreateFrameByType("SIMPLETEXT","CBSLabel",HPB_Menu,"",cbK)
-//call CBS_Text(CBS_Lbl[cbK],.0068,0xFFFFFFFF)
-call CBS_Text(CBS_Lbl[cbK],.012,0xFFFFFFFF)
-call SetFrameTextAlignment(CBS_Lbl[cbK],TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_MIDDLE)
-//call SetFrameRelativePoint(CBS_Lbl[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(cbX+.043),CBS_PY(cbY-.00725))
-call SetFrameRelativePoint(CBS_Lbl[cbK],FRAMEPOINT_LEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(cbX+.076),CBS_PY(cbY-.012))
+set CBS_Lbl[cbK]=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSLabel",HPB_Menu,"",cbK),.011,0xFFFFFFFF,cbX+.076,cbY-.012)
 call CBS_Add(CBS_Lbl[cbK])
 endif
 set cbK=cbK+1
 endloop
-// вкладки и «Сохранить / Загрузить» — видны на обеих вкладках
+call CBS_Button(243,"",.252,-.252,.155,cbT)
+set CBS_WideTxt=CBS_Fr[CBS_FrN-1]
+set cbK=commandStart
+loop
+exitwhen cbK>=CBS_FrN
+set CBS_CommandFr[CBS_CommandN]=CBS_Fr[cbK]
+set CBS_CommandN=CBS_CommandN+1
+set cbK=cbK+1
+endloop
+set CBS_FrN=commandStart
+set CBS_BotFirst=CBS_CommandN
+set CBS_BotTitle=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotTitle",HPB_Menu,"",0),.015,0xFFFFA500,.016,-.042)
+call CBS_Add(CBS_BotTitle)
+call CBS_Button(500,"",.016,-.060,.147,cbT)
+set CBS_BotFill=CBS_Fr[CBS_FrN-1]
+set CBS_BotDelay=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotDelay",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.102)
+call CBS_Add(CBS_BotDelay)
+call CBS_Button(501,"-10",.016,-.120,.045,cbT)
+call CBS_Button(502,"+10",.067,-.120,.045,cbT)
+set CBS_BotTestFirst=CBS_BotFirst+CBS_FrN-commandStart
+call CBS_Button(503,"",.016,-.171,.147,cbT)
+set CBS_BotReroll=CBS_Fr[CBS_FrN-1]
+set CBS_BotSlots=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotSlots",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.212)
+call CBS_Add(CBS_BotSlots)
+set cbK=0
+loop
+exitwhen cbK==10
+call CBS_Button(504+cbK,I2S(cbK+1),.016+.041*ModuloInteger(cbK,5),-.225-.031*(cbK/5),.035,cbT)
+set cbK=cbK+1
+endloop
+set cbK=commandStart
+loop
+exitwhen cbK>=CBS_FrN
+set CBS_CommandFr[CBS_CommandN]=CBS_Fr[cbK]
+set CBS_CommandN=CBS_CommandN+1
+set cbK=cbK+1
+endloop
+set CBS_FrN=commandStart
+// Вкладки и кнопки сохранения видны во всём окне настроек.
 call CBS_Button(220,"",.010,-.008,.075,cbT)
 call CBS_MoveLast2(true)
 set CBS_TabTxt[0]=CBS_AllFr[CBS_AllN-1]
 call CBS_Button(221,"",.090,-.008,.075,cbT)
 call CBS_MoveLast2(true)
 set CBS_TabTxt[1]=CBS_AllFr[CBS_AllN-1]
+call CBS_Button(222,"",.170,-.008,.075,cbT)
+call CBS_MoveLast2(true)
+set CBS_TabTxt[2]=CBS_AllFr[CBS_AllN-1]
 call CBS_Button(300,"",.160,-.372,.075,cbT)
 call CBS_MoveLast2(true)
 set CBS_SaveTxt=CBS_AllFr[CBS_AllN-1]
@@ -65524,6 +66017,9 @@ set CBS_HkResetTxt=CBS_HkFr[CBS_HkN-1]
 call CBS_Button(213,"Shop: B",.16,-.292,.13,cbT)
 call CBS_MoveLast2(false)
 set ShHotText=CBS_HkFr[CBS_HkN-1]
+call CBS_Button(214,"",.304,-.292,.154,cbT)
+call CBS_MoveLast2(false)
+set CBS_RangeKeyText=CBS_HkFr[CBS_HkN-1]
 // квиккаст / смарткаст: квадрат-кнопка (у себя) и галочка поверх
 set cbK=0
 loop
@@ -65581,7 +66077,7 @@ call SetFrameRelativePoint(CBS_MmChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,
 call SetFrameTextureEx(CBS_MmChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
 call SetFramePriority(CBS_MmChk,6)
 call ShowFrame(CBS_MmChk,false)
-set CBS_MmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSMinimapOptLabel",HPB_Menu,"",0),.012,0xFFFFFFFF,.274,-.3305)
+set CBS_MmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSMinimapOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3305)
 call CBS_AddHk(CBS_MmLbl)
 set CBS_IlG=CreateGroup()
 set CBS_OfMini=GetOriginFrame(ORIGIN_FRAME_MINIMAP,0)
@@ -65655,6 +66151,26 @@ call CBS_LangRefresh()
 call HPB_MenuShow(HPB_MOpen)
 // сохранённые настройки этого игрока — сразу при старте (каждый читает свой файл, только локальные настройки)
 call CBS_Load(false)
+set cbK=0
+loop
+exitwhen cbK==3
+// Allocate on every client in the same order. Position, size and visibility are local.
+set CBS_RangeRing[cbK]=CreateImage("UI\\ChoiceRangeRing.tga",256.,256.,0.,0.,0.,0.,0.,0.,0.,2)
+if CBS_RangeRing[cbK]!=null then
+call SetImageRenderAlways(CBS_RangeRing[cbK],true)
+call ShowImage(CBS_RangeRing[cbK],false)
+endif
+set cbK=cbK+1
+endloop
+if CBS_RangeRing[0]!=null then
+call SetImageColor(CBS_RangeRing[0],255,180,66,235)
+endif
+if CBS_RangeRing[1]!=null then
+call SetImageColor(CBS_RangeRing[1],80,220,255,235)
+endif
+if CBS_RangeRing[2]!=null then
+call SetImageColor(CBS_RangeRing[2],212,123,255,235)
+endif
 call TSE_TimerStart(CreateTimer(),0.02,true,function CBS_KeyDispatch)
 call TSE_TimerStart(CreateTimer(),0.02,true,function CBS_UiTick)
 // автопрокачка: сохранённое включение — всем через 3 с; сама прокачка — раз в 0.5 с
@@ -273677,14 +274193,19 @@ endloop
 set ShRecN=udg_UIS_Index
 endfunction
 
-function Sh_RecipeOf takes integer id returns integer
-if ShRecN!=udg_UIS_Index then
-call Sh_IndexRecipes()
-endif
+// UI reads the published recipe index. Only synchronized code can extend it.
+function Sh_IndexedRecipe takes integer id returns integer
 if HaveSavedInteger(ShHT,0,id)==false then
 return -1
 endif
 return LoadInteger(ShHT,0,id)
+endfunction
+
+function Sh_RecipeOf takes integer id returns integer
+if ShRecN!=udg_UIS_Index then
+call Sh_IndexRecipes()
+endif
+return Sh_IndexedRecipe(id)
 endfunction
 
 // c — номер по порядку среди непустых компонентов, а не смещение в блоке
@@ -273791,7 +274312,7 @@ exitwhen depth==8
 if Sh_Owns(pid,cur) then
 return sum
 endif
-set k=Sh_RecipeOf(cur)
+set k=Sh_IndexedRecipe(cur)
 if k<0 then
 return sum+Sh_Cost(cur)
 endif
@@ -273800,7 +274321,7 @@ set c=0
 loop
 exitwhen c==11
 if Sh_RecComp(k,c)!=0 and Sh_Owns(pid,Sh_RecComp(k,c))==false then
-if nxt==0 and Sh_RecipeOf(Sh_RecComp(k,c))>=0 then
+if nxt==0 and Sh_IndexedRecipe(Sh_RecComp(k,c))>=0 then
 set nxt=Sh_RecComp(k,c)
 else
 set sum=sum+Sh_Cost(Sh_RecComp(k,c))*Sh_RecCnt(k,c)
@@ -274299,7 +274820,6 @@ set ShCostState[i]=-1
 call BlzFrameSetVisible(ShItemBtn[i],id!=0)
 if id!=0 then
 if id==ShSel[pid] then
-call Sh_Skin(ShItemBtn[i],"war3mapImported\\shop_slot_glow_blue.tga",0.024)
 call BlzFrameSetVertexColor(ShItemBack[i],BlzConvertColor(255,255,255,255))
 if ShSelGlow!=null then
 call BlzFrameClearAllPoints(ShSelGlow)
@@ -274307,7 +274827,6 @@ call BlzFrameSetPoint(ShSelGlow,FRAMEPOINT_BOTTOMLEFT,ShItemBtn[i],FRAMEPOINT_BO
 call BlzFrameSetVisible(ShSelGlow,true)
 endif
 else
-call Sh_Skin(ShItemBtn[i],"war3mapImported\\shop_slot_blue.tga",0.024)
 // невыбранные чуть темнее, когда что-то выбрано — выбранный выделяется ярче
 if ShSel[pid]!=0 then
 call BlzFrameSetVertexColor(ShItemBack[i],BlzConvertColor(255,140,140,140))
@@ -274343,7 +274862,7 @@ endfunction
 function Sh_DrawCraft takes nothing returns nothing
 local integer pid=PId(GetLocalPlayer())
 local integer sel=ShSel[pid]
-local integer k=Sh_RecipeOf(sel)
+local integer k=Sh_IndexedRecipe(sel)
 local integer i=0
 local integer c
 local integer id
@@ -274453,10 +274972,8 @@ loop
 exitwhen i==ShSecTotal
 if i==ShSelSec[pid] then
 call BlzFrameSetText(ShSecTxt[i],"|cffffffff"+ShSecName[i]+"|r")
-call Sh_Skin(ShSecBtn[i],"war3mapImported\\shop_tab_blue.tga",0.1103)
 else
 call BlzFrameSetText(ShSecTxt[i],"|cFFFFA500"+ShSecName[i]+"|r")
-call Sh_Skin(ShSecBtn[i],"war3mapImported\\shop_tab_blue.tga",0.1103)
 endif
 set i=i+1
 endloop
@@ -274464,9 +274981,6 @@ endfunction
 
 // Во что собирается предмет: n-й результат из обратного индекса (0 — нет)
 function Sh_UseOf takes integer id,integer i returns integer
-if ShRecN!=udg_UIS_Index then
-call Sh_IndexRecipes()
-endif
 if id==0 or i>=LoadInteger(ShHT,id,-1) then
 return 0
 endif
@@ -274474,9 +274988,6 @@ return LoadInteger(ShHT,id,i)
 endfunction
 
 function Sh_UseCount takes integer id returns integer
-if ShRecN!=udg_UIS_Index then
-call Sh_IndexRecipes()
-endif
 if id==0 then
 return 0
 endif
@@ -277952,6 +278463,9 @@ endfunction
 function Sh_Tick takes nothing returns nothing
 local integer id
 local boolean inv
+if ShRecN!=udg_UIS_Index then
+call Sh_IndexRecipes()
+endif
 call SG_ExportAllTick()
 call SG_PackageTick()
 call SG_ImportTick()
@@ -278050,7 +278564,7 @@ call Sh_Redraw()
 endif
 elseif tag>=500 and tag<600 then
 // клик по компоненту сборки проваливает выбор вглубь
-set id=Sh_RecComp(Sh_RecipeOf(ShSel[pid]),tag-500)
+set id=Sh_RecComp(Sh_IndexedRecipe(ShSel[pid]),tag-500)
 if id!=0 then
 set ShSel[pid]=id
 call Sh_Redraw()
@@ -278770,6 +279284,7 @@ call BlzFrameSetAbsPoint(ShSecBtn[i],FRAMEPOINT_CENTER,0.087,y)
 call BlzFrameSetSize(ShSecBtn[i],0.1532,0.0416)
 call BlzFrameSetScale(ShSecBtn[i],0.72)
 call Sh_NoGlow(ShSecBtn[i])
+call Sh_Skin(ShSecBtn[i],"war3mapImported\\shop_tab_blue.tga",0.1103)
 call BlzTriggerRegisterFrameEvent(ShTrgClick,ShSecBtn[i],FRAMEEVENT_CONTROL_CLICK)
 set y=y-0.036
 set i=i+1
@@ -279085,13 +279600,13 @@ call BlzFrameSetVisible(ShMain,ShOpened)
 if ShOpenDiag==0 or ShOpenDiag>=6 then
 // мультиборд закрывает магазин: прячем его фрейм так же, как панель эмодзи
 // (таймеры раунда — отдельный фрейм и остаются); при закрытии возвращаем, если был виден
-if GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0)!=null then
+if CBS_OfMb!=null then
 if ShOpened then
-set ShMbWas=IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0))
-call ShowFrame(GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0),false)
+set ShMbWas=IsFrameVisible(CBS_OfMb)
+call ShowFrame(CBS_OfMb,false)
 elseif ShMbWas then
 set ShMbWas=false
-call ShowFrame(GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0),true)
+call ShowFrame(CBS_OfMb,true)
 endif
 endif
 if ShSearch!=null and ShOpened==false then
@@ -326435,9 +326950,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 2 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 3 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 3 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 Beta 3 EN|r")
 endfunction
 function LANG_DataAll takes nothing returns nothing
 call ExecuteFunc("LANG_Data0")
@@ -332514,7 +333029,7 @@ local real x
 local real y
 local framehandle heroFrame
 local framehandle titleFrame
-if not udg_test or not BOT_Active[slot] or old==null or pick!=0 or cmb or (DraftOn and not DraftDone) then
+if not udg_test or not BOT_Active[slot] or old==null or pick!=0 or cmb or (DraftOn and not DraftDone) or (GetPlayerController(PlayerV(slot))==MAP_CONTROL_USER and GetPlayerSlotState(PlayerV(slot))==PLAYER_SLOT_STATE_PLAYING) then
 set old=null
 return false
 endif
@@ -332572,14 +333087,12 @@ set titleFrame=null
 set old=null
 return true
 endfunction
-function BOT_Command takes nothing returns nothing
-local player p=GetTriggerPlayer()
+function BOT_RunCommand takes player p, string command returns nothing
 local integer bi=0
 local integer rerolled=0
 local integer requestedSlot=0
 local integer delayMs
 local string delayText
-local string command=GetEventPlayerChatString()
 // The first live human slot is the host for this command, including games without red.
 loop
 exitwhen bi>=10 or (GetPlayerController(PlayerV(bi))==MAP_CONTROL_USER and GetPlayerSlotState(PlayerV(bi))==PLAYER_SLOT_STATE_PLAYING)
@@ -332594,6 +333107,9 @@ elseif SubString(command,0,10)=="-botdelay " then
     set delayMs=S2I(delayText)
     if delayText==I2S(delayMs) and delayMs>=0 and delayMs<=200 then
         set BOT_OrderDelayMs=delayMs
+        if CBS_BotDelay!=null then
+            call SetFrameText(CBS_BotDelay,Lng("Задержка: ","Delay: ")+I2S(BOT_OrderDelayMs)+Lng(" мс"," ms"))
+        endif
         call DisplayTimedTextToPlayer(p,0,0,5,Lng("Задержка ботов, мс: ","Bot order delay in ms: ")+I2S(BOT_OrderDelayMs))
     else
         call DisplayTimedTextToPlayer(p,0,0,5,"-botdelay 0-200")
@@ -332632,6 +333148,28 @@ set BOT_Enabled=true
 call BOT_Fill()
 if pick!=0 or cmb or (DraftOn and not DraftDone) then
 call DisplayTimedTextToPlayer(p,0,0,5,Lng("Боты включены. Свободные слоты заполнятся после выбора героев.","Bots enabled. Empty slots will be filled after hero selection."))
+endif
+endif
+set p=null
+endfunction
+function BOT_Command takes nothing returns nothing
+call BOT_RunCommand(GetTriggerPlayer(),GetEventPlayerChatString())
+endfunction
+function BOT_MenuSync takes nothing returns nothing
+local player p=GetTriggerSyncPlayer()
+local string data=GetTriggerSyncData()
+local integer action=S2I(data)
+if p==Player(0) and GetPlayerController(p)==MAP_CONTROL_USER and GetPlayerSlotState(p)==PLAYER_SLOT_STATE_PLAYING and data==I2S(action) then
+if action==500 then
+call BOT_RunCommand(p,"-bots")
+elseif action==501 then
+call BOT_RunCommand(p,"-botdelay "+I2S(IMaxBJ(0,BOT_OrderDelayMs-10)))
+elseif action==502 then
+call BOT_RunCommand(p,"-botdelay "+I2S(IMinBJ(200,BOT_OrderDelayMs+10)))
+elseif action==503 and udg_test then
+call BOT_RunCommand(p,"-botreroll")
+elseif action>=504 and action<=513 and udg_test then
+call BOT_RunCommand(p,"-botreroll "+I2S(action-503))
 endif
 endif
 set p=null
@@ -332813,6 +333351,7 @@ set psPlayer=null
 endfunction
 function BOT_Init takes nothing returns nothing
 local trigger chat=CreateTrigger()
+local trigger menu=CreateTrigger()
 local trigger ping=CreateTrigger()
 local trigger pingSync=CreateTrigger()
 local trigger sync=CreateTrigger()
@@ -332822,6 +333361,9 @@ local trigger armor=CreateTrigger()
 local integer bi=0
 call SG_DataInit()
 call BOT_Data()
+call TriggerRegisterPlayerSyncEvent(menu,Player(0),"CBBT",false)
+call TriggerAddAction(menu,function BOT_MenuSync)
+set menu=null
 loop
 exitwhen bi>=12
 call TriggerRegisterPlayerEvent(ping,Player(bi),EVENT_PLAYER_MINIMAP_PING)
