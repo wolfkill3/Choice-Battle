@@ -1,5 +1,7 @@
 ﻿//W3x2lni Data: 2021-11-04 17:40:09.089
 globals
+constant real HOMURA_DEVIL_Q_RADIUS=500.
+constant real HOMURA_DEVIL_R_RADIUS=650.
 unit IoriReflectedSource=null
 integer SG_PackageStage=0
 integer SG_PackageTotal=0
@@ -32194,7 +32196,8 @@ function HomuraReturnModeBadge takes unit hrmUnit,integer hrmSlot,integer hrmId,
     set hrmText=null
 endfunction
 
-function ApplyAbilityMode takes player p,framehandle but,unit modeSelected returns nothing
+function ApplyAbilityMode takes player p,integer modeButton,unit modeSelected returns nothing
+    local framehandle but
     local integer pHid = PH( p )
     local integer butHid = 0
     local integer itemTypeId = 0
@@ -32204,6 +32207,14 @@ function ApplyAbilityMode takes player p,framehandle but,unit modeSelected retur
     local integer hrmOwnerKey
     local integer hrmModeKey
 
+    if modeButton==4 and GetUnitTypeId(modeSelected)=='HHom' then
+        if not IsUnitPaused(modeSelected) and GetUnitAbilityLevel(modeSelected,'HmG1')>0 then
+            call SaveInteger(HH,GetHandleId(modeSelected),StringHash("HomuraNextQ"),ModuloInteger(LoadInteger(HH,GetHandleId(modeSelected),StringHash("HomuraNextQ"))+1,6))
+        endif
+        return
+    endif
+
+    set but=GetFrameByName("AbilityVarBarIcon",modeButton)
     if (GetUnitTypeId(modeSelected)=='HHom' or GetUnitTypeId(modeSelected)=='HHDv') and (p==OwnerOf(modeSelected) or GetPlayerAlliance(OwnerOf(modeSelected),p,ALLIANCE_SHARED_CONTROL)) then
         if but==GetFrameByName("AbilityVarBarIcon",4) and GetUnitTypeId(modeSelected)=='HHDv' then
             set hrmAbility='HdG1'
@@ -32219,20 +32230,6 @@ function ApplyAbilityMode takes player p,framehandle but,unit modeSelected retur
             set hrmOwnerKey=PH(OwnerOf(modeSelected))
             call SaveBoolean(HH,hrmOwnerKey,hrmModeKey,not LoadBoolean(HH,hrmOwnerKey,hrmModeKey))
         endif
-    endif
-    if but==GetFrameByName("AbilityVarBarIcon",4) then
-        set freeSlotId=0
-        loop
-            exitwhen freeSlotId>11
-            if Hero[freeSlotId]==modeSelected and GetUnitTypeId(Hero[freeSlotId])=='HHom' and (p==OwnerOf(Hero[freeSlotId]) or GetPlayerAlliance(OwnerOf(Hero[freeSlotId]),p,ALLIANCE_SHARED_CONTROL)) and not IsUnitPaused(Hero[freeSlotId]) and GetUnitAbilityLevel(Hero[freeSlotId],'HmG1')>0 and IsUnitAbilityVisible(Hero[freeSlotId],'HmG1') then
-                set butHid=GetHandleId(Hero[freeSlotId])
-                call SaveInteger(HH,butHid,StringHash("HomuraNextQ"),ModuloInteger(LoadInteger(HH,butHid,StringHash("HomuraNextQ"))+1,6))
-                set freeSlotId=12
-            endif
-            set freeSlotId=freeSlotId+1
-        endloop
-        set freeSlotId=0
-        set butHid=0
     endif
     if but==GetFrameByName("AbilityVarBarIcon",8) then
         call Haku_QToggle(p)
@@ -32578,9 +32575,8 @@ function HomuraSendWeaponMode takes player sender returns boolean
     endif
     loop
         exitwhen slot>=12
-        if GetUnitTypeId(Hero[slot])=='HHom' and IsUnitSelected(Hero[slot],sender) and GetUnitAbilityLevel(Hero[slot],'HmG1')>0 and IsUnitAbilityVisible(Hero[slot],'HmG1') then
-            call SendSyncData("AVMD",I2S(65+slot))
-            return true
+        if GetUnitTypeId(Hero[slot])=='HHom' and IsUnitSelected(Hero[slot],sender) and GetUnitAbilityLevel(Hero[slot],'HmG1')>0 then
+            return SendSyncData("AVMD",I2S(1+4*16+slot))
         endif
         set slot=slot+1
     endloop
@@ -32622,7 +32618,7 @@ function AbilityModeSync takes nothing returns nothing
         if modeHero<12 and Hero[modeHero]!=null and (modeSender==OwnerOf(Hero[modeHero]) or GetPlayerAlliance(OwnerOf(Hero[modeHero]),modeSender,ALLIANCE_SHARED_CONTROL)) then
             set modeSelected=Hero[modeHero]
         endif
-        call ApplyAbilityMode(modeSender,GetFrameByName("AbilityVarBarIcon",modeButton),modeSelected)
+        call ApplyAbilityMode(modeSender,modeButton,modeSelected)
     endif
     set modeSelected=null
     set modeSender=null
@@ -59155,7 +59151,7 @@ function HomuraWorldShadow takes real hwsX,real hwsY,real hwsYaw returns nothing
     local effect hwsEffect=AddSpecialEffect("Homura\\WitchGroundWave.mdx",hwsX,hwsY)
     if hwsEffect!=null then
         call SetSpecialEffectPositionWithZ(hwsEffect,hwsX,hwsY,GetTerrainHeightAt(hwsX,hwsY)+10.)
-        call SetSpecialEffectMatrixScale(hwsEffect,2.5,2.5,0.18)
+        call SetSpecialEffectMatrixScale(hwsEffect,1.88,1.88,0.18)
         call SetSpecialEffectYaw(hwsEffect,hwsYaw)
         call SetSpecialEffectAnimation(hwsEffect,"stand")
         call SetSpecialEffectTimeScale(hwsEffect,0.36)
@@ -59179,56 +59175,9 @@ function HomuraWorldLightning takes real hwlX,real hwlY,real hwlYaw,real hwlScal
     set hwlEffect=null
 endfunction
 
-function HomuraWorldPulseTick takes nothing returns nothing
-    local timer pulseTimer=GetExpiredTimer()
-    local integer pulseId=GetHandleId(pulseTimer)
-    local unit pulse=LoadUnitHandle(h,pulseId,0)
-    local real remaining=LoadReal(h,pulseId,1)-0.025
-    if remaining<=0. or GetUnitTypeId(pulse)==0 or round!=LoadInteger(h,pulseId,2) or not udg_B or not DU2 then
-        if GetUnitTypeId(pulse)!=0 then
-            call RemoveUnit(pulse)
-        endif
-        call FlushChildHashtable(h,pulseId)
-        call TSE_DestroyTimer(pulseTimer)
-    else
-        if remaining<0.26 then
-            call SetUnitVertexColor(pulse,255,255,255,R2I(220.*remaining/0.26))
-        endif
-        call SaveReal(h,pulseId,1,remaining)
-    endif
-    set pulse=null
-    set pulseTimer=null
-endfunction
-
-function HomuraWorldPulse takes unit caster,real x,real y,real z,real facing returns nothing
-    // Iori uses this model on a dummy. Use the same playback path for its emitters.
-    local unit pulse=CreateUnit(OwnerOf(caster),'e200',x,y,facing)
-    local timer pulseTimer
-    local integer pulseId
-    if pulse!=null then
-        call SetUnitModel(pulse,"Iori\\Iori (15).mdx")
-        call SetUnitCurrentSight(pulse,0.)
-        call SetUnitZ(pulse,z)
-        call SetUnitScale(pulse,4.15,4.15,4.15)
-        call SetUnitVertexColor(pulse,255,255,255,220)
-        call SetUnitAnimationByIndex(pulse,0)
-        call SetUnitTimeScale(pulse,1.4)
-        set pulseTimer=CreateTimer()
-        set pulseId=GetHandleId(pulseTimer)
-        call SaveUnitHandle(h,pulseId,0,pulse)
-        call SaveReal(h,pulseId,1,1.42)
-        call SaveInteger(h,pulseId,2,round)
-        call TSE_TimerStartOwned(pulseTimer,0.025,true,function HomuraWorldPulseTick,OwnerOf(caster))
-    endif
-    set pulse=null
-    set pulseTimer=null
-endfunction
-
 function HomuraWitchVisual takes string hwButton,unit hwCaster,unit hwTarget,real hwAimX,real hwAimY returns nothing
 local real hwGround=GetTerrainHeightAt(hwAimX,hwAimY)+8.
 local real hwFacing=GetUnitFacing(hwCaster)
-local effect hwZone=null
-local timer hwZoneTimer=null
 local effect hwRift=null
 local real hwRiftAngle
 local real hwRiftYaw
@@ -59265,13 +59214,13 @@ call HomuraWitchFx("WitchRuptureAshDense",null,hwAimX,hwAimY,hwGround+75.,hwRift
 call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,hwAimX+65.*Cos(hwRiftSide),hwAimY+65.*Sin(hwRiftSide),hwGround+95.,hwRiftYaw+22.,1.62,0.62),210)
 call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,hwAimX-65.*Cos(hwRiftSide),hwAimY-65.*Sin(hwRiftSide),hwGround+75.,hwRiftYaw-22.,1.36,0.55),185)
 call HomuraFxAlpha(HomuraWitchFx("WitchTimeAsh",null,hwAimX,hwAimY,hwGround+145.,hwRiftYaw,1.56,1.08),170)
-call HomuraWitchBurst("Iori\\bymutou-hongse-purple.mdx","death",hwAimX,hwAimY,hwGround+28.,hwRiftYaw,3.72,2.55,235,1.25)
+call HomuraWitchBurst("Iori\\bymutou-hongse-purple.mdx","death",hwAimX,hwAimY,hwGround+28.,hwRiftYaw,3.1,2.55,235,1.25)
 call HomuraWitchBurst("Iori\\Iori (46).mdx","death",hwAimX,hwAimY,hwGround+155.,hwRiftYaw,3.45,1.65,235,0.66)
 call HomuraWitchBurst("Iori\\Iori (47).mdx","birth",hwAimX-90.*Cos(hwRiftAngle),hwAimY-90.*Sin(hwRiftAngle),hwGround+32.,hwRiftYaw,2.2,1.35,200,0.78)
 call HomuraWitchBurst("Iori\\FSAeff (174).mdx","death",hwAimX+95.*Cos(hwRiftAngle),hwAimY+95.*Sin(hwRiftAngle),hwGround+82.,hwRiftYaw+12.,2.85,1.65,225,1.16)
 call HomuraWitchBurst("Iori\\Iori (13) purple fire.mdx","stand",hwAimX,hwAimY,hwGround+92.,hwRiftYaw,1.65,2.15,175,1.25)
 call HomuraFxAt("Minato-37.mdx",hwAimX,hwAimY,hwGround+132.,hwRiftYaw,2.85,0.52,211,159,255,224)
-call HomuraGroundWave(hwAimX,hwAimY,0.95,188)
+call HomuraGroundWave(hwAimX,hwAimY,HOMURA_DEVIL_Q_RADIUS/347.,215)
 call HomuraFxAt("Others\\WindNewFaw4.mdx",hwAimX,hwAimY,hwGround+12.,hwRiftYaw,1.38,0.60,178,112,247,166)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",null,hwAimX,hwAimY,hwGround+50.,hwRiftYaw+90.,1.9,0.58),174)
 call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",null,hwAimX,hwAimY,hwGround+12.,hwRiftYaw,1.62,0.84),170)
@@ -59305,18 +59254,11 @@ call HomuraGroundWave(hwAimX,hwAimY,1.45,215)
 call HomuraWorldLightning(hwAimX,hwAimY,hwFacing,1.65)
 call HomuraFxAt("Others\\WindNewFaw4.mdx",hwAimX,hwAimY,hwGround+20.,hwFacing,2.42,0.86,165,108,239,154)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",null,hwAimX,hwAimY,hwGround+75.,hwFacing+135.,3.35,1.05),158)
-set hwZone=HomuraWitchFx("WitchLabyrinth",null,hwAimX,hwAimY,hwGround,hwFacing,7.25,3.)
-call HomuraFxAlpha(hwZone,205)
-if hwZone!=null then
-    set hwZoneTimer=LoadTimerHandle(HH,GetHandleId(hwZone),StringHash("HomuraWitchTimer"))
-    call SaveBoolean(h,GetHandleId(hwZoneTimer),9,false)
-endif
-set hwZone=null
-set hwZoneTimer=null
+call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinth",null,hwAimX,hwAimY,hwGround,hwFacing,HOMURA_DEVIL_R_RADIUS/101.,3.),205)
 call HomuraFxAlpha(HomuraWitchFx("WitchWorldEmbers",null,hwAimX,hwAimY,hwGround,hwFacing,1.45,3.),187)
 call HomuraFxAlpha(HomuraWitchFx("WitchSurge",null,hwAimX,hwAimY,hwGround+12.,hwFacing,3.8,0.52),140)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",null,hwAimX,hwAimY,hwGround+85.,hwFacing,4.05,1.7),130)
-call HomuraWorldPulse(hwCaster,hwAimX,hwAimY,hwGround+88.,hwFacing)
+call HomuraWitchBurst("Iori\\Iori (15).mdx","stand",hwAimX,hwAimY,hwGround+96.,hwFacing,6.5,1.4,240,1.42)
 call HomuraWitchBurst("Iori\\Iori (8).mdx","birth",hwAimX,hwAimY,hwGround+135.,hwFacing,3.45,1.3,205,0.84)
 loop
 exitwhen hwSector>=8
@@ -59549,9 +59491,63 @@ endfunction
 function HomuraShowReturnButton takes unit homuraButtonUnit,integer homuraButtonId,boolean homuraButtonVisible returns nothing
     local ability homuraReturnButton=GetUnitAbility(homuraButtonUnit,homuraButtonId)
     if homuraReturnButton!=null then
-        call ShowAbility(homuraReturnButton,homuraButtonVisible)
+        if homuraButtonVisible then
+            if not IsAbilityVisible(homuraReturnButton) or not IsAbilityOrderEnabled(homuraReturnButton) then
+                call EnableUnitAbility(homuraButtonUnit,homuraButtonId,true,true)
+                call ShowAbility(homuraReturnButton,true)
+            endif
+        elseif IsAbilityVisible(homuraReturnButton) or IsAbilityOrderEnabled(homuraReturnButton) then
+            call DisableUnitAbility(homuraButtonUnit,homuraButtonId,true,true)
+            call ShowAbility(homuraReturnButton,false)
+        endif
     endif
     set homuraReturnButton=null
+endfunction
+
+function HomuraStepButtons takes unit caster returns nothing
+    local boolean active=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HdStep"))!=null
+    if GetUnitTypeId(caster)=='HHDv' then
+        if GetUnitAbilityLevel(caster,'HdG2')==0 then
+            call UnitAddAbility(caster,'HdG2')
+        endif
+        if active then
+            call HomuraShowReturnButton(caster,'HdG1',false)
+            call HomuraShowReturnButton(caster,'HdG2',true)
+        else
+            call HomuraShowReturnButton(caster,'HdG2',false)
+            call HomuraShowReturnButton(caster,'HdG1',true)
+        endif
+    endif
+endfunction
+
+function HomuraRecallButtons takes unit caster,real cooldown returns nothing
+    local integer form=GetUnitTypeId(caster)
+    local integer primary='HmF1'
+    local ability primaryAbility
+    if form!='HHom' and form!='HHDv' then
+        return
+    endif
+    if form=='HHDv' then
+        set primary='HdF1'
+    endif
+    if LoadTimerHandle(HH,GetHandleId(caster),StringHash("HomuraRecall"))!=null then
+        call UnitRemoveAbility(caster,primary)
+        if GetUnitAbilityLevel(caster,'HmF2')==0 and not UnitAddAbility(caster,'HmF2') then
+            call UnitAddAbility(caster,primary)
+        endif
+    else
+        call UnitRemoveAbility(caster,'HmF2')
+        if GetUnitAbilityLevel(caster,primary)==0 then
+            call UnitAddAbility(caster,primary)
+        endif
+        if cooldown>=0. then
+            set primaryAbility=GetUnitAbility(caster,primary)
+            if primaryAbility!=null then
+                call SetAbilityRemainingCooldown(primaryAbility,cooldown)
+            endif
+        endif
+    endif
+    set primaryAbility=null
 endfunction
 
 function HomuraButtonLayout takes unit hblUnit returns nothing
@@ -59559,9 +59555,6 @@ local boolean hblDevil=GetUnitTypeId(hblUnit)=='HHDv'
 local string hblIds="QWERGFDT"
 local integer hblI=0
 local integer hblRaw
-local integer hblKey=GetHandleId(hblUnit)
-local boolean hblRecallPending=LoadTimerHandle(HH,hblKey,StringHash("HomuraRecall"))!=null
-local boolean hblStepPending=hblDevil and LoadTimerHandle(HH,hblKey,StringHash("HdStep"))!=null
 local integer hblPoints=GetHeroSkillPoints(hblUnit)
 local integer hblSaved=LoadInteger(HH,GetHandleId(hblUnit),StringHash("HomuraStoredPoints"))
 local ability hblAbility=GetUnitAbility(hblUnit,'AHer')
@@ -59583,32 +59576,52 @@ if hblDevil then
     loop
         exitwhen hblI>=8
         set hblRaw=String2Id("Hm"+SubString(hblIds,hblI,hblI+1)+"1")
-        if hblRaw!='HmD1' and GetUnitAbilityLevel(hblUnit,hblRaw)>0 then
+        if GetUnitAbilityLevel(hblUnit,hblRaw)>0 then
             call UnitRemoveAbility(hblUnit,hblRaw)
         endif
         set hblI=hblI+1
     endloop
 endif
-call HomuraShowReturnButton(hblUnit,'HmF1',not hblDevil and not hblRecallPending)
-call HomuraShowReturnButton(hblUnit,'HdF1',hblDevil and not hblRecallPending)
-call HomuraShowReturnButton(hblUnit,'HmF2',hblRecallPending)
-call HomuraShowReturnButton(hblUnit,'HdG1',hblDevil and not hblStepPending)
-call HomuraShowReturnButton(hblUnit,'HdG2',hblStepPending)
+call HomuraRecallButtons(hblUnit,-1.)
+call HomuraStepButtons(hblUnit)
 set hblAbility=null
 endfunction
-function HomuraRecallClear takes timer homuraRecallTimer returns nothing
+function HomuraRefreshTravelButtons takes nothing returns nothing
+    local timer refresh=GetExpiredTimer()
+    local integer refreshId=GetHandleId(refresh)
+    local unit caster=LoadUnitHandle(h,refreshId,0)
+    if caster!=null and GetUnitTypeId(caster)!=0 then
+        if LoadBoolean(h,refreshId,1) then
+            call HomuraRecallButtons(caster,LoadReal(h,refreshId,2))
+        else
+            call HomuraStepButtons(caster)
+        endif
+    endif
+    call FlushChildHashtable(h,refreshId)
+    call DestroyTimer(refresh)
+    set caster=null
+    set refresh=null
+endfunction
+
+function HomuraQueueTravelButtons takes unit caster,boolean recall,real cooldown returns nothing
+    local timer refresh=CreateTimer()
+    call SaveUnitHandle(h,GetHandleId(refresh),0,caster)
+    call SaveBoolean(h,GetHandleId(refresh),1,recall)
+    call SaveReal(h,GetHandleId(refresh),2,cooldown)
+    // Wait for the engine to finish the order before switching its command-card slot.
+    call TimerStart(refresh,0.03,false,function HomuraRefreshTravelButtons)
+    set refresh=null
+endfunction
+
+function HomuraRecallClear takes timer homuraRecallTimer,real cooldown returns nothing
     local integer homuraRecallId=GetHandleId(homuraRecallTimer)
     local unit homuraRecallCaster=LoadUnitHandle(h,homuraRecallId,0)
     local integer homuraRecallKey=GetHandleId(homuraRecallCaster)
     local effect homuraRecallFx=LoadEffectHandle(h,homuraRecallId,4)
     local effect homuraRecallClock=LoadEffectHandle(h,homuraRecallId,5)
-    local ability homuraRecallOriginal=GetUnitAbility(homuraRecallCaster,LoadInteger(h,homuraRecallId,9))
     if LoadTimerHandle(HH,homuraRecallKey,StringHash("HomuraRecall"))==homuraRecallTimer then
         call RemoveSavedHandle(HH,homuraRecallKey,StringHash("HomuraRecall"))
-        if homuraRecallOriginal!=null then
-            call SetAbilityRemainingCooldown(homuraRecallOriginal,0.)
-        endif
-        call HomuraButtonLayout(homuraRecallCaster)
+        call HomuraQueueTravelButtons(homuraRecallCaster,true,cooldown)
     endif
     if homuraRecallFx!=null then
         if not LoadBoolean(h,homuraRecallId,8) then
@@ -59620,7 +59633,6 @@ function HomuraRecallClear takes timer homuraRecallTimer returns nothing
         call SetSpecialEffectVisible(homuraRecallClock,false)
         call DestroyEffect(homuraRecallClock)
     endif
-    set homuraRecallOriginal=null
     set homuraRecallClock=null
     call FlushChildHashtable(h,homuraRecallId)
     call TSE_DestroyTimer(homuraRecallTimer)
@@ -59822,7 +59834,7 @@ function HomuraDevilStepClear takes unit hdsOwner returns nothing
         call FlushChildHashtable(h,GetHandleId(hdsWindow))
         call TSE_DestroyTimer(hdsWindow)
     endif
-    call HomuraButtonLayout(hdsOwner)
+    call HomuraQueueTravelButtons(hdsOwner,false,0.)
     set hdsWindow=null
 endfunction
 
@@ -59939,9 +59951,6 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     if homuraRevertPaused then
         call MapPauseUnit(homuraFormUnit,false)
     endif
-    if homuraFormDevil and GetUnitAbilityLevel(homuraFormUnit,'HmD1')>0 then
-        call UnitMakeAbilityPermanent(homuraFormUnit,true,'HmD1')
-    endif
     // Keep both live resource states and their item bonuses during either morph.
     call MorphUnitToTypeIdEx(homuraFormUnit,homuraFormType,0x502,false,false,2,2,true,false,null,true)
     if homuraRevertPaused then
@@ -59982,14 +59991,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
             call SetPlayerAbilityAvailable(OwnerOf(homuraFormUnit),homuraFormIds[homuraFormIndex],not homuraFormDevil)
         endif
         if homuraFormDevil then
-            if homuraFormIds[homuraFormIndex]=='HmD1' then
-                if GetUnitAbilityLevel(homuraFormUnit,'HmD1')>0 then
-                    call DisableUnitAbility2(homuraFormUnit,'HmD1',false,true)
-                    call ShowAbility(GetUnitAbility(homuraFormUnit,'HmD1'),false)
-                endif
-            else
-                call UnitRemoveAbility(homuraFormUnit,homuraFormIds[homuraFormIndex])
-            endif
+            call UnitRemoveAbility(homuraFormUnit,homuraFormIds[homuraFormIndex])
             if homuraFormAlternate!=0 then
                 if GetUnitAbilityLevel(homuraFormUnit,homuraFormAlternate)==0 then
                     call UnitAddAbility(homuraFormUnit,homuraFormAlternate)
@@ -60069,7 +60071,6 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         call RemoveSavedBoolean(HH,homuraFormKey,StringHash("HomuraReturnPending"))
         call UnitRemoveAbility(homuraFormUnit,'HmV1')
         if GetUnitAbilityLevel(homuraFormUnit,'HmD1')>0 then
-            call UnitMakeAbilityPermanent(homuraFormUnit,false,'HmD1')
             call EnableUnitAbility(homuraFormUnit,'HmD1',true,true)
         endif
         call HomuraApplyWeapon(homuraFormUnit,homuraFormMode)
@@ -60077,16 +60078,6 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         call IH('HHom',homuraFormUnit,"ReplaceableTextures\\CommandButtons\\BTNHomura.blp")
     endif
     call SetUnitAttackRemainingCooldown(homuraFormUnit,homuraFormAttackLeft)
-    if homuraFormRecall!=null then
-        if GetUnitAbilityLevel(homuraFormUnit,'HmF2')==0 then
-            call UnitAddAbility(homuraFormUnit,'HmF2')
-        endif
-        if homuraFormDevil then
-            call SaveInteger(h,GetHandleId(homuraFormRecall),9,'HdF1')
-        else
-            call SaveInteger(h,GetHandleId(homuraFormRecall),9,'HmF1')
-        endif
-    endif
     if homuraFormPoints>0 then
         call SaveInteger(HH,homuraFormKey,StringHash("HomuraStoredPoints"),LoadInteger(HH,homuraFormKey,StringHash("HomuraStoredPoints"))+homuraFormPoints)
     endif
@@ -60253,7 +60244,7 @@ function HomuraVowRoundReset takes unit homuraKeeper returns nothing
     local ability homuraVowAbility
     local timer homuraRecallWindow=LoadTimerHandle(HH,GetHandleId(homuraKeeper),StringHash("HomuraRecall"))
     if homuraRecallWindow!=null then
-        call HomuraRecallClear(homuraRecallWindow)
+        call HomuraRecallClear(homuraRecallWindow,0.)
     endif
     set homuraRecallWindow=null
     call RemoveSavedInteger(HH,GetHandleId(homuraKeeper),StringHash("HomuraDevilReadyRound"))
@@ -63358,6 +63349,15 @@ set cbId=CBS_HomuraRecallButton(Hero[cbP])
 if cbId!=0 and ((cbBound<0 and cbCode==70) or cbBound==5) and GetUnitAbilityLevel(Hero[cbP],cbId)>0 and IsUnitAbilityVisible(Hero[cbP],cbId) then
 return cbId
 endif
+if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==4) then
+    set cbId='HdG1'
+    if LoadTimerHandle(HH,GetHandleId(Hero[cbP]),StringHash("HdStep"))!=null then
+        set cbId='HdG2'
+    endif
+    if GetUnitAbilityLevel(Hero[cbP],cbId)>0 and IsUnitAbilityVisible(Hero[cbP],cbId) then
+        return cbId
+    endif
+endif
 if GetUnitTypeId(Hero[cbP])=='HHit' and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("HitFst"))>0 then
 if cbCode==70 then
 return 'HtFc'
@@ -63520,7 +63520,7 @@ endif
 if CBS_QcAb==0 then
 return
 endif
-if CBS_QcAb=='HmP0' or CBS_QcAb=='HdQ1' or CBS_QcAb=='HaG1' or CBS_QcAb=='MaTc' or CBS_QcAb=='A0CT' or CBS_QcAb=='HdW1' or CBS_QcAb=='HdE1' or CBS_QcAb=='HmF1' or CBS_QcAb=='HdF1' or CBS_QcAb=='HmF2' then
+if CBS_QcAb=='HmP0' or CBS_QcAb=='HdQ1' or CBS_QcAb=='HaG1' or CBS_QcAb=='MaTc' or CBS_QcAb=='A0CT' or CBS_QcAb=='HdW1' or CBS_QcAb=='HdE1' or CBS_QcAb=='HmF1' or CBS_QcAb=='HdF1' or CBS_QcAb=='HmF2' or CBS_QcAb=='HdG1' or CBS_QcAb=='HdG2' then
 if CBS_QC or not IsKeyPressed(CBS_Key[CBS_QcKey]) then
 call CBS_QcSend(CBS_QcAb)
 set CBS_QcAb=0
@@ -64784,13 +64784,18 @@ local real cbX
 local real cbY
 local unit cbT
 local unit cbB=null
-local real cbR=80.*80.
+local real cbPickRadius=80.
+local real cbR
 local boolean cbEnemyOnly=cbId=='A08W' or cbId=='A0CT' or cbId=='A0GP'
 local boolean cbValidTarget
-// ближайший к точке мыши юнит в 80 (было 120, 15 окт) (у себя юнит под курсором брать нельзя — рассинхрон)
+if cbId=='HmF1' or cbId=='HdF1' then
+    set cbPickRadius=140.
+endif
+set cbR=cbPickRadius*cbPickRadius
+// Select from synchronized world coordinates, with a wider tolerance for Recall.
 set cbX=S2R(CBS_Tok(cbD,1))
 set cbY=S2R(CBS_Tok(cbD,2))
-call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,80.,null)
+call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,cbPickRadius,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
 exitwhen cbT==null
@@ -64998,6 +65003,20 @@ endif
 if cbA!=null then
 // код приказа (Channel — поле Ncl6 из таблицы способности): CBS_QcOrd
 set cbO=CBS_QcOrd(cbU,cbId)
+if cbId=='HdG1' or cbId=='HdG2' then
+    if GetUnitTypeId(cbU)=='HHDv' and cbO!=0 and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
+        if LoadTimerHandle(HH,GetHandleId(cbU),StringHash("HdStep"))!=null then
+            if cbId=='HdG2' then
+                call IssueImmediateOrderById(cbU,cbO)
+            endif
+        elseif cbId=='HdG1' and CBS_Tok(cbD,3)!="1" then
+            call IssuePointOrderById(cbU,cbO,cbX,cbY)
+        endif
+    endif
+    set cbA=null
+    set cbU=null
+    return
+endif
 if cbId=='HmF1' or cbId=='HdF1' or cbId=='HmF2' then
     if cbId==CBS_HomuraRecallButton(cbU) and cbO!=0 and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
         if cbId=='HmF2' then
@@ -264083,10 +264102,9 @@ function HomuraRecallReturn takes timer hrrTimer returns boolean
     local unit hrrAlly=LoadUnitHandle(h,hrrId,1)
     local real hrrX=LoadReal(h,hrrId,2)
     local real hrrY=LoadReal(h,hrrId,3)
-    local integer hrrOriginal=LoadInteger(h,hrrId,9)
     local boolean hrrAllowed=udg_B and DU2 and round==LoadInteger(h,hrrId,11) and HomuraTravelAllowed(hrrCaster) and HomuraTravelAllowed(hrrAlly) and HomuraLandingAllowed(hrrX,hrrY)
     if hrrAllowed then
-        call HomuraRecallClear(hrrTimer)
+        call HomuraRecallClear(hrrTimer,20.)
         if GetUnitTypeId(hrrCaster)=='HHDv' then
             call HomuraWitchBlinkFx(GetUnitX(hrrAlly),GetUnitY(hrrAlly),GetUnitZ(hrrAlly)+5.,GetUnitFacing(hrrAlly))
             call SetUnitXY_1(hrrAlly,hrrX,hrrY,false)
@@ -264096,7 +264114,6 @@ function HomuraRecallReturn takes timer hrrTimer returns boolean
         endif
         call StartSound(SndN(5005))
         call HomuraCombatAnim(hrrCaster,40,18)
-        call SetAbilityRemainingCooldown(GetUnitAbility(hrrCaster,hrrOriginal),20.)
     endif
     set hrrCaster=null
     set hrrAlly=null
@@ -264106,15 +264123,9 @@ endfunction
 function HomuraRecallExpire takes nothing returns nothing
     local timer hreTimer=GetExpiredTimer()
     local integer hreId=GetHandleId(hreTimer)
-    local unit hreCaster=LoadUnitHandle(h,hreId,0)
-    if LoadBoolean(h,hreId,10) and HomuraRecallReturn(hreTimer) then
-        if GetUnitTypeId(hreCaster)=='HHom' then
-            call HomuraCutBlink(hreCaster)
-        endif
-    else
-        call HomuraRecallClear(hreTimer)
+    if not LoadBoolean(h,hreId,10) or not HomuraRecallReturn(hreTimer) then
+        call HomuraRecallClear(hreTimer,0.)
     endif
-    set hreCaster=null
     set hreTimer=null
 endfunction
 
@@ -264133,8 +264144,12 @@ function HomuraRecallCast takes unit homuraRecallCaster,integer homuraCastSpell 
         set homuraRecallAnimation=18
     endif
     if homuraRecallTimer!=null then
+        if homuraCastSpell!='HmF2' then
+            set homuraRecallAlly=null
+            set homuraRecallTimer=null
+            return false
+        endif
         set homuraRecallAlly=LoadUnitHandle(h,homuraRecallId,1)
-        set homuraCastSpell=LoadInteger(h,homuraRecallId,9)
     endif
     if GetHeroLevel(homuraRecallCaster)>=12 and HomuraTravelAllowed(homuraRecallCaster) and UnitIsAlive(homuraRecallAlly) and homuraRecallAlly!=homuraRecallCaster and IsUnitType(homuraRecallAlly,UNIT_TYPE_HERO) and not IsUnitIllusion(homuraRecallAlly) and IsUnitAlly(homuraRecallAlly,OwnerOf(homuraRecallCaster)) then
         if homuraRecallTimer!=null then
@@ -264142,7 +264157,7 @@ function HomuraRecallCast takes unit homuraRecallCaster,integer homuraCastSpell 
             if homuraRecallUsed then
                 call HomuraCastWind(homuraRecallCaster,GetUnitFacing(homuraRecallCaster),false)
             endif
-        elseif homuraRecallTimer==null and (GetUnitTypeId(homuraRecallCaster)=='HHDv' or IsUnitInRange(homuraRecallCaster,homuraRecallAlly,1200.)) and homuraCastSpell!='HmF2' and (GetUnitAbilityLevel(homuraRecallCaster,'HmF2')>0 or UnitAddAbility(homuraRecallCaster,'HmF2')) then
+        elseif homuraCastSpell!='HmF2' and (GetUnitTypeId(homuraRecallCaster)=='HHDv' or IsUnitInRange(homuraRecallCaster,homuraRecallAlly,1200.)) then
             set homuraRecallTimer=CreateTimer()
             set homuraRecallId=GetHandleId(homuraRecallTimer)
             set homuraSavedX=GetUnitX(homuraRecallAlly)
@@ -264183,18 +264198,14 @@ function HomuraRecallCast takes unit homuraRecallCaster,integer homuraCastSpell 
                 call HomuraPlayVoice(homuraRecallCaster,4995,1.9)
             endif
             call SaveTimerHandle(HH,homuraRecallKey,StringHash("HomuraRecall"),homuraRecallTimer)
-            call SaveInteger(h,homuraRecallId,9,homuraCastSpell)
             call SaveBoolean(h,homuraRecallId,10,LoadBoolean(HH,PH(OwnerOf(homuraRecallCaster)),StringHash("HomuraAutoF")))
             call SaveInteger(h,homuraRecallId,11,round)
-            // The engine still uses the casting ability after SPELL_EFFECT.
-            call CBS_SetTT(GetUnitAbility(homuraRecallCaster,'HmF2'),0,0)
-            call SetAbilityRemainingCooldown(GetUnitAbility(homuraRecallCaster,'HmF2'),0.)
-            call HomuraButtonLayout(homuraRecallCaster)
             call SaveUnitHandle(h,homuraRecallId,0,homuraRecallCaster)
             call SaveUnitHandle(h,homuraRecallId,1,homuraRecallAlly)
             call SaveReal(h,homuraRecallId,2,homuraSavedX)
             call SaveReal(h,homuraRecallId,3,homuraSavedY)
             call SaveEffectHandle(h,homuraRecallId,4,homuraRecallFx)
+            call HomuraQueueTravelButtons(homuraRecallCaster,true,-1.)
             call TSE_TimerStartOwned(homuraRecallTimer,6.,false,function HomuraRecallExpire,OwnerOf(homuraRecallCaster))
             set homuraRecallUsed=true
         endif
@@ -264224,7 +264235,7 @@ function HomuraRecallDeath takes nothing returns nothing
         endif
         set homuraPending=LoadTimerHandle(HH,GetHandleId(Hero[homuraSlot]),StringHash("HomuraRecall"))
         if homuraPending!=null and (Hero[homuraSlot]==homuraDead or LoadUnitHandle(h,GetHandleId(homuraPending),1)==homuraDead) then
-            call HomuraRecallClear(homuraPending)
+            call HomuraRecallClear(homuraPending,0.)
         endif
         set homuraSlot=homuraSlot+1
     endloop
@@ -298262,7 +298273,7 @@ local real hdrPulseX
 local real hdrPulseY
 local integer hdrPulseIndex
 if udg_B and DU2 and round==LoadInteger(h,hdrId,5) then
-call GroupEnumUnitsInRange(hdrGroup,hdrX,hdrY,450.,null)
+call GroupEnumUnitsInRange(hdrGroup,hdrX,hdrY,HOMURA_DEVIL_R_RADIUS,null)
 loop
 set hdrEnemy=FirstOfGroup(hdrGroup)
 exitwhen hdrEnemy==null
@@ -298309,7 +298320,9 @@ if hdrPrevious!=null then
     call DestroyGroup(hdrPrevious)
 endif
 if hdrTick>0 and hdrTick<=30 and ModuloInteger(hdrTick,5)==0 and udg_B and DU2 and round==LoadInteger(h,hdrId,5) then
-    call HomuraFxAlpha(HomuraWitchFx("WitchSurge",null,hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+8.,0.,3.9,0.28),135)
+    if hdrTick<30 then
+        call HomuraWitchBurst("Iori\\Iori (15).mdx","stand",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+96.,0.,5.5,1.8,225,0.48)
+    endif
     set hdrPulseIndex=0
     loop
         exitwhen hdrPulseIndex>=3
@@ -298393,7 +298406,7 @@ function HomuraDevilQCast takes unit caster,real x,real y,real intelligence retu
     call HomuraPlayVoice(caster,5083,2.)
     call HomuraWitchVisual("q",caster,null,x,y)
     set targets=CreateGroup()
-    call GroupEnumUnitsInRange(targets,x,y,300.,null)
+    call GroupEnumUnitsInRange(targets,x,y,HOMURA_DEVIL_Q_RADIUS,null)
     loop
         set enemy=FirstOfGroup(targets)
         exitwhen enemy==null
@@ -298529,7 +298542,7 @@ function HomuraDevilStepCast takes unit caster,real x,real y returns nothing
     call SaveBoolean(h,stepId,4,LoadBoolean(HH,PH(OwnerOf(caster)),StringHash("HomuraAutoD")))
     call HomuraPlayVoice(caster,5091,2.)
     call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdG2'),0.)
-    call HomuraButtonLayout(caster)
+    call HomuraQueueTravelButtons(caster,false,0.)
     call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdQ1'),0.)
     set lastAbility=GetUnitAbility(caster,LoadInteger(HH,casterId,StringHash("HdLastSpell")))
     if lastAbility!=null then
@@ -298626,9 +298639,7 @@ function HomuraReworkCast takes nothing returns nothing
             elseif spell=='HmG1' then
                 call HomuraBlinkCast(caster)
             elseif spell=='HmF1' or spell=='HmF2' then
-                if HomuraRecallCast(caster,spell) then
-                    call HomuraCutBlink(caster)
-                else
+                if not HomuraRecallCast(caster,spell) then
                     call HomuraRefundMana(caster,spell)
                 endif
             elseif spell=='HmD1' then
@@ -324372,22 +324383,22 @@ call LANG_A('HmT1',1,0,"Stops time across the entire map. Units without time-sto
 call LANG_A('HmT1',3,0,"Stops time across the entire map. Units without time-stop immunity are frozen. Projectiles and sustained attacks stop and resume when time returns. Homura can move and cast. From hero level 35, her chosen ally can also act.|n|n|cFF00A5FFDuration: 4 sec. at level 25, +0.05 sec. per hero level (max 5 "+"sec.)|nPreparation: 0.4 sec.|nTime-stop delay: 0.3 sec.|nD cooldown during time stop: 1.5 sec.|nCooldown: 110 sec. at level 25, -1 sec. per hero level (min 90 sec.)|r")
 call LANG_A('HmD1',1,0,"Homura chooses an allied hero for the round. If an enemy deals a lethal hit to that hero, she saves them and unlocks her Devil form until the round ends. Press G again when you wish to transform. Homura’s death breaks the bond.|nMadoka is chosen automatically and receives a stronger save. Her Godd"+"ess transformation also unlocks the form for living Homura. Saving or transforming consumes the bond. Homura’s save takes priority over the ally’s own death saves. It also saves Madoka from Cataclysm’s sacrifice.|n|n|cFF00A5FFHealth on save: 30%|nMadoka’s health on save: 45%|nRange: 1200|nUs"+"es: once per round|r")
 call LANG_A('HmD1',3,0,"Homura chooses an allied hero for the round. If an enemy deals a lethal hit to that hero, she saves them and unlocks her Devil form until the round ends. Press G again when you wish to transform. Homura’s death breaks the bond.|nMadoka is chosen automatically and receives a stronger save. Her Godd"+"ess transformation also unlocks the form for living Homura. Saving or transforming consumes the bond. Homura’s save takes priority over the ally’s own death saves. It also saves Madoka from Cataclysm’s sacrifice.|n|n|cFF00A5FFHealth on save: 30%|nMadoka’s health on save: 45%|nRange: 1200|nUs"+"es: once per round|r")
-call LANG_A('HmF1',1,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target. A successful cast reduces D cooldown by 2 sec.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|nSelect an ally within 1200. Press F again without"+" a target to return them, at any distance.|r|n|n|cffffcc00Ctrl+F|r switches between manual return and automatic return after 6 sec.")
-call LANG_A('HmF1',3,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target. A successful cast reduces D cooldown by 2 sec.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|r|n|n|cffffcc00Ctrl+F|r switches between manual re"+"turn and automatic return after 6 sec.")
-call LANG_A('HmG1',1,0,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 23 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HmG1',1,1,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 21 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HmG1',1,2,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 19 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HmG1',1,3,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 17 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HmG1',1,4,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 15 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HmG1',3,0,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 23/21/19/17/15 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HdQ1',1,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HdQ1',3,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HmF1',1,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|nSelect an ally within 1200. Press F again without"+" a target to return them, at any distance.|r|n|n|cffffcc00Ctrl+F|r switches between manual return and automatic return after 6 sec.")
+call LANG_A('HmF1',3,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|r|n|n|cffffcc00Ctrl+F|r switches between manual re"+"turn and automatic return after 6 sec.")
+call LANG_A('HmG1',1,0,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 23 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HmG1',1,1,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 21 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HmG1',1,2,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 19 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HmG1',1,3,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 17 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HmG1',1,4,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 15 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HmG1',3,0,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 23/21/19/17/15 sec.|nWeapon change on self: 2 sec.|r")
+call LANG_A('HdQ1',1,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 500|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HdQ1',3,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 500|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
 call LANG_A('HdW1',1,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*INT|nDamage per second: (1 + 0.3 per stack)*INT|nAS/MS slow: 20% + 8% per stack|nCooldown increase: 10% per st"+"ack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
 call LANG_A('HdW1',3,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*INT|nDamage per second: (1 + 0.3 per stack)*INT|nAS/MS slow: 20% + 8% per stack|nCooldown increase: 10% per st"+"ack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
 call LANG_A('HdE1',1,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura INT|nRange: 900|nCooldown: 20 sec.|r")
 call LANG_A('HdE1',3,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura INT|nRange: 900|nCooldown: 20 sec.|r")
-call LANG_A('HdR1',1,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 450|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|r")
-call LANG_A('HdR1',3,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 450|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|r")
+call LANG_A('HdR1',1,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 650|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|r")
+call LANG_A('HdR1',3,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 650|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|r")
 call LANG_A('HdT1',1,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|r")
 call LANG_A('HdT1',3,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|r")
 call LANG_A('HdD1',1,0,"Devil form lasts until the end of the round.")
@@ -324433,7 +324444,7 @@ call LANG_A('HdV0',1,0,"Devil form lasts until the end of the round.|n|n|cFF00A5
 call LANG_A('OiG1',1,0,"Orihime prepares for 2 sec., then dashes 2500 in the chosen direction. On contact with the first enemy true hero, both are paused and invulnerable for 1 sec. The seal then bursts, dealing magic damage through shields and Boros Armor, and Orihime dies. She survives if the dash misses.|n|n|cFF00A5FFAv"+"ailable from level 25.|nDamage: 100% of Orihime’s maximum HP|nPreparation: 2 sec.|nDash: 2500|nHold: 1 sec.|nCooldown: 50 sec.|r")
 call LANG_A('OiG1',3,0,"Orihime prepares for 2 sec., then dashes 2500 in the chosen direction. On contact with the first enemy true hero, both are paused and invulnerable for 1 sec. The seal then bursts, dealing magic damage through shields and Boros Armor, and Orihime dies. She survives if the dash misses.|n|n|cFF00A5FFAv"+"ailable from level 25.|nDamage: 100% of Orihime’s maximum HP|nPreparation: 2 sec.|nDash: 2500|nHold: 1 sec.|nCooldown: 50 sec.|r")
 call LANG_A('HmF2',1,0,"Returns the marked ally to the saved position. No range limit.|r")
-call LANG_A('HmF2',3,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target. A successful cast reduces D cooldown by 2 sec.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|r")
+call LANG_A('HmF2',3,0,"Homura records a living allied hero’s position. Press F again to return the ally to the mark without selecting a target.|n|n|cFF00A5FFMark duration: 6 sec.|nRange: 1200|nCooldown after recall: 20 sec.|r")
 call LANG_A('IoQ1',0,0,"108 Shiki: Yami Barai, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('IoQ1',0,1,"108 Shiki: Yami Barai, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('IoQ1',0,2,"108 Shiki: Yami Barai, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
