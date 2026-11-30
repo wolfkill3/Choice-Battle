@@ -32571,6 +32571,22 @@ function ApplyAbilityMode takes player p,framehandle but,unit modeSelected retur
     set but = null
 endfunction
 
+function HomuraSendWeaponMode takes player sender returns boolean
+    local integer slot=0
+    if Sh_Typing() then
+        return false
+    endif
+    loop
+        exitwhen slot>=12
+        if GetUnitTypeId(Hero[slot])=='HHom' and IsUnitSelected(Hero[slot],sender) and GetUnitAbilityLevel(Hero[slot],'HmG1')>0 and IsUnitAbilityVisible(Hero[slot],'HmG1') then
+            call SendSyncData("AVMD",I2S(65+slot))
+            return true
+        endif
+        set slot=slot+1
+    endloop
+    return false
+endfunction
+
 function OnButtonChangeAbilityMode takes nothing returns nothing
     local player modeSender=GetTriggerPlayer()
     local framehandle modeFrame
@@ -32579,6 +32595,11 @@ function OnButtonChangeAbilityMode takes nothing returns nothing
     if modeSender==GetLocalPlayer() then
         set modeFrame=GetTriggerFrame()
         set modeButton=GetFrameContext(modeFrame)
+        if modeButton==4 and modeFrame==GetFrameByName("AbilityVarBarIcon",4) and HomuraSendWeaponMode(modeSender) then
+            set modeFrame=null
+            set modeSender=null
+            return
+        endif
         if modeButton>=0 and modeButton<=12 and modeFrame==GetFrameByName("AbilityVarBarIcon",modeButton) and LoadInteger(HH,PH(TrigP()),'+bId')!=-1 then
             loop
                 exitwhen modeHero>=12 or (Hero[modeHero]!=null and IsUnitSelected(Hero[modeHero],modeSender))
@@ -32612,6 +32633,10 @@ function AbilityModeClick takes nothing returns nothing
     local integer pHid = PH( p )
     local integer i=0
     if GetTriggerPlayerKey()==OSKEY_D then
+        if GetTriggerPlayer()==GetLocalPlayer() and HomuraSendWeaponMode(GetTriggerPlayer()) then
+            set p=null
+            return
+        endif
         if p==GetLocalPlayer() and IsFrameVisible(GetFrameByName("AbilityVarBarIcon",4)) then
             call ClickFrame(GetFrameByName("AbilityVarBarIcon",4))
         endif
@@ -59154,6 +59179,51 @@ function HomuraWorldLightning takes real hwlX,real hwlY,real hwlYaw,real hwlScal
     set hwlEffect=null
 endfunction
 
+function HomuraWorldPulseTick takes nothing returns nothing
+    local timer pulseTimer=GetExpiredTimer()
+    local integer pulseId=GetHandleId(pulseTimer)
+    local unit pulse=LoadUnitHandle(h,pulseId,0)
+    local real remaining=LoadReal(h,pulseId,1)-0.025
+    if remaining<=0. or GetUnitTypeId(pulse)==0 or round!=LoadInteger(h,pulseId,2) or not udg_B or not DU2 then
+        if GetUnitTypeId(pulse)!=0 then
+            call RemoveUnit(pulse)
+        endif
+        call FlushChildHashtable(h,pulseId)
+        call TSE_DestroyTimer(pulseTimer)
+    else
+        if remaining<0.26 then
+            call SetUnitVertexColor(pulse,255,255,255,R2I(220.*remaining/0.26))
+        endif
+        call SaveReal(h,pulseId,1,remaining)
+    endif
+    set pulse=null
+    set pulseTimer=null
+endfunction
+
+function HomuraWorldPulse takes unit caster,real x,real y,real z,real facing returns nothing
+    // Iori uses this model on a dummy. Use the same playback path for its emitters.
+    local unit pulse=CreateUnit(OwnerOf(caster),'e200',x,y,facing)
+    local timer pulseTimer
+    local integer pulseId
+    if pulse!=null then
+        call SetUnitModel(pulse,"Iori\\Iori (15).mdx")
+        call SetUnitCurrentSight(pulse,0.)
+        call SetUnitZ(pulse,z)
+        call SetUnitScale(pulse,4.15,4.15,4.15)
+        call SetUnitVertexColor(pulse,255,255,255,220)
+        call SetUnitAnimationByIndex(pulse,0)
+        call SetUnitTimeScale(pulse,1.4)
+        set pulseTimer=CreateTimer()
+        set pulseId=GetHandleId(pulseTimer)
+        call SaveUnitHandle(h,pulseId,0,pulse)
+        call SaveReal(h,pulseId,1,1.42)
+        call SaveInteger(h,pulseId,2,round)
+        call TSE_TimerStartOwned(pulseTimer,0.025,true,function HomuraWorldPulseTick,OwnerOf(caster))
+    endif
+    set pulse=null
+    set pulseTimer=null
+endfunction
+
 function HomuraWitchVisual takes string hwButton,unit hwCaster,unit hwTarget,real hwAimX,real hwAimY returns nothing
 local real hwGround=GetTerrainHeightAt(hwAimX,hwAimY)+8.
 local real hwFacing=GetUnitFacing(hwCaster)
@@ -59246,7 +59316,7 @@ set hwZoneTimer=null
 call HomuraFxAlpha(HomuraWitchFx("WitchWorldEmbers",null,hwAimX,hwAimY,hwGround,hwFacing,1.45,3.),187)
 call HomuraFxAlpha(HomuraWitchFx("WitchSurge",null,hwAimX,hwAimY,hwGround+12.,hwFacing,3.8,0.52),140)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",null,hwAimX,hwAimY,hwGround+85.,hwFacing,4.05,1.7),130)
-call HomuraWitchBurst("Iori\\Iori (15).mdx","stand",hwAimX,hwAimY,hwGround+88.,hwFacing,4.15,1.4,220,1.42)
+call HomuraWorldPulse(hwCaster,hwAimX,hwAimY,hwGround+88.,hwFacing)
 call HomuraWitchBurst("Iori\\Iori (8).mdx","birth",hwAimX,hwAimY,hwGround+135.,hwFacing,3.45,1.3,205,0.84)
 loop
 exitwhen hwSector>=8
@@ -63258,6 +63328,20 @@ endloop
 return -1
 endfunction
 
+function CBS_HomuraRecallButton takes unit caster returns integer
+    local integer form=GetUnitTypeId(caster)
+    if form!='HHom' and form!='HHDv' then
+        return 0
+    endif
+    if LoadTimerHandle(HH,GetHandleId(caster),StringHash("HomuraRecall"))!=null then
+        return 'HmF2'
+    endif
+    if form=='HHDv' then
+        return 'HdF1'
+    endif
+    return 'HmF1'
+endfunction
+
 function CBS_AbByKeyT takes integer cbCode,boolean cbT returns integer
 local integer cbP=CBS_Me(PId(GetLocalPlayer()))
 local integer cbI=0
@@ -63269,6 +63353,10 @@ local integer cbBs=-1
 local integer cbPointStage=0
 if cbP>9 or Hero[cbP]==null then
 return 0
+endif
+set cbId=CBS_HomuraRecallButton(Hero[cbP])
+if cbId!=0 and ((cbBound<0 and cbCode==70) or cbBound==5) and GetUnitAbilityLevel(Hero[cbP],cbId)>0 and IsUnitAbilityVisible(Hero[cbP],cbId) then
+return cbId
 endif
 if GetUnitTypeId(Hero[cbP])=='HHit' and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("HitFst"))>0 then
 if cbCode==70 then
@@ -64911,7 +64999,7 @@ if cbA!=null then
 // код приказа (Channel — поле Ncl6 из таблицы способности): CBS_QcOrd
 set cbO=CBS_QcOrd(cbU,cbId)
 if cbId=='HmF1' or cbId=='HdF1' or cbId=='HmF2' then
-    if cbO!=0 and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
+    if cbId==CBS_HomuraRecallButton(cbU) and cbO!=0 and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
         if cbId=='HmF2' then
             if LoadTimerHandle(HH,GetHandleId(cbU),StringHash("HomuraRecall"))!=null then
                 call IssueImmediateOrderById(cbU,cbO)
@@ -145885,7 +145973,7 @@ call SaveStr(HH,SH_ShnChanO,'HdD1',"faeriefire")
 call SaveInteger(HH,SH_ShnChanT,'HdD1',1)
 call SaveStr(HH,SH_ShnChanO,'HdE1',"bloodlust")
 call SaveInteger(HH,SH_ShnChanT,'HdE1',1)
-call SaveStr(HH,SH_ShnChanO,'HdF1',"innerfire")
+call SaveStr(HH,SH_ShnChanO,'HdF1',"heal")
 call SaveInteger(HH,SH_ShnChanT,'HdF1',1)
 call SaveStr(HH,SH_ShnChanO,'HdG1',"shockwave")
 call SaveInteger(HH,SH_ShnChanT,'HdG1',2)
@@ -148219,7 +148307,7 @@ call SaveStr(HH,SH_AbOrd,'HaF2',"faeriefire")
 call SaveStr(HH,SH_AbOrd,'HaG1',"clusterrockets")
 call SaveStr(HH,SH_AbOrd,'HdD1',"faeriefire")
 call SaveStr(HH,SH_AbOrd,'HdE1',"bloodlust")
-call SaveStr(HH,SH_AbOrd,'HdF1',"innerfire")
+call SaveStr(HH,SH_AbOrd,'HdF1',"heal")
 call SaveStr(HH,SH_AbOrd,'HdG1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'HdG2',"unrobogoblin")
 call SaveStr(HH,SH_AbOrd,'HdQ1',"impale")
