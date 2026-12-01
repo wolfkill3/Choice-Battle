@@ -30,15 +30,22 @@ node "$tk/cb-inspect.cjs" hero Homura
 # 3. Inspect a single ability (RU+EN Ubertip, Rng/Area/Cool/Cost, war3map.j refs)
 node "$tk/cb-inspect.cjs" ability HmG1
 
-# 4. Verify MDX files and their textures in ChoiceModels / resource
-node "$tk/cb-inspect.cjs" mdx FlashAura.mdx Gear.mdx
+# 4. Read a JASS function by exact name using the cached temp index (no 16 MB scan)
+node "$tk/cb-inspect.cjs" fn HomuraUnlockDevil
 
-# 5. Fast audit of diff-touched functions (pjass +shadow +filter, BOM/CRLF, leaks, desync)
+# 5. Audit tooltips for a hero, ability, or the whole map (missing CD/Range/AoE, uncolored STR/AGI/INT, RU/EN parity)
+node "$tk/cb-tooltips.cjs" Homura
+node "$tk/cb-tooltips.cjs" --all
+
+# 6. Inspect MDX files (axes bbox, SEQS, billboard flags, local vs MPQ textures)
+node "$tk/cb-mdx.cjs" Homura\WitchAegis.mdx FlashAura.mdx
+
+# 7. Fast audit of diff-touched functions (pjass +shadow +filter, BOM/CRLF, leaks, desync)
 node "$tk/cb-audit.cjs"
 # Full-map audit:
 node "$tk/cb-audit.cjs" --full
 
-# 6. Cross-machine build (no pause, copies to all detected output folders)
+# 8. Cross-machine build (no pause, copies to all detected output folders)
 node "$tk/cb-build.cjs" base            # clean base map (no Beta tag)
 node "$tk/cb-build.cjs" beta3           # temporarily tags Beta 3, builds Beta3.w3x, restores clean base names
 node "$tk/cb-build.cjs" all --lang      # regenerates LANG_DATA, builds base + Beta 3

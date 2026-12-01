@@ -59098,7 +59098,7 @@ endif
 if hwFollow!=null and UnitIsAlive(hwFollow) and GetUnitTypeId(hwFollow)!=0 then
 call SetSpecialEffectPositionWithZ(hwEffect,GetUnitX(hwFollow),GetUnitY(hwFollow),GetUnitZ(hwFollow)+LoadReal(h,hwKey,4))
 if LoadBoolean(h,hwKey,12) then
-    call SetSpecialEffectYaw(hwEffect,GetUnitFacing(hwFollow))
+    call SetSpecialEffectFacing(hwEffect,GetUnitFacing(hwFollow)+90.)
 endif
 endif
 if hwStage<2 and hwAge<hwLife and LoadBoolean(h,hwKey,9) and hwBeat>LoadInteger(h,hwKey,10) then
@@ -59118,7 +59118,11 @@ local timer hwTimer
 local integer hwKey
 if hwNew!=null then
 call SetSpecialEffectPositionWithZ(hwNew,hwX,hwY,hwZ)
+if hwModel=="WitchAegis" then
+call SetSpecialEffectFacing(hwNew,hwYaw)
+else
 call SetSpecialEffectYaw(hwNew,hwYaw)
+endif
 call SetSpecialEffectScale(hwNew,hwScale)
 call SetSpecialEffectAnimation(hwNew,"birth")
 set hwTimer=CreateTimer()
@@ -59282,7 +59286,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",hwTarget,hwAimX,hwAimY,hw
 elseif hwButton=="e" then
 call HomuraGroundWave(hwAimX,hwAimY,0.75,145)
 call HomuraFxAt("RibbonShadow.mdx",hwAimX,hwAimY,hwGround+32.,hwFacing,1.25,0.85,205,135,255,175)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget),2.02,20.),155)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget)+90.,2.02,20.),155)
 call HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.86,1.23)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hwTarget,hwAimX,hwAimY,hwGround+28.,hwFacing,1.1,0.72),145)
 call HomuraFxAlpha(HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround+95.,hwFacing+180.,1.62,0.95),170)
@@ -59336,7 +59340,7 @@ call HomuraWitchFx("WitchAwakening",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,1.8
 call HomuraWitchFx("WitchVoidBloom",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.,0.32)
 call HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+38.,hwFacing,2.2,1.)
 call HomuraWitchFx("WitchAwakeningCinders",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.14,1.4)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,GetUnitX(hwCaster),GetUnitY(hwCaster),GetUnitZ(hwCaster)+30.,GetUnitFacing(hwCaster),1.52,0.75),85)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,GetUnitX(hwCaster),GetUnitY(hwCaster),GetUnitZ(hwCaster)+30.,GetUnitFacing(hwCaster)+90.,1.52,0.75),85)
 call HomuraGroundWave(hwAimX,hwAimY,1.85,192)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+170.,hwFacing+130.,4.25,1.18),185)
 call HomuraFxAlpha(HomuraWitchFx("WitchTimeAsh",hwCaster,hwAimX,hwAimY,hwGround+98.,hwFacing,2.6,1.58),170)
@@ -60004,6 +60008,9 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     call UnitAddAbility(homuraFormUnit,homuraMorphAbil)
     call IssueImmediateOrder(homuraFormUnit,"bearform")
     call UnitRemoveAbility(homuraFormUnit,homuraMorphAbil)
+    if GetUnitTypeId(homuraFormUnit)!=homuraFormType then
+        call MorphUnitToTypeIdEx(homuraFormUnit,homuraFormType,0x502,false,false,2,2,true,false,null,true)
+    endif
     if homuraRevertPaused then
         call MapPauseUnit(homuraFormUnit,true)
     endif
@@ -60121,9 +60128,10 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         call UnitRemoveAbility(homuraFormUnit,'HdV0')
         call RemoveSavedBoolean(HH,homuraFormKey,StringHash("HomuraReturnPending"))
         call UnitRemoveAbility(homuraFormUnit,'HmV1')
-        if GetUnitAbilityLevel(homuraFormUnit,'HmD1')>0 then
-            call EnableUnitAbility(homuraFormUnit,'HmD1',true,true)
+        if GetUnitAbilityLevel(homuraFormUnit,'HmD1')==0 then
+            call UnitAddAbility(homuraFormUnit,'HmD1')
         endif
+        call EnableUnitAbility(homuraFormUnit,'HmD1',true,true)
         call HomuraApplyWeapon(homuraFormUnit,homuraFormMode)
         call SetWidgetPortrait(homuraFormUnit,"Homura\\Homura_Portrait.mdx")
         call IH('HHom',homuraFormUnit,"ReplaceableTextures\\CommandButtons\\BTNHomura.blp")
@@ -60203,9 +60211,12 @@ function HomuraVowReady takes unit homuraKeeper,unit homuraVowAlly returns boole
 endfunction
 
 function HomuraUnlockDevil takes unit homuraDevilKeeper returns nothing
-    local ability homuraAwakenButton
+    local ability homuraAwakenButton=null
     if GetUnitTypeId(homuraDevilKeeper)!='HHom' or not UnitIsAlive(homuraDevilKeeper) then
         return
+    endif
+    if GetUnitAbilityLevel(homuraDevilKeeper,'HmD1')>0 then
+        call UnitRemoveAbility(homuraDevilKeeper,'HmD1')
     endif
     if GetUnitAbilityLevel(homuraDevilKeeper,'HmV1')==0 then
         call UnitAddAbility(homuraDevilKeeper,'HmV1')
@@ -60213,8 +60224,8 @@ function HomuraUnlockDevil takes unit homuraDevilKeeper returns nothing
     set homuraAwakenButton=GetUnitAbility(homuraDevilKeeper,'HmV1')
     if homuraAwakenButton!=null then
         call SetAbilityIntegerLevelField(homuraAwakenButton,ABILITY_ILF_MANA_COST,0,0)
+        call ShowAbility(homuraAwakenButton,true)
         call EnableAbility(homuraAwakenButton,true,true)
-        call ShowAbility(GetUnitAbility(homuraDevilKeeper,'HmD1'),false)
         call SaveInteger(HH,GetHandleId(homuraDevilKeeper),StringHash("HomuraDevilReadyRound"),round)
         call HomuraWitchVisual("v",homuraDevilKeeper,homuraDevilKeeper,GetUnitX(homuraDevilKeeper),GetUnitY(homuraDevilKeeper))
     endif
@@ -60269,7 +60280,7 @@ function HomuraVowSave takes unit homuraVowAlly returns boolean
             call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+12.,0.,1.23,0.55,238,132,211,188)
             call HomuraFxAt("Gear.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+16.,0.,1.1,0.65,220,165,255,175)
             call SaveReal(HH,GetHandleId(homuraVowAlly),StringHash("HomuraSaveUntil"),TimerGetElapsed(ShnClock)+1.)
-            call HomuraWitchFx("WitchAegis",homuraVowAlly,GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+8.,GetUnitFacing(homuraVowAlly),1.65,1.)
+            call HomuraWitchFx("WitchAegis",homuraVowAlly,GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+8.,GetUnitFacing(homuraVowAlly)+90.,1.65,1.)
             if homuraVowIsMadoka then
                 call StartSound(SndN(299))
             else
@@ -60293,7 +60304,7 @@ function HomuraVowDamageSave takes unit homuraVowTarget,real homuraVowDamage,boo
 endfunction
 
 function HomuraVowRoundReset takes unit homuraKeeper returns nothing
-    local ability homuraVowAbility
+    local ability homuraVowAbility=null
     local timer homuraRecallWindow=LoadTimerHandle(HH,GetHandleId(homuraKeeper),StringHash("HomuraRecall"))
     if homuraRecallWindow!=null then
         call HomuraRecallClear(homuraRecallWindow,0.)
@@ -60312,9 +60323,10 @@ function HomuraVowRoundReset takes unit homuraKeeper returns nothing
         call HomuraRemoveFormRegen(homuraKeeper)
         call HomuraVowClear(homuraKeeper)
         call UnitRemoveAbility(homuraKeeper,'HmV1')
-        if GetUnitAbilityLevel(homuraKeeper,'HmD1')>0 then
-            call EnableUnitAbility(homuraKeeper,'HmD1',true,true)
+        if GetUnitAbilityLevel(homuraKeeper,'HmD1')==0 then
+            call UnitAddAbility(homuraKeeper,'HmD1')
         endif
+        call EnableUnitAbility(homuraKeeper,'HmD1',true,true)
         set homuraVowAbility=GetUnitAbility(homuraKeeper,'HmD1')
         if homuraVowAbility!=null then
             call SetAbilityRemainingCooldown(homuraVowAbility,0.)
@@ -74736,7 +74748,7 @@ set hdAbsorb=RMinBJ(b,LoadReal(HH,uid,StringHash("HdShieldHP")))
 call SaveReal(HH,uid,StringHash("HdShieldHP"),LoadReal(HH,uid,StringHash("HdShieldHP"))-hdAbsorb)
 if hdAbsorb>0. and LoadReal(HH,uid,StringHash("HdShieldFlash"))<=TimerGetElapsed(ShnClock) then
     call SaveReal(HH,uid,StringHash("HdShieldFlash"),TimerGetElapsed(ShnClock)+0.20)
-    call HomuraWitchFx("WitchAegis",u,GetUnitX(u),GetUnitY(u),GetUnitZ(u)+15.,GetUnitFacing(u),1.33,0.18)
+    call HomuraWitchFx("WitchAegis",u,GetUnitX(u),GetUnitY(u),GetUnitZ(u)+15.,GetUnitFacing(u)+90.,1.33,0.18)
 endif
 set b=b-hdAbsorb
 call SetEventDamage(b)
@@ -325292,16 +325304,16 @@ call LANG_A('HmG1',1,2,"Blinks to the selected point and changes Q to the select
 call LANG_A('HmG1',1,3,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 17 sec.|nWeapon change on self: 2 sec.|r")
 call LANG_A('HmG1',1,4,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 15 sec.|nWeapon change on self: 2 sec.|r")
 call LANG_A('HmG1',3,0,"Blinks to the selected point and changes Q to the selected weapon. Cast on herself to change weapons without blinking and refund the mana cost. Improves with Q. Ctrl+D selects the next Q: random, shield, pistol, bazooka, rifle, grenade.|nQ/W/E/R and successful G/F casts reduce D cooldown by 2 sec. R"+"esets Q’s cooldown.|n|n|cFF00A5FFBlink distance: 750|nCooldown: 23/21/19/17/15 sec.|nWeapon change on self: 2 sec.|r")
-call LANG_A('HdQ1',1,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HdQ1',3,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*INT|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HdW1',1,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*INT|nDamage per second: (1 + 0.3 per stack)*INT|nAS/MS slow: 20% + 8% per stack|nCooldown increase: 10% per st"+"ack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
-call LANG_A('HdW1',3,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*INT|nDamage per second: (1 + 0.3 per stack)*INT|nAS/MS slow: 20% + 8% per stack|nCooldown increase: 10% per st"+"ack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
-call LANG_A('HdE1',1,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura INT|nRange: 900|nCooldown: 20 sec.|r")
-call LANG_A('HdE1',3,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura INT|nRange: 900|nCooldown: 20 sec.|r")
-call LANG_A('HdR1',1,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 450|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|nRange: 900|r")
-call LANG_A('HdR1',3,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*INT|nHits: 6|nRadius: 450|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|r")
-call LANG_A('HdT1',1,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|r")
-call LANG_A('HdT1',3,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|r")
+call LANG_A('HdQ1',1,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HdQ1',3,0,"Ruptures space at the selected point, damaging and rooting enemies hit.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRadius: 300|nRange: 900|nRoot: 2 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HdW1',1,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nDamage per second: (1 + 0.3 per stack)*|r|c0077FFFFINT|r|cFF00A5FF|nAS/MS slow: 2"+"0% + 8% per stack|nCooldown increase: 10% per stack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
+call LANG_A('HdW1',3,0,"Curses an enemy for 6 sec. Successful ability casts by the target add up to 5 stacks, increasing damage, slow and the cooldowns of all abilities while cursed.|n|n|cFF00A5FFInitial damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nDamage per second: (1 + 0.3 per stack)*|r|c0077FFFFINT|r|cFF00A5FF|nAS/MS slow: 2"+"0% + 8% per stack|nCooldown increase: 10% per stack, capped at 5 sec.|nRange: 900|nCooldown: 18 sec.|r")
+call LANG_A('HdE1',1,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura |r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nCooldown: 20 sec.|r")
+call LANG_A('HdE1',3,0,"Empowers an ally, creates a shield and grants time-stop immunity for 20 sec.|n|n|cFF00A5FFAll attributes: +40|nShield: 7*Homura |r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nCooldown: 20 sec.|r")
+call LANG_A('HdR1',1,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nHits: 6|nRadius: 650|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|nRange: "+"900|r")
+call LANG_A('HdR1',3,0,"Creates an area for 3 sec. that deals periodic damage, slows enemies and reduces their magic resistance.|n|n|cFF00A5FFTotal damage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nHits: 6|nRadius: 650|nAS/MS slow: 20% immediately, +20% per second inside, up to 60%|nMagic resistance: -25%|nCooldown: 27 sec.|nRange: "+"900|r")
+call LANG_A('HdT1',1,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|nCooldown: 90 sec.|r")
+call LANG_A('HdT1',3,0,"Stops time across the entire map. Projectiles freeze until time resumes.|n|n|cFF00A5FFDuration: 5 sec.|nCooldown: 90 sec.|r")
 call LANG_A('HdD1',1,0,"Devil form lasts until the end of the round.")
 call LANG_A('HdD1',3,0,"Devil form lasts until the round ends.|n|n|cFF00A5FFBasic attack: +200|nHP/MP: +2000|nHP/MP regeneration: +40/sec.|nControl duration: -80%|nArmor: +30|r|n|n|cffffcc00Devil abilities:|r|nQ — Temporal Rupture: area damage and roots on enemies hit.|nW — Demonic Curse: a curse strengthened by enemy "+"ability casts.|nE — Wings of Salvation: attributes, a shield and time-stop immunity for an ally.|nR — Rewritten World: an area that damages, slows and reduces resistance.|nD — Time Step: blink, return and cooldown reduction.|nF — Last Attempt: recall an ally selected anywhere on the map.|nT "+"— Time Stop: global time stop for 5 sec.|r")
 call LANG_A('HdF1',1,0,"Marks a living allied hero. Recasting returns them to the saved position. The ally can be selected anywhere on the map.|n|n|cFF00A5FFReturn window: 6 sec.|nCooldown after return: 20 sec.|nPress F again without a target to return the marked ally.|r|n|n|cffffcc00Ctrl+F|r switches between manual return"+" and automatic return after 6 sec.")
