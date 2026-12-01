@@ -59098,7 +59098,7 @@ endif
 if hwFollow!=null and UnitIsAlive(hwFollow) and GetUnitTypeId(hwFollow)!=0 then
 call SetSpecialEffectPositionWithZ(hwEffect,GetUnitX(hwFollow),GetUnitY(hwFollow),GetUnitZ(hwFollow)+LoadReal(h,hwKey,4))
 if LoadBoolean(h,hwKey,12) then
-    call SetSpecialEffectFacing(hwEffect,GetUnitFacing(hwFollow)-90.)
+    call SetSpecialEffectFacing(hwEffect,GetUnitFacing(hwFollow)+90.)
 endif
 endif
 if hwStage<2 and hwAge<hwLife and LoadBoolean(h,hwKey,9) and hwBeat>LoadInteger(h,hwKey,10) then
@@ -59118,7 +59118,7 @@ local timer hwTimer
 local integer hwKey
 if hwNew!=null then
 call SetSpecialEffectPositionWithZ(hwNew,hwX,hwY,hwZ)
-if hwModel=="WitchAegis" then
+if hwModel=="WitchAegis" or hwModel=="WitchAwakening" then
 call SetSpecialEffectFacing(hwNew,hwYaw)
 else
 call SetSpecialEffectYaw(hwNew,hwYaw)
@@ -59286,7 +59286,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",hwTarget,hwAimX,hwAimY,hw
 elseif hwButton=="e" then
 call HomuraGroundWave(hwAimX,hwAimY,0.75,145)
 call HomuraFxAt("RibbonShadow.mdx",hwAimX,hwAimY,hwGround+32.,hwFacing,1.25,0.85,205,135,255,175)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget)-90.,2.02,20.),155)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget)+90.,2.02,20.),155)
 call HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.86,1.23)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hwTarget,hwAimX,hwAimY,hwGround+28.,hwFacing,1.1,0.72),145)
 call HomuraFxAlpha(HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround+95.,hwFacing+180.,1.62,0.95),170)
@@ -59336,11 +59336,11 @@ elseif hwButton=="g" then
 set hwAimX=GetUnitX(hwCaster)
 set hwAimY=GetUnitY(hwCaster)
 set hwGround=GetUnitZ(hwCaster)+5.
-call HomuraWitchFx("WitchAwakening",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,1.8,1.1)
+call HomuraWitchFx("WitchAwakening",hwCaster,hwAimX,hwAimY,hwGround,hwFacing+90.,1.8,1.1)
 call HomuraWitchFx("WitchVoidBloom",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.,0.32)
 call HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+38.,hwFacing,2.2,1.)
 call HomuraWitchFx("WitchAwakeningCinders",hwCaster,hwAimX,hwAimY,hwGround,hwFacing,2.14,1.4)
-call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,GetUnitX(hwCaster),GetUnitY(hwCaster),GetUnitZ(hwCaster)+30.,GetUnitFacing(hwCaster)-90.,1.52,0.75),85)
+call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwCaster,GetUnitX(hwCaster),GetUnitY(hwCaster),GetUnitZ(hwCaster)+30.,GetUnitFacing(hwCaster)+90.,1.52,0.75),85)
 call HomuraGroundWave(hwAimX,hwAimY,1.85,192)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",hwCaster,hwAimX,hwAimY,hwGround+170.,hwFacing+130.,4.25,1.18),185)
 call HomuraFxAlpha(HomuraWitchFx("WitchTimeAsh",hwCaster,hwAimX,hwAimY,hwGround+98.,hwFacing,2.6,1.58),170)
@@ -60280,7 +60280,7 @@ function HomuraVowSave takes unit homuraVowAlly returns boolean
             call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+12.,0.,1.23,0.55,238,132,211,188)
             call HomuraFxAt("Gear.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+16.,0.,1.1,0.65,220,165,255,175)
             call SaveReal(HH,GetHandleId(homuraVowAlly),StringHash("HomuraSaveUntil"),TimerGetElapsed(ShnClock)+1.)
-            call HomuraWitchFx("WitchAegis",homuraVowAlly,GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+8.,GetUnitFacing(homuraVowAlly)-90.,1.65,1.)
+            call HomuraWitchFx("WitchAegis",homuraVowAlly,GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+8.,GetUnitFacing(homuraVowAlly)+90.,1.65,1.)
             if homuraVowIsMadoka then
                 call StartSound(SndN(299))
             else
@@ -74748,7 +74748,7 @@ set hdAbsorb=RMinBJ(b,LoadReal(HH,uid,StringHash("HdShieldHP")))
 call SaveReal(HH,uid,StringHash("HdShieldHP"),LoadReal(HH,uid,StringHash("HdShieldHP"))-hdAbsorb)
 if hdAbsorb>0. and LoadReal(HH,uid,StringHash("HdShieldFlash"))<=TimerGetElapsed(ShnClock) then
     call SaveReal(HH,uid,StringHash("HdShieldFlash"),TimerGetElapsed(ShnClock)+0.20)
-    call HomuraWitchFx("WitchAegis",u,GetUnitX(u),GetUnitY(u),GetUnitZ(u)+15.,GetUnitFacing(u)-90.,1.33,0.18)
+    call HomuraWitchFx("WitchAegis",u,GetUnitX(u),GetUnitY(u),GetUnitZ(u)+15.,GetUnitFacing(u)+90.,1.33,0.18)
 endif
 set b=b-hdAbsorb
 call SetEventDamage(b)
