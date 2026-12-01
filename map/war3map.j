@@ -1323,9 +1323,13 @@ integer array CBS_AbN
 boolean array CBS_AbOk // способность включена и видима (общий опрос CBS_AbScan)
 boolean array CBS_AbTg // способность с целью: не Channel или тип цели Channel не 0
 real array CBS_AbCastRange
+string array CBS_AbIcon
+integer array CBS_AbSlot
 image array CBS_RangeRing
 boolean array CBS_RangeShown
 real array CBS_RangeSize
+real array CBS_RangeX
+real array CBS_RangeY
 integer CBS_RangeHoverSlot=-1
 unit CBS_RangeHero=null
 integer CBS_RangeAim=0
@@ -2757,6 +2761,9 @@ call SaveStr(LANG_HT,LANG_N,5,lgEn)
 set LANG_N=LANG_N+1
 endfunction
 function LANG_A takes integer lgId,integer lgF,integer lgLv,string lgEn returns nothing
+if lgF==1 then
+call SaveInteger(LANG_HT,lgId,lgLv,LANG_N+1)
+endif
 call LANG_Reg(0,lgId,lgF,lgLv,lgEn)
 endfunction
 function LANG_It takes integer lgId,integer lgF,string lgEn returns nothing
@@ -59006,6 +59013,7 @@ function HomuraBlastFx takes unit hvSource,real hvX,real hvY,real hvZ,real hvYaw
         call HomuraBurstLayer("Homura\\HomuraGrenadeBurst.mdx",hvX,hvY,hvZ+10.,hvYaw,0.,0.91,1.55,220,0.74,0.28)
     elseif hvKind==5 then
         call HomuraWitchBurst("war3mapImported\\SolarFlare.mdx","birth",hvX,hvY,hvZ+68.,hvYaw,2.65,1.55,240,0.58)
+        call HomuraFxAt("FlashAura.mdx",hvX,hvY,hvZ+24.,hvYaw,hvRadius/160.,0.38,255,250,235,210)
         call HomuraBurstLayer("Minato-37.mdx",hvX,hvY,hvZ+35.,hvYaw,0.,0.85,2.3,205,0.24,0.1)
         call HomuraWitchBurst("CirclePulse_White.mdx","stand",hvX,hvY,hvZ+8.,hvYaw,hvRadius/100.,2.55,195,0.4)
     elseif hvKind==3 then
@@ -59207,13 +59215,13 @@ function HomuraWitchVisual takes string hwButton,unit hwCaster,unit hwTarget,rea
 local real hwGround=GetTerrainHeightAt(hwAimX,hwAimY)+8.
 local real hwFacing=GetUnitFacing(hwCaster)
 local effect hwRift=null
-local real hwRiftAngle
-local real hwRiftYaw
-local real hwRiftSide
+local real hwRiftAngle=0.
+local real hwRiftYaw=0.
+local real hwRiftSide=0.
 local integer hwSector=0
-local real hwSectorAngle
-local real hwSectorX
-local real hwSectorY
+local real hwSectorAngle=0.
+local real hwSectorX=0.
+local real hwSectorY=0.
 if hwTarget!=null and (hwButton=="w" or hwButton=="e") then
 set hwAimX=GetUnitX(hwTarget)
 set hwAimY=GetUnitY(hwTarget)
@@ -59252,8 +59260,10 @@ call HomuraGroundWave(hwAimX,hwAimY,HOMURA_DEVIL_Q_RADIUS/347.,215)
 call HomuraFxAt("Others\\WindNewFaw4.mdx",hwAimX,hwAimY,hwGround+12.,hwRiftYaw,1.38,0.60,178,112,247,166)
 call HomuraFxAlpha(HomuraWitchFx("WitchFeatherStorm",null,hwAimX,hwAimY,hwGround+50.,hwRiftYaw+90.,1.9,0.58),174)
 call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",null,hwAimX,hwAimY,hwGround+12.,hwRiftYaw,1.62,0.84),170)
+call HomuraFxAt("effect_mythic_VoidRiftPurple.mdx",hwAimX,hwAimY,hwGround+22.,hwRiftYaw,1.35,0.95,220,145,255,205)
 set hwRift=null
 elseif hwButton=="w" then
+call HomuraFxAt("DarkPulse.mdx",hwAimX,hwAimY,hwGround+18.,hwFacing,1.15,0.65,195,95,255,185)
 call HomuraWitchFx("WitchCurse",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.92,6.)
 call HomuraWitchFx("WitchOrbitVeil",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,1.15,6.)
 call HomuraWitchFx("WitchCurseHaze",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,1.22,1.17)
@@ -59266,6 +59276,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",hwTarget,hwAimX,hwAimY,hwG
 call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",hwTarget,hwAimX,hwAimY,hwGround+13.,hwFacing,1.14,0.92),154)
 elseif hwButton=="e" then
 call HomuraGroundWave(hwAimX,hwAimY,0.75,145)
+call HomuraFxAt("RibbonShadow.mdx",hwAimX,hwAimY,hwGround+32.,hwFacing,1.25,0.85,205,135,255,175)
 call HomuraFxAlpha(HomuraWitchFx("WitchAegis",hwTarget,GetUnitX(hwTarget),GetUnitY(hwTarget),GetUnitZ(hwTarget),GetUnitFacing(hwTarget)+90.,2.02,20.),155)
 call HomuraWitchFx("WitchAegisWisps",hwTarget,hwAimX,hwAimY,hwGround,hwFacing,2.86,1.23)
 call HomuraFxAlpha(HomuraWitchFx("WitchOrbitVeil",hwTarget,hwAimX,hwAimY,hwGround+28.,hwFacing,1.1,0.72),145)
@@ -60244,6 +60255,7 @@ function HomuraVowSave takes unit homuraVowAlly returns boolean
             call HomuraVowClear(homuraVowProtector)
             call SetWidgetLife(homuraVowAlly,GetWidgetMaxLife(homuraVowAlly)*homuraVowFraction)
             call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+12.,0.,1.23,0.55,238,132,211,188)
+            call HomuraFxAt("Gear.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+16.,0.,1.1,0.65,220,165,255,175)
             call SaveReal(HH,GetHandleId(homuraVowAlly),StringHash("HomuraSaveUntil"),TimerGetElapsed(ShnClock)+1.)
             call HomuraWitchFx("WitchAegis",homuraVowAlly,GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+8.,0.,1.65,1.)
             if homuraVowIsMadoka then
@@ -63525,19 +63537,31 @@ endif
 return x>=cbL and x<=cbL+cbW and y>=cbB and y<=cbB+cbH
 endfunction
 function CBS_RangeNumber takes string text, string label, integer rank, integer levels returns real
-local integer valueStart=StringFind(text,"\n"+label,false)
-local integer stop
-local integer i
-local integer digitsEnd
+local integer valueStart=StringFind(text,"\n"+label,true)
+local integer stop=0
+local integer i=0
+local integer digitsEnd=0
 local integer itemIndex=0
 local real result=0.
-local string c
+local string c=""
+if valueStart<0 then
+set valueStart=StringFind(text,"\n"+label,false)
+endif
 if valueStart<0 then
 return 0.
 endif
 set valueStart=valueStart+StringLength(label)+1
 set stop=StringLength(text)
 loop
+loop
+exitwhen valueStart>=stop or SubString(text,valueStart,valueStart+1)!=" "
+set valueStart=valueStart+1
+endloop
+if valueStart+5<=stop and (SubString(text,valueStart,valueStart+5)=="до " or SubString(text,valueStart,valueStart+5)=="До ") then
+set valueStart=valueStart+5
+elseif valueStart+6<=stop and StringCase(SubString(text,valueStart,valueStart+6),false)=="up to " then
+set valueStart=valueStart+6
+endif
 loop
 exitwhen valueStart>=stop or SubString(text,valueStart,valueStart+1)!=" "
 set valueStart=valueStart+1
@@ -63566,7 +63590,7 @@ exitwhen SubString(c,0,1)!="\\"
 set itemIndex=itemIndex+1
 set valueStart=i+1
 endloop
-if (itemIndex==0 or itemIndex+1==levels) and (c=="" or SubString(c,0,1)=="\n" or StringFind(c,"ед.",true)==0) then
+if (itemIndex==0 or itemIndex+1==levels) and (c=="" or SubString(c,0,1)=="\n" or SubString(c,0,1)=="." or SubString(c,0,1)=="," or SubString(c,0,1)=="(" or SubString(c,0,1)=="-" or SubString(c,0,1)=="+" or SubString(c,0,1)=="/" or StringFind(c,"ед",true)==0 or StringFind(c,"перед",true)==0 or StringFind(c,"cек",true)==0 or StringFind(c,"сек",true)==0 or StringFind(c,"sec",false)==0 or StringFind(c,"pts",false)==0 or StringFind(c,"units",false)==0 or StringFind(c,"to ",false)==0 or StringFind(c,"in front",false)==0 or StringFind(c,"от ",true)==0 or StringFind(c,"from ",false)==0 or StringFind(c,"по ",true)==0 or StringFind(c,"in ",false)==0 or StringFind(c,"→",true)==0) then
 return result
 endif
 return 0.
@@ -63653,11 +63677,12 @@ endif
 return 0.
 endfunction
 function CBS_RangeReadTip takes string description,integer rank,integer levels returns nothing
-local integer marker
+local integer marker=0
 if description==null or description=="" then
 return
 endif
-set description="\n"+StringReplace(StringReplace(description,"|n","\n",true),"|r","",false)
+set description=StringReplace(description,"\r","",true)
+set description="\n"+StringReplace(StringReplace(description,"|n","\n",false),"|r","",false)
 set description=StringReplace(StringReplace(description,"\n• ","\n",true),"\n- ","\n",true)
 loop
 set marker=StringFind(description,"|c",false)
@@ -63665,12 +63690,12 @@ exitwhen marker<0
 set description=SubString(description,0,marker)+SubString(description,marker+10,StringLength(description))
 endloop
 if CBS_RangeTipCast<=0. then
-set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Projectile range:;Travel distance:;Dash distance:;Dash range:;Beam length:;Wave length:;Дальность снаряда:;Дальность полёта:;Дальность полета:;Длина полёта:;Дистанция полёта:;Дальность рывка:;Длина линии:;Длина волны:;Рывок:;Max range:;Максимальная дальность:;Дальность:;Range:",rank,levels)
+set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Projectile range:;Travel distance:;Travel range:;Dash distance:;Dash range:;Beam length:;Wave length:;Cast range:;Range Cast:;Spell range:;Blink range:;Jump range:;Teleport range:;Leap range:;Pull range:;Grab range:;"+"Дальность снаряда:;Дальность полёта:;Дальность полета:;Длина полёта:;Дистанция полёта:;Дистанция полета:;Дальность перелёта:;Дальность перелета:;Дальность рывка:;Дальность скачка:;"+"Дальность применения:;Дальность каста:;Дальность использования:;Максимальная дальность прыжка:;Дальность прыжка:;Дальность телепортации:;Длина линии:;Длина волны:;"+"Дальность вперед:;Дальность вперёд:;Дистанция:;Рывок:;Max range:;Максимальная дальность:;Дальность:;Range:",rank,levels)
 endif
 if CBS_RangeTipArea<=0. then
-set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE:;АоЕ:;Area of effect:;Радиус:;Radius:;Радиус действия:;Область:",rank,levels)
+set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE:;АоЕ:;Area of effect:;Damage radius:;Радиус поражения:;Радиус урона:;Радиус действия:;Радиус притяжения:;"+"Область действия:;Область поражения:;Область воздействия:;Область(урон):;AOE(столб):;AoE полета шаров:;AoE полёта шаров:;Радиус:;Radius:;Область:;Area:",rank,levels)
 if CBS_RangeTipArea<=0. then
-set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE of explosion:;AoE взрыва:;Blast radius:;Радиус взрыва:;Область взрыва:;Область(взрыва):",rank,levels)
+set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE of explosion:;AoE взрыва:;Blast radius:;Explosion radius:;Explosion AoE:;Радиус взрыва:;Область взрыва:;Область(взрыва):",rank,levels)
 set CBS_RangeTipBlast=CBS_RangeTipArea>0.
 endif
 endif
@@ -63706,7 +63731,8 @@ endif
 endfunction
 function CBS_RangeDraw takes integer index, real radius, real x, real y returns nothing
 local image ring=CBS_RangeRing[index]
-local real half
+local real half=0.
+local real z=0.
 local integer opacity=0
 local boolean visible=radius>0. and radius<=6500.
 if ring==null then
@@ -63720,7 +63746,13 @@ set CBS_RangeSize[index]=half
 call SetImageSizeEx(ring,half*2.,half*2.)
 call SetImageOriginEx(ring,half,half)
 endif
-call SetImagePosition(ring,x,y,0.)
+if not CBS_RangeShown[index] or RAbsBJ(CBS_RangeX[index]-x)>0.5 or RAbsBJ(CBS_RangeY[index]-y)>0.5 then
+set CBS_RangeX[index]=x
+set CBS_RangeY[index]=y
+set z=GetAxisZEx(x,y,0,true,false)+25.
+call SetImagePosition(ring,x,y,z)
+call SetImageConstantHeight(ring,true,z)
+endif
 endif
 if CBS_RangeShown[index]!=visible then
 set CBS_RangeShown[index]=visible
@@ -63765,9 +63797,12 @@ local real y=GetMouseScreenRelativeY()
 local real calibratedX=CBS_MouseX()
 local real calibratedY=CBS_MouseY()
 local integer calibratedSlot=-1
-local framehandle commandFrame
+local framehandle commandFrame=null
 if CBS_RangeHoverSlot>=0 and IsFrameVisible(CBS_SlotFr[6+CBS_RangeHoverSlot]) then
 return CBS_RangeHoverSlot
+endif
+if y>0.25 and calibratedY>0.25 then
+return -1
 endif
 loop
 exitwhen slot==12
@@ -63788,23 +63823,28 @@ return calibratedSlot
 endfunction
 function CBS_RangeEntry takes integer playerIndex, integer slot, integer id returns integer
 local integer i=0
-local integer key
-local integer candidate
+local integer key=0
+local integer candidate=0
 local integer best=-1
-local integer candidateScore
+local integer candidateScore=0
 local integer bestScore=-1
 local unit caster=Hero[playerIndex]
-local string icon
-local boolean iconMatch
+local string icon=""
+local boolean iconMatch=false
 if slot>=0 then
 set icon=GetFrameTexture(CBS_SlotFr[6+slot],1)
+if icon!=null and icon!="" then
+set icon=StringCase(icon,false)
+else
+set icon=""
+endif
 endif
 loop
 exitwhen i>=CBS_AbN[playerIndex]
 set key=playerIndex*60+i
 set candidate=CBS_Ab[key]
-set iconMatch=slot>=0 and icon!=null and icon!="" and StringCase(icon,false)==StringCase(GetAbilityBaseStringFieldById(candidate,ABILITY_SF_ICON_NORMAL),false)
-if (id==candidate or (id==0 and slot>=0 and (iconMatch or slot==GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_X)+4*GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_Y)))) and GetUnitAbilityLevel(caster,candidate)>0 and IsUnitAbilityVisible(caster,candidate) then
+set iconMatch=slot>=0 and icon!="" and icon==CBS_AbIcon[key]
+if (id==candidate or (id==0 and slot>=0 and (iconMatch or slot==CBS_AbSlot[key]))) and GetUnitAbilityLevel(caster,candidate)>0 and IsUnitAbilityVisible(caster,candidate) then
 set candidateScore=0
 if iconMatch then
 set candidateScore=candidateScore+4
@@ -63849,11 +63889,11 @@ endfunction
 function CBS_RangeTick takes nothing returns nothing
 local integer playerIndex=CBS_Me(PId(GetLocalPlayer()))
 local unit selectedHero=null
-local integer slot
+local integer slot=-1
 local integer entry=-1
 local integer id=0
-local integer descriptionId
-local integer rank
+local integer descriptionId=0
+local integer rank=0
 local integer k=0
 local real x=0.
 local real y=0.
@@ -63862,14 +63902,16 @@ local real areaY=0.
 local real castOrAttack=0.
 local real reach=0.
 local real area=0.
-local real casterArea
+local real casterArea=0.
 local real areaAlongHeading=-1.
-local real angle
-local integer swords
-local boolean inSwordZone
+local real angle=0.
+local integer swords=0
+local boolean inSwordZone=false
 local boolean aiming=IsCursorInTargetMode()
-if playerIndex>=0 and playerIndex<10 and IsKeyPressed(CBS_RangeKey) and not HPB_MOpen and not ShOpened and not Sh_Typing() then
+local boolean altHeld=false
+if playerIndex>=0 and playerIndex<10 and not HPB_MOpen and not ShOpened and not Sh_Typing() then
 set selectedHero=Hero[playerIndex]
+set altHeld=IsKeyPressed(CBS_RangeKey)
 endif
 if selectedHero!=CBS_RangeHero or selectedHero==null then
 set CBS_RangeHero=selectedHero
@@ -63882,13 +63924,15 @@ set x=GetUnitX(selectedHero)
 set y=GetUnitY(selectedHero)
 set areaX=x
 set areaY=y
+if altHeld or not aiming then
 set slot=CBS_RangeHoveredSlot()
+endif
 if slot>=0 then
 set entry=CBS_RangeEntry(playerIndex,slot,0)
 endif
 if entry>=0 then
 set CBS_RangeRecent=CBS_Ab[entry]
-set CBS_RangeRecentTicks=12
+set CBS_RangeRecentTicks=5
 elseif CBS_RangeRecentTicks>0 then
 set CBS_RangeRecentTicks=CBS_RangeRecentTicks-1
 endif
@@ -63902,7 +63946,7 @@ set k=k+1
 endloop
 if id!=0 then
 set CBS_RangeRecent=id
-set CBS_RangeRecentTicks=12
+set CBS_RangeRecentTicks=5
 endif
 endif
 if aiming and CBS_RangeAim==0 then
@@ -63923,6 +63967,7 @@ set areaX=GetMouseWorldX()
 set areaY=GetMouseWorldY()
 endif
 endif
+if altHeld or aiming then
 if entry>=0 then
 set id=CBS_Ab[entry]
 set rank=IMaxBJ(0,IMinBJ(GetUnitAbilityLevel(selectedHero,id),GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS))-1)
@@ -63992,12 +64037,63 @@ elseif id=='A0SG' then
 set reach=2000.
 elseif id=='HmF1' then
 set reach=1200.
-elseif id=='HdF1' or id=='HmF2' then
+elseif id=='HdF1' or id=='HmF2' or id=='HmS0' then
 set reach=0.
-elseif id=='HmD1' then
+set castOrAttack=0.
+elseif id=='HmG1' then
 set reach=750.
 elseif id=='HdG1' then
 set reach=1200.
+elseif id=='Ad07' then
+set reach=2500.
+elseif id=='UKD1' then
+set reach=2000.
+elseif id=='IoQ1' then
+set reach=1000.+100.*I2R(GetUnitAbilityLevel(selectedHero,'IoQ1'))
+set area=250.
+set areaAlongHeading=reach
+elseif id=='IoW1' then
+set reach=1000.
+set area=150.
+set areaAlongHeading=reach
+elseif id=='IoR1' then
+set reach=1000.+1000.*(0.5+0.5*I2R(GetUnitAbilityLevel(selectedHero,'IoR1')))/3.
+set area=200.
+set areaAlongHeading=reach
+elseif id=='IoF1' or id=='IoG3' then
+set reach=1500.
+set area=0.
+elseif id=='A196' then
+set reach=650.
+set area=200.
+set areaAlongHeading=650.
+elseif id=='A02P' then
+set reach=1500.
+set area=250.
+set areaAlongHeading=1500.
+elseif id=='A0IZ' then
+set reach=2000.+5.*I2R(GetHeroAgi(selectedHero,true))
+elseif id=='A0J5' then
+set reach=2000.+10.*I2R(GetHeroAgi(selectedHero,true))
+elseif id=='A11V' then
+set reach=500.+10.*I2R(GetHeroAgi(selectedHero,true))
+elseif id=='A0XQ' then
+set reach=1000.+12.*I2R(GetHeroInt(selectedHero,true))
+elseif id=='GSQ2' then
+set reach=1000.+3.*I2R(GetHeroInt(selectedHero,true))
+elseif id=='GSE2' then
+set reach=1000.+3.*I2R(GetHeroStr(selectedHero,true))
+elseif id=='A1E5' then
+set reach=900.+100.*I2R(GetUnitAbilityLevel(selectedHero,'A1E5'))
+set area=0.
+elseif id=='MaQ1' then
+set reach=1500.
+set area=125.
+set areaAlongHeading=1500.
+elseif id=='SuF1' then
+set reach=1600.
+set area=280.
+set areaAlongHeading=1600.
 elseif GetUnitTypeId(selectedHero)=='HSab' then
 set swords=LoadInteger(HH,PH(OwnerOf(selectedHero)),SabracSwordsHash)
 set inSwordZone=SabracInSwordZone(selectedHero,selectedHero)
@@ -64038,11 +64134,13 @@ endif
 set areaX=x+areaAlongHeading*Cos(angle)
 set areaY=y+areaAlongHeading*Sin(angle)
 endif
-if RAbsBJ(castOrAttack-reach)<1. then
-set reach=0.
+if reach<=0. and castOrAttack>0. and castOrAttack<=6500. then
+set reach=castOrAttack
 endif
-else
+set castOrAttack=0.
+elseif altHeld and not aiming then
 set castOrAttack=GetUnitAttackRangeByIndex(selectedHero,0)
+endif
 endif
 else
 set CBS_RangeAim=0
@@ -64225,13 +64323,15 @@ endfunction
 // раз в 0.02 с у всех, действует только локально: ожидание клавиши для ячейки или нажатие кнопок по хоткеям
 function CBS_KeyTick takes nothing returns nothing
 local integer cbK=0
-local integer cbS
+local integer cbS=0
 local integer cbA=0
-local boolean cbP
-local framehandle cbF
+local boolean cbP=false
+local framehandle cbF=null
 local boolean cbCapturing=ShHotWait or CBS_RangeKeyWait or CBS_BindWait>=0
 local boolean cbShopDown=false
 local boolean cbEnabled=not CBS_OffHas(64)
+local integer cbRangePl=0
+local integer cbRangeEntry=-1
 set CBS_KT=CBS_KT+1
 if cbEnabled and (ShHotWait or CBS_RangeKeyWait) then
     if not HPB_MOpen or CBS_Tab!=1 or IsKeyPressed(OSKEY_ESCAPE) then
@@ -64366,6 +64466,16 @@ if cbF!=null and cbP==false and IsFrameVisible(cbF) then
 // ClickFrame кнопку игры не нажимал (проверено отладкой) — нажатие левой кнопкой мыши
 //call ClickFrame(cbF)
 call ClickFrameEx(cbF,MOUSE_BUTTON_TYPE_LEFT)
+if cbS>=6 and cbS<30 then
+set cbRangePl=CBS_Me(PId(GetLocalPlayer()))
+if cbRangePl>=0 and cbRangePl<10 then
+set cbRangeEntry=CBS_RangeEntry(cbRangePl,ModuloInteger(cbS-6,12),0)
+if cbRangeEntry>=0 then
+set CBS_RangeRecent=CBS_Ab[cbRangeEntry]
+set CBS_RangeRecentTicks=5
+endif
+endif
+endif
 endif
 endif
 endif
@@ -65145,15 +65255,15 @@ return cbOs
 endfunction
 function CBS_AbScan takes nothing returns nothing
 local integer cbP=0
-local integer cbI
-local ability cbA
-local integer cbX
-local integer cbY
-local unit cbU
-local integer rangeIndex
-local integer rangeAbilityId
-local integer rangeTargetType
-local integer rank
+local integer cbI=0
+local ability cbA=null
+local integer cbX=0
+local integer cbY=0
+local unit cbU=null
+local integer rangeIndex=0
+local integer rangeAbilityId=0
+local integer rangeTargetType=-1
+local integer rank=0
 // иллюзии героев и клоны (Наруто H14F, Тобирама H34X, Итачи H007) — для иконок на миникарте; общий код у всех
 set CBS_IlN=0
 if CBS_IlG!=null then
@@ -65190,14 +65300,16 @@ exitwhen cbI>=cbX
 set cbA=GetUnitAbilityByIndex(Hero[cbP],cbI)
 exitwhen cbA==null
 // только способности с кнопкой (иконкой): без инвентаря, движения, атаки и прочих служебных
-if GetAbilityBaseStringFieldById(GetAbilityTypeId(cbA),ABILITY_SF_ICON_NORMAL)!="" and GetAbilityBaseStringFieldById(GetAbilityTypeId(cbA),ABILITY_SF_ICON_NORMAL)!=null then
-set CBS_Ab[cbP*60+CBS_AbN[cbP]]=GetAbilityTypeId(cbA)
-set rangeIndex=cbP*60+CBS_AbN[cbP]
-set CBS_AbCastRange[rangeIndex]=0.
-// скрытая способность (выключенная стадия): поля экземпляра не читаем — крит Game.dll (15 окт)
-if IsUnitAbilityVisible(Hero[cbP],GetAbilityTypeId(cbA)) and GetUnitAbilityLevel(Hero[cbP],GetAbilityTypeId(cbA))>0 then
-set CBS_AbOk[cbP*60+CBS_AbN[cbP]]=IsAbilityEnabled(cbA)
 set rangeAbilityId=GetAbilityTypeId(cbA)
+if GetAbilityBaseStringFieldById(rangeAbilityId,ABILITY_SF_ICON_NORMAL)!="" and GetAbilityBaseStringFieldById(rangeAbilityId,ABILITY_SF_ICON_NORMAL)!=null then
+set rangeIndex=cbP*60+CBS_AbN[cbP]
+set CBS_Ab[rangeIndex]=rangeAbilityId
+set CBS_AbCastRange[rangeIndex]=0.
+set CBS_AbIcon[rangeIndex]=StringCase(GetAbilityBaseStringFieldById(rangeAbilityId,ABILITY_SF_ICON_NORMAL),false)
+set CBS_AbSlot[rangeIndex]=GetAbilityBaseIntegerFieldById(rangeAbilityId,ABILITY_IF_BUTTON_POSITION_NORMAL_X)+4*GetAbilityBaseIntegerFieldById(rangeAbilityId,ABILITY_IF_BUTTON_POSITION_NORMAL_Y)
+// скрытая способность (выключенная стадия): поля экземпляра не читаем — крит Game.dll (15 окт)
+if IsUnitAbilityVisible(Hero[cbP],rangeAbilityId) and GetUnitAbilityLevel(Hero[cbP],rangeAbilityId)>0 then
+set CBS_AbOk[rangeIndex]=IsAbilityEnabled(cbA)
 set rank=CBS_QcLv(Hero[cbP],rangeAbilityId)
 set rangeTargetType=-1
 if CBS_QcNcl(Hero[cbP],rangeAbilityId)!="" then
@@ -66393,8 +66505,10 @@ set cbK=0
 loop
 exitwhen cbK==3
 // Allocate on every client in the same order. Position, size and visibility are local.
-set CBS_RangeRing[cbK]=CreateImage("UI\\ChoiceRangeRing.tga",256.,256.,0.,0.,0.,0.,128.,128.,0.,2)
+set CBS_RangeRing[cbK]=CreateImage("UI\\ChoiceRangeRing.tga",256.,256.,0.,0.,0.,25.,128.,128.,0.,2)
 if CBS_RangeRing[cbK]!=null then
+call SetImageAboveWater(CBS_RangeRing[cbK],true,false)
+call SetImageConstantHeight(CBS_RangeRing[cbK],true,25.)
 call SetImageColor(CBS_RangeRing[cbK],255,255,255,0)
 call SetImageRenderAlways(CBS_RangeRing[cbK],false)
 call ShowImage(CBS_RangeRing[cbK],false)
@@ -152809,7 +152923,8 @@ local real y1=GetUnitY(u)
 local real dist=LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=(2+GetUnitAbilityLevel(u,'A0SS'))*GetHeroInt(u,true)
-local trigger newTrigger
+local trigger newTrigger=null
+local integer unstick=0
 if dist>0 then
     if IsTerrainPathable(x+speed*5*Cos(a),y+speed*5*Sin(a),PATHING_TYPE_FLYABILITY)==false then
         call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
@@ -152828,8 +152943,12 @@ if dist>0 then
     call DestroyEffect(AddSpecialEffect(LoadStr(h,id,4),x,y))
     if dist<200 and dist>=160 then
         set newTrigger = LoadTriggerHandle(h, id, 99)
-        call TriggerClearActions(newTrigger)
-        call DestroyTrigger(newTrigger)
+        if newTrigger!=null then
+            call TriggerClearActions(newTrigger)
+            call DestroyTrigger(newTrigger)
+            call RemoveSavedHandle(h, id, 99)
+            set newTrigger=null
+        endif
         call UnitRemoveAbility(u, 'A1FU') //Slow
         call UnitRemoveAbility(u, 'Pet1')
         call SetUnitAcquireRange(u, 600)
@@ -152847,11 +152966,17 @@ if dist>0 then
             call SetUnitY(u,y-45*Sin(a2))
         endif
         call MapPauseUnit(u,true)
-        if IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==true then
+        set x1=GetUnitX(u)
+        set y1=GetUnitY(u)
+        if IsTerrainPathable(x1,y1,PATHING_TYPE_FLYABILITY)==true then
+            set unstick=0
             loop
-            exitwhen IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false
-                call SetUnitX(u,x-20*Cos(a))
-                call SetUnitY(u,y-20*Sin(a))
+            exitwhen IsTerrainPathable(x1,y1,PATHING_TYPE_FLYABILITY)==false or unstick>=30
+                set x1=x1-20*Cos(a)
+                set y1=y1-20*Sin(a)
+                call SetUnitX(u,x1)
+                call SetUnitY(u,y1)
+                set unstick=unstick+1
             endloop
         endif
         call DestroyEffect(AddSpecialEffect("war3mapImported\\BlackBlink.mdx",GetUnitX(u),GetUnitY(u)))
@@ -152865,6 +152990,7 @@ else
     call TSE_DestroyTimer(t)
     call FlushChildHashtable(h,id)
 endif
+set newTrigger=null
 set p=null
 set u=null
 set l__d=null
@@ -265444,6 +265570,7 @@ call SetSpecialEffectScale(homuraTClock,9.1)
 else
 set homuraTClock=AddSpecialEffect("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster))
 call SetSpecialEffectScale(homuraTClock,1.3)
+call HomuraFxAt("Gear.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+18.,GetUnitFacing(homuraTCaster),1.45,0.85,205,175,255,180)
 endif
 call SaveBoolean(HH,GetHandleId(homuraTClock),StringHash("TSEOwnFx"),true)
 call SetSpecialEffectVertexColour(homuraTClock,200,180,255,150+24*B2I(GetUnitTypeId(homuraTCaster)=='HHDv'))

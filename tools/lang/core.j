@@ -20,6 +20,9 @@ call SaveStr(LANG_HT,LANG_N,5,lgEn)
 set LANG_N=LANG_N+1
 endfunction
 function LANG_A takes integer lgId,integer lgF,integer lgLv,string lgEn returns nothing
+if lgF==1 then
+call SaveInteger(LANG_HT,lgId,lgLv,LANG_N+1)
+endif
 call LANG_Reg(0,lgId,lgF,lgLv,lgEn)
 endfunction
 function LANG_It takes integer lgId,integer lgF,string lgEn returns nothing
