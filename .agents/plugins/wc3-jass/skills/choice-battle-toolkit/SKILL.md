@@ -1,0 +1,51 @@
+---
+name: choice-battle-toolkit
+description: Fast, low-token CLI toolkit for Choice-Battle (hero/ability/MDX inspection, JASS audit, and cross-machine base/Beta map builds). Works automatically on both home and work PCs by resolving paths from map/*AssembleMap.bat. Use before running ad-hoc grep/Node scripts or manual map builds.
+---
+
+# Choice-Battle Toolkit
+
+Use these bundled scripts inside `.agents/plugins/wc3-jass/skills/choice-battle-toolkit/scripts/` to save tokens, avoid ad-hoc scripts, and keep builds consistent across both home and work PCs.
+
+## Cross-Machine Path Resolution (`_env.cjs`)
+
+Paths (`pjass.exe`, `common.j`, `Blizzard.j`, `w2l.exe`, output `.w3x` folders, `Warcraft III`, `ChoiceModels*`) are resolved automatically from:
+1. Environment overrides (`CB_PJASS`, `CB_COMMON_J`, `CB_BLIZZARD_J`, `CB_W2L`, `CB_WC3_DIR`, `CB_MODELS_DIRS`),
+2. Existing paths parsed from `map/[Pinkie]AssembleMap.bat`, `map/[PinkieWork]AssembleMap.bat`, `map/AssembleMap.bat`,
+3. Standard Windows fallbacks (`C:\pjass.exe`, `~/Downloads/pjass.exe`, etc.).
+
+## Commands
+
+Run from the repository root (`Choice-Battle`):
+
+```powershell
+$tk = '.agents/plugins/wc3-jass/skills/choice-battle-toolkit/scripts'
+
+# 1. Check detected paths on this PC (home or work)
+node "$tk/cb-inspect.cjs" env
+
+# 2. Inspect a hero (rawcode, abilities with Rng/Area, JASS function lines)
+node "$tk/cb-inspect.cjs" hero Homura
+
+# 3. Inspect a single ability (RU+EN Ubertip, Rng/Area/Cool/Cost, war3map.j refs)
+node "$tk/cb-inspect.cjs" ability HmG1
+
+# 4. Verify MDX files and their textures in ChoiceModels / resource
+node "$tk/cb-inspect.cjs" mdx FlashAura.mdx Gear.mdx
+
+# 5. Fast audit of diff-touched functions (pjass +shadow +filter, BOM/CRLF, leaks, desync)
+node "$tk/cb-audit.cjs"
+# Full-map audit:
+node "$tk/cb-audit.cjs" --full
+
+# 6. Cross-machine build (no pause, copies to all detected output folders)
+node "$tk/cb-build.cjs" base            # clean base map (no Beta tag)
+node "$tk/cb-build.cjs" beta3           # temporarily tags Beta 3, builds Beta3.w3x, restores clean base names
+node "$tk/cb-build.cjs" all --lang      # regenerates LANG_DATA, builds base + Beta 3
+```
+
+## Project Conventions (Choice-Battle)
+
+- **Hero transformations**: use standard WC3 Bear Form (`_parent = "Abrf"`, `Requires = ""`, `Requiresamount = ""`, `UnitAddAbility` + `IssueImmediateOrder(u, "bearform")` + `UnitRemoveAbility`), and register revert in `RemoveTransformation` (via `ExecuteFunc` bridge if the revert function is declared lower in `war3map.j`).
+- **Base vs Beta map names**: keep `table/w3i.ini`, `map/war3mapskin.txt`, `table/en/war3mapskin.txt`, and `LANG_F("UPKEEP_*")` clean (no `Beta N`). Use `cb-build.cjs beta3` when building test betas so `Beta 3` is applied only during the beta build and restored automatically.
+- **Alt range indicator (`CBS_Range`)**: tooltips should include `Дальность:` / `Range:` and `AoE:` inside `|cFF00A5FF...|r` (RU + EN); abilities with global `Rng > 6500` or dynamic scaling need explicit overrides in `CBS_RangeTick`.
