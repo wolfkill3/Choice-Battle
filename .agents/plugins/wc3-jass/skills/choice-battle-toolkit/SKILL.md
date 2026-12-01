@@ -47,8 +47,17 @@ node "$tk/cb-audit.cjs" --full
 
 # 8. Cross-machine build (no pause, copies to all detected output folders)
 node "$tk/cb-build.cjs" base            # clean base map (no Beta tag)
-node "$tk/cb-build.cjs" beta3           # temporarily tags Beta 3, builds Beta3.w3x, restores clean base names
+node "$tk/cb-build.cjs" beta3           # temporarily tags Beta 3, builds Beta3.w3x, restores clean base names (supports any beta<N>)
 node "$tk/cb-build.cjs" all --lang      # regenerates LANG_DATA, builds base + Beta 3
+
+# 9. Map version management & creating new betas (updates w3i.ini, war3mapskin.txt, EN, war3map.j, *AssembleMap.bat)
+node "$tk/cb-version.cjs" show
+node "$tk/cb-version.cjs" set 3.8.6
+node "$tk/cb-version.cjs" beta 4
+
+# 10. Translation parity audit & LANG_DATA sync
+node "$tk/cb-translate.cjs" audit       # cyrillic in EN, missing EN sections/Ubertips, RU/EN numeric mismatches
+node "$tk/cb-translate.cjs" sync        # node tools/lang/gen.js . + pjass +shadow +filter
 ```
 
 ## Project Conventions (Choice-Battle)

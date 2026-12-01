@@ -10,8 +10,8 @@ const args = process.argv.slice(2);
 const target = (args.find(a => !a.startsWith('--')) || 'base').toLowerCase();
 const runLang = args.includes('--lang');
 
-if (!['base', 'beta1', 'beta2', 'beta3', 'all'].includes(target)) {
-  console.error('Usage: node cb-build.cjs [base|beta1|beta2|beta3|all] [--lang]');
+if (!['base', 'all'].includes(target) && !/^beta\d+$/.test(target)) {
+  console.error('Usage: node cb-build.cjs [base|beta<N>|all] [--lang]');
   process.exit(1);
 }
 
