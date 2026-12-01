@@ -1,5 +1,10 @@
 ﻿//W3x2lni Data: 2021-11-04 17:40:09.089
 globals
+constant real BUU_ANGRY_EXPLOSION_RADIUS=1200.
+constant real ITACHI_FIREBALL_DISTANCE=2250.
+constant real ITACHI_FIREBALL_RADIUS=250.
+constant real ITACHI_AMATERASU_RADIUS=500.
+constant real ITACHI_CLONE_BLAST_RADIUS=300.
 constant real HOMURA_DEVIL_Q_RADIUS=500.
 constant real HOMURA_DEVIL_R_RADIUS=650.
 unit IoriReflectedSource=null
@@ -1318,10 +1323,10 @@ integer array CBS_AbN
 boolean array CBS_AbOk // способность включена и видима (общий опрос CBS_AbScan)
 boolean array CBS_AbTg // способность с целью: не Channel или тип цели Channel не 0
 real array CBS_AbCastRange
-real array CBS_AbRadius
 image array CBS_RangeRing
 boolean array CBS_RangeShown
 real array CBS_RangeSize
+integer CBS_RangeHoverSlot=-1
 unit CBS_RangeHero=null
 integer CBS_RangeAim=0
 integer CBS_RangeRecent=0
@@ -2752,6 +2757,9 @@ call SaveStr(LANG_HT,LANG_N,5,lgEn)
 set LANG_N=LANG_N+1
 endfunction
 function LANG_A takes integer lgId,integer lgF,integer lgLv,string lgEn returns nothing
+if lgF==1 then
+call SaveInteger(LANG_HT,lgId,lgLv,LANG_N+1)
+endif
 call LANG_Reg(0,lgId,lgF,lgLv,lgEn)
 endfunction
 function LANG_It takes integer lgId,integer lgF,string lgEn returns nothing
@@ -63432,6 +63440,8 @@ set cbPointStage='HmP0'
 endif
 elseif GetUnitTypeId(Hero[cbP])=='HHDv' then
 set cbPointStage='HdQ1'
+elseif GetUnitTypeId(Hero[cbP])=='HSab' then
+set cbPointStage='SaR2'
 elseif GetUnitTypeId(Hero[cbP])=='H02D' then
 set cbPointStage='HaG1'
 elseif GetUnitTypeId(Hero[cbP])=='H01L' then
@@ -63515,29 +63525,32 @@ set cbH=.12
 endif
 return x>=cbL and x<=cbL+cbW and y>=cbB and y<=cbB+cbH
 endfunction
-function CBS_RangeNumber takes string text, string label returns real
-local integer start=StringFind(text,"\n"+label,false)
+function CBS_RangeNumber takes string text, string label, integer rank, integer levels returns real
+local integer valueStart=StringFind(text,"\n"+label,false)
 local integer stop
 local integer i
 local integer digitsEnd
+local integer itemIndex=0
+local real result=0.
 local string c
-if start<0 then
+if valueStart<0 then
 return 0.
 endif
-set start=start+StringLength(label)+1
+set valueStart=valueStart+StringLength(label)+1
 set stop=StringLength(text)
 loop
-exitwhen start>=stop or SubString(text,start,start+1)!=" "
-set start=start+1
+loop
+exitwhen valueStart>=stop or SubString(text,valueStart,valueStart+1)!=" "
+set valueStart=valueStart+1
 endloop
-set i=start
+set i=valueStart
 loop
 exitwhen i>=stop
 set c=SubString(text,i,i+1)
 exitwhen StringFind("0123456789",c,true)<0
 set i=i+1
 endloop
-if i==start then
+if i==valueStart then
 return 0.
 endif
 set digitsEnd=i
@@ -63546,14 +63559,39 @@ exitwhen i>=stop or (SubString(text,i,i+1)!=" " and SubString(text,i,i+1)!="\r")
 set i=i+1
 endloop
 set c=SubString(text,i,stop)
-// An interval, formula or multistage measurement is not a single radius.
-if c=="" or SubString(c,0,1)=="\n" or SubString(c,0,3)=="ед." then
-return I2R(S2I(SubString(text,start,digitsEnd)))
+if itemIndex==rank or itemIndex==0 then
+set result=I2R(S2I(SubString(text,valueStart,digitsEnd)))
+endif
+// Choice uses backslashes for level values. Slashes also describe separate modes.
+exitwhen SubString(c,0,1)!="\\"
+set itemIndex=itemIndex+1
+set valueStart=i+1
+endloop
+if (itemIndex==0 or itemIndex+1==levels) and (c=="" or SubString(c,0,1)=="\n" or StringFind(c,"ед.",true)==0) then
+return result
 endif
 return 0.
 endfunction
-function CBS_RangeDescriptionId takes unit hero, integer id returns integer
-local integer owner=PH(OwnerOf(hero))
+function CBS_RangeReadLabels takes string description,string labels,integer rank,integer levels returns real
+local integer delimiter
+local real value=0.
+loop
+set delimiter=StringFind(labels,";",true)
+exitwhen delimiter<0
+set value=CBS_RangeNumber(description,SubString(labels,0,delimiter),rank,levels)
+if value>0. then
+return value
+endif
+set labels=SubString(labels,delimiter+1,StringLength(labels))
+endloop
+return CBS_RangeNumber(description,labels,rank,levels)
+endfunction
+function CBS_RangeHasDynamicCast takes integer id returns boolean
+// The spell logic changes the range on these ability instances.
+return id=='GKT1' or id=='GKR1' or id=='HmF1' or id=='HdF1' or id=='JNG1' or id=='A1BZ' or id=='DMW1' or id=='GyF2'
+endfunction
+function CBS_RangeDescriptionId takes unit caster, integer id returns integer
+local integer owner=PH(OwnerOf(caster))
 local integer mode
 // These switches share a cast button. The badge descriptions have one value per mode.
 if id=='GKQ1' then
@@ -63570,7 +63608,7 @@ if LoadReal(HH,owner,VariationTHash)==1. then
 return 'GKT3'
 endif
 return 'GKT2'
-elseif id=='A0H8' and (GetUnitTypeId(hero)=='H02F' or GetUnitTypeId(hero)=='H05Y') then
+elseif id=='A0H8' and (GetUnitTypeId(caster)=='H02F' or GetUnitTypeId(caster)=='H05Y') then
 if LoadReal(HH,owner,VariationTHash)==1. then
 return 'KrT2'
 endif
@@ -63582,66 +63620,95 @@ return 'HtEa'+IMaxBJ(0,IMinBJ(1,LoadInteger(HH,owner,StringHash("HitVE"))))
 endif
 return id
 endfunction
+function CBS_RangeCasterArea takes integer id returns real
+// Actual affected groups centered on the caster (damage, control, healing or protection).
+if id=='A0SL' then // Super Buu E: AngryExplosionCast2
+return BUU_ANGRY_EXPLOSION_RADIUS
+elseif id=='A00S' then // Lambo T: CornaFulmineCast2
+return 500.
+elseif id=='LamQ' then // Lambo Q: Elettrico Reverse
+return 400.
+elseif id=='LamF' or id=='AKT1' then // Lambo F / Kimimaro T
+return 1000.
+elseif id=='AKW1' then // Kimimaro W: Karamatsu no Mai
+return 350.
+elseif id=='A08V' or id=='A1DN' then // Shana T / Shielder T
+return 900.
+elseif id=='A2DJ' or id=='A0WW' then // Broly E / Ulquiorra W
+return 450.
+elseif id=='A0O6' or id=='A1H0' then // Sanji W / Jeanne T
+return 400.
+elseif id=='A1CB' then // Nero E: SaberNeroECast3
+return 500.
+elseif id=='A0UK' then // Inori W: PrettySongCast2
+return 1700.
+elseif id=='A0UQ' then // Inori T: UltimateSongCast2
+return 2500.
+elseif id=='A0UY' then // Killua T: StaticFieldCast2
+return 350.
+elseif id=='A1DJ' or id=='A1HW' or id=='A0JB' then // Shielder Q / Enkidu Q / Tousen T
+return 800.
+elseif id=='A1HM' then // Jeanne Q: RulerQCast
+return 1500.
+endif
+return 0.
+endfunction
+function CBS_RangeReadTip takes string description,integer rank,integer levels returns nothing
+local integer marker
+if description==null or description=="" then
+return
+endif
+set description="\n"+StringReplace(StringReplace(description,"|n","\n",true),"|r","",false)
+set description=StringReplace(StringReplace(description,"\n• ","\n",true),"\n- ","\n",true)
+loop
+set marker=StringFind(description,"|c",false)
+exitwhen marker<0
+set description=SubString(description,0,marker)+SubString(description,marker+10,StringLength(description))
+endloop
+if CBS_RangeTipCast<=0. then
+set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Projectile range:;Travel distance:;Dash distance:;Dash range:;Beam length:;Wave length:;Дальность снаряда:;Дальность полёта:;Дальность полета:;Длина полёта:;Дистанция полёта:;Дальность рывка:;Длина линии:;Длина волны:;Рывок:;Max range:;Максимальная дальность:;Дальность:;Range:",rank,levels)
+endif
+if CBS_RangeTipArea<=0. then
+set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE:;АоЕ:;Area of effect:;Радиус:;Radius:;Радиус действия:;Область:",rank,levels)
+if CBS_RangeTipArea<=0. then
+set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE of explosion:;AoE взрыва:;Blast radius:;Радиус взрыва:;Область взрыва:;Область(взрыва):",rank,levels)
+set CBS_RangeTipBlast=CBS_RangeTipArea>0.
+endif
+endif
+endfunction
 function CBS_RangeTip takes integer id, integer rank returns nothing
-local string text
-local integer i
+local string description
+local integer languageEntry
+local integer levels=GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS)
 if CBS_RangeTipId==id and CBS_RangeTipLevel==rank and CBS_RangeTipEnglish==LANG_EN then
 return
 endif
 set CBS_RangeTipId=id
 set CBS_RangeTipLevel=rank
 set CBS_RangeTipEnglish=LANG_EN
-set text=GetAbilityBaseStringLevelFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,rank)
-if text==null or text=="" then
-set text=GetAbilityBaseStringFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED)
-endif
-if text==null then
-set text=""
-endif
-set text="\n"+StringReplace(StringReplace(text,"|n","\n",true),"|r","",false)
-loop
-set i=StringFind(text,"|c",false)
-exitwhen i<0
-set text=SubString(text,0,i)+SubString(text,i+10,StringLength(text))
-endloop
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Cast range:")
-if CBS_RangeTipCast==0. then
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Range:")
-endif
-if CBS_RangeTipCast==0. then
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность применения:")
-endif
-if CBS_RangeTipCast==0. then
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность:")
-endif
-if CBS_RangeTipCast==0. then
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Dash range:")
-endif
-if CBS_RangeTipCast==0. then
-set CBS_RangeTipCast=CBS_RangeNumber(text,"Дальность рывка:")
-endif
+set CBS_RangeTipCast=0.
+set CBS_RangeTipArea=0.
 set CBS_RangeTipBlast=false
-set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE:")
-if CBS_RangeTipArea==0. then
-set CBS_RangeTipArea=CBS_RangeNumber(text,"Радиус:")
+set description=GetAbilityBaseStringLevelFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,rank)
+if description==null or description=="" then
+set description=GetAbilityBaseStringFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED)
 endif
-if CBS_RangeTipArea==0. then
-set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE of explosion:")
-if CBS_RangeTipArea==0. then
-set CBS_RangeTipArea=CBS_RangeNumber(text,"AoE взрыва:")
+call CBS_RangeReadTip(description,rank,levels)
+if CBS_RangeTipCast<=0. or CBS_RangeTipArea<=0. then
+set languageEntry=LoadInteger(LANG_HT,id,rank)-1
+if languageEntry>=0 then
+if LANG_EN then
+call CBS_RangeReadTip(LoadStr(LANG_HT,languageEntry,4),rank,levels)
+else
+call CBS_RangeReadTip(LoadStr(LANG_HT,languageEntry,5),rank,levels)
 endif
-if CBS_RangeTipArea==0. then
-set CBS_RangeTipArea=CBS_RangeNumber(text,"Blast radius:")
 endif
-if CBS_RangeTipArea==0. then
-set CBS_RangeTipArea=CBS_RangeNumber(text,"Радиус взрыва:")
-endif
-set CBS_RangeTipBlast=CBS_RangeTipArea>0.
 endif
 endfunction
 function CBS_RangeDraw takes integer index, real radius, real x, real y returns nothing
 local image ring=CBS_RangeRing[index]
 local real half
+local integer opacity=0
 local boolean visible=radius>0. and radius<=6500.
 if ring==null then
 return
@@ -63651,15 +63718,46 @@ if visible then
 set half=radius*256./248.
 if CBS_RangeSize[index]!=half then
 set CBS_RangeSize[index]=half
-call SetImageSize(ring,half*2.)
+call SetImageSizeEx(ring,half*2.,half*2.)
+call SetImageOriginEx(ring,half,half)
 endif
-call SetImagePosition(ring,x-half,y-half,0.)
+call SetImagePosition(ring,x,y,0.)
 endif
 if CBS_RangeShown[index]!=visible then
 set CBS_RangeShown[index]=visible
+if visible then
+set opacity=235
+endif
+if index==0 then
+call SetImageColor(ring,255,180,66,opacity)
+elseif index==1 then
+call SetImageColor(ring,80,220,255,opacity)
+else
+call SetImageColor(ring,212,123,255,opacity)
+endif
+call SetImageRenderAlways(ring,visible)
 call ShowImage(ring,visible)
 endif
 set ring=null
+endfunction
+function CBS_RangeFrameEvent takes nothing returns nothing
+local framehandle commandFrame=GetTriggerFrame()
+local integer slot=0
+if TrigP()==GetLocalPlayer() then
+loop
+exitwhen slot==12
+if CBS_SlotFr[6+slot]==commandFrame then
+if GetTriggerFrameEvent()==FRAMEEVENT_MOUSE_ENTER then
+set CBS_RangeHoverSlot=slot
+elseif CBS_RangeHoverSlot==slot then
+set CBS_RangeHoverSlot=-1
+endif
+exitwhen true
+endif
+set slot=slot+1
+endloop
+endif
+set commandFrame=null
 endfunction
 function CBS_RangeHoveredSlot takes nothing returns integer
 local integer slot=0
@@ -63669,6 +63767,9 @@ local real calibratedX=CBS_MouseX()
 local real calibratedY=CBS_MouseY()
 local integer calibratedSlot=-1
 local framehandle commandFrame
+if CBS_RangeHoverSlot>=0 and IsFrameVisible(CBS_SlotFr[6+CBS_RangeHoverSlot]) then
+return CBS_RangeHoverSlot
+endif
 loop
 exitwhen slot==12
 set commandFrame=CBS_SlotFr[6+slot]
@@ -63691,10 +63792,11 @@ local integer i=0
 local integer key
 local integer candidate
 local integer best=-1
-local integer score
+local integer candidateScore
 local integer bestScore=-1
-local unit hero=Hero[playerIndex]
+local unit caster=Hero[playerIndex]
 local string icon
+local boolean iconMatch
 if slot>=0 then
 set icon=GetFrameTexture(CBS_SlotFr[6+slot],1)
 endif
@@ -63702,27 +63804,52 @@ loop
 exitwhen i>=CBS_AbN[playerIndex]
 set key=playerIndex*60+i
 set candidate=CBS_Ab[key]
-if (id==candidate or (id==0 and slot>=0 and slot==GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_X)+4*GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_Y))) and GetUnitAbilityLevel(hero,candidate)>0 and IsUnitAbilityVisible(hero,candidate) then
-set score=0
-if slot>=0 and icon==GetAbilityBaseStringFieldById(candidate,ABILITY_SF_ICON_NORMAL) then
-set score=score+4
+set iconMatch=slot>=0 and icon!=null and icon!="" and StringCase(icon,false)==StringCase(GetAbilityBaseStringFieldById(candidate,ABILITY_SF_ICON_NORMAL),false)
+if (id==candidate or (id==0 and slot>=0 and (iconMatch or slot==GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_X)+4*GetAbilityBaseIntegerFieldById(candidate,ABILITY_IF_BUTTON_POSITION_NORMAL_Y)))) and GetUnitAbilityLevel(caster,candidate)>0 and IsUnitAbilityVisible(caster,candidate) then
+set candidateScore=0
+if iconMatch then
+set candidateScore=candidateScore+4
 endif
 if CBS_AbOk[key] then
-set score=score+1
+set candidateScore=candidateScore+1
 endif
-if score>bestScore then
-set bestScore=score
+if candidateScore>bestScore then
+set bestScore=candidateScore
 set best=key
 endif
 endif
 set i=i+1
 endloop
-set hero=null
+set caster=null
 return best
+endfunction
+function SabracInSwordZone takes unit caster,unit originalCaster returns boolean
+local unit zone=LoadUnitHandle(HH,GetHandleId(originalCaster),SH_SabracZoneU)
+local boolean inZone=zone!=null and SR(GetUnitX(caster),GetUnitY(caster),GetUnitX(zone),GetUnitY(zone))<1500.
+set zone=null
+return inZone
+endfunction
+function SabracPointRRange takes integer swords,boolean inZone returns real
+if inZone then
+return RMinBJ(3000.,1500.+50.*swords)
+endif
+return 1500.+25.*swords
+endfunction
+function SabracRRadius takes integer spellId,integer swords,boolean inZone returns real
+local real bonus=1.5*swords
+local real radius=300.
+if spellId=='SaR1' then
+set radius=500.
+set bonus=5.*swords
+endif
+if inZone then
+set bonus=bonus*2.
+endif
+return radius+bonus
 endfunction
 function CBS_RangeTick takes nothing returns nothing
 local integer playerIndex=CBS_Me(PId(GetLocalPlayer()))
-local unit hero
+local unit selectedHero
 local integer slot
 local integer entry=-1
 local integer id=0
@@ -63733,23 +63860,27 @@ local real x=0.
 local real y=0.
 local real areaX=0.
 local real areaY=0.
-local real attack=0.
+local real castOrAttack=0.
 local real reach=0.
 local real area=0.
+local real casterArea
+local real areaAlongHeading=-1.
 local real angle
+local integer swords
+local boolean inSwordZone
 local boolean aiming=IsCursorInTargetMode()
 if playerIndex>=0 and playerIndex<10 and IsKeyPressed(CBS_RangeKey) and not HPB_MOpen and not ShOpened and not Sh_Typing() then
-set hero=Hero[playerIndex]
+set selectedHero=Hero[playerIndex]
 endif
-if hero!=CBS_RangeHero or hero==null then
-set CBS_RangeHero=hero
+if selectedHero!=CBS_RangeHero or selectedHero==null then
+set CBS_RangeHero=selectedHero
 set CBS_RangeAim=0
 set CBS_RangeRecent=0
 set CBS_RangeRecentTicks=0
 endif
-if hero!=null and UnitIsAlive(hero) and IsUnitSelected(hero,GetLocalPlayer()) then
-set x=GetUnitX(hero)
-set y=GetUnitY(hero)
+if selectedHero!=null and UnitIsAlive(selectedHero) and IsUnitSelected(selectedHero,GetLocalPlayer()) then
+set x=GetUnitX(selectedHero)
+set y=GetUnitY(selectedHero)
 set areaX=x
 set areaY=y
 set slot=CBS_RangeHoveredSlot()
@@ -63762,7 +63893,7 @@ set CBS_RangeRecentTicks=12
 elseif CBS_RangeRecentTicks>0 then
 set CBS_RangeRecentTicks=CBS_RangeRecentTicks-1
 endif
-if aiming and CBS_RangeAim==0 then
+if slot<0 and CBS_RangeAim==0 then
 loop
 exitwhen k>=CBS_KeyN or id!=0
 if IsKeyPressed(CBS_Key[k]) and not CBS_KeyWas[k] then
@@ -63770,12 +63901,21 @@ set id=CBS_AbByKeyT(CBS_KeyCode[k],true)
 endif
 set k=k+1
 endloop
+if id!=0 then
+set CBS_RangeRecent=id
+set CBS_RangeRecentTicks=12
+endif
+endif
+if aiming and CBS_RangeAim==0 then
 if id==0 and CBS_RangeRecentTicks>0 then
 set id=CBS_RangeRecent
 endif
 set CBS_RangeAim=id
 elseif not aiming then
 set CBS_RangeAim=0
+endif
+if entry<0 and CBS_RangeRecentTicks>0 then
+set entry=CBS_RangeEntry(playerIndex,-1,CBS_RangeRecent)
 endif
 if aiming and CBS_RangeAim!=0 then
 set entry=CBS_RangeEntry(playerIndex,-1,CBS_RangeAim)
@@ -63786,24 +63926,49 @@ endif
 endif
 if entry>=0 then
 set id=CBS_Ab[entry]
-set rank=IMaxBJ(0,IMinBJ(GetUnitAbilityLevel(hero,id),GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS))-1)
-set descriptionId=CBS_RangeDescriptionId(hero,id)
+set rank=IMaxBJ(0,IMinBJ(GetUnitAbilityLevel(selectedHero,id),GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS))-1)
+set descriptionId=CBS_RangeDescriptionId(selectedHero,id)
 call CBS_RangeTip(descriptionId,IMaxBJ(0,IMinBJ(rank,GetAbilityBaseIntegerFieldById(descriptionId,ABILITY_IF_LEVELS)-1)))
-set reach=CBS_AbCastRange[entry]
-set area=CBS_AbRadius[entry]
-if reach<=0. then
-set reach=GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_CAST_RANGE,rank)
-endif
-if area<=0. then
-set area=GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_AREA_OF_EFFECT,rank)
-endif
-if CBS_RangeTipCast>0. and (descriptionId!=id or reach==GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_CAST_RANGE,rank) or reach<=0. or reach>6500.) then
 set reach=CBS_RangeTipCast
-endif
-if CBS_RangeTipArea>0. and (descriptionId!=id or area==GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_AREA_OF_EFFECT,rank) or area<=0.) then
 set area=CBS_RangeTipArea
+set castOrAttack=CBS_AbCastRange[entry]
+if id=='A1D0' then
+set reach=ITACHI_FIREBALL_DISTANCE
+set area=ITACHI_FIREBALL_RADIUS
+set areaAlongHeading=reach
+elseif id=='A03B' then
+// Amaterasu only affects the area at the chosen point, after the projectile arrives.
+if aiming and CBS_RangeAim==id and slot<0 then
+set area=ITACHI_AMATERASU_RADIUS
+else
+set area=0.
 endif
-if id=='HdQ1' then
+elseif id=='A009' then
+// This is the clone's blast footprint at its spawn point. The clone can then move.
+set castOrAttack=0.
+set reach=0.
+set area=ITACHI_CLONE_BLAST_RADIUS
+set areaX=x
+set areaY=y
+elseif id=='LamW' then
+set area=250.
+elseif id=='LamE' then
+set reach=800.+2.*GetHeroStr(selectedHero,true)
+set area=200.
+set areaAlongHeading=reach+100.
+elseif id=='AKQ1' then
+set reach=1700.
+set area=250.
+set areaAlongHeading=reach
+elseif id=='AKE1' then
+set reach=1300.
+set area=150.
+set areaAlongHeading=reach+150.
+elseif id=='AKG1' then
+set reach=0.
+set area=200.
+set areaAlongHeading=200.
+elseif id=='HdQ1' then
 set area=HOMURA_DEVIL_Q_RADIUS
 elseif id=='HdR1' then
 set area=HOMURA_DEVIL_R_RADIUS
@@ -63816,6 +63981,16 @@ elseif id=='HmN0' then
 set reach=4000.
 elseif id=='HmE1' then
 set area=350.
+elseif id=='HmR1' then
+set area=550.
+elseif id=='HtW1' then
+set reach=1400.
+elseif id=='OiG1' then
+set reach=2500.
+elseif id=='GyQ1' then
+set reach=1000.
+elseif id=='A0SG' then
+set reach=2000.
 elseif id=='HmF1' then
 set reach=1200.
 elseif id=='HdF1' or id=='HmF2' then
@@ -63824,28 +63999,62 @@ elseif id=='HmD1' then
 set reach=750.
 elseif id=='HdG1' then
 set reach=1200.
+elseif GetUnitTypeId(selectedHero)=='HSab' then
+set swords=LoadInteger(HH,PH(OwnerOf(selectedHero)),SabracSwordsHash)
+set inSwordZone=SabracInSwordZone(selectedHero,selectedHero)
+if id=='SaQ1' then
+set reach=RMinBJ(5000.,1600.+35.*swords)
+set area=135.
+elseif id=='SaR1' or id=='SaR2' then
+set reach=0.
+if id=='SaR2' then
+set reach=SabracPointRRange(swords,inSwordZone)
+endif
+set area=SabracRRadius(id,swords,inSwordZone)
+endif
+endif
+set casterArea=CBS_RangeCasterArea(id)
+if casterArea>0. then
+set reach=0.
+set area=casterArea
+endif
+if casterArea>0. or not CBS_AbTg[entry] then
+set castOrAttack=0.
+set areaX=x
+set areaY=y
 endif
 if id=='GKQ1' and CBS_RangeTipBlast then
-if aiming and CBS_RangeAim==id and slot<0 and reach>0. and reach<=6500. then
-set angle=Atan2(areaY-y,areaX-x)
-set areaX=x+reach*Cos(angle)
-set areaY=y+reach*Sin(angle)
+if reach>0. and reach<=6500. then
+set areaAlongHeading=reach
 else
 set area=0.
 endif
 endif
+if areaAlongHeading>=0. then
+if aiming and CBS_RangeAim==id and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
 else
-set attack=GetUnitAttackRangeByIndex(hero,0)
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+endif
+set areaX=x+areaAlongHeading*Cos(angle)
+set areaY=y+areaAlongHeading*Sin(angle)
+endif
+if RAbsBJ(castOrAttack-reach)<1. then
+set reach=0.
+endif
+else
+set castOrAttack=GetUnitAttackRangeByIndex(selectedHero,0)
 endif
 else
 set CBS_RangeAim=0
 set CBS_RangeRecent=0
 set CBS_RangeRecentTicks=0
 endif
-call CBS_RangeDraw(0,attack,x,y)
+// The attack indicator is idle while inspecting a spell, so its image shows cast range.
+call CBS_RangeDraw(0,castOrAttack,x,y)
 call CBS_RangeDraw(1,reach,x,y)
 call CBS_RangeDraw(2,area,areaX,areaY)
-set hero=null
+set selectedHero=null
 endfunction
 function CBS_QcSend takes integer cbId returns nothing
 local real cbX=GetMouseWorldX()
@@ -63909,7 +64118,7 @@ endif
 if CBS_QcAb==0 then
 return
 endif
-if CBS_QcAb=='HmP0' or CBS_QcAb=='HdQ1' or CBS_QcAb=='HaG1' or CBS_QcAb=='MaTc' or CBS_QcAb=='A0CT' or CBS_QcAb=='HdW1' or CBS_QcAb=='HdE1' or CBS_QcAb=='HmF1' or CBS_QcAb=='HdF1' or CBS_QcAb=='HmF2' or CBS_QcAb=='HdG1' or CBS_QcAb=='HdG2' then
+if CBS_QcAb=='HmP0' or CBS_QcAb=='HdQ1' or CBS_QcAb=='HaG1' or CBS_QcAb=='MaTc' or CBS_QcAb=='A0CT' or CBS_QcAb=='HdW1' or CBS_QcAb=='HdE1' or CBS_QcAb=='HmF1' or CBS_QcAb=='HdF1' or CBS_QcAb=='HmF2' or CBS_QcAb=='HdG1' or CBS_QcAb=='HdG2' or CBS_QcAb=='SaR2' then
 if CBS_QC or not IsKeyPressed(CBS_Key[CBS_QcKey]) then
 call CBS_QcSend(CBS_QcAb)
 set CBS_QcAb=0
@@ -64943,6 +65152,8 @@ local integer cbX
 local integer cbY
 local unit cbU
 local integer rangeIndex
+local integer rangeAbilityId
+local integer rangeTargetType
 local integer rank
 // иллюзии героев и клоны (Наруто H14F, Тобирама H34X, Итачи H007) — для иконок на миникарте; общий код у всех
 set CBS_IlN=0
@@ -64984,15 +65195,23 @@ if GetAbilityBaseStringFieldById(GetAbilityTypeId(cbA),ABILITY_SF_ICON_NORMAL)!=
 set CBS_Ab[cbP*60+CBS_AbN[cbP]]=GetAbilityTypeId(cbA)
 set rangeIndex=cbP*60+CBS_AbN[cbP]
 set CBS_AbCastRange[rangeIndex]=0.
-set CBS_AbRadius[rangeIndex]=0.
 // скрытая способность (выключенная стадия): поля экземпляра не читаем — крит Game.dll (15 окт)
 if IsUnitAbilityVisible(Hero[cbP],GetAbilityTypeId(cbA)) and GetUnitAbilityLevel(Hero[cbP],GetAbilityTypeId(cbA))>0 then
 set CBS_AbOk[cbP*60+CBS_AbN[cbP]]=IsAbilityEnabled(cbA)
-set rank=CBS_QcLv(Hero[cbP],GetAbilityTypeId(cbA))
+set rangeAbilityId=GetAbilityTypeId(cbA)
+set rank=CBS_QcLv(Hero[cbP],rangeAbilityId)
+set rangeTargetType=-1
+if CBS_QcNcl(Hero[cbP],rangeAbilityId)!="" then
+set rangeTargetType=GetAbilityBaseIntegerLevelFieldById(rangeAbilityId,ABILITY_ILF_TARGET_TYPE,rank)
+endif
+if rangeTargetType!=0 and (rangeTargetType>0 or HaveSavedString(HH,SH_AbOrd,rangeAbilityId)) then
+if CBS_RangeHasDynamicCast(rangeAbilityId) then
 set CBS_AbCastRange[rangeIndex]=GetAbilityRealLevelField(cbA,ABILITY_RLF_CAST_RANGE,rank)
-set CBS_AbRadius[rangeIndex]=GetAbilityRealLevelField(cbA,ABILITY_RLF_AREA_OF_EFFECT,rank)
-// тип цели — из таблицы способности (поля экземпляра не читаем)
-set CBS_AbTg[cbP*60+CBS_AbN[cbP]]=CBS_QcNcl(Hero[cbP],GetAbilityTypeId(cbA))=="" or GetAbilityBaseIntegerLevelFieldById(GetAbilityTypeId(cbA),ABILITY_ILF_TARGET_TYPE,CBS_QcLv(Hero[cbP],GetAbilityTypeId(cbA)))!=0
+else
+set CBS_AbCastRange[rangeIndex]=GetAbilityBaseRealLevelFieldById(rangeAbilityId,ABILITY_RLF_CAST_RANGE,rank)
+endif
+endif
+set CBS_AbTg[rangeIndex]=rangeTargetType!=0
 else
 set CBS_AbOk[cbP*60+CBS_AbN[cbP]]=false
 set CBS_AbTg[cbP*60+CBS_AbN[cbP]]=CBS_QcNcl(Hero[cbP],GetAbilityTypeId(cbA))=="" or GetAbilityBaseIntegerLevelFieldById(GetAbilityTypeId(cbA),ABILITY_ILF_TARGET_TYPE,0)!=0
@@ -65457,6 +65676,18 @@ endif
 if cbA!=null then
 // код приказа (Channel — поле Ncl6 из таблицы способности): CBS_QcOrd
 set cbO=CBS_QcOrd(cbU,cbId)
+if cbId=='SaR2' then
+if cbO!=0 and GetUnitTypeId(cbU)=='HSab' and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
+if CBS_Tok(cbD,3)=="1" then
+set cbX=GetUnitX(cbU)
+set cbY=GetUnitY(cbU)
+endif
+call IssuePointOrderById(cbU,cbO,cbX,cbY)
+endif
+set cbA=null
+set cbU=null
+return
+endif
 if cbId=='HdG1' or cbId=='HdG2' then
     if GetUnitTypeId(cbU)=='HHDv' and cbO!=0 and IsAbilityEnabled(cbA) and IsAbilityOrderEnabled(cbA) then
         if LoadTimerHandle(HH,GetHandleId(cbU),StringHash("HdStep"))!=null then
@@ -65636,6 +65867,7 @@ endfunction
 function CBS_Build takes nothing returns nothing
 local trigger cbT=CreateTrigger()
 local trigger cbS=CreateTrigger()
+local trigger rangeHoverTrigger
 local integer cbK=0
 local framehandle cbF
 local real cbX
@@ -65854,13 +66086,20 @@ set CBS_LoadTxt=CBS_AllFr[CBS_AllN-1]
 call CBS_TabPaint()
 // ---- вкладка «Хоткеи» ----
 // кнопки игры и полоса чата — один раз у всех (не создавать handle локально)
+set rangeHoverTrigger=CreateTrigger()
+call TriggerAddAction(rangeHoverTrigger,function CBS_RangeFrameEvent)
 set cbK=0
 loop
 exitwhen cbK>20
 set CBS_SlotFr[cbK]=CBS_SlotFrame(cbK)
+if cbK>=6 and cbK<18 and CBS_SlotFr[cbK]!=null then
+call TriggerRegisterFrameEvent(rangeHoverTrigger,CBS_SlotFr[cbK],FRAMEEVENT_MOUSE_ENTER)
+call TriggerRegisterFrameEvent(rangeHoverTrigger,CBS_SlotFr[cbK],FRAMEEVENT_MOUSE_LEAVE)
+endif
 set CBS_HkTex[cbK]=""
 set cbK=cbK+1
 endloop
+set rangeHoverTrigger=null
 set CBS_ChatBar=GetOriginFrame(ORIGIN_FRAME_CHAT_EDITBAR,0)
 //set cbF=GetOriginFrame(ORIGIN_FRAME_CHAT_MSG,0)
 //set cbF=GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0)
@@ -66155,22 +66394,14 @@ set cbK=0
 loop
 exitwhen cbK==3
 // Allocate on every client in the same order. Position, size and visibility are local.
-set CBS_RangeRing[cbK]=CreateImage("UI\\ChoiceRangeRing.tga",256.,256.,0.,0.,0.,0.,0.,0.,0.,2)
+set CBS_RangeRing[cbK]=CreateImage("UI\\ChoiceRangeRing.tga",256.,256.,0.,0.,0.,0.,128.,128.,0.,2)
 if CBS_RangeRing[cbK]!=null then
-call SetImageRenderAlways(CBS_RangeRing[cbK],true)
+call SetImageColor(CBS_RangeRing[cbK],255,255,255,0)
+call SetImageRenderAlways(CBS_RangeRing[cbK],false)
 call ShowImage(CBS_RangeRing[cbK],false)
 endif
 set cbK=cbK+1
 endloop
-if CBS_RangeRing[0]!=null then
-call SetImageColor(CBS_RangeRing[0],255,180,66,235)
-endif
-if CBS_RangeRing[1]!=null then
-call SetImageColor(CBS_RangeRing[1],80,220,255,235)
-endif
-if CBS_RangeRing[2]!=null then
-call SetImageColor(CBS_RangeRing[2],212,123,255,235)
-endif
 call TSE_TimerStart(CreateTimer(),0.02,true,function CBS_KeyDispatch)
 call TSE_TimerStart(CreateTimer(),0.02,true,function CBS_UiTick)
 // автопрокачка: сохранённое включение — всем через 3 с; сама прокачка — раз в 0.5 с
@@ -115804,7 +116035,7 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real dmg=(3+GetUnitAbilityLevel(u,'A0SL'))*GetHeroStr(u,true)+300
 local group g=CreateGroup()
-call GroupEnumUnitsInRange(g,x,y,1200,Base)
+call GroupEnumUnitsInRange(g,x,y,BUU_ANGRY_EXPLOSION_RADIUS,Base)
 loop
 set E=FirstOfGroup(g)
 exitwhen E==null
@@ -146869,7 +147100,7 @@ call SaveStr(HH,SH_ShnChanO,'SaG1',"acidbomb")
 call SaveStr(HH,SH_ShnChanO,'SaQ1',"curse")
 call SaveInteger(HH,SH_ShnChanT,'SaQ1',2)
 call SaveStr(HH,SH_ShnChanO,'SaR1',"heal")
-call SaveStr(HH,SH_ShnChanO,'SaR2',"heal")
+call SaveStr(HH,SH_ShnChanO,'SaR2',"flamestrike")
 call SaveInteger(HH,SH_ShnChanT,'SaR2',2)
 call SaveStr(HH,SH_ShnChanO,'SaT1',"tornado")
 call SaveStr(HH,SH_ShnChanO,'SaT2',"inferno")
@@ -149144,7 +149375,7 @@ call SaveStr(HH,SH_AbOrd,'SaF1',"holybolt")
 call SaveStr(HH,SH_AbOrd,'SaG1',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'SaQ1',"curse")
 call SaveStr(HH,SH_AbOrd,'SaR1',"heal")
-call SaveStr(HH,SH_AbOrd,'SaR2',"heal")
+call SaveStr(HH,SH_AbOrd,'SaR2',"flamestrike")
 call SaveStr(HH,SH_AbOrd,'SaT1',"tornado")
 call SaveStr(HH,SH_AbOrd,'SaT2',"inferno")
 call SaveStr(HH,SH_AbOrd,'SaW1',"channel")
@@ -164470,13 +164701,13 @@ local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*GetUnitAbilityLevel(u,'A1D0')+75*GetUnitAbilityLevel(u,'A1D0')
 local real dmg2=(0.5+0.5*GetUnitAbilityLevel(u,'A1D0'))*GetHeroInt(u,true)
-if SR(x,y,x1,y1)<=2250 then
+if SR(x,y,x1,y1)<=ITACHI_FIREBALL_DISTANCE then
 set x1=x1+52*Cos(a)
 set y1=y1+52*Sin(a)
 call SetUnitXY_1(l__d,x1,y1, false)
 call SetUnitX(d1,x1)
 call SetUnitY(d1,y1)
-call GroupEnumUnitsInRange(g,x1,y1,250,Base)
+call GroupEnumUnitsInRange(g,x1,y1,ITACHI_FIREBALL_RADIUS,Base)
 set idg=GetHandleId(g)
 loop
 set E=FirstOfGroup(g)
@@ -164959,7 +165190,7 @@ local integer dmg=4*GetHeroInt(u,true)
 local real x=GetUnitX(l__d)
 local real y=GetUnitY(l__d)
 if UnitIsAlive(l__d)then
-call GroupEnumUnitsInRange(G,x,y,300,Base)
+call GroupEnumUnitsInRange(G,x,y,ITACHI_CLONE_BLAST_RADIUS,Base)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\NewDirtEXNofire.mdx",x,y))
 call DestroyEffect(AddSpecialEffect("war3mapImported\\explode.mdx",x,y))
 call DestroyEffect(AddSpecialEffect("war3mapImported\\LW10.mdx",x,y))
@@ -165303,7 +165534,7 @@ call UnitApplyTimedLife(CreateUnit(p,'e04G',x,y,0),'BTLF',1)
 call UnitApplyTimedLife(CreateUnit(p,'e04E',x,y,0),'BTLF',7)
 call SaveBoolean(h,id,5,true)
 endif
-call GroupEnumUnitsInRange(G,x,y,500,Base)
+call GroupEnumUnitsInRange(G,x,y,ITACHI_AMATERASU_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 if Condition_Base(p,E)then
@@ -247879,6 +248110,8 @@ local real x1=GetSpellTargetX()
 local real y1=GetSpellTargetY()
 local unit casterOriginal=sabrac
 local real facing=Angle2(x0,y0,x1,y1)
+local integer rSwordCount
+local boolean rInsideSwordZone
 call SaveUnitHandle(HH,id,1,caster)
 call SaveReal(HH,id,11,x1)
 call SaveReal(HH,id,12,y1)
@@ -248108,12 +248341,8 @@ call SaveBoolean(HH,GetHandleId(casterOriginal),SH_SabracTBool,false)
 else
 call StartAbilityCooldown(GetUnitAbility(casterOriginal,'SaR1'), 25)
 endif
-set target=LoadUnitHandle(HH,GetHandleId(casterOriginal),SH_SabracZoneU)
-if target!=null and SR(x0,y0,GetUnitX(target),GetUnitY(target))<1500 then
-call SaveReal(HH,id,16,500+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*10)
-else
-call SaveReal(HH,id,16,500+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*5)
-endif
+set rSwordCount=LoadInteger(HH,PH(OwnerOf(casterOriginal)),SabracSwordsHash)
+call SaveReal(HH,id,16,SabracRRadius('SaR1',rSwordCount,SabracInSwordZone(caster,casterOriginal)))
 call SetUnitAnimationByIndex(caster,7)
 call SaveReal(HH,id,6,0.02)
 call SaveReal(HH,id,15,(GetUnitAbilityLevel(casterOriginal,'SaR1')*0.5+5.5)*GetHeroStr(casterOriginal,true)+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*25)
@@ -248133,18 +248362,10 @@ call SaveBoolean(HH,GetHandleId(casterOriginal),SH_SabracTBool,false)
 else
 call StartAbilityCooldown(GetUnitAbility(casterOriginal,'SaR2'), 25)
 endif
-set target=LoadUnitHandle(HH,GetHandleId(casterOriginal),SH_SabracZoneU)
-if target!=null and SR(x0,y0,GetUnitX(target),GetUnitY(target))<1500 then
-call SaveReal(HH,id,16,300+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*3)
-if LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)>30 then
-call SaveReal(HH,id,8,3000)
-else
-call SaveReal(HH,id,8,1500+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*50)
-endif
-else
-call SaveReal(HH,id,16,300+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*1.5)
-call SaveReal(HH,id,8,1500+LoadInteger(HH,GetHandleId( (OwnerOf( casterOriginal )) ),SabracSwordsHash)*25)
-endif
+set rSwordCount=LoadInteger(HH,PH(OwnerOf(casterOriginal)),SabracSwordsHash)
+set rInsideSwordZone=SabracInSwordZone(caster,casterOriginal)
+call SaveReal(HH,id,16,SabracRRadius('SaR2',rSwordCount,rInsideSwordZone))
+call SaveReal(HH,id,8,SabracPointRRange(rSwordCount,rInsideSwordZone))
 call SetUnitAnimationByIndex(caster,6)
 call SaveReal(HH,id,6,0.02)
 call SaveReal(HH,id,15,( GetUnitAbilityLevel(casterOriginal,'SaR2')*0.5+5.5)*GetHeroStr(casterOriginal,true)+LoadInteger(HH,PH( OwnerOf(casterOriginal)),SabracSwordsHash)*25)
@@ -312472,13 +312693,13 @@ call LANG_A('A03B',0,1,"Amaterasu, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A03B',0,2,"Amaterasu, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A03B',0,3,"Amaterasu, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A03B',0,4,"Amaterasu, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('A03B',1,0,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 0.2*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
-call LANG_A('A03B',1,1,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 0.4*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
-call LANG_A('A03B',1,2,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 0.6*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
-call LANG_A('A03B',1,3,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 0.8*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
-call LANG_A('A03B',1,4,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
+call LANG_A('A03B',1,0,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 0.2*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
+call LANG_A('A03B',1,1,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 0.4*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
+call LANG_A('A03B',1,2,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 0.6*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
+call LANG_A('A03B',1,3,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 0.8*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
+call LANG_A('A03B',1,4,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
 call LANG_A('A03B',2,0,"Amaterasu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('A03B',3,0,"Itachi sets fire to the target area with Amaterasu, which damages enemies and prevents them from casting spells.|n|n|cFF00A5FF|nDamage: 0.2\\0.4\\0.6\\0.8\\1*|r|c0077FFFFINT|r|cFF00A5FF per second|nCooldown: 30 seconds|r")
+call LANG_A('A03B',3,0,"Itachi sends Amaterasu to the chosen point. On arrival, the flames damage and silence enemies in the area.|n|n|cFF00A5FF|nDamage: 0.2\\0.4\\0.6\\0.8\\1*|r|c0077FFFFINT|r|cFF00A5FF per second|nCast range: 1250|nRadius on arrival: 500|nCooldown: 30 seconds|r")
 call LANG_A('A03E',1,0,"The warrior is completely protected from enemy attacks, Susano exhausts his owner very much.|n|nMana/Health spent: 2%/sec.")
 call LANG_A('A03E',1,1,"Activate Immolation to engulf this unit in flames, causing <AEim,DataA2> damage per second to nearby enemy land. |nDrains mana until deactivated.")
 call LANG_A('A03E',1,2,"Activate Immolation to engulf this unit in flames, causing <AEim,DataA3> damage per second to nearby enemy land. |nDrains mana until deactivated.")
@@ -319866,13 +320087,13 @@ call LANG_A('SaR2',0,1,"Akaneiro no Dotou, [|cffffcc00Level 2|r] (|cffffcc00R|r)
 call LANG_A('SaR2',0,2,"Akaneiro no Dotou, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('SaR2',0,3,"Akaneiro no Dotou, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('SaR2',0,4,"Akaneiro no Dotou, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('SaR2',1,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,1,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,2,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,3,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,4,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,1,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,2,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,3,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,4,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
 call LANG_A('SaR2',2,0,"Akaneiro no Dotou, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('SaR2',3,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F AoE: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6/6.5/7/7.5/8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per "+"sword|nRange: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',3,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F AoE: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6/6.5/7/7.5/8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per "+"sword|nRange: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
 call LANG_A('SaT1',0,0,"Rinne, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('SaT1',1,0,"T:|nSabrak creates a clone with 100% damage dealt and received, and he goes into invisibility.|nWhen the original uses abilities, or at a distance of more than 2500 from the original, the invisibility is reset and the clone disappears.|nThe use of the clone's abilities is taken into the cooldown of "+"the original's abilities.|n• Clone life 15 seconds;|n• The death of a clone (T2 is also used in the killer) or the use of T2 stops the ability.|nT2:|nSabrak strikes from behind.|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|nIn zone F|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nStun: 2 sec|nCoo"+"ldown: 40")
 call LANG_A('SaT1',2,0,"Rinne, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -320205,13 +320426,13 @@ call LANG_A('A1D0',0,1,"Katon Goukakyuu No Jutsu, [|cffffcc00Level 2|r] (|cffffc
 call LANG_A('A1D0',0,2,"Katon Goukakyuu No Jutsu, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A1D0',0,3,"Katon Goukakyuu No Jutsu, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A1D0',0,4,"Katon Goukakyuu No Jutsu, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('A1D0',1,0,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 75+1*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 1*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A1D0',1,1,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 150+2*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A1D0',1,2,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 225+3*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 2*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A1D0',1,3,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 300+4*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A1D0',1,4,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 375+5*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 3*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',1,0,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 75+1*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 1*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',1,1,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 150+2*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',1,2,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 225+3*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 2*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',1,3,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 300+4*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',1,4,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (Instant): 375+5*|r|c0077FFFFINT|r|cFF00A5FF|nDamage (burning): 3*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
 call LANG_A('A1D0',2,0,"Katon Goukakyuu No Jutsu, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A1D0',3,0,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (instant): 75\\150\\225\\300\\375+1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nDamage(burning): 1(1)\\1.5(2)\\2(3)\\2.5(4)\\3(5)*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A1D0',3,0,"Itachi creates a giant fireball that sets enemies on fire and deals damage.|n|n|cFF00A5FF|nDamage (instant): 75\\150\\225\\300\\375+1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nDamage(burning): 1(1)\\1.5(2)\\2(3)\\2.5(4)\\3(5)*|r|c0077FFFFINT|r|cFF00A5FF|nDuration: 7 sec.|nProjectile range: 2250|nRadius along the path: 250|nCooldown: 20 seconds|r")
 call LANG_A('A1D2',1,0,"Saber removes her armor and activates Excalibur, enhancing her fighting skills.|n|n|cFF00A5FFBonus to |c00FFFF66AllStat|r|cFF00A5FF: 10%|nHP\\MP Regeneration: +30|nBonus Damage: +100|nBonus Defense: +15|nBase AS boost: up to 1.1|nBase MS boost: up to 350|nDuration: 25 sec|nCooldown: 50 seconds|r")
 call LANG_A('A1D2',3,0,"Saber removes her armor and activates Excalibur, enhancing her fighting skills.|n|n|cFF00A5FFBonus to |c00FFFF66AllStat|r|cFF00A5FF: 10%|nHP\\MP Regeneration: +30|nBonus Damage: +100|nBonus Defense: +15|nBase AS boost: up to 1.1|nBase MS boost: up to 350|nDuration: 25 sec|nCooldown: 50 seconds|r")
 call LANG_A('A1D3',0,0,"Burning Wave, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
@@ -324880,14 +325101,14 @@ call LANG_A('HmW1',1,2,"Fires ten bullets in the chosen direction. Each bullet h
 call LANG_A('HmW1',1,3,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 11 sec.|r")
 call LANG_A('HmW1',1,4,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 10 sec.|r")
 call LANG_A('HmW1',3,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 14"+"/13/12/11/10 sec.|r")
-call LANG_A('HmE1',1,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24 sec.|r")
+call LANG_A('HmE1',1,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24 sec.|r")
 endfunction
 function LANG_Data52 takes nothing returns nothing
-call LANG_A('HmE1',1,1,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 23 sec.|r")
-call LANG_A('HmE1',1,2,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 22 sec.|r")
-call LANG_A('HmE1',1,3,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 21 sec.|r")
-call LANG_A('HmE1',1,4,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 20 sec.|r")
-call LANG_A('HmE1',3,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5/6/7/8/9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24/23/22"+"/21/20 sec.|r")
+call LANG_A('HmE1',1,1,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 23 sec.|r")
+call LANG_A('HmE1',1,2,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 22 sec.|r")
+call LANG_A('HmE1',1,3,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 21 sec.|r")
+call LANG_A('HmE1',1,4,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 20 sec.|r")
+call LANG_A('HmE1',3,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5/6/7/8/9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24/23/22"+"/21/20 sec.|r")
 call LANG_A('HmR1',1,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1*|r|c0077FFFFINT|r|cFF00A5FF|nMa"+"ximum damage (6 grenades): 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34 sec.|r")
 call LANG_A('HmR1',1,1,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.25*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 7.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 32 sec.|r")
 call LANG_A('HmR1',1,2,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|n"+"Maximum damage (6 grenades): 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 30 sec.|r")
