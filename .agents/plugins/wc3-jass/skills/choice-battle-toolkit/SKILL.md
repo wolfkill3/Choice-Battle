@@ -58,6 +58,15 @@ node "$tk/cb-version.cjs" beta 4
 # 10. Translation parity audit & LANG_DATA sync
 node "$tk/cb-translate.cjs" audit       # cyrillic in EN, missing EN sections/Ubertips, RU/EN numeric mismatches
 node "$tk/cb-translate.cjs" sync        # node tools/lang/gen.js . + pjass +shadow +filter
+
+# 11. Balance sheet, hero checklist, FPS profiler, changelog draft, and VFX library search
+node "$tk/cb-balance.cjs" Homura        # hero stats + table of abilities (Cost/Cool/Rng/Area/scaling)
+node "$tk/cb-hero-audit.cjs" Homura     # one-shot audit: code leaks + MDX check + tooltips
+node "$tk/cb-perf.cjs"                  # FPS hotspots (ultra-fast timers, CreateUnit/AddSpecialEffect/GroupEnum in ticks)
+node "$tk/cb-changelog.cjs" 15          # grouped changelog draft from git log (last N commits or <hash>)
+node "$tk/cb-vfx.cjs" search purple rift  # find matching .mdx across ChoiceModels* packs (shows usedInMap)
+node "$tk/cb-vfx.cjs" unused slash      # find unused .mdx effects ready to use for hero visuals
+node "$tk/cb-vfx.cjs" hero Homura       # list all .mdx effects used per hero function
 ```
 
 ## Project Conventions (Choice-Battle)
