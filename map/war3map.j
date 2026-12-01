@@ -53370,6 +53370,11 @@ if GetUnitTypeId(u) == 'HMaG' then      // Madoka Goddess обратно в об
     endif
 endif
 
+if GetUnitTypeId(u) == 'HHDv' then      // Devil Homura обратно в обычную через Bear Form
+    call SaveUnitHandle(HH, 0, StringHash("HomuraRevertUnit"), u)
+    call ExecuteFunc("HomuraRevertBridge")
+endif
+
 if GetUnitTypeId(u) == 'HIc3' then      // Ichigo Vasterlord обратно в shikai 
     call MapPauseUnit(u, false)
     call ShowAbility2('IcQ1', true)
@@ -59915,26 +59920,27 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     local integer homuraFormOld=GetUnitTypeId(homuraFormUnit)
     local integer homuraFormKey=GetHandleId(homuraFormUnit)
     local integer homuraFormMode=LoadInteger(HH,homuraFormKey,StringHash("HomuraWeapon"))
-    local integer homuraFormBaseDamage
+    local integer homuraFormBaseDamage=0
     local integer homuraFormPoints=0
     local integer homuraFormIndex=0
     local integer array homuraFormIds
     local integer array homuraDevilIds
     local integer array homuraFormLevels
     local real array homuraFormCooldowns
-    local real homuraFormHP
-    local real homuraFormMana
-    local real homuraFormAttackLeft
+    local real homuraFormHP=0.
+    local real homuraFormMana=0.
+    local real homuraFormAttackLeft=0.
     local integer homuraFormMaxHP=R2I(GetUnitMaxLife(homuraFormUnit))
     local integer homuraFormMaxMP=R2I(GetUnitMaxMana(homuraFormUnit))
     local real homuraFormArmour=GetUnitArmour(homuraFormUnit)
     local integer homuraFormBonus=0
     local boolean homuraFormDevil=homuraFormType=='HHDv'
-    local integer homuraFormAlternate
-    local boolean homuraRevertPaused=not homuraFormDevil and IsUnitPaused(homuraFormUnit)
+    local integer homuraFormAlternate=0
+    local integer homuraMorphAbil=0
+    local boolean homuraRevertPaused=IsUnitPaused(homuraFormUnit)
     local timer homuraFormRecall=LoadTimerHandle(HH,homuraFormKey,StringHash("HomuraRecall"))
-    local ability homuraFormAbility
-    local timer homuraFormManaTimer
+    local ability homuraFormAbility=null
+    local timer homuraFormManaTimer=null
     if homuraFormOld==homuraFormType or not UnitIsAlive(homuraFormUnit) then
         return
     endif
@@ -59990,8 +59996,14 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     if homuraRevertPaused then
         call MapPauseUnit(homuraFormUnit,false)
     endif
-    // Keep both live resource states and their item bonuses during either morph.
-    call MorphUnitToTypeIdEx(homuraFormUnit,homuraFormType,0x502,false,false,2,2,true,false,null,true)
+    if homuraFormDevil then
+        set homuraMorphAbil='HmM1'
+    else
+        set homuraMorphAbil='HmM2'
+    endif
+    call UnitAddAbility(homuraFormUnit,homuraMorphAbil)
+    call IssueImmediateOrder(homuraFormUnit,"bearform")
+    call UnitRemoveAbility(homuraFormUnit,homuraMorphAbil)
     if homuraRevertPaused then
         call MapPauseUnit(homuraFormUnit,true)
     endif
@@ -60309,6 +60321,15 @@ function HomuraVowRoundReset takes unit homuraKeeper returns nothing
         endif
     endif
     set homuraVowAbility=null
+endfunction
+
+function HomuraRevertBridge takes nothing returns nothing
+    local unit homuraRevertUnit=LoadUnitHandle(HH,0,StringHash("HomuraRevertUnit"))
+    call RemoveSavedHandle(HH,0,StringHash("HomuraRevertUnit"))
+    if homuraRevertUnit!=null and GetUnitTypeId(homuraRevertUnit)=='HHDv' then
+        call HomuraVowRoundReset(homuraRevertUnit)
+    endif
+    set homuraRevertUnit=null
 endfunction
 
 function HomuraDevilTest takes nothing returns nothing
