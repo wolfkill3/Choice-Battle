@@ -265589,6 +265589,11 @@ set homuraTDuration=6.
 set homuraTCooldown=60.
 endif
 call TSE_Start(homuraTCaster,homuraTDuration)
+if GetUnitTypeId(homuraTCaster)=='HHDv' then
+call CreateModeIndicatorForm(homuraTCaster,"ReplaceableTextures\\CommandButtons\\BTNHomuraDevilT.blp",homuraTDuration)
+else
+call CreateModeIndicatorForm(homuraTCaster,"ReplaceableTextures\\CommandButtons\\BTNHomuraT.blp",homuraTDuration)
+endif
 call StartSound(SndN(5063))
 if homuraTBlink!=null and GetAbilityRemainingCooldown(homuraTBlink)>1.5 then
 call SetAbilityRemainingCooldown(homuraTBlink,1.5)
@@ -299138,6 +299143,11 @@ call SetHeroAgi(hdeTarget,GetHeroAgi(hdeTarget,false)-40,true)
 call SetHeroInt(hdeTarget,GetHeroInt(hdeTarget,false)-40,true)
 call RemoveSavedReal(HH,hdeKey,StringHash("HdShieldHP"))
 call RemoveSavedReal(HH,hdeKey,StringHash("HdShieldUntil"))
+if LoadBoolean(HH,hdeKey,StringHash("HdGrantedTSrs")) then
+call RemoveSavedBoolean(HH,hdeKey,StringHash("HdGrantedTSrs"))
+call UnitRemoveAbility(hdeTarget,'TSrs')
+call UpdateClassBar(hdeTarget)
+endif
 call FlushChildHashtable(h,GetHandleId(hdeOld))
 call TSE_DestroyTimer(hdeOld)
 endif
@@ -299350,9 +299360,9 @@ function HomuraDevilWCast takes unit caster,unit target,real x,real y,real intel
 endfunction
 
 function HomuraDevilECast takes unit caster,unit target,real x,real y,real intelligence returns nothing
-    local timer buffTimer
-    local integer buffId
-    local group frozenTarget
+    local timer buffTimer=null
+    local integer buffId=0
+    local group frozenTarget=null
     if not UnitIsAlive(target) or not IsUnitType(target,UNIT_TYPE_HERO) or IsUnitIllusion(target) or not IsUnitAlly(target,OwnerOf(caster)) then
         return
     endif
@@ -299362,6 +299372,12 @@ function HomuraDevilECast takes unit caster,unit target,real x,real y,real intel
     call SetHeroInt(target,GetHeroInt(target,false)+40,true)
     call SaveReal(HH,GetHandleId(target),StringHash("HdShieldHP"),7.*intelligence)
     call SaveReal(HH,GetHandleId(target),StringHash("HdShieldUntil"),TimerGetElapsed(ShnClock)+20.)
+    if GetUnitAbilityLevel(target,'TSkr')==0 and GetUnitAbilityLevel(target,'TSrs')==0 and not LoadBoolean(TSE_HT,-1,GetUnitTypeId(target)) then
+        call UnitAddAbility(target,'TSrs')
+        call SaveBoolean(HH,GetHandleId(target),StringHash("HdGrantedTSrs"),true)
+        call UpdateClassBar(target)
+    endif
+    call CreateModeIndicatorForm(target,"ReplaceableTextures\\CommandButtons\\BTNHomuraDevilE.blp",20.)
     set buffTimer=CreateTimer()
     set buffId=GetHandleId(buffTimer)
     call SaveTimerHandle(HH,GetHandleId(target),StringHash("HdBuff"),buffTimer)
@@ -301276,7 +301292,7 @@ endfunction
 function HitGCast takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local group progressScan=CreateGroup()
-local unit progressEnemy
+local unit progressEnemy=null
 local real hgdur=RMinBJ(1.,0.5+HitStopAdd(u))
 call GroupEnumUnitsInRange(progressScan,GetUnitX(u),GetUnitY(u),1200.,null)
 loop
@@ -301293,6 +301309,7 @@ set progressEnemy=null
 call HitSnd("HitT")
 call HitVo("HitG1")
 call HitFacingIce(GetUnitX(u),GetUnitY(u),3.2,hgdur,true)
+call CreateModeIndicatorForm(u,"ReplaceableTextures\\CommandButtons\\BTNHitTimeSkipG.blp",hgdur)
 call TSE_StartEx(u,hgdur,false,GetUnitX(u),GetUnitY(u),0.)
 set u=null
 endfunction
