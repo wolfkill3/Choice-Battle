@@ -40,14 +40,15 @@ for (const blk of blocks) {
   if (!isItem && !isHero) general.push(entry);
 }
 
+const alpha = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 const out = ['@here', ver];
 for (const g of general) out.push(g);
 if (heroes.length) {
   out.push('', '**Heroes**');
-  for (const h of heroes) out.push(h);
+  for (const h of heroes.sort(alpha)) out.push(h);
 }
 if (items.length) {
   out.push('', '**Items**');
-  for (const it of items) out.push(it);
+  for (const it of items.sort(alpha)) out.push(it);
 }
 console.log(out.join('\n'));
