@@ -98,8 +98,15 @@ function resolveEnv(startDir) {
   // Deduplicate existing output directories from bat files
   const outDirs = [...new Set(bat.outDirs)];
   const mapFile = bat.mapFile || 'Choice_Battle_3_8_5.w3x';
+  const changelogDir = firstExisting([
+    process.env.CB_CHANGELOG_DIR,
+    ...outDirs.filter(d => !/warcraft/i.test(d)),
+    'C:\\Games\\Choice',
+    'C:\\Choice',
+    path.join(repoRoot, 'changelog')
+  ]);
 
-  return { repoRoot, pjass, commonJ, blizzardJ, w2l, wc3Dir, modelDirs, outDirs, mapFile };
+  return { repoRoot, pjass, commonJ, blizzardJ, w2l, wc3Dir, modelDirs, outDirs, mapFile, changelogDir };
 }
 
 module.exports = { findRepoRoot, resolveEnv };

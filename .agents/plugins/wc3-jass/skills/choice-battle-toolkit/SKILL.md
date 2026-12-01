@@ -64,6 +64,8 @@ node "$tk/cb-balance.cjs" Homura        # hero stats + table of abilities (Cost/
 node "$tk/cb-hero-audit.cjs" Homura     # one-shot audit: code leaks + MDX check + tooltips
 node "$tk/cb-perf.cjs"                  # FPS hotspots (ultra-fast timers, CreateUnit/AddSpecialEffect/GroupEnum in ticks)
 node "$tk/cb-changelog.cjs" 15          # grouped changelog draft from git log (last N commits or <hash>)
+node "$tk/cb-changelog.cjs" list        # list historical changelogs in C:\Games\Choice (home) / C:\Choice (work)
+node "$tk/cb-changelog.cjs" sync        # copy current version RU+EN changelogs to C:\Games\Choice or C:\Choice
 node "$tk/cb-vfx.cjs" search purple rift  # find matching .mdx across ChoiceModels* packs (shows usedInMap)
 node "$tk/cb-vfx.cjs" unused slash      # find unused .mdx effects ready to use for hero visuals
 node "$tk/cb-vfx.cjs" hero Homura       # list all .mdx effects used per hero function
@@ -74,4 +76,4 @@ node "$tk/cb-vfx.cjs" hero Homura       # list all .mdx effects used per hero fu
 - **Hero transformations**: use standard WC3 Bear Form (`_parent = "Abrf"`, `Requires = ""`, `Requiresamount = ""`, `UnitAddAbility` + `IssueImmediateOrder(u, "bearform")` + `UnitRemoveAbility`), and register revert in `RemoveTransformation` (via `ExecuteFunc` bridge if the revert function is declared lower in `war3map.j`).
 - **Base vs Beta map names**: keep `table/w3i.ini`, `map/war3mapskin.txt`, `table/en/war3mapskin.txt`, and `LANG_F("UPKEEP_*")` clean (no `Beta N`). Use `cb-build.cjs beta3` when building test betas so `Beta 3` is applied only during the beta build and restored automatically.
 - **Alt range indicator (`CBS_Range`)**: tooltips should include `Дальность:` / `Range:` and `AoE:` inside `|cFF00A5FF...|r` (RU + EN); abilities with global `Rng > 6500` or dynamic scaling need explicit overrides in `CBS_RangeTick`.
-- **Changelogs (`changelog/*_RU.txt` & `*_EN.txt`)**: unified format `@here` -> `<version>` -> general notes -> `**Heroes**` -> `**Items**`; heroes and items MUST be sorted strictly in **alphabetical order** (A-Z).
+- **Changelogs (`C:\Games\Choice` home / `C:\Choice` work + `changelog/*_RU.txt` & `*_EN.txt`)**: unified format `@here` -> `<version>` -> general notes -> `**Heroes**` -> `**Items**`; heroes and items MUST be sorted strictly in **alphabetical order** (A-Z). For newly added heroes in that version, describe their final kit cleanly without listing internal changes/fixes; omit mini-technical details (handle leaks, sound banks, internal UI plumbing). Do not push `changelog/` unless explicitly asked.
