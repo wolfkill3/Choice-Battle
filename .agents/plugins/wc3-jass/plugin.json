@@ -1,11 +1,12 @@
 {
   "name": "wc3-jass",
   "displayName": "WC3 JASS & Choice-Battle",
-  "version": "1.0.0",
-  "description": "Project-scoped Warcraft III JASS/UjAPI and w3x2lni plugin: strict JASS safety and desync rules, mandatory RU->EN tooltip/description localization, pjass verification, and context-efficient war3map.j navigation.",
+  "version": "1.1.0",
+  "description": "Project-scoped Warcraft III JASS/UjAPI, w3x2lni, and AbilityViewer plugin: strict JASS safety and desync rules, mandatory RU->EN tooltip/description localization, pjass verification, context-efficient war3map.j navigation, and portable AbilityViewer visual/asset audit scripts.",
   "suggestedPrompts": [
     "Прогони проверку war3map.j через pjass и разбери ошибки",
     "Найди в war3map.j и table/ability.ini логику способности по rawcode",
-    "Проверь изменённые функции в war3map.j на утечки хэндлов и десинки GetLocalPlayer"
+    "Проверь изменённые функции в war3map.j на утечки хэндлов и десинки GetLocalPlayer",
+    "Проверь визуал, модели, текстуры и звуки героя в AbilityViewer"
   ]
 }
