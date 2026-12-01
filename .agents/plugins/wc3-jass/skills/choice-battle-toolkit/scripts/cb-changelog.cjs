@@ -65,8 +65,8 @@ for (const blk of blocks) {
   if (/^\s*(wc3-jass plugin:|Add HANDOFF|choice-battle-toolkit)/i.test(msg)) continue;
   if (/\b(HANDOFF|pjass|BOM|CRLF|safe\.directory|sound bank)\b/i.test(msg)) continue;
   const entry = `- ${msg} (${hash})`;
-  const isItem = /table\/(?:en\/)?item\.ini/i.test(files) || /\b(item|ring|sword|armor|tesseract|boots|staff|предмет)/i.test(msg);
-  const isHero = /\b(homura|hit|haku|mayuri|ishida|madoka|goku|jiren|frieza|tousen|shinji|sabrac|deidara|urahara|iori|might guy|jellal|orihime|ruby|dead master|gokudera|ryohei)\b/i.test(msg);
+  const isItem = /table\/(?:en\/)?item\.ini/i.test(files) || /\b(item|ring|sword|armor|tesseract|boots|staff|kaleidostick|ruby|предмет)/i.test(msg);
+  const isHero = /\b(homura|hit|haku|mayuri|ishida|madoka|goku|jiren|frieza|tousen|shinji|sabrac|deidara|urahara|iori|might guy|jellal|orihime|dead master|gokudera|ryohei)\b/i.test(msg);
   if (isItem) items.push(entry);
   if (isHero) heroes.push(entry);
   if (!isItem && !isHero) general.push(entry);

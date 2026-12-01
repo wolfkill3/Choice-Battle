@@ -2568,6 +2568,9 @@ timer GRM_T=null
 // Таймеры способностей — через обёртки TSE_TimerStart / TSE_DestroyTimer (весь код ниже модуля).
 boolean TSE_On=false
 unit TSE_Src=null
+unit array TSE_SrcL
+real array TSE_SrcEnd
+integer TSE_SrcN=0
 group TSE_G=null
 group TSE_Tmp=null
 hashtable TSE_HT=null
@@ -3262,14 +3265,48 @@ endfunction
 function TSE_AddExemptType takes integer typeId returns nothing
 call SaveBoolean(TSE_HT,-1,typeId,true)
 endfunction
+function TSE_HasSrc takes unit tsu returns boolean
+local integer tsi=0
+if not TSE_On or tsu==null then
+return false
+endif
+loop
+exitwhen tsi>=TSE_SrcN
+if TSE_SrcL[tsi]==tsu then
+return true
+endif
+set tsi=tsi+1
+endloop
+return false
+endfunction
 function TSE_PlayerExempt takes player p returns boolean
+local integer tsi=0
+local unit tss=null
+local unit tsp=null
+loop
+exitwhen tsi>=TSE_SrcN
+set tss=TSE_SrcL[tsi]
+if tss!=null then
+if p==OwnerOf(tss) then
+set tss=null
+return true
+endif
+if LoadBoolean(HH,GetHandleId(tss),StringHash("HomuraTShare")) then
+set tsp=LoadUnitHandle(HH,GetHandleId(tss),StringHash("HomuraTimePartner"))
+if tsp!=null and p==OwnerOf(tsp) then
+set tsp=null
+set tss=null
+return true
+endif
+set tsp=null
+endif
+endif
+set tsi=tsi+1
+endloop
+set tss=null
+set tsp=null
 if TSE_Src!=null and p==OwnerOf(TSE_Src) then
 return true
-endif
-if TSE_Src!=null and LoadBoolean(HH,GetHandleId(TSE_Src),StringHash("HomuraTShare")) and LoadUnitHandle(HH,GetHandleId(TSE_Src),StringHash("HomuraTimePartner"))!=null then
-if p==OwnerOf(LoadUnitHandle(HH,GetHandleId(TSE_Src),StringHash("HomuraTimePartner"))) then
-return true
-endif
 endif
 // 30 окт: класс «остановитель времени» (способность TSkr) — тоже исключение
 return LoadReal(HH,GetHandleId(Hero[PId(p)]),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) or LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(p)])) or GetUnitAbilityLevel(Hero[PId(p)],'TSkr')>0
@@ -7996,6 +8033,8 @@ endfunction
 function TSE_EffFreeze takes effect e returns nothing
 local real ex=GetSpecialEffectX(e)
 local real ey=GetSpecialEffectY(e)
+local integer tsi=0
+local unit tss=null
 if LoadBoolean(HH,GetHandleId(e),StringHash("HitOwnFx")) or LoadBoolean(HH,GetHandleId(e),StringHash("TSEOwnFx")) then
 return
 endif
@@ -8003,8 +8042,17 @@ if TSE_Area then
 if (ex-TSE_AX)*(ex-TSE_AX)+(ey-TSE_AY)*(ey-TSE_AY)>TSE_AR*TSE_AR then
 return
 endif
-elseif TSE_Src!=null and (ex-GetUnitX(TSE_Src))*(ex-GetUnitX(TSE_Src))+(ey-GetUnitY(TSE_Src))*(ey-GetUnitY(TSE_Src))<22500. then
+else
+loop
+exitwhen tsi>=TSE_SrcN
+set tss=TSE_SrcL[tsi]
+if tss!=null and (ex-GetUnitX(tss))*(ex-GetUnitX(tss))+(ey-GetUnitY(tss))*(ey-GetUnitY(tss))<22500. then
+set tss=null
 return
+endif
+set tsi=tsi+1
+endloop
+set tss=null
 endif
 //call SetSpecialEffectAnimationFrozen(e,true)
 // 29 окт: скорость 0.001 вместо заморозки, старая скорость в слоте 0; уже найденный эффект второй раз не трогается
@@ -8406,6 +8454,14 @@ call RemoveSavedInteger(TSE_HT,GetHandleId(HandleListGetProjectileByIndex(TSE_Pr
 set i=i+1
 endloop
 call HandleListClear(TSE_PrjX)
+set i=0
+loop
+exitwhen i>=TSE_SrcN
+set TSE_SrcL[i]=null
+set TSE_SrcEnd[i]=0.
+set i=i+1
+endloop
+set TSE_SrcN=0
 set TSE_Src=null
 set TSE_Area=false
 set e=null
@@ -8447,14 +8503,108 @@ call ExecuteFunc("HitTRoundEnd")
 call ExecuteFunc("TSE_FinishRoundTimers")
 endfunction
 
+function TSE_SrcAdd takes unit src,real dur returns nothing
+local integer i=0
+local real endAt=-1.
+if dur>0. then
+set endAt=TimerGetElapsed(ShnClock)+dur
+endif
+if src!=null then
+loop
+exitwhen i>=TSE_SrcN
+if TSE_SrcL[i]==src then
+if endAt<0. then
+set TSE_SrcEnd[i]=-1.
+elseif TSE_SrcEnd[i]>=0. then
+set TSE_SrcEnd[i]=RMaxBJ(TSE_SrcEnd[i],endAt)
+endif
+return
+endif
+set i=i+1
+endloop
+endif
+set TSE_SrcL[TSE_SrcN]=src
+set TSE_SrcEnd[TSE_SrcN]=endAt
+set TSE_SrcN=TSE_SrcN+1
+endfunction
+function TSE_UnfreezeExemptUnit takes nothing returns nothing
+local unit u=GetEnumUnit()
+if u!=null and TSE_PlayerExempt(OwnerOf(u)) then
+call TSE_UnfreezeUnit()
+call GroupRemoveUnit(TSE_G,u)
+endif
+set u=null
+endfunction
+function TSE_Reschedule takes nothing returns nothing
+local integer i=0
+local real now=TimerGetElapsed(ShnClock)
+local real nextEnd=-1.
+if not TSE_On then
+return
+endif
+loop
+exitwhen i>=TSE_SrcN
+if TSE_SrcEnd[i]>=0. and TSE_SrcEnd[i]<=now+0.01 then
+set TSE_SrcN=TSE_SrcN-1
+set TSE_SrcL[i]=TSE_SrcL[TSE_SrcN]
+set TSE_SrcEnd[i]=TSE_SrcEnd[TSE_SrcN]
+set TSE_SrcL[TSE_SrcN]=null
+set TSE_SrcEnd[TSE_SrcN]=0.
+else
+if TSE_SrcEnd[i]>=0. and (nextEnd<0. or TSE_SrcEnd[i]<nextEnd) then
+set nextEnd=TSE_SrcEnd[i]
+endif
+set i=i+1
+endif
+endloop
+if TSE_SrcN<=0 then
+call TSE_Stop()
+return
+endif
+set TSE_Src=TSE_SrcL[0]
+if nextEnd>=0. then
+call TimerStart(TSE_End,RMaxBJ(nextEnd-now,0.01),false,function TSE_Reschedule)
+else
+call PauseTimer(TSE_End)
+endif
+endfunction
+function TSE_StopSrc takes unit src returns nothing
+local integer i=0
+if not TSE_On then
+return
+endif
+loop
+exitwhen i>=TSE_SrcN
+if TSE_SrcL[i]==src then
+set TSE_SrcN=TSE_SrcN-1
+set TSE_SrcL[i]=TSE_SrcL[TSE_SrcN]
+set TSE_SrcEnd[i]=TSE_SrcEnd[TSE_SrcN]
+set TSE_SrcL[TSE_SrcN]=null
+set TSE_SrcEnd[TSE_SrcN]=0.
+else
+set i=i+1
+endif
+endloop
+call TSE_Reschedule()
+endfunction
+
 // area=false — всё (кроме исключённых); area=true — только круг (x, y, r): юниты и снаряды в нём и залетевшие позже,
 // эффекты в нём, таймеры/ожидания/звуки игроков, чей герой заморожен. Таймеры раунда и Царь горы стоят только при общей.
 function TSE_StartEx takes unit src,real dur,boolean area,real x,real y,real r returns nothing
 local rect wr=WorldBoundsR()
+if TSE_On and not TSE_Area and not area then
+call TSE_SrcAdd(src,dur)
+call ForGroup(TSE_G,function TSE_UnfreezeExemptUnit)
+call TSE_Reschedule()
+set wr=null
+return
+endif
 if TSE_On then
 call TSE_Stop()
 endif
 set TSE_On=true
+set TSE_SrcN=0
+call TSE_SrcAdd(src,dur)
 set TSE_Src=src
 set TSE_Area=area
 set TSE_AX=x
@@ -8479,9 +8629,7 @@ endif
 endif
 set TSE_SN=0
 call TimerStart(TSE_Tick,0.1,true,function TSE_TickF)
-if dur>0 then
-call TimerStart(TSE_End,dur,false,function TSE_Stop)
-endif
+call TSE_Reschedule()
 call ExecuteFunc("TSE_MuteSounds")
 set wr=null
 endfunction
@@ -264961,7 +265109,7 @@ function HomuraBlinkCast takes unit homuraMover returns nothing
         if GetSpellTargetUnit()==homuraMover then
             call HomuraRefundMana(homuraMover,'HmG1')
             call HomuraCastWind(homuraMover,GetUnitFacing(homuraMover),false)
-            if TSE_On and TSE_Src==homuraMover then
+            if TSE_HasSrc(homuraMover) then
                 call StartAbilityCooldown(homuraBlink,1.5)
             else
                 call StartAbilityCooldown(homuraBlink,2.)
@@ -264985,7 +265133,7 @@ function HomuraBlinkCast takes unit homuraMover returns nothing
                     call SetUnitAnimationByIndex(homuraMover,17)
                     call HomuraPlayVoice(homuraMover,4999,1.65)
                 endif
-                if TSE_On and TSE_Src==homuraMover then
+                if TSE_HasSrc(homuraMover) then
                     set homuraTime=1.5
                 endif
                 call StartAbilityCooldown(homuraBlink,homuraTime)
@@ -265531,9 +265679,9 @@ local integer homuraTId=GetHandleId(homuraTTimer)
 local unit homuraTCaster=LoadUnitHandle(h,homuraTId,0)
 local effect homuraTClock=LoadEffectHandle(h,homuraTId,1)
 local ability homuraTWatchBlink
-if not TSE_On or TSE_Src!=homuraTCaster or not UnitIsAlive(homuraTCaster) or not udg_B or not DU2 then
-if TSE_On and TSE_Src==homuraTCaster then
-call TSE_Stop()
+if not TSE_HasSrc(homuraTCaster) or not UnitIsAlive(homuraTCaster) or not udg_B or not DU2 then
+if TSE_HasSrc(homuraTCaster) then
+call TSE_StopSrc(homuraTCaster)
 endif
 if not TSE_On and UnitIsAlive(homuraTCaster) and udg_B and DU2 then
 call StartSound(SndN(5065))
@@ -301356,7 +301504,7 @@ local unit htvcu=LoadUnitHandle(h,htvco,0)
 local unit htvce=LoadUnitHandle(h,htvco,1)
 if LoadTimerHandle(h,htvco,21)==htvct then
 call RemoveSavedHandle(h,htvco,21)
-if htvcu!=null and htvce!=null and UnitIsAlive(htvcu) and UnitIsAlive(htvce) and udg_B and TSE_On and TSE_Src==htvcu then
+if htvcu!=null and htvce!=null and UnitIsAlive(htvcu) and UnitIsAlive(htvce) and udg_B and TSE_HasSrc(htvcu) then
 call HitVo("HitT2")
 endif
 endif
@@ -301588,8 +301736,8 @@ call SetUnitTimeScale(htu,1.)
 call SaveBoolean(HH,GetHandleId(htu),HitK("TAct"),false)
 call HitFRefresh(htu)
 endif
-if TSE_On and TSE_Src==htu then
-call TSE_Stop()
+if TSE_HasSrc(htu) then
+call TSE_StopSrc(htu)
 endif
 if htu!=null then
 if inRound and udg_B and DU2 and UnitIsAlive(htu) then
@@ -301639,7 +301787,7 @@ local real htra=LoadReal(h,htri,17)+bj_PI
 local real htrnow=(.01*I2R(LoadInteger(h,htri,25)))
 local real htrdt
 local real retreatFraction
-if htru==null or not UnitIsAlive(htru) or not TSE_On or TSE_Src!=htru then
+if htru==null or not UnitIsAlive(htru) or not TSE_HasSrc(htru) then
 call HitTEnd()
 elseif htrnow>=LoadReal(h,htri,33) then
 if not LoadBoolean(h,htri,34) then
@@ -301693,7 +301841,7 @@ set hta=LoadReal(h,hti,3)+12.*137.5*bj_DEGTORAD
 set htn=36
 set htm=2
 endif
-if htu==null or hte==null or not UnitIsAlive(htu) or not UnitIsAlive(hte) or not udg_B or not TSE_On or TSE_Src!=htu then
+if htu==null or hte==null or not UnitIsAlive(htu) or not UnitIsAlive(hte) or not udg_B or not TSE_HasSrc(htu) then
 call HitTEnd()
 set htbf=null
 set htu=null
@@ -301977,10 +302125,7 @@ call SetUnitInvulnerable(htu,true)
 call SetUnitInvulnerable(hte,true)
 call HitSnd("HitSeichoAttack")
 call SaveSoundHandle(h,GetHandleId(htt),13,soundplay)
-call TSE_StartEx(htu,htd,false,GetUnitX(htu),GetUnitY(htu),0.)
-if TSE_On and TSE_Src==htu then
-call PauseTimer(TSE_End)
-endif
+call TSE_StartEx(htu,0.,false,GetUnitX(htu),GetUnitY(htu),0.)
 call SaveTimerHandle(h,GetHandleId(htt),44,htt)
 call SaveTimerHandle(h,GetHandleId(htt),43,htwatch)
 call SaveInteger(h,GetHandleId(htwatch),0,GetHandleId(htt))
