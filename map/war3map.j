@@ -1186,7 +1186,10 @@ integer array SND_Rot
 hashtable SND_IX=InitHashtable()
 sound SND_Tmp=null
 integer SND_LoadStep=1
-integer LDP_Cool=0
+framehandle LDP_Text=null
+integer LDP_Done=0
+boolean SHN_ChanReady=false
+boolean CBS_OrdReady=false
 // записи дамми в HH / h чистятся через 10 с после смерти
 constant integer DUMMY_FLUSH_U=0
 // ассисты: своя память урона по жертве (окно 15 с, вес урона падает вдвое каждые 5 с), контроль, лечение и щиты союзников
@@ -14260,19 +14263,23 @@ local integer ldpK=0
 local string ldpOn=""
 local string ldpOff=""
 local string ldpBar=""
-if LDP_Cool>0 then
-set LDP_Cool=LDP_Cool-1
-set ldpT=null
-return
+if LDP_Text==null then
+set LDP_Text=BlzCreateFrameByType("TEXT","LDPText",BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI,0),"",0)
+call BlzFrameSetAbsPoint(LDP_Text,FRAMEPOINT_LEFT,0.045,0.250)
+call BlzFrameSetSize(LDP_Text,0.36,0.022)
+call BlzFrameSetFont(LDP_Text,"Fonts\\FRIZQT__.TTF",0.0115,0)
+call SetFrameTextAlignment(LDP_Text,TEXT_JUSTIFY_MIDDLE,TEXT_JUSTIFY_LEFT)
+call BlzFrameSetLevel(LDP_Text,8)
+call BlzFrameSetEnable(LDP_Text,false)
 endif
 if LANG_Ready then
-set ldpPct=50
+set ldpPct=40
 elseif LANG_LoadPhase==0 and LANG_CHUNKS>0 then
-set ldpPct=(LANG_Chunk*20)/LANG_CHUNKS
+set ldpPct=(LANG_Chunk*16)/LANG_CHUNKS
 elseif LANG_LoadPhase==1 and LANG_N>0 then
-set ldpPct=20+(LANG_I*15)/LANG_N
+set ldpPct=16+(LANG_I*12)/LANG_N
 elseif LANG_LoadPhase==2 and LANG_N>0 then
-set ldpPct=35+(LANG_I*15)/LANG_N
+set ldpPct=28+(LANG_I*12)/LANG_N
 endif
 if BOT_DataReady then
 set ldpPct=ldpPct+5
@@ -14280,9 +14287,15 @@ endif
 if ShBuilt then
 set ldpPct=ldpPct+5
 endif
+if SHN_ChanReady then
+set ldpPct=ldpPct+5
+endif
+if CBS_OrdReady then
+set ldpPct=ldpPct+5
+endif
 set ldpSnd=IMinBJ(IMaxBJ(SND_LoadStep-1,0),20)
 set ldpPct=ldpPct+ldpSnd*2
-if LANG_Ready and BOT_DataReady and ShBuilt and SND_LoadStep>20 then
+if LANG_Ready and BOT_DataReady and ShBuilt and SHN_ChanReady and CBS_OrdReady and SND_LoadStep>20 then
 set ldpPct=100
 elseif ldpPct>99 then
 set ldpPct=99
@@ -14303,13 +14316,14 @@ endif
 if ldpOff!="" then
 set ldpBar=ldpBar+"|cff666666"+ldpOff+"|r"
 endif
+call BlzFrameSetText(LDP_Text,Lng("Загрузка данных: ","Loading data: ")+"["+ldpBar+"] "+I2S(ldpPct)+"%")
 if ldpPct>=100 then
-call DisplayTimedTextToPlayer(GetLocalPlayer(),0.,0.,3.5,Lng("Загрузка данных: ","Loading data: ")+"["+ldpBar+"] 100%")
+set LDP_Done=LDP_Done+1
+if LDP_Done>=13 then
+call BlzFrameSetVisible(LDP_Text,false)
 call PauseTimer(ldpT)
 call DestroyTimer(ldpT)
-else
-call DisplayTimedTextToPlayer(GetLocalPlayer(),0.,0.,1.15,Lng("Загрузка данных: ","Loading data: ")+"["+ldpBar+"] "+I2S(ldpPct)+"%")
-set LDP_Cool=5
+endif
 endif
 set ldpT=null
 endfunction
@@ -14317,9 +14331,9 @@ function SND_ArrInit takes nothing returns nothing
 local timer st=CreateTimer()
 call ExecuteFunc("SND_Arr0")
 set SND_LoadStep=1
-call TimerStart(st,0.65,true,function SND_ArrStep)
-set LDP_Cool=0
-call TimerStart(CreateTimer(),0.25,true,function LDP_Tick)
+call TimerStart(st,0.50,true,function SND_ArrStep)
+set LDP_Done=0
+call TimerStart(CreateTimer(),0.15,true,function LDP_Tick)
 set st=null
 endfunction
 // следующая копия звука по кругу (две одинаковые реплики подряд не обрывают друг друга); громкость — по умолчанию,
@@ -150955,11 +150969,27 @@ call IssueImmediateOrder(u,"stop")
 call MapPauseUnit(u,false)
 set u=null
 endfunction
+function ShinjiChanDeferred takes nothing returns nothing
+local timer dt=GetExpiredTimer()
+call ExecuteFunc("ShinjiChanInit")
+set SHN_ChanReady=true
+call PauseTimer(dt)
+call DestroyTimer(dt)
+set dt=null
+endfunction
+function CBS_OrdDeferred takes nothing returns nothing
+local timer dt=GetExpiredTimer()
+call ExecuteFunc("CBS_OrdInit")
+set CBS_OrdReady=true
+call PauseTimer(dt)
+call DestroyTimer(dt)
+set dt=null
+endfunction
 function InitTrig_ShinjiT takes nothing returns nothing
 local trigger t=CreateTrigger()
-call ExecuteFunc("ShinjiChanInit")
+call TimerStart(CreateTimer(),2.75,false,function ShinjiChanDeferred)
 // приказы всех способностей для быстрого каста (tools/channel/abord.js, 17 окт)
-call ExecuteFunc("CBS_OrdInit")
+call TimerStart(CreateTimer(),3.75,false,function CBS_OrdDeferred)
 call TriggerRegisterAnyUnitEventBJ(t,EVENT_PLAYER_UNIT_SPELL_EFFECT)
 call TriggerAddCondition(t,Condition(function ShinjiTCond))
 call TriggerAddAction(t,function ShinjiTStart)
@@ -280744,7 +280774,7 @@ set ShTrgOpen=CreateTrigger()
 endif
 call TriggerAddAction(ShTrgOpen,function Sh_Toggle)
 call Sh_RegisterHotkeys()
-call TSE_TimerStart(CreateTimer(),0.95,false,function Sh_InitBuild)
+call TSE_TimerStart(CreateTimer(),1.75,false,function Sh_InitBuild)
 endfunction
 // Смена языка (-en / -ru): подписи, заданные при загрузке, выставляем заново; остальное — при перерисовке
 function Sh_LangRefresh takes nothing returns nothing
@@ -335260,7 +335290,7 @@ local trigger spell=CreateTrigger()
 local trigger threat=CreateTrigger()
 local trigger armor=CreateTrigger()
 local integer bi=0
-call TimerStart(CreateTimer(),0.40,false,function BOT_DataDeferred)
+call TimerStart(CreateTimer(),0.35,false,function BOT_DataDeferred)
 call TriggerRegisterPlayerSyncEvent(menu,Player(0),"CBBT",false)
 call TriggerAddAction(menu,function BOT_MenuSync)
 set menu=null
