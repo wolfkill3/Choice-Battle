@@ -63300,6 +63300,7 @@ endif
 call SetFrameText(CBS_WideTxt,Lng("Широкий экран","Widescreen")+" · "+wide)
 endfunction
 function CBS_LangRefresh takes nothing returns nothing
+set CBS_RangeTipId=0
 if CBS_FrN==0 then
 return
 endif
@@ -64182,6 +64183,12 @@ elseif id=='A1DJ' or id=='A1HW' or id=='A0JB' then // Shielder Q / Enkidu Q / To
 return 800.
 elseif id=='A1HM' then // Jeanne Q: RulerQCast
 return 1500.
+elseif id=='GKE2' then // Goku E: Solar Flare
+return 800.
+elseif id=='GKE3' then // Goku E: Kiai
+return 450.
+elseif id=='GKG7' then // Goku G: Ultrasonic Blitz
+return 500.
 endif
 return 0.
 endfunction
@@ -64199,7 +64206,13 @@ exitwhen marker<0
 set description=SubString(description,0,marker)+SubString(description,marker+10,StringLength(description))
 endloop
 if CBS_RangeTipCast<=0. then
-set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Projectile range:;Travel distance:;Travel range:;Dash distance:;Dash range:;Beam length:;Wave length:;Cast range:;Range Cast:;Spell range:;Blink range:;Jump range:;Teleport range:;Leap range:;Pull range:;Grab range:;"+"Дальность снаряда:;Дальность полёта:;Дальность полета:;Длина полёта:;Дистанция полёта:;Дистанция полета:;Дальность перелёта:;Дальность перелета:;Дальность рывка:;Дальность скачка:;"+"Дальность применения:;Дальность каста:;Дальность использования:;Максимальная дальность прыжка:;Дальность прыжка:;Дальность телепортации:;Длина линии:;Длина волны:;"+"Дальность вперед:;Дальность вперёд:;Дистанция:;Рывок:;Max range:;Максимальная дальность:;Дальность:;Range:",rank,levels)
+set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Дальность:;Range:;Max range:;Максимальная дальность:;Дальность снаряда:;Дальность полёта:;Дальность полета:;Дальность рывка:;Дальность скачка:;Дальность прыжка:;Дальность телепортации:;Дальность применения:;Дальность каста:;Дальность использования:",rank,levels)
+endif
+if CBS_RangeTipCast<=0. then
+set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Projectile range:;Travel distance:;Travel range:;Dash distance:;Dash range:;Beam length:;Wave length:;Cast range:;Range Cast:;Spell range:;Blink range:;Jump range:;Teleport range:;Leap range:;Pull range:;Grab range:",rank,levels)
+endif
+if CBS_RangeTipCast<=0. then
+set CBS_RangeTipCast=CBS_RangeReadLabels(description,"Длина полёта:;Дистанция полёта:;Дистанция полета:;Дальность перелёта:;Дальность перелета:;Максимальная дальность прыжка:;Длина линии:;Длина волны:;Дальность вперед:;Дальность вперёд:;Дистанция:;Рывок:",rank,levels)
 endif
 if CBS_RangeTipArea<=0. then
 set CBS_RangeTipArea=CBS_RangeReadLabels(description,"AoE:;АоЕ:;Area of effect:;Damage radius:;Радиус поражения:;Радиус урона:;Радиус действия:;Радиус притяжения:;"+"Область действия:;Область поражения:;Область воздействия:;Область(урон):;AOE(столб):;AoE полета шаров:;AoE полёта шаров:;Радиус:;Radius:;Область:;Area:",rank,levels)
@@ -64754,6 +64767,45 @@ elseif id=='A17U' then
 set reach=1000.
 set area=200.
 set areaAlongHeading=1000.
+elseif id=='GKQ1' then
+if LoadReal(HH,PH(OwnerOf(selectedHero)),VariationQHash)==0. then
+set reach=2000.
+set area=400.
+else
+set reach=3500.
+set area=500.
+endif
+set areaAlongHeading=reach
+elseif id=='GKE5' then
+set reach=1600.
+set area=250.
+set areaAlongHeading=1600.
+elseif id=='GKE6' then
+set reach=1400.
+set area=150.
+set areaAlongHeading=1400.
+elseif id=='GKR1' then
+if castOrAttack>0. and castOrAttack<=6500. then
+set reach=castOrAttack
+else
+set reach=1000.
+endif
+elseif id=='GKT1' then
+if LoadReal(HH,PH(OwnerOf(selectedHero)),VariationTHash)==1. then
+set reach=900.
+set area=0.
+else
+set reach=3000.
+set area=350.
+set areaAlongHeading=3000.
+endif
+elseif id=='GKG1' then
+set reach=3000.
+set area=0.
+elseif id=='GKG6' then
+set reach=1500.
+set area=250.
+set areaAlongHeading=1500.
 elseif GetUnitTypeId(selectedHero)=='HSab' then
 set swords=LoadInteger(HH,PH(OwnerOf(selectedHero)),SabracSwordsHash)
 set inSwordZone=SabracInSwordZone(selectedHero,selectedHero)
