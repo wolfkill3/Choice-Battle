@@ -466,7 +466,7 @@ set LANG_I=0
 set LANG_Chunk=0
 set LANG_LoadPhase=0
 set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.035,true,function LANG_LoadTick)
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.065,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
