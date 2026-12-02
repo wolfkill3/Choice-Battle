@@ -1186,6 +1186,7 @@ integer array SND_Rot
 hashtable SND_IX=InitHashtable()
 sound SND_Tmp=null
 integer SND_LoadStep=1
+integer LDP_Cool=0
 // записи дамми в HH / h чистятся через 10 с после смерти
 constant integer DUMMY_FLUSH_U=0
 // ассисты: своя память урона по жертве (окно 15 с, вес урона падает вдвое каждые 5 с), контроль, лечение и щиты союзников
@@ -3100,42 +3101,33 @@ call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
 endif
 endfunction
 function LANG_LoadTick takes nothing returns nothing
-local integer lgK=0
-local integer lgWas
+local integer lgWas=0
 if LANG_LoadPhase==0 then
-loop
-exitwhen lgK>=3 or LANG_Chunk>=LANG_CHUNKS
+if LANG_Chunk<LANG_CHUNKS then
 call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
 set LANG_Chunk=LANG_Chunk+1
-set lgK=lgK+1
-endloop
+endif
 if LANG_Chunk>=LANG_CHUNKS then
 set LANG_LoadPhase=1
 set LANG_I=0
 endif
 elseif LANG_LoadPhase==1 then
-loop
-exitwhen lgK>=3 or LANG_I>=LANG_N
+if LANG_I<LANG_N then
 set lgWas=LANG_I
 call ExecuteFunc("LANG_CacheStep")
-exitwhen LANG_I==lgWas
-set lgK=lgK+1
-endloop
-if LANG_I>=LANG_N then
+endif
+if LANG_I>=LANG_N or LANG_I==lgWas then
 call LANG_ResetTrack()
 set LANG_Dirty=true
 set LANG_LoadPhase=2
 set LANG_I=0
 endif
 elseif LANG_LoadPhase==2 then
-loop
-exitwhen lgK>=3 or LANG_I>=LANG_N
+if LANG_I<LANG_N then
 set lgWas=LANG_I
 call ExecuteFunc("LANG_Step")
-exitwhen LANG_I==lgWas
-set lgK=lgK+1
-endloop
-if LANG_I>=LANG_N then
+endif
+if LANG_I>=LANG_N or LANG_I==lgWas then
 call PauseTimer(GetExpiredTimer())
 set LANG_LoadPhase=3
 set LANG_Ready=true
@@ -3229,7 +3221,7 @@ set LANG_I=0
 set LANG_Chunk=0
 set LANG_LoadPhase=0
 set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.02,true,function LANG_LoadTick)
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.035,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
@@ -12299,6 +12291,8 @@ call SND_Add(930,2,"Sound\\Music\\mp3Music\\HibaryNeedleSphree.mp3",12700)
 call SND_Add(932,2,"Sound\\Music\\mp3Music\\HibariF.mp3",12700)
 call SND_Add(934,2,"Sound\\Music\\mp3Music\\HibaryKamicuros.mp3",12700)
 call SND_Add(936,2,"Sound\\Music\\mp3Music\\SakamakuAme.mp3",12700)
+endfunction
+function SND_Arr2 takes nothing returns nothing
 call SND_Add(938,2,"Sound\\Music\\mp3Music\\ShigureSouenRyu1.mp3",12700)
 call SND_Add(940,2,"Sound\\Music\\mp3Music\\ShigureSouenRyu2.mp3",12700)
 call SND_Add(942,2,"Sound\\Music\\mp3Music\\ShigureSouenRyu3.mp3",12700)
@@ -12400,6 +12394,8 @@ call SND_Add(1138,2,"Sound\\Music\\mp3Music\\DTDanteR-03.mp3",12700)
 call SND_Add(1140,3,"Sound\\Music\\mp3Music\\EffectEE.mp3",12700)
 call SND_Add(1143,3,"Sound\\Music\\mp3Music\\DanteEE.mp3",12700)
 call SND_Add(1146,3,"Sound\\Music\\mp3Music\\DTDanteEE.mp3",12700)
+endfunction
+function SND_Arr3 takes nothing returns nothing
 call SND_Add(1149,2,"Sound\\Music\\mp3Music\\EffectE-01.mp3",12700)
 call SND_Add(1151,2,"Sound\\Music\\mp3Music\\EffectE-02.mp3",12700)
 call SND_Add(1153,2,"Sound\\Music\\mp3Music\\EffectE-03.mp3",12700)
@@ -12448,8 +12444,6 @@ call SND_Add(1237,2,"Sound\\Music\\mp3Music\\GammaE.mp3",12700)
 call SND_Add(1239,2,"Sound\\Music\\mp3Music\\GammaQ.mp3",12700)
 call SND_Add(1241,2,"Sound\\Music\\mp3Music\\KiritoE1.mp3",12700)
 call SND_Add(1243,2,"Sound\\Music\\mp3Music\\KiritoSwitchTeam.mp3",12700)
-endfunction
-function SND_Arr2 takes nothing returns nothing
 call SND_Add(1245,2,"Sound\\Music\\mp3Music\\KiritoR.mp3",12700)
 call SND_Add(1247,2,"Sound\\Music\\mp3Music\\KiritoT1.mp3",12700)
 call SND_Add(1249,3,"Sound\\Music\\mp3Music\\KiritoScream1.mp3",12700)
@@ -12503,6 +12497,8 @@ call SND_Add(1350,2,"Sound\\Music\\mp3Music\\GinBankaiKami.mp3",12700)
 call SND_Add(1352,2,"Sound\\Music\\mp3Music\\GinIchimaruShinso.mp3",12700)
 call SND_Add(1354,3,"Sound\\Music\\mp3Music\\bzzzz.wav",12700)
 call SND_Add(1357,2,"Sound\\Music\\mp3Music\\SoundTousenHado54.mp3",12700)
+endfunction
+function SND_Arr4 takes nothing returns nothing
 call SND_Add(1359,2,"Sound\\Music\\mp3Music\\Benihiko.mp3",12700)
 call SND_Add(1361,2,"Sound\\Music\\mp3Music\\Suzumushi.mp3",12700)
 call SND_Add(1363,2,"Sound\\Music\\mp3Music\\TousenBankai.mp3",12700)
@@ -12604,6 +12600,8 @@ call SND_Add(1575,2,"Sound\\Music\\mp3Music\\Alterl_E.mp3",12700)
 call SND_Add(1577,2,"Sound\\Music\\mp3Music\\IchigoE.mp3",12700)
 call SND_Add(1579,2,"Sound\\Music\\mp3Music\\HollowRoarHichigo.mp3",12700)
 call SND_Add(1581,2,"Sound\\Music\\mp3Music\\HichigoR.mp3",12700)
+endfunction
+function SND_Arr5 takes nothing returns nothing
 call SND_Add(1583,2,"Sound\\Music\\mp3Music\\Alterl R.mp3",12700)
 call SND_Add(1585,2,"Sound\\Music\\mp3Music\\HichigoRHit.mp3",12700)
 call SND_Add(1587,2,"Sound\\Music\\mp3Music\\SaberAlterRHit.mp3",12700)
@@ -12700,13 +12698,13 @@ call SND_Add(1786,2,"ZuraRap.mp3",12700)
 call SND_Add(1788,2,"Sound\\Music\\mp3Music\\Elizabeth.mp3",12700)
 call SND_Add(1790,2,"Sound\\Music\\mp3Music\\Curry Ninja.mp3",12700)
 call SND_Add(1792,2,"Sound\\Music\\mp3Music\\CaptainKatsura.mp3",12700)
-endfunction
-function SND_Arr3 takes nothing returns nothing
 call SND_Add(1794,2,"Sound\\Music\\mp3Music\\KatsuraF.mp3",12700)
 call SND_Add(1796,2,"Sound\\Music\\mp3Music\\SaberSakura5.mp3",12700)
 call SND_Add(1798,2,"Sound\\Music\\mp3Music\\YomuT.mp3",12700)
 call SND_Add(1800,2,"Sound\\Music\\mp3Music\\SaberSakura4.mp3",12700)
 call SND_Add(1802,2,"Sound\\Music\\mp3Music\\YomuR.mp3",12700)
+endfunction
+function SND_Arr6 takes nothing returns nothing
 call SND_Add(1804,2,"Sound\\Music\\mp3Music\\SaberSakura3.mp3",12700)
 call SND_Add(1806,2,"Sound\\Music\\mp3Music\\YomuE.mp3",12700)
 call SND_Add(1808,2,"Sound\\Music\\mp3Music\\SaberSakura2.mp3",12700)
@@ -12808,6 +12806,8 @@ call SND_Add(2017,2,"Sound\\Music\\mp3Music\\YujiUltimate.mp3",12700)
 call SND_Add(2019,2,"Sound\\Music\\mp3Music\\YujiShield.mp3",12700)
 call SND_Add(2021,2,"Sound\\Music\\mp3Music\\YujiFireball.mp3",12700)
 call SND_Add(2023,3,"Sound\\Music\\mp3Music\\Ren.mp3",12700)
+endfunction
+function SND_Arr7 takes nothing returns nothing
 call SND_Add(2026,2,"Sound\\Music\\mp3Music\\GonTransformation.mp3",12700)
 call SND_Add(2028,3,"Sound\\Music\\mp3Music\\GonGT1.mp3",12700)
 call SND_Add(2031,3,"Sound\\Music\\mp3Music\\GonT1.mp3",12700)
@@ -12909,6 +12909,8 @@ call SND_Add(2242,2,"Sound\\war3mapImported\\VergilD_Sound2.mp3",12700)
 call SND_Add(2244,2,"Sound\\Music\\mp3Music\\NejiF.mp3",12700)
 call SND_Add(2246,2,"Sound\\Music\\mp3Music\\Modo Raienryu.mp3",12700)
 call SND_Add(2248,2,"Sound\\Music\\mp3Music\\Natsu Dragneel  Fire Dragon's Brilliant Flame.mp3",12700)
+endfunction
+function SND_Arr8 takes nothing returns nothing
 call SND_Add(2250,2,"Sound\\Music\\mp3Music\\Ryuujin no Kouen.mp3",12700)
 call SND_Add(2252,2,"Sound\\Music\\mp3Music\\Karuno hoko.mp3",12700)
 call SND_Add(2254,2,"Sound\\Music\\mp3Music\\Raienryuu.mp3",12700)
@@ -12952,8 +12954,6 @@ call SND_Add(2331,2,"Sound\\Music\\mp3Music\\Archer Rho Aias.mp3",12700)
 call SND_Add(2333,2,"Sound\\Music\\mp3Music\\UBW1.mp3",12700)
 call SND_Add(2335,2,"Sound\\Music\\mp3Music\\UBW Chant 1.mp3",12700)
 call SND_Add(2337,2,"Sound\\Music\\mp3Music\\UBW2.mp3",12700)
-endfunction
-function SND_Arr4 takes nothing returns nothing
 call SND_Add(2339,2,"Sound\\Music\\mp3Music\\UBW Chant 2.mp3",12700)
 call SND_Add(2341,2,"Sound\\Music\\mp3Music\\UBW3.mp3",12700)
 call SND_Add(2343,2,"Sound\\Music\\mp3Music\\UBW Chant 3.mp3",12700)
@@ -13012,6 +13012,8 @@ call SND_Add(2456,2,"Sound\\Music\\mp3Music\\GajeelTetsuryunoGoKen.mp3",12700)
 call SND_Add(2458,2,"Sound\\Music\\mp3Music\\GajeelRoar.mp3",12700)
 call SND_Add(2460,2,"Sound\\Music\\mp3Music\\FujitoraUlt.mp3",12700)
 call SND_Add(2462,2,"Sound\\Music\\mp3Music\\Fujitora1.mp3",12700)
+endfunction
+function SND_Arr9 takes nothing returns nothing
 call SND_Add(2464,2,"Sound\\Music\\mp3Music\\Fujitora4.mp3",12700)
 call SND_Add(2466,2,"Sound\\Music\\mp3Music\\Fujitora3.mp3",12700)
 call SND_Add(2468,2,"Sound\\Music\\mp3Music\\Fujitora2.mp3",12700)
@@ -13113,6 +13115,8 @@ call SND_Add(2677,2,"Sound\\Music\\mp3Music\\ShuwenAttack2.mp3",12700)
 call SND_Add(2679,2,"Sound\\Music\\mp3Music\\ShuwenShot.mp3",12700)
 call SND_Add(2681,2,"Sound\\Music\\mp3Music\\ShuwenAttack6.mp3",12700)
 call SND_Add(2683,2,"Sound\\Music\\mp3Music\\ShuwenInvise.mp3",12700)
+endfunction
+function SND_Arr10 takes nothing returns nothing
 call SND_Add(2685,2,"Sound\\Music\\mp3Music\\ShuwenUltimate.mp3",12700)
 call SND_Add(2687,3,"Sound\\Music\\mp3Music\\AlterJeanneSkill1.mp3",12700)
 call SND_Add(2690,2,"Sound\\Music\\mp3Music\\Alter Jeanne d'Arc Noble Phantasm.mp3",12700)
@@ -13204,8 +13208,6 @@ call SND_Add(2886,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaT1-jap.mp3",12700)
 call SND_Add(2888,2,"Sound\\Music\\mp3Music\\OriT2.mp3",12700)
 call SND_Add(2890,2,"Sound\\Music\\mp3Music\\OriR2.mp3",12700)
 call SND_Add(2892,2,"Sound\\Music\\mp3Music\\Inoue3.mp3",12700)
-endfunction
-function SND_Arr5 takes nothing returns nothing
 call SND_Add(2894,2,"Sound\\Music\\mp3Music\\Inoue2.mp3",12700)
 call SND_Add(2896,2,"Sound\\Music\\mp3Music\\Inoue1.mp3",12700)
 call SND_Add(2898,2,"Sound\\Music\\mp3Music\\RinE.mp3",12700)
@@ -13216,6 +13218,8 @@ call SND_Add(2906,2,"Sound\\Music\\mp3Music\\RinLightBullet.mp3",12700)
 call SND_Add(2908,2,"Sound\\Music\\mp3Music\\ERin.mp3",12700)
 call SND_Add(2910,2,"Sound\\Music\\mp3Music\\KingHassanAttack1.mp3",12700)
 call SND_Add(2912,2,"Sound\\Music\\mp3Music\\KingHassanAttack2.mp3",12700)
+endfunction
+function SND_Arr11 takes nothing returns nothing
 call SND_Add(2914,2,"Sound\\Music\\mp3Music\\KingHassanAttack3.mp3",12700)
 call SND_Add(2916,3,"Sound\\Music\\mp3Music\\KingHassanBattleStart1.mp3",12700)
 call SND_Add(2919,2,"Sound\\Music\\mp3Music\\KingHassanSkill1.mp3",12700)
@@ -13317,6 +13321,8 @@ call SND_Add(3146,3,"Sound\\Music\\mp3Music\\AtalantaE.mp3",12700)
 call SND_Add(3149,3,"Sound\\Music\\mp3Music\\InoriE.mp3",12700)
 call SND_Add(3152,3,"Sound\\Music\\mp3Music\\GrayG.mp3",12700)
 call SND_Add(3155,3,"Sound\\Music\\mp3Music\\KidMadness.mp3",12700)
+endfunction
+function SND_Arr12 takes nothing returns nothing
 call SND_Add(3158,3,"Sound\\Music\\mp3Music\\DrakeE.mp3",12700)
 call SND_Add(3161,3,"Sound\\Music\\mp3Music\\BlackStarMadness.mp3",12700)
 call SND_Add(3164,3,"Sound\\Music\\mp3Music\\MakaBlackBlood.mp3",12700)
@@ -13417,6 +13423,8 @@ call SND_Add(3386,2,"Sound\\war3mapImported\\MinatoRWD_Voice2.mp3",12700)
 call SND_Add(3388,2,"Sound\\war3mapImported\\Minato_R_WD1.mp3",12700)
 call SND_Add(3390,2,"Sound\\war3mapImported\\Minato_RD.mp3",12700)
 call SND_Add(3392,3,"Sound\\war3mapImported\\Minato_Hiraishin_Sound.mp3",12700)
+endfunction
+function SND_Arr13 takes nothing returns nothing
 call SND_Add(3395,2,"Sound\\war3mapImported\\Minato_WQQ.mp3",12700)
 call SND_Add(3397,3,"Sound\\war3mapImported\\MinatoQ_Hit.mp3",12700)
 call SND_Add(3400,2,"Sound\\war3mapImported\\Minato_Kunai.mp3",12700)
@@ -13456,8 +13464,6 @@ call SND_Add(3477,2,"Sound\\war3mapImported\\MadokaE1_DeathVoice.mp3",12700)
 call SND_Add(3479,2,"Sound\\war3mapImported\\MadokaE2_Death.mp3",12700)
 call SND_Add(3481,3,"Sound\\Music\\mp3Music\\RankyakuGaichou.mp3",12700)
 call SND_Add(3484,3,"Sound\\Music\\mp3Music\\TekkaiUtsugi.mp3",12700)
-endfunction
-function SND_Arr6 takes nothing returns nothing
 call SND_Add(3487,3,"Sound\\Music\\mp3Music\\TobuShiganHibachi1.mp3",12700)
 call SND_Add(3490,3,"Sound\\Music\\mp3Music\\TobuShiganHibachi3.mp3",12700)
 call SND_Add(3493,3,"Sound\\Music\\mp3Music\\TobuShiganHibachi2.mp3",12700)
@@ -13519,6 +13525,8 @@ call SND_Add(3638,2,"Sound\\Music\\mp3Music\\DanzoT.mp3",12700)
 call SND_Add(3640,2,"Sound\\Music\\mp3Music\\DanzoG.mp3",12700)
 call SND_Add(3642,2,"Sound\\Music\\mp3Music\\DanzoFOn2.mp3",12700)
 call SND_Add(3644,3,"Sound\\Music\\mp3Music\\SoundEng\\BlackGokuWGFeng.mp3",12700)
+endfunction
+function SND_Arr14 takes nothing returns nothing
 call SND_Add(3647,3,"Sound\\Music\\mp3Music\\SoundJap\\BlackGokuWGF.mp3",12700)
 call SND_Add(3650,3,"Sound\\Music\\mp3Music\\SoundEng\\BlackGokuEGFeng.mp3",12700)
 call SND_Add(3653,3,"Sound\\Music\\mp3Music\\SoundJap\\BlackGokuEGF.mp3",12700)
@@ -13619,6 +13627,8 @@ call SND_Add(3914,2,"Sound\\Music\\mp3Music\\SabracG_Sword5.mp3",12700)
 call SND_Add(3916,2,"Sound\\Music\\mp3Music\\SabracG_Sword6.mp3",12700)
 call SND_Add(3918,3,"Sound\\Music\\mp3Music\\AizenFslash.mp3",12700)
 call SND_Add(3921,3,"Sound\\Music\\mp3Music\\AizenF.mp3",12700)
+endfunction
+function SND_Arr15 takes nothing returns nothing
 call SND_Add(3924,3,"Sound\\Music\\mp3Music\\AizenFself2.mp3",12700)
 call SND_Add(3927,3,"Sound\\Music\\mp3Music\\AizenQHit.mp3",12700)
 call SND_Add(3930,3,"Sound\\Music\\mp3Music\\AizenW2hit.mp3",12700)
@@ -13708,8 +13718,6 @@ call SND_Add(4135,2,"Sound\\war3mapImported\\IchigoTW1.mp3",12700)
 call SND_Add(4137,3,"Sound\\war3mapImported\\IchigoTE2.mp3",12700)
 call SND_Add(4140,2,"Sound\\war3mapImported\\IchigoTE1.mp3",12700)
 call SND_Add(4142,2,"Sound\\war3mapImported\\VastoT.mp3",12700)
-endfunction
-function SND_Arr7 takes nothing returns nothing
 call SND_Add(4144,2,"Sound\\war3mapImported\\IchigoTR.mp3",12700)
 call SND_Add(4146,2,"Sound\\war3mapImported\\IchigoTR2.mp3",12700)
 call SND_Add(4148,2,"Sound\\war3mapImported\\Sonido.mp3",12700)
@@ -13721,6 +13729,8 @@ call SND_Add(4159,2,"Sound\\war3mapImported\\Shunpo.mp3",12700)
 call SND_Add(4161,2,"Sound\\Music\\mp3Music\\KarnaD1.mp3",12700)
 call SND_Add(4163,2,"Sound\\Music\\mp3Music\\KarnaD2.mp3",12700)
 call SND_Add(4165,2,"Sound\\Music\\mp3Music\\SinonThit.mp3",12700)
+endfunction
+function SND_Arr16 takes nothing returns nothing
 call SND_Add(4167,2,"Sound\\Music\\mp3Music\\KarnaQ0.mp3",12700)
 call SND_Add(4169,2,"Sound\\Music\\mp3Music\\KarnaQ1.mp3",12700)
 call SND_Add(4171,2,"Sound\\Music\\mp3Music\\KarnaQ2.mp3",12700)
@@ -13821,6 +13831,8 @@ call SND_Add(4392,3,"Sound\\Gojo\\Aka_Jamada.mp3",12700)
 call SND_Add(4395,3,"Sound\\Gojo\\Aka_Jamada_Throw.mp3",12700)
 call SND_Add(4398,3,"Sound\\Gojo\\Aka_E1.mp3",12700)
 call SND_Add(4401,3,"Sound\\Gojo\\InfinityPush.mp3",12700)
+endfunction
+function SND_Arr17 takes nothing returns nothing
 call SND_Add(4404,3,"Sound\\Gojo\\SukunaFightSpeech.mp3",12700)
 call SND_Add(4407,3,"Sound\\Gojo\\GroundSlam.mp3",12700)
 call SND_Add(4410,3,"Sound\\Gojo\\gojo-g2.mp3",12700)
@@ -13921,6 +13933,8 @@ call SND_Add(4674,3,"Sound\\Roshi\\Roshi_T2.mp3",12700)
 call SND_Add(4677,3,"Sound\\Roshi\\Roshi_T1.mp3",12700)
 call SND_Add(4680,3,"Sound\\Roshi\\Roshi_T_R1.mp3",12700)
 call SND_Add(4683,3,"Sound\\Roshi\\Roshi_T_R_TP.mp3",12700)
+endfunction
+function SND_Arr18 takes nothing returns nothing
 call SND_Add(4686,2,"Sound\\Roshi\\Roshi_Attack1.mp3",12700)
 call SND_Add(4688,2,"Sound\\Roshi\\Roshi_Attack2.mp3",12700)
 call SND_Add(4690,2,"Sound\\Roshi\\Roshi_Attack3.mp3",12700)
@@ -13960,8 +13974,6 @@ call SND_Add(4784,3,"Sound\\Roshi\\Roshi_G0.mp3",12700)
 call SND_Add(4787,2,"Sound\\Music\\mp3Music\\OrochimaruF.mp3",12700)
 call SND_Add(4789,2,"Sound\\Music\\mp3Music\\OrochimaruQ.mp3",12700)
 call SND_Add(4791,2,"Sound\\Music\\mp3Music\\OrochimaruW1.mp3",12700)
-endfunction
-function SND_Arr8 takes nothing returns nothing
 call SND_Add(4793,2,"Sound\\Music\\mp3Music\\OrochimaruE.mp3",12700)
 call SND_Add(4795,2,"Sound\\Music\\mp3Music\\OrochimaruR.mp3",12700)
 call SND_Add(4797,2,"Sound\\Music\\mp3Music\\OrochimaruT2.mp3",12700)
@@ -13982,9 +13994,6 @@ call SND_Add(4825,2,"Sound\\Music\\mp3Music\\KiritoT2.mp3",12700)
 call SND_Add(4827,2,"Sound\\Music\\mp3Music\\KiritoG.mp3",12700)
 call SND_Add(4829,2,"Sound\\Music\\mp3Music\\KiritoT1-sfx.mp3",12700)
 call SND_Add(4831,2,"Sound\\Music\\mp3Music\\KiritoT2-sfx.mp3",12700)
-endfunction
-// звуки Мей (перенос из Choice Random 5.2) — тоже массивом, как остальные
-function SND_Arr9 takes nothing returns nothing
 call SND_Add(4833,2,"Sound\\Music\\mp3Music\\YotonYokainoJutsu.mp3",12700)
 call SND_Add(4835,2,"Sound\\Others\\MeiG-sfx2.mp3",12700)
 call SND_Add(4837,2,"Sound\\Others\\MeiG.mp3",12700)
@@ -13996,9 +14005,7 @@ call SND_Add(4847,2,"Sound\\Music\\mp3Music\\FuttonKoumunoJutsu.mp3",12700)
 call SND_Add(4849,2,"Sound\\Others\\MeiE-EXP.mp3",12700)
 call SND_Add(4851,2,"Sound\\Others\\MeiE-EXP2.mp3",12700)
 call SND_Add(4853,2,"Sound\\Music\\mp3Music\\YotonYumesu.mp3",12700)
-// Хирако (18 окт): голос вызова и R — заранее, иначе первый запуск звука не успевал загрузиться
 call SND_Add(4855,2,"Voice\\HirakoSummon.mp3",12700)
-// озвучка способностей Хирако (18 окт): Sound\Shinji\HirakoX.mp3, X — хоткей (E2 — серо в маске, R2 — попадание R)
 call SND_Add(4857,2,"Sound\\Shinji\\HirakoR.mp3",12700)
 call SND_Add(4861,2,"Sound\\Shinji\\HirakoQ1.mp3",12700)
 call SND_Add(4875,2,"Sound\\Shinji\\HirakoQ2-1.mp3",12700) // Q по врагу в тумане W (18 окт)
@@ -14015,7 +14022,6 @@ call SND_Add(4881,2,"Sound\\Shinji\\HirakoGHit1.mp3",12700)
 call SND_Add(4883,2,"Sound\\Shinji\\HirakoGHit2.mp3",12700)
 call SND_Add(4885,2,"Sound\\Shinji\\HirakoGHit3.mp3",12700)
 call SND_Add(4859,2,"Sound\\Shinji\\HirakoR2.mp3",12700)
-// озвучка Тоусена (22 окт): Sound\Tousen\*.mp3 — E2 (превращение в муху) и способности мухи Q W E R T G (Grillo)
 call SND_Add(4889,2,"Sound\\Tousen\\TousenE2.mp3",12700)
 call SND_Add(4891,2,"Sound\\Tousen\\TousenGrilloQ.mp3",12700)
 call SND_Add(4893,2,"Sound\\Tousen\\TousenGrilloW.mp3",12700)
@@ -14027,9 +14033,10 @@ call SND_Add(4903,2,"Sound\\Tousen\\TousenGrilloT-sfx.mp3",12700)
 call SND_Add(4905,2,"Sound\\Tousen\\TousenGrilloG.mp3",12700)
 call SND_Add(4907,2,"Sound\\Tousen\\TousenGrilloG-sfx1.mp3",12700)
 call SND_Add(4909,2,"Sound\\Tousen\\TousenGrilloG-sfx2.mp3",12700)
-// Дезмастер (3.8.2)
 call SND_Add(4911,2,"Voice\\DeadMasterSummon.mp3",12700)
 call SND_Add(4913,2,"Sound\\DeadMaster\\DeadMaster_D.mp3",12700)
+endfunction
+function SND_Arr19 takes nothing returns nothing
 call SND_Add(4915,2,"Sound\\DeadMaster\\DeadMaster_E.mp3",12700)
 call SND_Add(4917,2,"Sound\\DeadMaster\\DeadMaster_F.mp3",12700)
 call SND_Add(4919,2,"Sound\\DeadMaster\\DeadMaster_G.mp3",12700)
@@ -14130,6 +14137,8 @@ call SND_Add(5135,2,"Sound\\Iori\\Iori_Effect7.mp3",12700)
 call SND_Add(5137,2,"Sound\\Iori\\Iori_R1.mp3",12700)
 call SND_Add(5139,2,"Sound\\Iori\\Iori_Effect9.mp3",12700)
 call SND_Add(5141,2,"Sound\\Iori\\Iori_Effect4.mp3",12700)
+endfunction
+function SND_Arr20 takes nothing returns nothing
 call SND_Add(5143,2,"Sound\\Iori\\Iori_T_F_F_G.mp3",12700)
 call SND_Add(5145,2,"Sound\\Iori\\Iori_T_F_F.mp3",12700)
 call SND_Add(5147,2,"Sound\\Iori\\Iori_Hit3.mp3",12700)
@@ -14157,8 +14166,6 @@ call SND_Add(5189,2,"Sound\\Iori\\Iori_G_D.mp3",12700)
 call SND_Add(5191,2,"Voice\\Iori_Summon.mp3",12700)
 call SND_Add(5193,2,"Sound\\Homura\\Homura_Awakening_OST.mp3",3200)
 call SND_Add(5195,2,"Voice\\GuySummon.mp3",12700)
-endfunction
-function SND_HitVoices takes nothing returns nothing
 call SND_Add(5197,2,"Sound\\Hit\\EN\\HitQ1.mp3",12700)
 call SND_Add(5199,2,"Sound\\Hit\\JP\\HitQ1.mp3",12700)
 call SND_Add(5201,2,"Sound\\Hit\\EN\\HitW1.mp3",12700)
@@ -14235,40 +14242,84 @@ call SND_Add(5341,2,"Guy\\GuyG4-5.mp3",12700)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
-if SND_LoadStep==1 then
-call ExecuteFunc("SND_Arr1")
-elseif SND_LoadStep==2 then
-call ExecuteFunc("SND_Arr2")
-elseif SND_LoadStep==3 then
-call ExecuteFunc("SND_Arr3")
-elseif SND_LoadStep==4 then
-call ExecuteFunc("SND_Arr4")
-elseif SND_LoadStep==5 then
-call ExecuteFunc("SND_Arr5")
-elseif SND_LoadStep==6 then
-call ExecuteFunc("SND_Arr6")
-elseif SND_LoadStep==7 then
-call ExecuteFunc("SND_Arr7")
-elseif SND_LoadStep==8 then
-call ExecuteFunc("SND_Arr8")
-elseif SND_LoadStep==9 then
-call ExecuteFunc("SND_Arr9")
-elseif SND_LoadStep==10 then
-call ExecuteFunc("SND_HitVoices")
+if SND_LoadStep<=20 then
+call ExecuteFunc("SND_Arr"+I2S(SND_LoadStep))
+set SND_LoadStep=SND_LoadStep+1
 else
 call PauseTimer(st)
 call DestroyTimer(st)
+endif
 set st=null
+endfunction
+function LDP_Tick takes nothing returns nothing
+local timer ldpT=GetExpiredTimer()
+local integer ldpPct=0
+local integer ldpSnd=0
+local integer ldpFill=0
+local integer ldpK=0
+local string ldpOn=""
+local string ldpOff=""
+local string ldpBar=""
+if LDP_Cool>0 then
+set LDP_Cool=LDP_Cool-1
+set ldpT=null
 return
 endif
-set SND_LoadStep=SND_LoadStep+1
-set st=null
+if LANG_Ready then
+set ldpPct=50
+elseif LANG_LoadPhase==0 and LANG_CHUNKS>0 then
+set ldpPct=(LANG_Chunk*20)/LANG_CHUNKS
+elseif LANG_LoadPhase==1 and LANG_N>0 then
+set ldpPct=20+(LANG_I*15)/LANG_N
+elseif LANG_LoadPhase==2 and LANG_N>0 then
+set ldpPct=35+(LANG_I*15)/LANG_N
+endif
+if BOT_DataReady then
+set ldpPct=ldpPct+5
+endif
+if ShBuilt then
+set ldpPct=ldpPct+5
+endif
+set ldpSnd=IMinBJ(IMaxBJ(SND_LoadStep-1,0),20)
+set ldpPct=ldpPct+ldpSnd*2
+if LANG_Ready and BOT_DataReady and ShBuilt and SND_LoadStep>20 then
+set ldpPct=100
+elseif ldpPct>99 then
+set ldpPct=99
+endif
+set ldpFill=(ldpPct*12)/100
+loop
+exitwhen ldpK>=12
+if ldpK<ldpFill then
+set ldpOn=ldpOn+"I"
+else
+set ldpOff=ldpOff+"I"
+endif
+set ldpK=ldpK+1
+endloop
+if ldpOn!="" then
+set ldpBar="|cff33ff55"+ldpOn+"|r"
+endif
+if ldpOff!="" then
+set ldpBar=ldpBar+"|cff666666"+ldpOff+"|r"
+endif
+if ldpPct>=100 then
+call DisplayTimedTextToPlayer(GetLocalPlayer(),0.,0.,3.5,Lng("Загрузка данных: ","Loading data: ")+"["+ldpBar+"] 100%")
+call PauseTimer(ldpT)
+call DestroyTimer(ldpT)
+else
+call DisplayTimedTextToPlayer(GetLocalPlayer(),0.,0.,1.15,Lng("Загрузка данных: ","Loading data: ")+"["+ldpBar+"] "+I2S(ldpPct)+"%")
+set LDP_Cool=5
+endif
+set ldpT=null
 endfunction
 function SND_ArrInit takes nothing returns nothing
 local timer st=CreateTimer()
 call ExecuteFunc("SND_Arr0")
 set SND_LoadStep=1
-call TimerStart(st,1.30,true,function SND_ArrStep)
+call TimerStart(st,0.65,true,function SND_ArrStep)
+set LDP_Cool=0
+call TimerStart(CreateTimer(),0.25,true,function LDP_Tick)
 set st=null
 endfunction
 // следующая копия звука по кругу (две одинаковые реплики подряд не обрывают друг друга); громкость — по умолчанию,
@@ -280693,7 +280744,7 @@ set ShTrgOpen=CreateTrigger()
 endif
 call TriggerAddAction(ShTrgOpen,function Sh_Toggle)
 call Sh_RegisterHotkeys()
-call TSE_TimerStart(CreateTimer(),0.25,false,function Sh_InitBuild)
+call TSE_TimerStart(CreateTimer(),0.95,false,function Sh_InitBuild)
 endfunction
 // Смена языка (-en / -ru): подписи, заданные при загрузке, выставляем заново; остальное — при перерисовке
 function Sh_LangRefresh takes nothing returns nothing
@@ -335209,7 +335260,7 @@ local trigger spell=CreateTrigger()
 local trigger threat=CreateTrigger()
 local trigger armor=CreateTrigger()
 local integer bi=0
-call TimerStart(CreateTimer(),0.15,false,function BOT_DataDeferred)
+call TimerStart(CreateTimer(),0.40,false,function BOT_DataDeferred)
 call TriggerRegisterPlayerSyncEvent(menu,Player(0),"CBBT",false)
 call TriggerAddAction(menu,function BOT_MenuSync)
 set menu=null

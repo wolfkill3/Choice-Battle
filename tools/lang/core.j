@@ -346,42 +346,33 @@ call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
 endif
 endfunction
 function LANG_LoadTick takes nothing returns nothing
-local integer lgK=0
-local integer lgWas
+local integer lgWas=0
 if LANG_LoadPhase==0 then
-loop
-exitwhen lgK>=3 or LANG_Chunk>=LANG_CHUNKS
+if LANG_Chunk<LANG_CHUNKS then
 call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
 set LANG_Chunk=LANG_Chunk+1
-set lgK=lgK+1
-endloop
+endif
 if LANG_Chunk>=LANG_CHUNKS then
 set LANG_LoadPhase=1
 set LANG_I=0
 endif
 elseif LANG_LoadPhase==1 then
-loop
-exitwhen lgK>=3 or LANG_I>=LANG_N
+if LANG_I<LANG_N then
 set lgWas=LANG_I
 call ExecuteFunc("LANG_CacheStep")
-exitwhen LANG_I==lgWas
-set lgK=lgK+1
-endloop
-if LANG_I>=LANG_N then
+endif
+if LANG_I>=LANG_N or LANG_I==lgWas then
 call LANG_ResetTrack()
 set LANG_Dirty=true
 set LANG_LoadPhase=2
 set LANG_I=0
 endif
 elseif LANG_LoadPhase==2 then
-loop
-exitwhen lgK>=3 or LANG_I>=LANG_N
+if LANG_I<LANG_N then
 set lgWas=LANG_I
 call ExecuteFunc("LANG_Step")
-exitwhen LANG_I==lgWas
-set lgK=lgK+1
-endloop
-if LANG_I>=LANG_N then
+endif
+if LANG_I>=LANG_N or LANG_I==lgWas then
 call PauseTimer(GetExpiredTimer())
 set LANG_LoadPhase=3
 set LANG_Ready=true
@@ -475,7 +466,7 @@ set LANG_I=0
 set LANG_Chunk=0
 set LANG_LoadPhase=0
 set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.02,true,function LANG_LoadTick)
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.035,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
