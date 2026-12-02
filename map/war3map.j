@@ -14268,7 +14268,7 @@ function SND_ArrInit takes nothing returns nothing
 local timer st=CreateTimer()
 call ExecuteFunc("SND_Arr0")
 set SND_LoadStep=1
-call TimerStart(st,0.04,true,function SND_ArrStep)
+call TimerStart(st,1.30,true,function SND_ArrStep)
 set st=null
 endfunction
 // следующая копия звука по кругу (две одинаковые реплики подряд не обрывают друг друга); громкость — по умолчанию,
