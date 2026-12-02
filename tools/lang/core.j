@@ -247,15 +247,18 @@ endloop
 endfunction
 // Выполняется у всех игроков одинаково (без ExecuteFunc внутри GetLocalPlayer). Пропуск работы у тех, чей язык
 // не менялся, давал десинк — поэтому вся работа выполняется у всех
-function LANG_Apply takes nothing returns nothing
-local integer lgWas
+function LANG_ResetTrack takes nothing returns nothing
 local integer lgF=-20
-set LANG_Dirty=true // всегда: если проходить цикл вхолостую у тех, чей язык не менялся, — десинк (проверено в игре)
 loop
 exitwhen lgF<-41
 call FlushChildHashtable(LANG_HT,lgF)
 set lgF=lgF-1
 endloop
+endfunction
+function LANG_Apply takes nothing returns nothing
+local integer lgWas
+set LANG_Dirty=true // всегда: если проходить цикл вхолостую у тех, чей язык не менялся, — десинк (проверено в игре)
+call LANG_ResetTrack()
 set LANG_I=0
 loop
 exitwhen LANG_I>=LANG_N
@@ -342,14 +345,58 @@ call ExecuteFunc("TavRole_LangRefresh") // кнопка поиска по рол
 call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
 endif
 endfunction
-function LANG_ApplySliced takes nothing returns nothing
-local integer lgF=-20
-set LANG_Dirty=true
+function LANG_LoadTick takes nothing returns nothing
+local integer lgK=0
+local integer lgWas
+if LANG_LoadPhase==0 then
 loop
-exitwhen lgF<-41
-call FlushChildHashtable(LANG_HT,lgF)
-set lgF=lgF-1
+exitwhen lgK>=3 or LANG_Chunk>=LANG_CHUNKS
+call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
+set LANG_Chunk=LANG_Chunk+1
+set lgK=lgK+1
 endloop
+if LANG_Chunk>=LANG_CHUNKS then
+set LANG_LoadPhase=1
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==1 then
+loop
+exitwhen lgK>=3 or LANG_I>=LANG_N
+set lgWas=LANG_I
+call ExecuteFunc("LANG_CacheStep")
+exitwhen LANG_I==lgWas
+set lgK=lgK+1
+endloop
+if LANG_I>=LANG_N then
+call LANG_ResetTrack()
+set LANG_Dirty=true
+set LANG_LoadPhase=2
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==2 then
+loop
+exitwhen lgK>=3 or LANG_I>=LANG_N
+set lgWas=LANG_I
+call ExecuteFunc("LANG_Step")
+exitwhen LANG_I==lgWas
+set lgK=lgK+1
+endloop
+if LANG_I>=LANG_N then
+call PauseTimer(GetExpiredTimer())
+set LANG_LoadPhase=3
+set LANG_Ready=true
+call ExecuteFunc("LANG_Refresh")
+set LANG_Applied=LANG_EN
+call LANG_Retitle()
+call ExecuteFunc("Sh_LangRefresh")
+call ExecuteFunc("TavRole_LangRefresh")
+call ExecuteFunc("CBS_LangRefresh")
+endif
+endif
+endfunction
+function LANG_ApplySliced takes nothing returns nothing
+set LANG_Dirty=true
+call LANG_ResetTrack()
 set LANG_I=0
 call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.03,true,function LANG_SliceTick)
 endfunction
@@ -367,7 +414,13 @@ call SaveReal(LANG_HT,-60,lgP,lgNow)
 if lgPl==GetLocalPlayer() then
 set LANG_EN=lgToEn
 endif
+if LANG_Ready then
 call LANG_ApplySliced() // порциями по таймеру; надписи окон обновит последняя порция
+elseif LANG_LoadPhase==2 then
+call LANG_ResetTrack()
+set LANG_Dirty=true
+set LANG_I=0
+endif
 if lgPl==GetLocalPlayer() then
 call DisplayTimedTextToPlayer(GetLocalPlayer(),0,0,5,Lng("Язык: русский. Часть уже показанных надписей обновится при следующем выводе.","Language: English. Some texts already on screen update the next time they are shown."))
 endif
@@ -416,18 +469,13 @@ call LANG_Saved() // сохранённый в настройках язык в�
 set LANG_R=GetWorldBounds()
 set LANG_Clock=CreateTimer()
 call TimerStart(LANG_Clock,999999.,false,null) // общие часы для паузы между сменами языка
-call ExecuteFunc("LANG_DataAll")
-call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер порционной смены языка (LANG_ApplySliced)
-// русские оригиналы — сразу, у всех (см. LANG_CacheStep)
+call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер порционной загрузки и смены языка
+set LANG_N=0
 set LANG_I=0
-loop
-exitwhen LANG_I>=LANG_N
-set lgI=LANG_I
-call ExecuteFunc("LANG_CacheStep")
-exitwhen LANG_I==lgI
-endloop
-set lgI=0
-call LANG_Apply()
+set LANG_Chunk=0
+set LANG_LoadPhase=0
+set LANG_Ready=false
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.02,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)

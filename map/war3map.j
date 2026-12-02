@@ -82,6 +82,7 @@ framehandle SG_PagePrev=null
 framehandle SG_PageNext=null
 hashtable BOT_DB=InitHashtable()
 boolean BOT_Enabled=false
+boolean BOT_DataReady=false
 boolean BOT_Locked=false
 boolean array BOT_Active
 boolean array BOT_Casting
@@ -136,6 +137,7 @@ integer SG_Stage=0
 integer SG_Select=-1
 boolean SG_Open=false
 hashtable SG_DB=InitHashtable()
+boolean SG_DataReady=false
 group TSE_RG=null
 integer array ShInvCache
 integer HitGlowCounter=0
@@ -1183,6 +1185,7 @@ integer array SND_Cnt
 integer array SND_Rot
 hashtable SND_IX=InitHashtable()
 sound SND_Tmp=null
+integer SND_LoadStep=1
 // записи дамми в HH / h чистятся через 10 с после смерти
 constant integer DUMMY_FLUSH_U=0
 // ассисты: своя память урона по жертве (окно 15 с, вес урона падает вдвое каждые 5 с), контроль, лечение и щиты союзников
@@ -2741,6 +2744,10 @@ boolean LANG_Applied=false // какой язык сейчас выставле�
 boolean LANG_Dirty=false
 rect LANG_R=null
 timer LANG_Clock=null
+integer LANG_CHUNKS=61
+integer LANG_Chunk=0
+integer LANG_LoadPhase=0
+boolean LANG_Ready=false
 endglobals
 native MergeUnits       takes integer qty, integer a, integer b, integer make returns boolean   // reserved native for call 4 integer function and return BOOLEAN value
 native ConvertUnits takes integer qty, integer id returns boolean                                                       // reserved native for call 2 integer function and return BOOLEAN value (can be converted to int!)
@@ -2994,15 +3001,18 @@ endloop
 endfunction
 // Выполняется у всех игроков одинаково (без ExecuteFunc внутри GetLocalPlayer). Пропуск работы у тех, чей язык
 // не менялся, давал десинк — поэтому вся работа выполняется у всех
-function LANG_Apply takes nothing returns nothing
-local integer lgWas
+function LANG_ResetTrack takes nothing returns nothing
 local integer lgF=-20
-set LANG_Dirty=true // всегда: если проходить цикл вхолостую у тех, чей язык не менялся, — десинк (проверено в игре)
 loop
 exitwhen lgF<-41
 call FlushChildHashtable(LANG_HT,lgF)
 set lgF=lgF-1
 endloop
+endfunction
+function LANG_Apply takes nothing returns nothing
+local integer lgWas
+set LANG_Dirty=true // всегда: если проходить цикл вхолостую у тех, чей язык не менялся, — десинк (проверено в игре)
+call LANG_ResetTrack()
 set LANG_I=0
 loop
 exitwhen LANG_I>=LANG_N
@@ -3089,14 +3099,58 @@ call ExecuteFunc("TavRole_LangRefresh") // кнопка поиска по рол
 call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
 endif
 endfunction
-function LANG_ApplySliced takes nothing returns nothing
-local integer lgF=-20
-set LANG_Dirty=true
+function LANG_LoadTick takes nothing returns nothing
+local integer lgK=0
+local integer lgWas
+if LANG_LoadPhase==0 then
 loop
-exitwhen lgF<-41
-call FlushChildHashtable(LANG_HT,lgF)
-set lgF=lgF-1
+exitwhen lgK>=3 or LANG_Chunk>=LANG_CHUNKS
+call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
+set LANG_Chunk=LANG_Chunk+1
+set lgK=lgK+1
 endloop
+if LANG_Chunk>=LANG_CHUNKS then
+set LANG_LoadPhase=1
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==1 then
+loop
+exitwhen lgK>=3 or LANG_I>=LANG_N
+set lgWas=LANG_I
+call ExecuteFunc("LANG_CacheStep")
+exitwhen LANG_I==lgWas
+set lgK=lgK+1
+endloop
+if LANG_I>=LANG_N then
+call LANG_ResetTrack()
+set LANG_Dirty=true
+set LANG_LoadPhase=2
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==2 then
+loop
+exitwhen lgK>=3 or LANG_I>=LANG_N
+set lgWas=LANG_I
+call ExecuteFunc("LANG_Step")
+exitwhen LANG_I==lgWas
+set lgK=lgK+1
+endloop
+if LANG_I>=LANG_N then
+call PauseTimer(GetExpiredTimer())
+set LANG_LoadPhase=3
+set LANG_Ready=true
+call ExecuteFunc("LANG_Refresh")
+set LANG_Applied=LANG_EN
+call LANG_Retitle()
+call ExecuteFunc("Sh_LangRefresh")
+call ExecuteFunc("TavRole_LangRefresh")
+call ExecuteFunc("CBS_LangRefresh")
+endif
+endif
+endfunction
+function LANG_ApplySliced takes nothing returns nothing
+set LANG_Dirty=true
+call LANG_ResetTrack()
 set LANG_I=0
 call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.03,true,function LANG_SliceTick)
 endfunction
@@ -3114,7 +3168,13 @@ call SaveReal(LANG_HT,-60,lgP,lgNow)
 if lgPl==GetLocalPlayer() then
 set LANG_EN=lgToEn
 endif
+if LANG_Ready then
 call LANG_ApplySliced() // порциями по таймеру; надписи окон обновит последняя порция
+elseif LANG_LoadPhase==2 then
+call LANG_ResetTrack()
+set LANG_Dirty=true
+set LANG_I=0
+endif
 if lgPl==GetLocalPlayer() then
 call DisplayTimedTextToPlayer(GetLocalPlayer(),0,0,5,Lng("Язык: русский. Часть уже показанных надписей обновится при следующем выводе.","Language: English. Some texts already on screen update the next time they are shown."))
 endif
@@ -3163,18 +3223,13 @@ call LANG_Saved() // сохранённый в настройках язык в�
 set LANG_R=GetWorldBounds()
 set LANG_Clock=CreateTimer()
 call TimerStart(LANG_Clock,999999.,false,null) // общие часы для паузы между сменами языка
-call ExecuteFunc("LANG_DataAll")
-call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер порционной смены языка (LANG_ApplySliced)
-// русские оригиналы — сразу, у всех (см. LANG_CacheStep)
+call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер порционной загрузки и смены языка
+set LANG_N=0
 set LANG_I=0
-loop
-exitwhen LANG_I>=LANG_N
-set lgI=LANG_I
-call ExecuteFunc("LANG_CacheStep")
-exitwhen LANG_I==lgI
-endloop
-set lgI=0
-call LANG_Apply()
+set LANG_Chunk=0
+set LANG_LoadPhase=0
+set LANG_Ready=false
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.02,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
@@ -14130,19 +14185,91 @@ call SND_Add(5241,2,"Sound\\Hit\\EN\\HitT1.mp3",12700)
 call SND_Add(5243,2,"Sound\\Hit\\JP\\HitT1.mp3",12700)
 call SND_Add(5245,2,"Sound\\Hit\\EN\\HitT2.mp3",12700)
 call SND_Add(5247,2,"Sound\\Hit\\JP\\HitT2.mp3",12700)
+call SND_Add(5249,2,"Guy\\GuyF1-1.mp3",12700)
+call SND_Add(5251,2,"Guy\\GuyF1-2.mp3",12700)
+call SND_Add(5253,2,"Guy\\GuyE1.mp3",12700)
+call SND_Add(5255,2,"Guy\\GuyE2.mp3",12700)
+call SND_Add(5257,2,"Guy\\GuyE3.mp3",12700)
+call SND_Add(5259,2,"Guy\\GuyE4.mp3",12700)
+call SND_Add(5261,2,"Guy\\GuyE5.mp3",12700)
+call SND_Add(5263,2,"Guy\\GuyE6.mp3",12700)
+call SND_Add(5265,2,"Guy\\GuyE7.mp3",12700)
+call SND_Add(5267,2,"Guy\\GuyE8.mp3",12700)
+call SND_Add(5269,2,"Guy\\GuyQ1.mp3",12700)
+call SND_Add(5271,2,"Guy\\GuyQ1-sfx.mp3",12700)
+call SND_Add(5273,2,"Guy\\GuyQ2.mp3",12700)
+call SND_Add(5275,2,"Guy\\GuyQ2-sfx.mp3",12700)
+call SND_Add(5277,2,"Guy\\GuyW.mp3",12700)
+call SND_Add(5279,2,"Guy\\GuyW-sfx.mp3",12700)
+call SND_Add(5281,2,"Guy\\GuyR.mp3",12700)
+call SND_Add(5283,2,"Guy\\GuyT1.mp3",12700)
+call SND_Add(5285,2,"Guy\\GuyT1-sfx.mp3",12700)
+call SND_Add(5287,2,"Guy\\GuyT2.mp3",12700)
+call SND_Add(5289,2,"Guy\\GuyT2-sfx.mp3",12700)
+call SND_Add(5291,2,"Guy\\GuyD1.mp3",12700)
+call SND_Add(5293,2,"Guy\\GuyD2.mp3",12700)
+call SND_Add(5295,2,"Guy\\GuyG1.mp3",12700)
+call SND_Add(5297,2,"Guy\\GuyF2.mp3",12700)
+call SND_Add(5299,2,"Guy\\GuyF2-sfx1.mp3",12700)
+call SND_Add(5301,2,"Guy\\GuyF2-sfx2.mp3",12700)
+call SND_Add(5303,2,"Guy\\GuyF2-sfx3.mp3",12700)
+call SND_Add(5305,2,"Guy\\GuyF3.mp3",12700)
+call SND_Add(5307,2,"Guy\\GuyF3-sfx1.mp3",12700)
+call SND_Add(5309,2,"Guy\\GuyF3-sfx2.mp3",12700)
+call SND_Add(5311,2,"Guy\\GuyF3-sfx3.mp3",12700)
+call SND_Add(5313,2,"Guy\\GuyF4-1.mp3",12700)
+call SND_Add(5315,2,"Guy\\GuyF4-2.mp3",12700)
+call SND_Add(5317,2,"Guy\\GuyF4-3.mp3",12700)
+call SND_Add(5319,2,"Guy\\GuyF4-4.mp3",12700)
+call SND_Add(5321,2,"Guy\\GuyF4-sfx1.mp3",12700)
+call SND_Add(5323,2,"Guy\\GuyG2.mp3",12700)
+call SND_Add(5325,2,"Guy\\GuyG2-sfx1.mp3",12700)
+call SND_Add(5327,2,"Guy\\GuyG2-sfx2.mp3",12700)
+call SND_Add(5329,2,"Guy\\GuyG3.mp3",12700)
+call SND_Add(5331,2,"Guy\\GuyG3-sfx.mp3",12700)
+call SND_Add(5333,2,"Guy\\GuyG4-1.mp3",12700)
+call SND_Add(5335,2,"Guy\\GuyG4-2.mp3",12700)
+call SND_Add(5337,2,"Guy\\GuyG4-3.mp3",12700)
+call SND_Add(5339,2,"Guy\\GuyG4-4.mp3",12700)
+call SND_Add(5341,2,"Guy\\GuyG4-5.mp3",12700)
+endfunction
+function SND_ArrStep takes nothing returns nothing
+local timer st=GetExpiredTimer()
+if SND_LoadStep==1 then
+call ExecuteFunc("SND_Arr1")
+elseif SND_LoadStep==2 then
+call ExecuteFunc("SND_Arr2")
+elseif SND_LoadStep==3 then
+call ExecuteFunc("SND_Arr3")
+elseif SND_LoadStep==4 then
+call ExecuteFunc("SND_Arr4")
+elseif SND_LoadStep==5 then
+call ExecuteFunc("SND_Arr5")
+elseif SND_LoadStep==6 then
+call ExecuteFunc("SND_Arr6")
+elseif SND_LoadStep==7 then
+call ExecuteFunc("SND_Arr7")
+elseif SND_LoadStep==8 then
+call ExecuteFunc("SND_Arr8")
+elseif SND_LoadStep==9 then
+call ExecuteFunc("SND_Arr9")
+elseif SND_LoadStep==10 then
+call ExecuteFunc("SND_HitVoices")
+else
+call PauseTimer(st)
+call DestroyTimer(st)
+set st=null
+return
+endif
+set SND_LoadStep=SND_LoadStep+1
+set st=null
 endfunction
 function SND_ArrInit takes nothing returns nothing
+local timer st=CreateTimer()
 call ExecuteFunc("SND_Arr0")
-call ExecuteFunc("SND_Arr1")
-call ExecuteFunc("SND_Arr2")
-call ExecuteFunc("SND_Arr3")
-call ExecuteFunc("SND_Arr4")
-call ExecuteFunc("SND_Arr5")
-call ExecuteFunc("SND_Arr6")
-call ExecuteFunc("SND_Arr7")
-call ExecuteFunc("SND_Arr8")
-call ExecuteFunc("SND_Arr9")
-call ExecuteFunc("SND_HitVoices")
+set SND_LoadStep=1
+call TimerStart(st,0.04,true,function SND_ArrStep)
+set st=null
 endfunction
 // следующая копия звука по кругу (две одинаковые реплики подряд не обрывают друг друга); громкость — по умолчанию,
 // её могла поменять прошлая точка вызова
@@ -14151,6 +14278,9 @@ function SndN takes integer sni returns sound
     set SND_Rot[sni]=ModuloInteger(snk+1,IMaxBJ(SND_Cnt[sni],1))
     if snk>=SND_Cnt[sni] then
         set snk=0
+    endif
+    if soundStr[sni+snk]==null then
+        return null
     endif
     call SetSoundVolume(soundStr[sni+snk],127)
     set SND_Own[sni+snk]=TSE_Owner() // 29 окт: чей код запустил звук — для остановки времени
@@ -64408,6 +64538,157 @@ elseif id=='SuF1' then
 set reach=1600.
 set area=280.
 set areaAlongHeading=1600.
+elseif id=='A0JZ' then
+set reach=3500.
+set area=400.
+set areaAlongHeading=3500.
+elseif id=='GyD1' then
+set reach=900.
+set area=180.
+set areaAlongHeading=900.
+elseif id=='A1BS' then
+set reach=600.
+set area=200.
+set areaAlongHeading=600.
+elseif id=='A1CT' then
+set reach=1550.
+set area=200.
+set areaAlongHeading=1550.
+elseif id=='A1CV' then
+set reach=1000.
+set area=350.
+set areaAlongHeading=1000.
+elseif id=='A1FM' then
+set reach=2200.
+set area=170.
+set areaAlongHeading=2200.
+elseif id=='A1G1' then
+set reach=2100.
+set area=150.
+set areaAlongHeading=2100.
+elseif id=='A1IA' then
+set reach=800.
+set area=200.
+set areaAlongHeading=800.
+elseif id=='A1IF' then
+set reach=1500.
+set area=150.
+set areaAlongHeading=1500.
+elseif id=='CS01' then
+set reach=1200.
+set area=120.
+set areaAlongHeading=1200.
+elseif id=='A1HC' then
+set reach=2500.
+set area=125.
+set areaAlongHeading=2500.
+elseif id=='A1GM' then
+set reach=300.
+set area=250.
+set areaAlongHeading=300.
+elseif id=='SNW1' then
+set reach=1500.
+set area=115.
+set areaAlongHeading=1500.
+elseif id=='A17G' then
+set reach=450.
+set area=0.
+elseif id=='A0PN' then
+set reach=1500.
+set area=125.
+set areaAlongHeading=1500.
+elseif id=='A12X' then
+set reach=2700.
+set area=725.
+set areaAlongHeading=2700.
+elseif id=='A12W' then
+set reach=2000.
+set area=200.
+set areaAlongHeading=2000.
+elseif id=='A1E8' then
+set reach=700.
+set area=900.
+set areaAlongHeading=700.
+elseif id=='HerG' then
+set reach=2500.
+set area=250.
+set areaAlongHeading=2500.
+elseif id=='A0J2' then
+set reach=0.
+set area=2000.+400.*I2R(GetUnitAbilityLevel(selectedHero,'A0J2'))
+elseif id=='A0XM' then
+set reach=2000.
+set area=450.
+set areaAlongHeading=2000.
+elseif id=='A0U4' then
+set reach=1800.
+set area=150.
+set areaAlongHeading=1800.
+elseif id=='A0U1' then
+set reach=1000.
+set area=450.
+set areaAlongHeading=1000.
+elseif id=='A0GS' then
+set reach=2500.
+set area=100.
+set areaAlongHeading=2500.
+elseif id=='A0RX' then
+set reach=1500.
+set area=200.
+set areaAlongHeading=1500.
+elseif id=='A10W' then
+set reach=1500.
+set area=200.
+set areaAlongHeading=1500.
+elseif id=='A1DW' then
+set reach=800.
+set area=0.
+elseif id=='A1DZ' then
+set reach=2500.
+set area=950.
+elseif id=='A1EM' then
+set reach=1800.
+set area=250.
+set areaAlongHeading=1800.
+elseif id=='Ao7A' then
+set reach=1200.
+set area=200.
+set areaAlongHeading=1200.
+elseif id=='IcR1' then
+set reach=2000.
+set area=300.
+set areaAlongHeading=2000.
+elseif id=='RenR' then
+set reach=1500.
+set area=250.
+set areaAlongHeading=1500.
+elseif id=='MiQ1' then
+set reach=1500.
+set area=150.
+set areaAlongHeading=1500.
+elseif id=='MiT1' then
+set reach=1200.
+set area=250.
+set areaAlongHeading=1200.
+elseif id=='SuQ1' or id=='SuW1' or id=='SuE1' then
+set reach=1500.
+set area=200.
+set areaAlongHeading=1500.
+elseif id=='A0SX' then
+set reach=1000.
+set area=130.
+set areaAlongHeading=1000.
+elseif id=='A008' then
+set reach=800.
+set area=0.
+elseif id=='AST1' then
+set reach=1500.
+set area=400.
+set areaAlongHeading=1500.
+elseif id=='A17U' then
+set reach=1000.
+set area=200.
+set areaAlongHeading=1000.
 elseif GetUnitTypeId(selectedHero)=='HSab' then
 set swords=LoadInteger(HH,PH(OwnerOf(selectedHero)),SabracSwordsHash)
 set inSwordZone=SabracInSwordZone(selectedHero,selectedHero)
@@ -270695,9 +270976,19 @@ endfunction
 
 //Gojo5Start
 function AbilityCD takes unit u,integer abili_id,real time0 returns nothing
-
+local timer hdCurseT=null
+local integer hdCurseS=0
+if u!=null and time0>1. then
+    set hdCurseT=LoadTimerHandle(HH,GetHandleId(u),StringHash("HdCurse"))
+    if hdCurseT!=null and LoadInteger(h,GetHandleId(hdCurseT),4)==round then
+        set hdCurseS=LoadInteger(h,GetHandleId(hdCurseT),3)
+        if hdCurseS>0 then
+            set time0=time0+RMinBJ(5.,time0*0.1*I2R(hdCurseS))
+        endif
+    endif
+endif
 call StartAbilityCooldown(GetUnitAbility(u, abili_id), time0)
-
+set hdCurseT=null
 endfunction
 
 function GetUnitAbilityCD takes unit u,integer name_abil returns boolean
@@ -277590,6 +277881,10 @@ call SaveStr(SG_DB,'HIor',23,"Иори Ягами")
 endfunction
 
 function SG_DataInit takes nothing returns nothing
+if SG_DataReady then
+return
+endif
+set SG_DataReady=true
 call SG_Data0()
 call SG_Data1()
 call SG_Data2()
@@ -280398,10 +280693,21 @@ set ShTrgOpen=CreateTrigger()
 endif
 call TriggerAddAction(ShTrgOpen,function Sh_Toggle)
 call Sh_RegisterHotkeys()
-call TSE_TimerStart(CreateTimer(),0.0,false,function Sh_InitBuild)
+call TSE_TimerStart(CreateTimer(),0.25,false,function Sh_InitBuild)
 endfunction
 // Смена языка (-en / -ru): подписи, заданные при загрузке, выставляем заново; остальное — при перерисовке
 function Sh_LangRefresh takes nothing returns nothing
+local integer i=0
+local integer id=0
+loop
+exitwhen i>=ShAllN
+set id=ShAll[i]
+set ShAllLow[i]=Sh_Lower(LANG_ItemNames(id))
+if HaveSavedString(ShHT,-20,id) then
+set ShAllLow[i]=ShAllLow[i]+" | "+LoadStr(ShHT,-20,id)
+endif
+set i=i+1
+endloop
 if ShMain==null or not LANG_Dirty then
 return
 endif
@@ -305073,7 +305379,7 @@ set t=CreateTimer()
 set id=GetHandleId(t)
 call SaveUnitHandle(HH,id,1,caster)
 call SaveUnitHandle(HH,id,2,target)
-call SaveReal(HH,id,7,(3.5+0.5*GetUnitAbilityLevel(caster,'GyF1'))*GetHeroStr(caster,true))
+call SaveReal(HH,id,7,(1.5+0.5*GetUnitAbilityLevel(caster,'GyF1'))*GetHeroStr(caster,true))
 // на серию ударов нунчаки ещё 0.4 сек на руке (заряд потрачен — основной эффект снимается)
 set EFF=AddSpecialEffectTarget("Abilities\\Weapons\\PhoenixMissile\\Phoenix_Missile_mini.mdl",caster,"hand right")
 call RemoveEffect(EFF,0.4,true,CreateTimer())
@@ -311526,6 +311832,17 @@ if target!=null and (type_F==6 or type_F==5 or type_F==3) then
 set comboDist=SR(x0,y0,GetUnitX(target),GetUnitY(target))
 endif
 if target!=null and IsUnitAlive(target)==true and comboDist<=maxComboDist then
+if type_F!=4 and GetUnitTypeId(target)!='e000' and ReverseIntercept(caster,target) then
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("TU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("DU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("EU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("WU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("QU"))
+    call FlushChildHashtable(HH,id)
+    call TSE_DestroyTimer(t)
+    set t=null
+    return
+endif
 
 set x1=GetUnitX(target)
 set y1=GetUnitY(target)
@@ -312283,6 +312600,18 @@ if target!=null and (type_G==7 or type_G==6 or type_G==5 or type_G==3 or type_G=
 set comboDist=SR(x0,y0,GetUnitX(target),GetUnitY(target))
 endif
 if target!=null and IsUnitAlive(target)==true and comboDist<=maxComboDist then
+if type_G!=4 and GetUnitTypeId(target)!='e000' and ReverseIntercept(caster,target) then
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("FU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("TU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("DU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("EU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("WU"))
+    call RemoveSavedHandle(HH,GetHandleId(GetOwningPlayer(caster)),StringHash("QU"))
+    call FlushChildHashtable(HH,id)
+    call TSE_DestroyTimer(t)
+    set t=null
+    return
+endif
 call SaveUnitHandle(HH,id,2,target)
 set x1=GetUnitX(target)
 set y1=GetUnitY(target)
@@ -325780,13 +326109,13 @@ call LANG_A('GyE1',1,2,"Each cast opens the next gate for 30 sec. E level caps t
 call LANG_A('GyE1',1,3,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
 call LANG_A('GyE1',1,4,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
 call LANG_A('GyE1',3,0,"Each cast opens the next gate for 30 sec. E level caps the gates at 4/5/6/7/8.|n|nGate 1: +10 STR/AGI, +15% movement and attack speed, unlocks Omote Renge (F).|nGate 2: +15, +25%, +50% mana regeneration.|nGate 3: +20, +35%, unlocks Ura Renge (G).|nGate 4: +25, +45%, +20% max HP.|nGate 5: +30, +55%, "+"+25% control resistance.|nGate 6: +35, +65%, unlocks Asakujaku (F).|nGate 7: +40, +75%, unlocks Hirudora (G).|nGate 8 (hero level 25): +80, +100%, unlocks Night Guy (F), Sekizo (G) and Air Step (D).|n|nFrom gate 4, each gate beyond the third drains 0.2% HP per sec. and increases incoming damage by 5"+"%. Gate techniques deal 10% of their damage to Guy. At hero level 35, E opens gate 6 first. After gate 8, Guy spends 20 sec. in a wheelchair with abilities and regeneration disabled, −60% speed and −50/75/100 attributes at hero levels 1/25/30.|n|n|cFF00A5FFDuration: 30 sec.|nCooldown: 8 sec. per"+" gate after closing|r")
-call LANG_A('GyF1',1,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
-call LANG_A('GyF1',1,1,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
-call LANG_A('GyF1',1,2,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
-call LANG_A('GyF1',1,3,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
+call LANG_A('GyF1',1,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2×STR|nCooldown: 15 sec.|r")
+call LANG_A('GyF1',1,1,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2.5×STR|nCooldown: 15 sec.|r")
+call LANG_A('GyF1',1,2,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 3×STR|nCooldown: 15 sec.|r")
+call LANG_A('GyF1',1,3,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 3.5×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',1,4,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',2,0,"Soshuga, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
+call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2/2.5/3/3.5/4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
 call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
 call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nStun: 1 sec.|nRange: 1500 (gates 1–4), 1200 (gate 5)|nCooldown: 15 sec.|r")
@@ -330380,12 +330709,6 @@ if GetTriggerEventId()==EVENT_PLAYER_UNIT_SPELL_EFFECT then
     if GetSpellAbilityId()=='RenQ' then
         call SaveInteger(BOT_DB,bi,182,BOT_Clock+1)
     endif
-    if BOT_Type[bi]=='H069' and LoadInteger(BOT_DB,bi,50)>0 and GetSpellAbilityId()==LoadInteger(BOT_DB,bi,281) then
-        call SaveInteger(BOT_DB,bi,50,LoadInteger(BOT_DB,bi,50)+1)
-        call SaveInteger(BOT_DB,bi,51,BOT_Clock+32)
-        call RemoveSavedInteger(BOT_DB,bi,281)
-        set BOT_Wait[bi]=BOT_Clock+1
-    endif
     return
 endif
 set BOT_Casting[bi]=GetTriggerEventId()==EVENT_PLAYER_UNIT_SPELL_CHANNEL
@@ -332092,168 +332415,161 @@ endloop
 set enemy=null
 return threats>=2
 endfunction
-function BOT_NanayaStartReady takes unit caster,string sequence returns boolean
-local integer index=0
-local integer spell
-local integer rank
+function BOT_NanayaCanCast takes unit caster,integer spell returns boolean
+local integer rank=0
+local ability ab=null
 local real mana=0.
-local string key
-loop
-    exitwhen index>=StringLength(sequence)
-    set key=SubString(sequence,index,index+1)
-    set spell=BOT_NanayaSpell(caster,key)
-    if not BOT_Ready(caster,spell) then
-        return false
+local boolean ok=false
+if spell!=0 and GetUnitAbilityLevel(caster,spell)>0 and IsUnitAbilityVisible(caster,spell) then
+    set ab=GetUnitAbility(caster,spell)
+    if ab!=null and IsAbilityEnabled(ab) and IsAbilityOrderEnabled(ab) and BOT_Ready(caster,spell) then
+        set rank=GetUnitAbilityLevel(caster,spell)
+        set mana=I2R(GetAbilityBaseIntegerLevelFieldById(spell,ABILITY_ILF_MANA_COST,rank-1))+GetWidgetMaxMana(caster)*.005*I2R(LoadInteger(HH,GetHandleId(caster),ComboCounterHash))
+        set ok=GetWidgetMana(caster)>=mana
     endif
-    set rank=GetUnitAbilityLevel(caster,spell)
-    set mana=mana+I2R(GetAbilityBaseIntegerLevelFieldById(spell,ABILITY_ILF_MANA_COST,rank-1))+GetWidgetMaxMana(caster)*.005*I2R(index)
-    set index=index+1
-endloop
-// Reserve mana for the more expensive follow-ups and for disengagement.
-return GetWidgetMana(caster)>=mana+GetWidgetMaxMana(caster)*.08
+endif
+set ab=null
+return ok
 endfunction
 function BOT_NanayaCombo takes integer slot,unit enemy returns boolean
 local unit caster=Hero[slot]
-local unit target=LoadUnitHandle(BOT_DB,slot,52)
-local integer stage=LoadInteger(BOT_DB,slot,50)
-local string sequence=LoadStr(BOT_DB,slot,280)
-local string key
-local integer spell
-local integer rank
-local integer choice
-local real distance
-local real mana
-local real x
-local real y
-local real angle
-local real reach=750.
+local integer cid=GetHandleId(caster)
+local integer pid=PH(OwnerOf(caster))
+local unit target=null
+local unit uTmp=null
+local integer nanayaCombo=LoadInteger(HH,cid,ComboCounterHash)
+local real comboTimer=LoadReal(HH,cid,ComboTimerHash)
+local boolean nanayaHasE=GetUnitAbilityLevel(caster,'A1BT')>0
+local boolean nanayaHasR=GetUnitAbilityLevel(caster,'A1BW')>0
+local integer nanayaMode=LoadInteger(BOT_DB,slot,282)
+local real dist=0.
+local real angle=0.
+local real x=0.
+local real y=0.
 local boolean result=false
-local boolean valid
-if stage==0 then
+local ability ab=null
+if comboTimer<=0. then
+    set nanayaMode=GetRandomInt(0,1)
+    call SaveInteger(BOT_DB,slot,282,nanayaMode)
+endif
+// Priority target: actively chained unit > saved combo target > current enemy
+set uTmp=LoadUnitHandle(HH,cid,SH_Q3)
+if uTmp!=null and BOT_Enemy(caster,uTmp) and not BOT_BlockedTarget(caster,uTmp) then
+    set target=uTmp
+else
+    set uTmp=LoadUnitHandle(HH,pid,SH_EW)
+    if uTmp!=null and BOT_Enemy(caster,uTmp) and not BOT_BlockedTarget(caster,uTmp) then
+        set target=uTmp
+    else
+        set uTmp=LoadUnitHandle(HH,cid,SH_SKQ)
+        if uTmp!=null and BOT_Enemy(caster,uTmp) and not BOT_BlockedTarget(caster,uTmp) then
+            set target=uTmp
+        else
+            set uTmp=LoadUnitHandle(HH,cid,SH_SKR)
+            if uTmp!=null and BOT_Enemy(caster,uTmp) and not BOT_BlockedTarget(caster,uTmp) then
+                set target=uTmp
+            endif
+        endif
+    endif
+endif
+if target==null and comboTimer>0. then
+    set uTmp=LoadUnitHandle(BOT_DB,slot,52)
+    if uTmp!=null and BOT_Enemy(caster,uTmp) and not BOT_BlockedTarget(caster,uTmp) then
+        set target=uTmp
+    endif
+endif
+if target==null then
     set target=enemy
 endif
-set valid=BOT_Enemy(caster,target) and not BOT_BlockedTarget(caster,target) and not BOT_ShouldRetreat(slot) and not BOT_NanayaFocused(caster)
-if valid and stage==0 then
-    if LoadReal(HH,GetHandleId(caster),ComboTimerHash)<=0. then
-        if GetUnitAbilityLevel(caster,'A1BW')>0 then
-            set choice=GetRandomInt(0,3)
-            if choice==0 then
-                set sequence="eqqeqrrqet"
-            elseif choice==1 then
-                set sequence="teqqeqrrqe"
-            elseif choice==2 then
-                set sequence="ewrq"
-            else
-                set sequence="eqqerrqewt"
-            endif
-        elseif GetUnitAbilityLevel(caster,'A1BT')>0 then
-            set sequence="eqqeqw"
-        else
-            set sequence="qqwq"
-        endif
-        if not BOT_Ready(caster,'A1BZ') then
-            if SubString(sequence,0,1)=="t" then
-                set sequence=SubString(sequence,1,StringLength(sequence))
-            endif
-            if SubString(sequence,StringLength(sequence)-1,StringLength(sequence))=="t" then
-                set sequence=SubString(sequence,0,StringLength(sequence)-1)
-            endif
-        endif
-        if not BOT_NanayaStartReady(caster,sequence) then
-            if GetUnitAbilityLevel(caster,'A1BT')>0 then
-                set sequence="eqqeqw"
-            else
-                set sequence="qqwq"
-            endif
-        endif
-        if BOT_NanayaStartReady(caster,sequence) then
-            set stage=1
-            call SaveStr(BOT_DB,slot,280,sequence)
-            call SaveInteger(BOT_DB,slot,50,stage)
-            call SaveInteger(BOT_DB,slot,51,BOT_Clock+32)
-            call SaveUnitHandle(BOT_DB,slot,52,target)
-        endif
-    endif
-elseif stage>0 then
-    set valid=valid and LoadInteger(BOT_DB,slot,51)>BOT_Clock and stage<=StringLength(sequence)
-    if stage>2 and LoadReal(HH,GetHandleId(caster),ComboTimerHash)<=0. then
-        set valid=false
-    endif
-endif
-if valid and stage>0 then
-    set key=SubString(sequence,stage-1,stage)
-    set spell=BOT_NanayaSpell(caster,key)
-    set rank=GetUnitAbilityLevel(caster,spell)
-    set distance=BOT_Distance(caster,target)
-    if spell==0 or rank<=0 then
-        set valid=false
-    elseif LoadInteger(BOT_DB,slot,281)!=0 then
-        set result=true
-    else
-        set mana=I2R(GetAbilityBaseIntegerLevelFieldById(spell,ABILITY_ILF_MANA_COST,rank-1))+GetWidgetMaxMana(caster)*.005*I2R(LoadInteger(HH,GetHandleId(caster),ComboCounterHash))
-        if GetWidgetMana(caster)<mana then
-            set valid=false
-        elseif not BOT_Ready(caster,spell) then
-            // Wait only for short cooldowns between stages, within the combo window.
-            set result=GetAbilityRemainingCooldown(GetUnitAbility(caster,spell))<=.5
-            set valid=result
-        else
-            if spell=='A1BQ' or spell=='A1BY' then
-                set reach=240.
-            elseif spell=='A1BR' or spell=='A23W' then
-                set valid=LoadUnitHandle(HH,GetHandleId(caster),SH_SKQ)==target or LoadUnitHandle(HH,GetHandleId(caster),SH_SKR)==target
-                set reach=1500.
-            elseif spell=='A1BX' then
-                set valid=LoadUnitHandle(HH,GetHandleId(caster),SH_Q3)==target or LoadUnitHandle(HH,PH(OwnerOf(caster)),SH_EW)==target or GetUnitFlyHeight(target)>150.
-                set reach=1500.
-            elseif spell=='A1BV' then
-                set reach=650.
-            elseif spell=='A1BZ' then
-                set reach=1400.
-            elseif spell=='A1BU' then
-                set reach=850.
-            endif
-            if valid and distance<=reach then
-                call SaveInteger(BOT_DB,slot,281,spell)
-                if spell=='A1BP' or spell=='A1BS' then
-                    set result=BOT_QueuePoint(caster,BOT_Order(caster,spell),GetUnitX(target),GetUnitY(target))
-                elseif spell=='A1BU' then
-                    set angle=Atan2(GetUnitY(caster)-GetUnitY(target),GetUnitX(caster)-GetUnitX(target))
-                    set x=GetUnitX(target)+100.*Cos(angle)
-                    set y=GetUnitY(target)+100.*Sin(angle)
-                    if not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY) then
-                        set result=BOT_QueuePoint(caster,BOT_Order(caster,spell),x,y)
-                    endif
-                elseif spell=='A1BZ' and GetAbilityIntegerLevelField(GetUnitAbility(caster,spell),ABILITY_ILF_TARGET_TYPE,rank-1)==1 then
-                    set result=BOT_QueueTarget(caster,BOT_Order(caster,spell),target)
-                elseif spell=='A1BZ' then
-                    set result=BOT_QueuePoint(caster,BOT_Order(caster,spell),GetUnitX(target),GetUnitY(target))
-                else
-                    // Q2/R2 strike in front. Q3/E finishers use the captured target.
-                    set result=BOT_QueueAction(caster,1,BOT_Order(caster,spell),target,null,0.,0.,0)
-                endif
-                if result then
-                    set BOT_Wait[slot]=BOT_Clock+1
-                else
-                    call RemoveSavedInteger(BOT_DB,slot,281)
-                    set valid=false
-                endif
-            elseif valid and stage==1 and distance<=1400. then
-                set result=BOT_Move(caster,GetUnitX(target),GetUnitY(target))
-            else
-                set valid=false
-            endif
-        endif
-    endif
-endif
-if not valid or not result then
-    call SaveInteger(BOT_DB,slot,50,0)
+if target==null or not BOT_Enemy(caster,target) or BOT_BlockedTarget(caster,target) then
     call RemoveSavedHandle(BOT_DB,slot,52)
-    call RemoveSavedString(BOT_DB,slot,280)
-    call RemoveSavedInteger(BOT_DB,slot,281)
+    set caster=null
+    set target=null
+    set uTmp=null
+    return false
+endif
+set dist=BOT_Distance(caster,target)
+// Priority 1: stage-aware combo chains (QQWQ -> EQQEQW -> EQQEQRWE / EQQE+pause+RRWQE)
+if BOT_NanayaCanCast(caster,'A1BY') then
+    if dist<=260. then
+        set result=BOT_QueueAction(caster,1,BOT_Order(caster,'A1BY'),target,null,0.,0.,0)
+    elseif dist<=750. then
+        set result=BOT_Move(caster,GetUnitX(target),GetUnitY(target))
+    endif
+endif
+if not result and BOT_NanayaCanCast(caster,'A1BX') and dist<=1500. and (LoadUnitHandle(HH,cid,SH_Q3)==target or LoadUnitHandle(HH,pid,SH_EW)==target or GetUnitFlyHeight(target)>150.) then
+    set result=BOT_QueueAction(caster,1,BOT_Order(caster,'A1BX'),target,null,0.,0.,0)
+endif
+if not result and BOT_NanayaCanCast(caster,'A23W') and dist<=1500. and (LoadUnitHandle(HH,cid,SH_SKQ)==target or LoadUnitHandle(HH,cid,SH_SKR)==target) then
+    set result=BOT_QueueAction(caster,1,BOT_Order(caster,'A23W'),target,null,0.,0.,0)
+endif
+// In QQWQ (no E) or RRWQE after R, cast W before Q3 when W is ready
+if not result and ((not nanayaHasE and nanayaCombo<=2) or (nanayaHasR and nanayaMode==1 and nanayaCombo>=4)) and BOT_NanayaCanCast(caster,'A1BS') and dist<=750. then
+    set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BS'),GetUnitX(target),GetUnitY(target))
+endif
+if not result and (not nanayaHasR or nanayaMode==0 or nanayaCombo>=5) and BOT_NanayaCanCast(caster,'A1BR') and dist<=1500. and (LoadUnitHandle(HH,cid,SH_SKQ)==target or LoadUnitHandle(HH,cid,SH_SKR)==target) then
+    set result=BOT_QueueAction(caster,1,BOT_Order(caster,'A1BR'),target,null,0.,0.,0)
+endif
+if not result and BOT_NanayaCanCast(caster,'A1BQ') then
+    if dist<=260. then
+        set result=BOT_QueueAction(caster,1,BOT_Order(caster,'A1BQ'),target,null,0.,0.,0)
+    elseif dist<=650. then
+        set result=BOT_Move(caster,GetUnitX(target),GetUnitY(target))
+    endif
+endif
+if not result and BOT_NanayaCanCast(caster,'A1BV') and dist<=650. then
+    set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BV'),GetUnitX(target),GetUnitY(target))
+endif
+if not result and nanayaCombo>=2 and BOT_NanayaCanCast(caster,'A1BZ') and dist<=1400. then
+    set ab=GetUnitAbility(caster,'A1BZ')
+    if ab!=null and GetAbilityIntegerLevelField(ab,ABILITY_ILF_TARGET_TYPE,0)==1 then
+        set result=BOT_QueueTarget(caster,BOT_Order(caster,'A1BZ'),target)
+    else
+        set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BZ'),GetUnitX(target),GetUnitY(target))
+    endif
+    set ab=null
+endif
+// Priority 2: openers and extenders (T can also initiate directly from range or in mode 1)
+if not result and (comboTimer>0. or not BOT_ShouldRetreat(slot)) then
+    if ((dist>850. and dist<=1400.) or (comboTimer<=0. and nanayaMode==1 and dist<=1400.)) and BOT_NanayaCanCast(caster,'A1BZ') then
+        set ab=GetUnitAbility(caster,'A1BZ')
+        if ab!=null and GetAbilityIntegerLevelField(ab,ABILITY_ILF_TARGET_TYPE,0)==1 then
+            set result=BOT_QueueTarget(caster,BOT_Order(caster,'A1BZ'),target)
+        else
+            set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BZ'),GetUnitX(target),GetUnitY(target))
+        endif
+        set ab=null
+    elseif BOT_NanayaCanCast(caster,'A1BU') and dist<=850. then
+        set angle=Atan2(GetUnitY(caster)-GetUnitY(target),GetUnitX(caster)-GetUnitX(target))
+        set x=GetUnitX(target)+100.*Cos(angle)
+        set y=GetUnitY(target)+100.*Sin(angle)
+        if not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY) then
+            set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BU'),x,y)
+        else
+            set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BU'),GetUnitX(target),GetUnitY(target))
+        endif
+    elseif BOT_NanayaCanCast(caster,'A1BP') and dist<=750. then
+        set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BP'),GetUnitX(target),GetUnitY(target))
+    elseif BOT_NanayaCanCast(caster,'A1BS') and dist<=750. then
+        set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BS'),GetUnitX(target),GetUnitY(target))
+    elseif BOT_NanayaCanCast(caster,'A1BZ') and dist<=1400. then
+        set ab=GetUnitAbility(caster,'A1BZ')
+        if ab!=null and GetAbilityIntegerLevelField(ab,ABILITY_ILF_TARGET_TYPE,0)==1 then
+            set result=BOT_QueueTarget(caster,BOT_Order(caster,'A1BZ'),target)
+        else
+            set result=BOT_QueuePoint(caster,BOT_Order(caster,'A1BZ'),GetUnitX(target),GetUnitY(target))
+        endif
+        set ab=null
+    endif
+endif
+if result then
+    call SaveUnitHandle(BOT_DB,slot,52,target)
+    set BOT_Wait[slot]=BOT_Clock+1
 endif
 set caster=null
 set target=null
+set uTmp=null
+set ab=null
 return result
 endfunction
 function BOT_IoriCombo takes integer bi,unit enemy returns boolean
@@ -333698,10 +334014,6 @@ endfunction
 function BOT_AttackTarget takes integer slot,unit target returns boolean
 local unit caster=Hero[slot]
 local boolean attacking=BOT_Attack[slot]==target and GetUnitCurrentOrder(caster)==OrderId("attack")
-if BOT_Type[slot]=='H069' then
-    set caster=null
-    return false
-endif
 if not attacking or ModuloInteger(BOT_Clock,12)==ModuloInteger(slot,12) then
     if BOT_QueueTarget(caster,OrderId("attack"),target) then
         set BOT_Attack[slot]=target
@@ -333924,7 +334236,7 @@ return false
 endif
 if enemy!=null then
 set enemyRange=BOT_Distance(caster,enemy)
-if BOT_Type[slot]!='H069' and enemyRange<=GetUnitAttackRangeByIndex(caster,0) and not BOT_BlockedTarget(caster,enemy) then
+if enemyRange<=GetUnitAttackRangeByIndex(caster,0) and not BOT_BlockedTarget(caster,enemy) then
     set zone=null
     return false
 endif
@@ -333975,7 +334287,7 @@ endif
 endif
 elseif role==1 then
 if BOT_Type[slot]=='H069' then
-set radius=650.
+set radius=430.
 elseif rangedPressure then
 set radius=GetUnitAttackRangeByIndex(caster,0)-150.
 elseif BOT_Type[slot]=='H00J' then
@@ -334032,9 +334344,6 @@ set occupy=true
 elseif BOT_BlockedTarget(caster,enemy) then
 set occupy=true
 endif
-if BOT_Type[slot]=='H069' then
-set occupy=true
-endif
 endif
 if occupy then
 set x=Bof_X(zone,x)
@@ -334043,7 +334352,7 @@ if SR(casterX,casterY,x,y)>120. then
 if BOT_Type[slot]!='H00J' or enemyRange>=430. or not BOT_Escape(slot,x,y) then
 set occupy=BOT_Move(caster,x,y)
 endif
-elseif enemy!=null and BOT_Type[slot]!='H069' and not BOT_BlockedTarget(caster,enemy) then
+elseif enemy!=null and not BOT_BlockedTarget(caster,enemy) then
 set occupy=false
 elseif currentOrder!=OrderId("holdposition") then
 call BOT_QueueImmediate(caster,OrderId("holdposition"))
@@ -334609,6 +334918,21 @@ set titleFrame=null
 set old=null
 return true
 endfunction
+function BOT_EnsureData takes nothing returns nothing
+if BOT_DataReady then
+return
+endif
+set BOT_DataReady=true
+call SG_DataInit()
+call BOT_Data()
+endfunction
+function BOT_DataDeferred takes nothing returns nothing
+local timer bt=GetExpiredTimer()
+call BOT_EnsureData()
+call PauseTimer(bt)
+call DestroyTimer(bt)
+set bt=null
+endfunction
 function BOT_RunCommand takes player p, string command returns nothing
 local integer bi=0
 local integer rerolled=0
@@ -334666,6 +334990,7 @@ endif
 elseif not udg_test and (BOT_Locked or round>1 or udg_B) then
 call DisplayTimedTextToPlayer(p,0,0,4,Lng("Ботов можно включить только до первого раунда.","Bots can only be enabled before the first round."))
 else
+call BOT_EnsureData()
 set BOT_Enabled=true
 call BOT_Fill()
 if pick!=0 or cmb or (DraftOn and not DraftDone) then
@@ -334800,6 +335125,9 @@ set BOT_Clock=BOT_Clock+1
 if not BOT_Enabled then
 return
 endif
+if not BOT_DataReady then
+call BOT_EnsureData()
+endif
 if ModuloInteger(BOT_Clock,4)==0 then
 call BOT_Alliances()
 endif
@@ -334881,8 +335209,7 @@ local trigger spell=CreateTrigger()
 local trigger threat=CreateTrigger()
 local trigger armor=CreateTrigger()
 local integer bi=0
-call SG_DataInit()
-call BOT_Data()
+call TimerStart(CreateTimer(),0.15,false,function BOT_DataDeferred)
 call TriggerRegisterPlayerSyncEvent(menu,Player(0),"CBBT",false)
 call TriggerAddAction(menu,function BOT_MenuSync)
 set menu=null
