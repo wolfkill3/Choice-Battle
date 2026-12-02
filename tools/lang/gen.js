@@ -114,14 +114,12 @@ for (const k of KINDS) {
   for (const [key, v] of en) if (ru.has(key) && ru.get(key).trim() !== v.trim() && v.trim() !== '') { calls.push('call LANG_F(' + jstr(key) + ',' + jstr(v) + ')'); c++; }
   stat.framedef = { entries: c };
 }
-const CH = 250; const data = ['//LANG_DATA_BEGIN — сгенерировано tools/lang/gen.js из ' + SRC + ', руками не править'];
+const CH = 150; const data = ['//LANG_DATA_BEGIN — сгенерировано tools/lang/gen.js из ' + SRC + ', руками не править'];
 let nch = 0;
 for (let p = 0; p < calls.length; p += CH) {
   data.push('function LANG_Data' + nch + ' takes nothing returns nothing', ...calls.slice(p, p + CH), 'endfunction'); nch++;
 }
-data.push('function LANG_DataAll takes nothing returns nothing');
-for (let c = 0; c < nch; c++) data.push('call ExecuteFunc("LANG_Data' + c + '")');
-data.push('endfunction', '//LANG_DATA_END');
+data.push('//LANG_DATA_END');
 
 // ---------- core ----------
 const core = fs.readFileSync(OUT + 'core.j', 'utf8').replace(/\r/g, '').trimEnd().split('\n');
@@ -134,7 +132,7 @@ let L = s0.split(/\r?\n/);
 const cut = (b, e) => { const i = L.findIndex(l => l.startsWith(b)); if (i < 0) return; const j = L.findIndex((l, k) => k > i && l.startsWith(e)); L.splice(i, j - i + 1); };
 cut('//LANG_DATA_BEGIN', '//LANG_DATA_END'); cut('//LANG_CORE_BEGIN', '//LANG_CORE_END');
 L = L.filter(l => l !== 'call ExecuteFunc("LANG_Init") // язык (RU / EN) — до всего, что читает тексты');
-L = L.filter(l => !/^(boolean LANG_EN=|hashtable LANG_HT=|integer LANG_N=|integer LANG_I=|group LANG_G=|boolean LANG_Applied=|boolean LANG_Dirty=|rect LANG_R=|timer LANG_Clock=|integer LANG_CHUNKS=|integer LANG_Chunk=|integer LANG_LoadPhase=|boolean LANG_Ready=)/.test(l));
+L = L.filter(l => !/^(boolean LANG_EN=|hashtable LANG_HT=|integer LANG_N=|integer LANG_I=|group LANG_G=|boolean LANG_Applied=|boolean LANG_Dirty=|rect LANG_R=|timer LANG_Clock=|(?:constant )?integer LANG_CHUNKS=|integer LANG_Chunk=|integer LANG_LoadPhase=|integer LANG_PreloadStart=|constant integer LANG_PRELOAD_BATCH=|boolean LANG_Ready=|boolean LANG_RequestedEN=|boolean LANG_SwitchPending=)/.test(l));
 // diff по тексту без вставок генератора — номера строк совпадают с L и при повторном запуске
 const os = require('os');
 const tmpRu = os.tmpdir() + '/lang_ru.j', tmpEn = os.tmpdir() + '/lang_en.j';
@@ -197,7 +195,7 @@ for (const [ln, s] of edits) L[ln] = s;
   conv.timerTitles = nt; conv.quests = nq;
 }
 // globals into the existing block, core after the last native, data before InitCustomTriggers, init call first in InitCustomTriggers
-const GL = ['boolean LANG_EN=false // язык интерфейса у локального игрока (LANG_Init, -en / -ru)', 'hashtable LANG_HT=InitHashtable()', 'integer LANG_N=0', 'integer LANG_I=0', 'group LANG_G=CreateGroup()', 'boolean LANG_Applied=false // какой язык сейчас выставлен у локального игрока', 'boolean LANG_Dirty=false', 'rect LANG_R=null', 'timer LANG_Clock=null', 'integer LANG_CHUNKS=' + nch, 'integer LANG_Chunk=0', 'integer LANG_LoadPhase=0', 'boolean LANG_Ready=false'];
+const GL = ['boolean LANG_EN=false // язык интерфейса у локального игрока (LANG_Init, -en / -ru)', 'hashtable LANG_HT=InitHashtable()', 'integer LANG_N=0', 'integer LANG_I=0', 'group LANG_G=CreateGroup()', 'boolean LANG_Applied=false // какой язык сейчас выставлен у локального игрока', 'boolean LANG_Dirty=false', 'rect LANG_R=null', 'timer LANG_Clock=null', 'constant integer LANG_CHUNKS=' + nch, 'constant integer LANG_PRELOAD_BATCH=' + CH, 'boolean LANG_Ready=false'];
 L = L.filter(l => !GL.includes(l));
 L.splice(L.indexOf('endglobals'), 0, ...GL);
 let lastNative = -1; L.forEach((l, i) => { if (/^native /.test(l)) lastNative = i; });

@@ -131,9 +131,12 @@ call SaveStr(LANG_HT,-40,lgId,LANG_Get(lgN))
 call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
-// 400 записей за поток — далеко от лимита операций
+// На экране загрузки и при ручной смене языка размер порций отличается.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
+if not LANG_Ready then
+set lgE=LANG_I+LANG_PRELOAD_BATCH
+endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -233,7 +236,7 @@ endfunction
 // Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
 // и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
 function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+400
+local integer lgE=LANG_I+LANG_PRELOAD_BATCH
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -255,19 +258,15 @@ call FlushChildHashtable(LANG_HT,lgF)
 set lgF=lgF-1
 endloop
 endfunction
-function LANG_Apply takes nothing returns nothing
+function LANG_RunStartupPass takes string lgAction returns nothing
 local integer lgWas
-set LANG_Dirty=true // всегда: если проходить цикл вхолостую у тех, чей язык не менялся, — десинк (проверено в игре)
-call LANG_ResetTrack()
 set LANG_I=0
 loop
 exitwhen LANG_I>=LANG_N
 set lgWas=LANG_I
-call ExecuteFunc("LANG_Step")
+call ExecuteFunc(lgAction)
 exitwhen LANG_I==lgWas
 endloop
-call ExecuteFunc("LANG_Refresh")
-set LANG_Applied=LANG_EN
 endfunction
 // Заголовки таймеров и описания квестов задаются один раз — запоминаем обе версии и при смене языка
 // выставляем заново. Списки: -53 таймер-диалоги (тексты -51 / -52 по хэндлу), -56 квесты (-54 / -55)
@@ -325,6 +324,14 @@ endfunction
 // Смена языка в игре: те же порции LANG_Step, но по 3 порции (1 200 записей) раз в 0.03 с, а не все 14 тыс. за один
 // кадр (была просадка FPS на несколько секунд). Таймер общий — у всех игроков одинаковая работа в одни и те же моменты.
 // Надписи окон и квестов — после последней порции. Таймер один на игру (LANG_HT -70), хэндлов при смене не создаётся.
+function LANG_RefreshPanels takes nothing returns nothing
+call ExecuteFunc("LANG_Refresh")
+set LANG_Applied=LANG_EN
+call LANG_Retitle()
+call ExecuteFunc("Sh_LangRefresh") // надписи магазина, заданные при загрузке
+call ExecuteFunc("TavRole_LangRefresh") // кнопка поиска по ролям в таверне
+call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
+endfunction
 function LANG_SliceTick takes nothing returns nothing
 local integer lgK=0
 local integer lgWas
@@ -337,52 +344,7 @@ set lgK=lgK+1
 endloop
 if LANG_I>=LANG_N then
 call PauseTimer(GetExpiredTimer())
-call ExecuteFunc("LANG_Refresh")
-set LANG_Applied=LANG_EN
-call LANG_Retitle()
-call ExecuteFunc("Sh_LangRefresh") // надписи магазина, заданные при загрузке
-call ExecuteFunc("TavRole_LangRefresh") // кнопка поиска по ролям в таверне
-call ExecuteFunc("CBS_LangRefresh") // окно настроек карты
-endif
-endfunction
-function LANG_LoadTick takes nothing returns nothing
-local integer lgWas=0
-if LANG_LoadPhase==0 then
-if LANG_Chunk<LANG_CHUNKS then
-call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
-set LANG_Chunk=LANG_Chunk+1
-endif
-if LANG_Chunk>=LANG_CHUNKS then
-set LANG_LoadPhase=1
-set LANG_I=0
-endif
-elseif LANG_LoadPhase==1 then
-if LANG_I<LANG_N then
-set lgWas=LANG_I
-call ExecuteFunc("LANG_CacheStep")
-endif
-if LANG_I>=LANG_N or LANG_I==lgWas then
-call LANG_ResetTrack()
-set LANG_Dirty=true
-set LANG_LoadPhase=2
-set LANG_I=0
-endif
-elseif LANG_LoadPhase==2 then
-if LANG_I<LANG_N then
-set lgWas=LANG_I
-call ExecuteFunc("LANG_Step")
-endif
-if LANG_I>=LANG_N or LANG_I==lgWas then
-call PauseTimer(GetExpiredTimer())
-set LANG_LoadPhase=3
-set LANG_Ready=true
-call ExecuteFunc("LANG_Refresh")
-set LANG_Applied=LANG_EN
-call LANG_Retitle()
-call ExecuteFunc("Sh_LangRefresh")
-call ExecuteFunc("TavRole_LangRefresh")
-call ExecuteFunc("CBS_LangRefresh")
-endif
+call LANG_RefreshPanels()
 endif
 endfunction
 function LANG_ApplySliced takes nothing returns nothing
@@ -404,17 +366,13 @@ endif
 call SaveReal(LANG_HT,-60,lgP,lgNow)
 if lgPl==GetLocalPlayer() then
 set LANG_EN=lgToEn
+if lgToEn then
+call DisplayTimedTextToPlayer(lgPl,0,0,5,"Language: English. Some texts already on screen update the next time they are shown.")
+else
+call DisplayTimedTextToPlayer(lgPl,0,0,5,"Язык: русский. Часть уже показанных надписей обновится при следующем выводе.")
 endif
-if LANG_Ready then
-call LANG_ApplySliced() // порциями по таймеру; надписи окон обновит последняя порция
-elseif LANG_LoadPhase==2 then
-call LANG_ResetTrack()
-set LANG_Dirty=true
-set LANG_I=0
 endif
-if lgPl==GetLocalPlayer() then
-call DisplayTimedTextToPlayer(GetLocalPlayer(),0,0,5,Lng("Язык: русский. Часть уже показанных надписей обновится при следующем выводе.","Language: English. Some texts already on screen update the next time they are shown."))
-endif
+call LANG_ApplySliced()
 endfunction
 function LANG_Chat takes nothing returns nothing
 call LANG_Switch(GetTriggerPlayer(),GetEventPlayerChatString()=="-en")
@@ -455,18 +413,25 @@ endfunction
 function LANG_Init takes nothing returns nothing
 local trigger lgT=CreateTrigger()
 local integer lgI=0
+local integer lgChunk=LANG_CHUNKS-1
 set LANG_EN=SubString(GetLocale(),0,2)!="ru"
 call LANG_Saved() // сохранённый в настройках язык важнее языка клиента
 set LANG_R=GetWorldBounds()
 set LANG_Clock=CreateTimer()
 call TimerStart(LANG_Clock,999999.,false,null) // общие часы для паузы между сменами языка
-call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер порционной загрузки и смены языка
-set LANG_N=0
-set LANG_I=0
-set LANG_Chunk=0
-set LANG_LoadPhase=0
-set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.065,true,function LANG_LoadTick)
+call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер ручной смены языка
+// Полностью регистрируем переводы, затем отдельными проходами кешируем и применяем их.
+loop
+exitwhen lgChunk<0
+call ExecuteFunc("LANG_Data"+I2S(lgChunk))
+set lgChunk=lgChunk-1
+endloop
+set LANG_Dirty=true
+call LANG_RunStartupPass("LANG_CacheStep")
+call LANG_RunStartupPass("LANG_Step")
+call ExecuteFunc("LANG_Refresh")
+set LANG_Applied=LANG_EN
+set LANG_Ready=true
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
