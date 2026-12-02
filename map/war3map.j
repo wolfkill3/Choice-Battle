@@ -95,7 +95,7 @@ integer array BOT_PublicPingUntil
 real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
-constant integer BOT_PoolCount=32
+constant integer BOT_PoolCount=39
 constant integer HERO_ROSTER_LAST=150
 integer array BOT_Pool
 integer array BOT_Buy
@@ -970,6 +970,9 @@ constant integer DoflaTHash           = StringHash("DoflaT")
 constant integer MinusHealHash        = StringHash("MinusHeal")
 constant integer MinusDmgHash         = StringHash("MinusDmg")
 constant integer MissBuffHash         = StringHash("MissBuff")
+constant integer PlusDmgHash          = StringHash("PlusDmg")
+constant integer DmgRedHash           = StringHash("DmgRed")
+constant integer HealAmpHash          = StringHash("HealAmp")
 constant integer SabracSwordsHash     = StringHash("SabracSwords")
 constant integer BGRageHash           = StringHash("BGRage")
 constant integer BGRageIHash          = StringHash("BGRageI")
@@ -3309,7 +3312,7 @@ if TSE_Src!=null and p==OwnerOf(TSE_Src) then
 return true
 endif
 // 30 окт: класс «остановитель времени» (способность TSkr) — тоже исключение
-return LoadReal(HH,GetHandleId(Hero[PId(p)]),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) or LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(p)])) or GetUnitAbilityLevel(Hero[PId(p)],'TSkr')>0
+return LoadReal(HH,GetHandleId(Hero[PId(p)]),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) or LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(p)])) or GetUnitAbilityLevel(Hero[PId(p)],'TSkr')>0 or GetUnitAbilityLevel(Hero[PId(p)],'BfTS')>0
 endfunction
 // для игрока стоит время (его таймеры, ожидания, звуки): не исключён; при остановке по области — его герой заморожен
 function TSE_PlayerResistant takes player tsrp returns boolean
@@ -4894,6 +4897,28 @@ local real dmg=LoadReal(HH,HLid,0)
 call SaveReal(HH,HLid,0,dmg*(1-LoadReal(HH,bid,MinusDmgHash)))
 set buf=null
 endfunction
+function BF_DmgUpBool takes nothing returns boolean
+return GetBuffTypeId(GetFilterBuff())=='BfUp'
+endfunction
+function BF_DmgRedBool takes nothing returns boolean
+return GetBuffTypeId(GetFilterBuff())=='BfDr'
+endfunction
+function BF_DmgUp takes nothing returns nothing
+local buff buf=HandleListGetEnumBuff()
+local integer HLid=GetHandleId(bufh)
+local integer bid=GetHandleId(buf)
+local real dmg=LoadReal(HH,HLid,0)
+call SaveReal(HH,HLid,0,dmg*(1.+LoadReal(HH,bid,PlusDmgHash)))
+set buf=null
+endfunction
+function BF_DmgRed takes nothing returns nothing
+local buff buf=HandleListGetEnumBuff()
+local integer HLid=GetHandleId(bufh)
+local integer bid=GetHandleId(buf)
+local real dmg=LoadReal(HH,HLid,0)
+call SaveReal(HH,HLid,0,dmg*(1.-RMinBJ(.95,LoadReal(HH,bid,DmgRedHash))))
+set buf=null
+endfunction
 
 function HitTImmediateDamage takes unit finalTarget,unit finalSource returns boolean
 return finalSource!=null and LoadUnitHandle(HH,GetHandleId(finalTarget),StringHash("HitTGuard"))==finalSource and LoadBoolean(HH,GetHandleId(finalTarget),StringHash("HitTOwnDamage"))
@@ -5545,6 +5570,14 @@ function myCustomDamage3_targ takes unit u, real amount returns real
     if GetUnitAbilityLevel(u,'KkR4')>0 and nb>0 then //курапика уменьшение получаемого урона
         set nb=nb*0.6                     
     endif
+    if GetUnitAbilityLevel(u,'BfDr')>0 and nb>0 then
+        call SaveReal(HH,GetHandleId(bufh),0,nb)
+        call HandleListEnumUnitBuffs(bufh,u,Condition(function BF_DmgRedBool))
+        call HandleListForEach(bufh,function BF_DmgRed)
+        set nb=LoadReal(HH,GetHandleId(bufh),0)
+        call FlushChildHashtable(HH,GetHandleId(bufh))
+        call HandleListClear(bufh)
+    endif
 
 
     return nb
@@ -5559,6 +5592,14 @@ function myCustomDamage3_user takes unit c, real amount returns real
         call FlushChildHashtable(HH,GetHandleId(bufh))
         call HandleListClear(bufh)
         set nb=LoadReal(HH,GetHandleId(bufh),0)
+    endif
+    if GetUnitAbilityLevel(c,'BfUp')>0 and nb>0 then
+        call SaveReal(HH,GetHandleId(bufh),0,nb)
+        call HandleListEnumUnitBuffs(bufh,c,Condition(function BF_DmgUpBool))
+        call HandleListForEach(bufh,function BF_DmgUp)
+        set nb=LoadReal(HH,GetHandleId(bufh),0)
+        call FlushChildHashtable(HH,GetHandleId(bufh))
+        call HandleListClear(bufh)
     endif
     if GetUnitAbilityLevel(c,'BAr2')>0 and nb>0 then 
         set nb=nb*0.85               
@@ -7187,6 +7228,9 @@ endfunction
                 set time=0
             endif
         endif
+        if c_type=="silence" and (LoadReal(HH,GetHandleId(target),StringHash("HomuraShieldUntil"))>TimerGetElapsed(ShnClock) or UnitHasItemOfTypeBJCustom(target,'I13R') or GetUnitAbilityLevel(target,'BfAS')>0) then
+            set time=0
+        endif
         if c_type=="slow" then
             set slowMS=Mayuri_EPower(target,slowMS)
             set slowAS=Mayuri_EPower(target,slowAS)
@@ -7349,6 +7393,72 @@ endfunction
     
     function WeakenUnit takes unit b, unit target, real time, real value, boolean flag returns nothing
         call CC_UnitEx( b, target, value, time, "weakness", flag, "", "", 0,0 )
+    endfunction
+
+    function BF_Has takes unit target, integer buffId returns boolean
+        return target!=null and GetUnitAbilityLevel(target,buffId)>0
+    endfunction
+
+    function BF_UnitEx takes unit caster, unit target, real power, real time, string b_type, boolean dispellable, string vfx returns nothing
+        local integer BuffId=0
+        local string kind=""
+        local string baseModel=""
+        local buff buf=null
+        local boolean refresh=false
+        local boolean hasBuff=false
+        if target==null or time<=0. or IsUnitType(target,UNIT_TYPE_DEAD) then
+            return
+        endif
+        set kind=StringCase(b_type,false)
+        if kind=="dmgup" then
+            set BuffId='BfUp'
+        elseif kind=="dmgred" then
+            set BuffId='BfDr'
+        elseif kind=="healamp" then
+            set BuffId='BfHl'
+        elseif kind=="haste" then
+            set BuffId='BfHs'
+        elseif kind=="antisilence" then
+            set BuffId='BfAS'
+            set refresh=true
+        elseif kind=="antistop" then
+            set BuffId='BfTS'
+            set refresh=true
+        else
+            return
+        endif
+        set hasBuff=refresh and GetUnitAbilityLevel(target,BuffId)>0
+        if not hasBuff then
+            set buf=CreateBuff(BuffId)
+            set baseModel=GetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET)
+            if vfx!="" then
+                call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
+            endif
+            if BuffId=='BfHs' then
+                call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-power)
+                call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,-power)
+            else
+                call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.)
+                call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.)
+            endif
+            call SetBuffOwner(buf,target)
+            call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,baseModel)
+            call SetBuffDispellable(buf,dispellable)
+            call SetBuffRemainingDuration(buf,time)
+            if BuffId=='BfUp' then
+                call SaveReal(HH,GetHandleId(buf),PlusDmgHash,power)
+            elseif BuffId=='BfDr' then
+                call SaveReal(HH,GetHandleId(buf),DmgRedHash,power)
+            elseif BuffId=='BfHl' then
+                call SaveReal(HH,GetHandleId(buf),HealAmpHash,power)
+            endif
+        else
+            set buf=GetUnitBuff(target,BuffId)
+            if buf!=null and GetBuffRemainingDuration(buf)<time then
+                call SetBuffRemainingDuration(buf,time)
+            endif
+        endif
+        set buf=null
     endfunction
 
     function MissUnit takes unit b, unit target, real time, real value, boolean flag returns nothing
@@ -42320,7 +42430,7 @@ call TavRole_Set('H00X',6)
 call TavRole_Set('H032',17)
 call TavRole_Set('H00Z',385)
 call TavRole_Set('H012',130)
-call TavRole_Set('H06D',2)
+call TavRole_Set('H06D',130)
 call TavRole_Set('H014',1029)
 call TavRole_Set('H00L',35)
 call TavRole_Set('H00N',49)
@@ -42449,6 +42559,28 @@ call TavRole_Set('HHit',22)
 call TavRole_Set('HHom',83)
 call TavRole_Set('HIor',6)
 call TavRole_Set('HGai',2069)
+call TavRole_Set('H06X',73)
+call TavRole_Set('H06V',17)
+call TavRole_Set('H06Z',5)
+call TavRole_Set('H16Z',5)
+call TavRole_Set('H06P',130)
+call TavRole_Set('H05E',130)
+call TavRole_Set('H15C',130)
+call TavRole_Set('H06R',33)
+call TavRole_Set('H26B',153)
+call TavRole_Set('H16B',153)
+call TavRole_Set('H12M',137)
+call TavRole_Set('H14H',9)
+call TavRole_Set('H06S',19)
+call TavRole_Set('H070',19)
+call TavRole_Set('H06Q',337)
+call TavRole_Set('H06N',35)
+call TavRole_Set('H05B',163)
+call TavRole_Set('H064',133)
+call TavRole_Set('Ho1O',99)
+call TavRole_Set('H05X',17)
+call TavRole_Set('H05Y',139)
+call TavRole_Set('H12G',257)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -44326,11 +44458,11 @@ endfunction
 function SphereInventorySync takes unit sisu returns nothing
 local integer sisi=GetHandleId(sisu)
 local integer sisk=0
-local item sisit
+local item sisit=null
 local boolean sist=GetUnitAbilityLevel(sisu,'KIK0')>0
 local boolean sisold=GetUnitAbilityLevel(sisu,'TSrs')>0
 local integer sistt=0
-local ability sisa
+local ability sisa=null
 if sisu==null or not IsUnitType(sisu,UNIT_TYPE_HERO) or GetUnitTypeId(sisu)=='H00Q' then
 return
 endif
@@ -44354,7 +44486,7 @@ set sisk=sisk+1
 endloop
 if GetUnitAbilityLevel(sisu,'TSkr')>0 or LoadBoolean(TSE_HT,-1,GetUnitTypeId(sisu)) then
 call UnitRemoveAbility(sisu,'TSrs')
-elseif sist or StringContains(GetUnitBaseStringFieldById(GetUnitTypeId(sisu),UNIT_SF_ABILITY_LIST),"TSrs",true) then
+elseif sist or LoadBoolean(HH,sisi,StringHash("HdGrantedTSrs")) or StringContains(GetUnitBaseStringFieldById(GetUnitTypeId(sisu),UNIT_SF_ABILITY_LIST),"TSrs",true) then
 if GetUnitAbilityLevel(sisu,'TSrs')==0 then
 call UnitAddAbility(sisu,'TSrs')
 call UnitMakeAbilityPermanent(sisu,true,'TSrs')
@@ -44522,7 +44654,7 @@ endif
 if GetUnitTypeId(u)=='H05R' then
 call UnitMakeAbilityPermanent(u,true,'A16M')
 endif
-if GetUnitTypeId(u)=='H01H' then
+if GetUnitTypeId(u)=='H01H' or GetUnitTypeId(u)=='H06N' then
 call UnitMakeAbilityPermanent(u,true,'A160')
 endif
 if GetUnitTypeId(u)=='H05Q' then
@@ -44558,16 +44690,16 @@ endif
 if GetUnitTypeId(u)=='H03Z' then
 call UnitMakeAbilityPermanent(u,true,'A0XF')
 endif
-if GetUnitTypeId(u)=='H053' then
+if GetUnitTypeId(u)=='H053' or GetUnitTypeId(u)=='H06Q' then
 call UnitMakeAbilityPermanent(u,true,'A10I')
 endif
 if GetUnitTypeId(u)=='H02X' then
 call UnitMakeAbilityPermanent(u,true,'A0LM')
 endif
-if GetUnitTypeId(u)=='H03R' then
+if GetUnitTypeId(u)=='H03R' or GetUnitTypeId(u)=='H064' then
 call UnitMakeAbilityPermanent(u,true,'A13N')
 endif
-if GetUnitTypeId(u)=='H05D' then
+if GetUnitTypeId(u)=='H05D' or GetUnitTypeId(u)=='H06X' then
 call UnitMakeAbilityPermanent(u,true,'A146')
 call UnitMakeAbilityPermanent(u,true,'A04P')
 endif
@@ -44587,7 +44719,7 @@ endif
 if GetUnitTypeId(u)=='H03P' then
 call UnitMakeAbilityPermanent(u,true,'A0X8')
 endif
-if GetUnitTypeId(u)=='H012' then
+if GetUnitTypeId(u)=='H012' or GetUnitTypeId(u)=='H06D' then
 call SaveBoolean(h,GetHandleId(u),SH_da,true)
 call UnitMakeAbilityPermanent(u,true,'A0M7')
 call UnitMakeAbilityPermanent(u,true,'A0M8')
@@ -44619,7 +44751,7 @@ endif
 if GetUnitTypeId(u)=='H00Y' then
 call UnitMakeAbilityPermanent(u,true,'A156')
 endif
-if GetUnitTypeId(u)=='H02U' then
+if GetUnitTypeId(u)=='H02U' or GetUnitTypeId(u)=='H05X' then
 call UnitMakeAbilityPermanent(u,true,'A157')
 endif
 if GetUnitTypeId(u)=='H02O' then
@@ -44629,7 +44761,7 @@ endif
 if GetUnitTypeId(u)=='H02O' then
 call SetHeroStr(u,GetHeroStr(u,false)+GutsStr[PId(OwnerOf(u))],true)
 endif
-if GetUnitTypeId(u)=='H044' then
+if GetUnitTypeId(u)=='H044' or GetUnitTypeId(u)=='H06R' then
 call UnitMakeAbilityPermanent(u,true,'A0RO')
 call UnitMakeAbilityPermanent(u,true,'A10N')
 endif
@@ -59603,6 +59735,7 @@ function HomuraShieldStart takes unit homuraShielded returns nothing
     local real homuraShieldAngle=GetUnitFacing(homuraShielded)*bj_DEGTORAD
     local real homuraShieldDuration=4.
     call HomuraShieldFinish(homuraShielded,false)
+    call UnitRemoveAbility(homuraShielded,'cbc3')
     set homuraShieldFx=AddSpecialEffect("Homura\\HomuraShield.mdx",GetUnitX(homuraShielded),GetUnitY(homuraShielded))
     call SetSpecialEffectPositionWithZ(homuraShieldFx,GetUnitX(homuraShielded)+30.*Cos(homuraShieldAngle),GetUnitY(homuraShielded)+30.*Sin(homuraShieldAngle),GetUnitZ(homuraShielded)+6.)
     call SetSpecialEffectOrientation(homuraShieldFx,GetUnitFacing(homuraShielded),0.,0.)
@@ -74941,6 +75074,26 @@ if GetUnitAbilityLevel(c,'Bwk1')>0 and nb>0 then
     call SetEventDamage(LoadReal(HH,GetHandleId(bufh),0))
     call FlushChildHashtable(HH,GetHandleId(bufh))
     call HandleListClear(bufh)
+    set nb=b
+endif
+if GetUnitAbilityLevel(u,'BfDr')>0 and nb>0 then
+    call SaveReal(HH,GetHandleId(bufh),0,b)
+    call HandleListEnumUnitBuffs(bufh,u,Condition(function BF_DmgRedBool))
+    call HandleListForEach(bufh,function BF_DmgRed)
+    set b=LoadReal(HH,GetHandleId(bufh),0)
+    call FlushChildHashtable(HH,GetHandleId(bufh))
+    call HandleListClear(bufh)
+    call SetEventDamage(b)
+    set nb=b
+endif
+if GetUnitAbilityLevel(c,'BfUp')>0 and nb>0 then
+    call SaveReal(HH,GetHandleId(bufh),0,b)
+    call HandleListEnumUnitBuffs(bufh,c,Condition(function BF_DmgUpBool))
+    call HandleListForEach(bufh,function BF_DmgUp)
+    set b=LoadReal(HH,GetHandleId(bufh),0)
+    call FlushChildHashtable(HH,GetHandleId(bufh))
+    call HandleListClear(bufh)
+    call SetEventDamage(b)
     set nb=b
 endif
 if suid=='H00Q' and SquareRootUnit(c,Hero[idc])>2500 and nb>0 then 
@@ -104962,7 +105115,7 @@ set p=null
 set t=null
 endfunction
 function FlameOfRebukeCond takes nothing returns boolean
-return GetSpellAbilityId()=='A139' and GetHeroLevel(GetTriggerUnit())>=25
+return GetSpellAbilityId()=='A139' and GetHeroLevel(GetTriggerUnit())>=25 and GetSpellTargetUnit()!=null and GetSpellTargetUnit()!=GetTriggerUnit() and IsUnitAlly(GetSpellTargetUnit(),OwnerOf(GetTriggerUnit()))
 endfunction
 function FlameOfRebukeCast2 takes nothing returns nothing
     local timer rebukeExpiry=GetExpiredTimer()
@@ -188798,7 +188951,8 @@ call TriggerAddAction(t,function ControlDebuffCast)
 set t=null
 endfunction
 function WeakenEndCond takes nothing returns boolean
-return GetBuffTypeId(GetTriggerBuff())=='Bwk1' or GetBuffTypeId(GetTriggerBuff())=='cb12'
+local integer btid=GetBuffTypeId(GetTriggerBuff())
+return btid=='Bwk1' or btid=='cb12' or btid=='BfUp' or btid=='BfDr' or btid=='BfHl' or btid=='BfHs' or btid=='BfAS' or btid=='BfTS'
 endfunction
 function WeakenEndCast takes nothing returns nothing
 local buff buf=GetTriggerBuff()
@@ -265658,7 +265812,7 @@ function HomuraBarrageCast takes unit homuraBarrageCaster returns nothing
     call SaveReal(h,homuraBarrageId,1,homuraBarrageX)
     call SaveReal(h,homuraBarrageId,2,homuraBarrageY)
     call SaveReal(h,homuraBarrageId,3,Atan2(GetUnitY(homuraBarrageCaster)-homuraBarrageY,GetUnitX(homuraBarrageCaster)-homuraBarrageX))
-    call SaveReal(h,homuraBarrageId,4,(0.75+0.25*GetUnitAbilityLevel(homuraBarrageCaster,'HmR1'))*GetHeroInt(homuraBarrageCaster,true))
+    call SaveReal(h,homuraBarrageId,4,(5.+I2R(GetUnitAbilityLevel(homuraBarrageCaster,'HmR1')))/6.*GetHeroInt(homuraBarrageCaster,true))
     call SaveBoolean(h,homuraBarrageId,7,IsUnitPaused(homuraBarrageCaster))
     call SaveBoolean(h,homuraBarrageId,8,IsUnitInvulnerable(homuraBarrageCaster))
     call MapPauseUnit(homuraBarrageCaster,true)
@@ -299293,7 +299447,9 @@ call RemoveSavedReal(HH,hdeKey,StringHash("HdShieldHP"))
 call RemoveSavedReal(HH,hdeKey,StringHash("HdShieldUntil"))
 if LoadBoolean(HH,hdeKey,StringHash("HdGrantedTSrs")) then
 call RemoveSavedBoolean(HH,hdeKey,StringHash("HdGrantedTSrs"))
+call UnitMakeAbilityPermanent(hdeTarget,false,'TSrs')
 call UnitRemoveAbility(hdeTarget,'TSrs')
+call SphereInventorySync(hdeTarget)
 call UpdateClassBar(hdeTarget)
 endif
 call FlushChildHashtable(h,GetHandleId(hdeOld))
@@ -319118,8 +319274,8 @@ call LANG_A('A137',3,0,"Shiro pulls all heroes within a 1400 radius into a space
 call LANG_A('A237',0,0,"Cancel")
 call LANG_A('A237',1,0,"Cancel ability.")
 call LANG_A('A139',0,0,"Flame Of Rebuke, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
-call LANG_A('A139',1,0,"Grants the selected target +20 to all attributes for 60 sec. Can target self, allies or enemies.|n|n|cFF00A5FFAvailable from level 25.|nCooldown: 100 sec.|nRange: 100|r")
-call LANG_A('A139',3,0,"Grants the selected target +20 to all attributes for 60 sec. Can target self, allies or enemies.|n|n|cFF00A5FFAvailable from level 25.|nCooldown: 100 sec.|r")
+call LANG_A('A139',1,0,"Grants a targeted ally +20 to all attributes for 60 sec. Cannot be cast on self.|n|n|cFF00A5FFAvailable from level 25.|nCooldown: 100 sec.|nRange: 100|r")
+call LANG_A('A139',3,0,"Grants a targeted ally +20 to all attributes for 60 sec. Cannot be cast on self.|n|n|cFF00A5FFAvailable from level 25.|nCooldown: 100 sec.|r")
 call LANG_A('A13B',1,0,"Shiro pulls all heroes within a 1400 radius into a space where his abilities are improved. Any enemy, which tries to use spells will be immideatly stopped with a sword and gets stunned.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nStun: 1 sec.|nCooldown of sword: 7 sec.|nMana Cost: 3% per s"+"econd|nCooldown: 45 seconds|r")
 call LANG_A('A13B',2,0,"Mamaragan, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('A13B',3,0,"Lightning strikes the map every half second, dealing massive damage and stunning.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 2 sec|nDuration: 15 sec.|nCooldown: 30 seconds|r")
@@ -325431,12 +325587,12 @@ call LANG_A('MaTc',0,0,"Aim poison (|cffffcc00T|r)")
 endfunction
 function LANG_Data52 takes nothing returns nothing
 call LANG_A('MaTc',1,0,"Choose the center of the poison spray, up to 1300 away. The zanpakuto moves into position. Does not extend its duration.")
-call LANG_A('HmQ1',1,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec.|nPistol damage (2 shots): 2*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4*|r|c0"+"077FFFFINT|r|cFF00A5FF|nGrenade damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14 sec. / other modes: 16 sec.|r")
-call LANG_A('HmQ1',1,1,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec.|nPistol damage (2 shots): 3*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 5*|r|c0"+"077FFFFINT|r|cFF00A5FF|nGrenade damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 13 sec. / other modes: 15 sec.|r")
-call LANG_A('HmQ1',1,2,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec.|nPistol damage (2 shots): 4*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 6*|r|c0"+"077FFFFINT|r|cFF00A5FF|nGrenade damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 12 sec. / other modes: 14 sec.|r")
-call LANG_A('HmQ1',1,3,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec.|nPistol damage (2 shots): 5*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 7*|r|c0"+"077FFFFINT|r|cFF00A5FF|nGrenade damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 11 sec. / other modes: 13 sec.|r")
-call LANG_A('HmQ1',1,4,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec.|nPistol damage (2 shots): 6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 8*|r|c0"+"077FFFFINT|r|cFF00A5FF|nGrenade damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 10 sec. / other modes: 12 sec.|r")
-call LANG_A('HmQ1',3,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 1/1.25/1.5/1.75/2 sec.|nPistol damage (2 shots): 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 3/4/5/6/7*|r|c0077FFFFINT|r|"+"cFF00A5FF|nRifle damage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14/13/12/11/10 sec. / other modes: 16/15/14/13/12 sec.|r")
+call LANG_A('HmQ1',1,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 2*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 3*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14 sec. / other modes: 16 sec.|r")
+call LANG_A('HmQ1',1,1,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 3*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 4*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 13 sec. / other modes: 15 sec.|r")
+call LANG_A('HmQ1',1,2,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 4*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 5*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 12 sec. / other modes: 14 sec.|r")
+call LANG_A('HmQ1',1,3,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 5*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 6*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 11 sec. / other modes: 13 sec.|r")
+call LANG_A('HmQ1',1,4,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 7*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 10 sec. / other modes: 12 sec.|r")
+call LANG_A('HmQ1',3,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka dama"+"ge: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14/13/12/11/10 sec. / other modes: 16/15/14/13/12 sec.|r")
 call LANG_A('HmW1',1,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 14 sec.|r")
 call LANG_A('HmW1',1,1,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 13 sec.|r")
 call LANG_A('HmW1',1,2,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 10|nRange: 1100|nBurst: 0.8 sec.|nCooldown: 12 sec.|r")
@@ -325450,11 +325606,11 @@ call LANG_A('HmE1',1,3,"Launches a rocket toward the target point. The rocket ex
 call LANG_A('HmE1',1,4,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 20 sec.|r")
 call LANG_A('HmE1',3,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5/6/7/8/9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24/23/22"+"/21/20 sec.|r")
 call LANG_A('HmR1',1,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1*|r|c0077FFFFINT|r|cFF00A5FF|nMa"+"ximum damage (6 grenades): 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34 sec.|r")
-call LANG_A('HmR1',1,1,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.25*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 7.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 32 sec.|r")
-call LANG_A('HmR1',1,2,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|n"+"Maximum damage (6 grenades): 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 30 sec.|r")
-call LANG_A('HmR1',1,3,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.75*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 10.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 28 sec.|r")
-call LANG_A('HmR1',1,4,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 2*|r|c0077FFFFINT|r|cFF00A5FF|nMa"+"ximum damage (6 grenades): 12*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 26 sec.|r")
-call LANG_A('HmR1',3,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1/1.25/1.5/1.75/2*|r|c0077FFFFINT"+"|r|cFF00A5FF|nMaximum damage (6 grenades): 6/7.5/9/10.5/12*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34/32/30/28/26 sec.|r")
+call LANG_A('HmR1',1,1,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.17*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 32 sec.|r")
+call LANG_A('HmR1',1,2,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.33*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 30 sec.|r")
+call LANG_A('HmR1',1,3,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|n"+"Maximum damage (6 grenades): 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 28 sec.|r")
+call LANG_A('HmR1',1,4,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.67*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 26 sec.|r")
+call LANG_A('HmR1',3,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1/1.17/1.33/1.5/1.67*|r|c0077FFFF"+"INT|r|cFF00A5FF|nMaximum damage (6 grenades): 6/7/8/9/10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34/32/30/28/26 sec.|r")
 call LANG_A('HmT1',1,0,"Stops time across the entire map. Units without time-stop immunity are frozen. Projectiles and sustained attacks stop and resume when time returns. Homura can move and cast. From hero level 35, her chosen ally can also act.|n|n|cFF00A5FFDuration: 5 sec.|nPreparation: 0.4 sec.|nTime-stop delay: 0.3 s"+"ec.|nD cooldown during time stop: 1.5 sec.|nCooldown: 70 sec.|r")
 call LANG_A('HmT1',3,0,"Stops time across the entire map. Units without time-stop immunity are frozen. Projectiles and sustained attacks stop and resume when time returns. Homura can move and cast. From hero level 35, her chosen ally can also act.|n|n|cFF00A5FFDuration: 5 sec.|nPreparation: 0.4 sec.|nTime-stop delay: 0.3 s"+"ec.|nD cooldown during time stop: 1.5 sec.|nCooldown: 70 sec.|r")
 call LANG_A('HmD1',1,0,"Homura chooses an allied hero for the round. If an enemy deals a lethal hit to that hero, she saves them and unlocks her Devil form until the round ends. Press G again when you wish to transform. Homura’s death breaks the bond.|nMadoka is chosen automatically and receives a stronger save. Her Godd"+"ess transformation also unlocks the form for living Homura. Saving or transforming consumes the bond. Homura’s save takes priority over the ally’s own death saves. It also saves Madoka from Cataclysm’s sacrifice.|n|n|cFF00A5FFHealth on save: 30%|nMadoka’s health on save: 45%|nRange: 1200|nUs"+"es: once per round|r")
@@ -325484,12 +325640,12 @@ call LANG_A('HdF1',3,0,"Marks a living allied hero. Recasting returns them to th
 call LANG_A('HdG1',1,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
 call LANG_A('HdG1',3,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
 call LANG_A('HdG2',1,0,"Returns to the starting position. Available for 3 sec. after Time Step.")
-call LANG_A('HmS0',1,0,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 14 sec.|r")
-call LANG_A('HmS0',1,1,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 13 sec.|r")
-call LANG_A('HmS0',1,2,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HmS0',1,3,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 11 sec.|r")
-call LANG_A('HmS0',1,4,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 10 sec.|r")
-call LANG_A('HmS0',3,0,"Raises her shield, blocking the next enemy hit.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 14/13/12/11/10 sec.|r")
+call LANG_A('HmS0',1,0,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 14 sec.|r")
+call LANG_A('HmS0',1,1,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 13 sec.|r")
+call LANG_A('HmS0',1,2,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 12 sec.|r")
+call LANG_A('HmS0',1,3,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 11 sec.|r")
+call LANG_A('HmS0',1,4,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 10 sec.|r")
+call LANG_A('HmS0',3,0,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 14/13/12/11/10 sec.|r")
 call LANG_A('HmP0',1,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 2|nRange: 1500|nCooldown: 14 sec.|r")
 call LANG_A('HmP0',1,1,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 2|nRange: 1500|nCooldown: 13 sec.|r")
 call LANG_A('HmP0',1,2,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShots: 2|nRange: 1500|nCooldown: 12 sec.|r")
@@ -326263,12 +326419,12 @@ call LANG_It('I12R',2,"Increases HP by 500, reduces control by the owner by 20%.
 call LANG_It('I12R',3,"Increases HP by 500, reduces control by the owner by 20%.")
 call LANG_It('I13R',0,"Boros Armor")
 call LANG_It('I13R',1,"Boros Armor")
-call LANG_It('I13R',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
-call LANG_It('I13R',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
+call LANG_It('I13R',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
+call LANG_It('I13R',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
 call LANG_It('I14R',0,"Boros Armor (Recipe)")
 call LANG_It('I14R',1,"Boros Armor (Recipe)")
-call LANG_It('I14R',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.|n|nRequires: Void Sphere, Ribbon, Rec"+"ipe.")
-call LANG_It('I14R',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.|n|nRequires: Void Sphere, Ribbon, Rec"+"ipe.")
+call LANG_It('I14R',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.|n|nRequires: Void Sphere, Ribbo"+"n, Recipe.")
+call LANG_It('I14R',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.|n|nRequires: Void Sphere, Ribbo"+"n, Recipe.")
 call LANG_It('Ibrk',2,"This item has been temporarily destroyed.")
 call LANG_It('Ibrk',3,"This item has been temporarily destroyed.")
 call LANG_It('Istl',2,"This item has been temporarily stolen.")
@@ -326279,8 +326435,8 @@ call LANG_It('I03S',2,"Increases |c00FFFF66AllStat|r by 30. Passive: Void Shield
 call LANG_It('I03S',3,"Increases |c00FFFF66AllStat|r by 30. Passive: Void Shield - Blocks 1 ability every 30 sec, minimum DMG - 500|nCannot be bought with Boros Armor.|nCD: 30 sec.")
 call LANG_It('I13S',0,"Boros Armor")
 call LANG_It('I13S',1,"Boros Armor")
-call LANG_It('I13S',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
-call LANG_It('I13S',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is invulnerable to abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
+call LANG_It('I13S',2,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
+call LANG_It('I13S',3,"Increases |c00FFFF66AllStat|r by 30, HP by 500, reduces the duration of control on the owner by 25% and the strength of slows/weaks/debuffs on misses by 35%.|nPassive: \"Limit Break\" - blocks 1 ability, after which, for 6 sec. increases |c00FF5555STR|r by 15 and increases the duration reduction fro"+"m 25% to 75%, minimum DMG - 500. While the armor is intact - the hero is immune to silence and abilities that return damage.|nCannot be purchased with Imagine Breaker and Medusa. CD: 30 sec.|nActive: For the next 5 sec., damage is guaranteed to be blocked. CD: 15 sec.")
 call LANG_It('I03V',0,"Void Sphere")
 call LANG_It('I03V',1,"Void Sphere")
 call LANG_It('I03V',2,"Void Sphere")
@@ -327500,6 +327656,18 @@ call LANG_B('MaEm',0,"Ashisogi Jizo Mark")
 call LANG_B('MaEm',1,"Using an ability within 7 seconds triggers a 2-second silence and increased vulnerability to control for 5 seconds.")
 call LANG_B('MaEc',0,"Neurotoxin")
 call LANG_B('MaEc',1,"Incoming control duration and the magnitude of MS/AS slows, miss chance and outgoing damage reduction are increased by 25%.")
+call LANG_B('BfUp',0,"Damage Boost")
+call LANG_B('BfUp',1,"This unit's outgoing damage is increased.")
+call LANG_B('BfDr',0,"Damage Reduction")
+call LANG_B('BfDr',1,"This unit takes reduced damage.")
+call LANG_B('BfHl',0,"Healing Boost")
+call LANG_B('BfHl',1,"This unit's healing received is increased.")
+call LANG_B('BfHs',0,"Haste")
+call LANG_B('BfHs',1,"This unit's movement and attack speeds are increased.")
+call LANG_B('BfAS',0,"Silence Immunity")
+call LANG_B('BfAS',1,"This unit is immune to silence.")
+call LANG_B('BfTS',0,"Time Stop Immunity")
+call LANG_B('BfTS',1,"This unit is immune to time stops.")
 call LANG_F("BONUS_ATTACK_SPEED"," - Each point increases attack speed|n - Each point increases movement speed by 0.7")
 call LANG_F("BONUS_MANAREGEN"," - Each point increases mana regeneration|n - Each point increases magic resistance by 0.05%")
 call LANG_F("COLON_LUMBER","Victory points.")
@@ -327512,9 +327680,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.8.5 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9 EN|r")
 endfunction
 function LANG_DataAll takes nothing returns nothing
 call ExecuteFunc("LANG_Data0")
@@ -329128,6 +329296,202 @@ call SaveReal(BOT_DB,'A1CC',1,900.)
 call SaveInteger(BOT_DB,'H06B',4,'A1CG')
 call SaveInteger(BOT_DB,'A1CG',0,1)
 call SaveReal(BOT_DB,'A1CG',1,900.)
+set BOT_Pool[32]='HGai'
+call SaveStr(BOT_DB,'HGai',30,"Might Guy")
+call SaveInteger(BOT_DB,'HGai',0,'GyQ1')
+call SaveInteger(BOT_DB,'GyQ1',0,2)
+call SaveReal(BOT_DB,'GyQ1',1,1000.)
+call SaveInteger(BOT_DB,'HGai',1,'GyW1')
+call SaveInteger(BOT_DB,'GyW1',0,1)
+call SaveReal(BOT_DB,'GyW1',1,600.)
+call SaveInteger(BOT_DB,'HGai',2,'GyE1')
+call SaveInteger(BOT_DB,'GyE1',0,3)
+call SaveReal(BOT_DB,'GyE1',1,0.)
+call SaveInteger(BOT_DB,'HGai',3,'GyR1')
+call SaveInteger(BOT_DB,'GyR1',0,0)
+call SaveReal(BOT_DB,'GyR1',1,500.)
+call SaveInteger(BOT_DB,'HGai',4,'GyT1')
+call SaveInteger(BOT_DB,'GyT1',0,1)
+call SaveReal(BOT_DB,'GyT1',1,980.)
+call SaveInteger(BOT_DB,'HGai',5,'GyF1')
+call SaveInteger(BOT_DB,'GyF1',0,4)
+call SaveReal(BOT_DB,'GyF1',1,600.)
+call SaveInteger(BOT_DB,'HGai',6,'GyG1')
+call SaveInteger(BOT_DB,'GyG1',0,0)
+call SaveReal(BOT_DB,'GyG1',1,380.)
+call SaveInteger(BOT_DB,'HGai',7,'GyD1')
+call SaveInteger(BOT_DB,'GyD1',0,2)
+call SaveReal(BOT_DB,'GyD1',1,750.)
+call SaveInteger(BOT_DB,'GyQ2',0,0)
+call SaveReal(BOT_DB,'GyQ2',1,1100.)
+call SaveInteger(BOT_DB,'GyT2',0,1)
+call SaveReal(BOT_DB,'GyT2',1,1000.)
+call SaveInteger(BOT_DB,'GyF2',0,1)
+call SaveReal(BOT_DB,'GyF2',1,1400.)
+call SaveInteger(BOT_DB,'GyF3',0,1)
+call SaveReal(BOT_DB,'GyF3',1,1150.)
+call SaveInteger(BOT_DB,'GyF4',0,1)
+call SaveReal(BOT_DB,'GyF4',1,1450.)
+call SaveInteger(BOT_DB,'GyG2',0,2)
+call SaveReal(BOT_DB,'GyG2',1,850.)
+call SaveInteger(BOT_DB,'GyG3',0,2)
+call SaveReal(BOT_DB,'GyG3',1,1400.)
+call SaveInteger(BOT_DB,'GyG4',0,2)
+call SaveReal(BOT_DB,'GyG4',1,1350.)
+call SaveInteger(BOT_DB,'GyD2',0,2)
+call SaveReal(BOT_DB,'GyD2',1,750.)
+set BOT_Pool[33]='HIor'
+call SaveStr(BOT_DB,'HIor',30,"Iori Yagami")
+call SaveInteger(BOT_DB,'HIor',0,'IoQ1')
+call SaveInteger(BOT_DB,'IoQ1',0,2)
+call SaveReal(BOT_DB,'IoQ1',1,1400.)
+call SaveInteger(BOT_DB,'HIor',1,'IoW1')
+call SaveInteger(BOT_DB,'IoW1',0,2)
+call SaveReal(BOT_DB,'IoW1',1,950.)
+call SaveInteger(BOT_DB,'HIor',2,'IoE1')
+call SaveInteger(BOT_DB,'IoE1',0,1)
+call SaveReal(BOT_DB,'IoE1',1,880.)
+call SaveInteger(BOT_DB,'HIor',3,'IoR1')
+call SaveInteger(BOT_DB,'IoR1',0,2)
+call SaveReal(BOT_DB,'IoR1',1,1150.)
+call SaveInteger(BOT_DB,'HIor',4,'IoT1')
+call SaveInteger(BOT_DB,'IoT1',0,1)
+call SaveReal(BOT_DB,'IoT1',1,980.)
+call SaveInteger(BOT_DB,'HIor',5,'IoD1')
+call SaveInteger(BOT_DB,'IoD1',0,1)
+call SaveReal(BOT_DB,'IoD1',1,880.)
+call SaveInteger(BOT_DB,'HIor',6,'IoF1')
+call SaveInteger(BOT_DB,'IoF1',0,3)
+call SaveReal(BOT_DB,'IoF1',1,1500.)
+call SaveInteger(BOT_DB,'HIor',7,'IoG3')
+call SaveInteger(BOT_DB,'IoG3',0,3)
+call SaveReal(BOT_DB,'IoG3',1,1500.)
+set BOT_Pool[34]='HShn'
+call SaveStr(BOT_DB,'HShn',30,"Hirako Shinji")
+call SaveInteger(BOT_DB,'HShn',0,'SnQ1')
+call SaveInteger(BOT_DB,'SnQ1',0,1)
+call SaveReal(BOT_DB,'SnQ1',1,690.)
+call SaveInteger(BOT_DB,'HShn',1,'SnW1')
+call SaveInteger(BOT_DB,'SnW1',0,0)
+call SaveReal(BOT_DB,'SnW1',1,750.)
+call SaveInteger(BOT_DB,'HShn',2,'SnE1')
+call SaveInteger(BOT_DB,'SnE1',0,3)
+call SaveReal(BOT_DB,'SnE1',1,0.)
+call SaveInteger(BOT_DB,'HShn',3,'SnR1')
+call SaveInteger(BOT_DB,'SnR1',0,2)
+call SaveReal(BOT_DB,'SnR1',1,1150.)
+call SaveInteger(BOT_DB,'HShn',4,'SnT1')
+call SaveInteger(BOT_DB,'SnT1',0,3)
+call SaveReal(BOT_DB,'SnT1',1,1100.)
+call SaveInteger(BOT_DB,'HShn',5,'SnG1')
+call SaveInteger(BOT_DB,'SnG1',0,1)
+call SaveReal(BOT_DB,'SnG1',1,590.)
+call SaveInteger(BOT_DB,'HShn',6,'SnEc')
+call SaveInteger(BOT_DB,'SnEc',0,2)
+call SaveReal(BOT_DB,'SnEc',1,1800.)
+call SaveInteger(BOT_DB,'SnD1',0,0)
+call SaveReal(BOT_DB,'SnD1',1,380.)
+call SaveInteger(BOT_DB,'SnE2',0,0)
+call SaveReal(BOT_DB,'SnE2',1,0.)
+call SaveInteger(BOT_DB,'SnF1',0,2)
+call SaveReal(BOT_DB,'SnF1',1,900.)
+set BOT_Pool[35]='H02G'
+call SaveStr(BOT_DB,'H02G',30,"Jellal Fernandes")
+call SaveInteger(BOT_DB,'H02G',0,'A0HY')
+call SaveInteger(BOT_DB,'A0HY',0,1)
+call SaveReal(BOT_DB,'A0HY',1,1350.)
+call SaveInteger(BOT_DB,'H02G',1,'A19U')
+call SaveInteger(BOT_DB,'A19U',0,2)
+call SaveReal(BOT_DB,'A19U',1,1350.)
+call SaveInteger(BOT_DB,'H02G',2,'A0O7')
+call SaveInteger(BOT_DB,'A0O7',0,2)
+call SaveReal(BOT_DB,'A0O7',1,1900.)
+call SaveInteger(BOT_DB,'H02G',3,'A0HZ')
+call SaveInteger(BOT_DB,'A0HZ',0,2)
+call SaveReal(BOT_DB,'A0HZ',1,1200.)
+call SaveInteger(BOT_DB,'H02G',4,'A0I2')
+call SaveInteger(BOT_DB,'A0I2',0,2)
+call SaveReal(BOT_DB,'A0I2',1,1600.)
+call SaveInteger(BOT_DB,'A0HX',0,0)
+call SaveReal(BOT_DB,'A0HX',1,0.)
+call SaveInteger(BOT_DB,'A2HX',0,0)
+call SaveReal(BOT_DB,'A2HX',1,0.)
+set BOT_Pool[36]='H02D'
+call SaveStr(BOT_DB,'H02D',30,"Haku")
+call SaveInteger(BOT_DB,'H02D',0,'A0GG')
+call SaveInteger(BOT_DB,'A0GG',0,2)
+call SaveReal(BOT_DB,'A0GG',1,980.)
+call SaveInteger(BOT_DB,'H02D',1,'A0GP')
+call SaveInteger(BOT_DB,'A0GP',0,1)
+call SaveReal(BOT_DB,'A0GP',1,980.)
+call SaveInteger(BOT_DB,'H02D',2,'HaG1')
+call SaveInteger(BOT_DB,'HaG1',0,2)
+call SaveReal(BOT_DB,'HaG1',1,980.)
+call SaveInteger(BOT_DB,'H02D',3,'A0GL')
+call SaveInteger(BOT_DB,'A0GL',0,0)
+call SaveReal(BOT_DB,'A0GL',1,650.)
+call SaveInteger(BOT_DB,'H02D',4,'A0GM')
+call SaveInteger(BOT_DB,'A0GM',0,0)
+call SaveReal(BOT_DB,'A0GM',1,680.)
+call SaveInteger(BOT_DB,'H02D',5,'A0GH')
+call SaveInteger(BOT_DB,'A0GH',0,4)
+call SaveReal(BOT_DB,'A0GH',1,700.)
+call SaveInteger(BOT_DB,'HaF0',0,2)
+call SaveReal(BOT_DB,'HaF0',1,480.)
+call SaveInteger(BOT_DB,'HaF2',0,2)
+call SaveReal(BOT_DB,'HaF2',1,99999.)
+set BOT_Pool[37]='H027'
+call SaveStr(BOT_DB,'H027',30,"Ouma Shu")
+call SaveInteger(BOT_DB,'H027',0,'A0FN')
+call SaveInteger(BOT_DB,'A0FN',0,3)
+call SaveReal(BOT_DB,'A0FN',1,180.)
+call SaveInteger(BOT_DB,'H027',1,'A0FQ')
+call SaveInteger(BOT_DB,'A0FQ',0,2)
+call SaveReal(BOT_DB,'A0FQ',1,1400.)
+call SaveInteger(BOT_DB,'H027',2,'A15Y')
+call SaveInteger(BOT_DB,'A15Y',0,1)
+call SaveReal(BOT_DB,'A15Y',1,1200.)
+call SaveInteger(BOT_DB,'H027',3,'A0FX')
+call SaveInteger(BOT_DB,'A0FX',0,2)
+call SaveReal(BOT_DB,'A0FX',1,1600.)
+call SaveInteger(BOT_DB,'H027',4,'A0G0')
+call SaveInteger(BOT_DB,'A0G0',0,0)
+call SaveReal(BOT_DB,'A0G0',1,99999.)
+call SaveInteger(BOT_DB,'A0FO',0,1)
+call SaveReal(BOT_DB,'A0FO',1,1450.)
+call SaveInteger(BOT_DB,'A0FP',0,3)
+call SaveReal(BOT_DB,'A0FP',1,1450.)
+call SaveInteger(BOT_DB,'A0FR',0,1)
+call SaveReal(BOT_DB,'A0FR',1,180.)
+call SaveInteger(BOT_DB,'A0SI',0,4)
+call SaveReal(BOT_DB,'A0SI',1,900.)
+call SaveInteger(BOT_DB,'A0FT',0,2)
+call SaveReal(BOT_DB,'A0FT',1,950.)
+call SaveInteger(BOT_DB,'A0FV',0,1)
+call SaveReal(BOT_DB,'A0FV',1,1200.)
+set BOT_Pool[38]='H05D'
+call SaveStr(BOT_DB,'H05D',30,"Haruno Sakura")
+call SaveInteger(BOT_DB,'H05D',0,'A13X')
+call SaveInteger(BOT_DB,'A13X',0,2)
+call SaveReal(BOT_DB,'A13X',1,1200.)
+call SaveInteger(BOT_DB,'H05D',1,'A13Z')
+call SaveInteger(BOT_DB,'A13Z',0,2)
+call SaveReal(BOT_DB,'A13Z',1,980.)
+call SaveInteger(BOT_DB,'H05D',2,'A13Y')
+call SaveInteger(BOT_DB,'A13Y',0,3)
+call SaveReal(BOT_DB,'A13Y',1,149.)
+call SaveInteger(BOT_DB,'H05D',3,'A148')
+call SaveInteger(BOT_DB,'A148',0,2)
+call SaveReal(BOT_DB,'A148',1,1200.)
+call SaveInteger(BOT_DB,'H05D',4,'A141')
+call SaveInteger(BOT_DB,'A141',0,3)
+call SaveReal(BOT_DB,'A141',1,0.)
+call SaveInteger(BOT_DB,'H05D',5,'SHG1')
+call SaveInteger(BOT_DB,'SHG1',0,2)
+call SaveReal(BOT_DB,'SHG1',1,1200.)
+call SaveInteger(BOT_DB,'H05D',6,'A146')
+call SaveInteger(BOT_DB,'A146',0,3)
+call SaveReal(BOT_DB,'A146',1,149.)
 call SaveReal(BOT_DB,'A0XR',2,1.35)
 call SaveReal(BOT_DB,'A0JK',2,1.75)
 call SaveReal(BOT_DB,'A0LQ',2,1.10)
@@ -329180,6 +329544,24 @@ call SaveInteger(BOT_DB,'H01H',40,'A0CB')
 call SaveInteger(BOT_DB,'H01H',41,'A0CA')
 call SaveInteger(BOT_DB,'HAlb',41,'AlbR')
 call SaveInteger(BOT_DB,'HAlb',40,'AlbT')
+call SaveInteger(BOT_DB,'HGai',40,'GyT1')
+call SaveInteger(BOT_DB,'HGai',41,'GyR1')
+call SaveInteger(BOT_DB,'HIor',40,'IoT1')
+call SaveInteger(BOT_DB,'HIor',41,'IoR1')
+call SaveInteger(BOT_DB,'HShn',40,'SnT1')
+call SaveInteger(BOT_DB,'HShn',41,'SnR1')
+call SaveInteger(BOT_DB,'H02G',40,'A0I2')
+call SaveInteger(BOT_DB,'H02G',41,'A0HZ')
+call SaveInteger(BOT_DB,'H02D',40,'A0GM')
+call SaveInteger(BOT_DB,'H02D',41,'A0GL')
+call SaveInteger(BOT_DB,'H027',40,'A0G0')
+call SaveInteger(BOT_DB,'H027',41,'A0FX')
+call SaveInteger(BOT_DB,'H05D',40,'A148')
+call SaveInteger(BOT_DB,'H05D',41,'A13Z')
+call SaveBoolean(BOT_DB,'H05D',51,true)
+call SaveBoolean(BOT_DB,'HGai',51,false)
+call SaveBoolean(BOT_DB,'HIor',51,false)
+call SaveBoolean(BOT_DB,'HShn',51,false)
 call SaveBoolean(BOT_DB,'H00I',51,true)
 call SaveBoolean(BOT_DB,'H00E',51,false)
 call SaveBoolean(BOT_DB,'H00A',51,false)
@@ -330349,6 +330731,10 @@ elseif mode==9 then
 if BOT_GrailUseful(u) then
 set ok=BOT_QueueItem(u,it)
 endif
+elseif id=='I03P' then
+if not TSE_On and hp<.70 and SphereHealthPast(u)-GetWidgetLife(u)>=GetUnitMaxLife(u)*.25 then
+set ok=BOT_QueueItem(u,it)
+endif
 elseif mode==0 and hp<.75 then
 set ok=BOT_QueueItem(u,it)
 elseif mode==1 and mp<.60 then
@@ -330470,6 +330856,31 @@ if StringLength(guide)<4 then
     return SG_Compact(LoadStr(SG_DB,heroType,0))
 endif
 return guide
+endfunction
+function BOT_EnemyTimeStop takes integer playerId returns boolean
+local unit botHero=Hero[playerId]
+local unit enemy=null
+local integer index=0
+local integer heroType=0
+local boolean found=false
+if botHero==null or GetUnitAbilityLevel(botHero,'TSkr')>0 or GetUnitAbilityLevel(botHero,'TSrs')>0 or LoadBoolean(TSE_HT,-1,GetUnitTypeId(botHero)) then
+    set botHero=null
+    return false
+endif
+loop
+    exitwhen index>=10 or found
+    set enemy=Hero[index]
+    if enemy!=null and IsUnitEnemy(enemy,OwnerOf(botHero)) then
+        set heroType=GetUnitTypeId(enemy)
+        if heroType=='HHom' or heroType=='HHDv' or heroType=='HHit' then
+            set found=true
+        endif
+    endif
+    set index=index+1
+endloop
+set botHero=null
+set enemy=null
+return found
 endfunction
 function BOT_CounterItem takes integer playerId returns integer
 local unit botHero=Hero[playerId]
@@ -330634,6 +331045,11 @@ if enemyCarries>0 then
             call SaveInteger(BOT_DB,bgPlayer,220,bgCount)
         endif
     endif
+endif
+if bgCount<bgLimit and BOT_EnemyTimeStop(bgPlayer) and Sh_ItemAllowed('I03P') and not BOT_PlanHas(bgPlayer,'I03P') then
+    call SaveInteger(BOT_DB,bgPlayer,200+bgCount,'I03P')
+    set bgCount=bgCount+1
+    call SaveInteger(BOT_DB,bgPlayer,220,bgCount)
 endif
 // Keep the hero-specific core ahead of the remaining guide options.
 if bgHero=='H01H' then
@@ -331070,6 +331486,8 @@ if not LoadBoolean(BOT_DB,playerId,232) then
         set desired='I00Q'
     elseif LoadInteger(BOT_DB,playerId,189)>BOT_Clock then
         set desired='I04V'
+    elseif BOT_EnemyTimeStop(playerId) then
+        set desired='I03P'
     endif
 endif
 if desired!=0 and Sh_ItemAllowed(desired) and not BOT_PlanHas(playerId,desired) and BOT_ItemCount(botHero,desired)==0 and (chest==null or BOT_ItemCount(chest,desired)==0) then
@@ -331838,6 +332256,164 @@ set caster=null
 set target=null
 return result
 endfunction
+function BOT_IoriCombo takes integer bi,unit enemy returns boolean
+local unit caster=Hero[bi]
+local integer pid=GetHandleId(OwnerOf(caster))
+local unit fu=LoadUnitHandle(HH,pid,StringHash("FU"))
+local unit tu=LoadUnitHandle(HH,pid,StringHash("TU"))
+local unit du=LoadUnitHandle(HH,pid,StringHash("DU"))
+local unit ru=LoadUnitHandle(HH,pid,StringHash("RU"))
+local unit eu=LoadUnitHandle(HH,pid,StringHash("EU"))
+local unit wu=LoadUnitHandle(HH,pid,StringHash("WU"))
+local unit qu=LoadUnitHandle(HH,pid,StringHash("QU"))
+local boolean hasWin=false
+local boolean ok=false
+if fu!=null and UnitIsAlive(fu) and GetUnitFlyHeight(fu)>200. and BOT_Distance(caster,fu)<=1500. and BOT_Ready(caster,'IoG3') then
+    set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'IoG3'))
+elseif tu!=null and UnitIsAlive(tu) and BOT_Distance(caster,tu)<=1500. then
+    if BOT_Ready(caster,'IoF1') then
+        set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'IoF1'))
+    elseif GetUnitFlyHeight(tu)>200. and BOT_Ready(caster,'IoG3') then
+        set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'IoG3'))
+    endif
+endif
+if not ok then
+    set hasWin=(du!=null and UnitIsAlive(du) and BOT_Distance(caster,du)<=1500.) or (eu!=null and UnitIsAlive(eu) and BOT_Distance(caster,eu)<=1500.) or (ru!=null and UnitIsAlive(ru)) or (wu!=null and UnitIsAlive(wu)) or (qu!=null and UnitIsAlive(qu))
+    if hasWin then
+        if BOT_Ready(caster,'IoF1') then
+            set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'IoF1'))
+        elseif BOT_Ready(caster,'IoG3') then
+            set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'IoG3'))
+        endif
+    endif
+endif
+if not ok and enemy!=null and not BOT_BlockedTarget(caster,enemy) then
+    if BOT_Use(bi,'IoT1',enemy) or BOT_Use(bi,'IoE1',enemy) or BOT_Use(bi,'IoD1',enemy) or BOT_Use(bi,'IoW1',enemy) or BOT_Use(bi,'IoQ1',enemy) or BOT_Use(bi,'IoR1',enemy) then
+        set ok=true
+    endif
+endif
+if ok then
+    set BOT_Wait[bi]=BOT_Clock+1
+endif
+set caster=null
+set fu=null
+set tu=null
+set du=null
+set ru=null
+set eu=null
+set wu=null
+set qu=null
+return ok
+endfunction
+function BOT_JellalCombo takes integer bi,unit enemy returns boolean
+local unit caster=Hero[bi]
+local real dist=99999.
+local real ax=0.
+local real ay=0.
+local real ang=0.
+local real lead=0.
+local rect zone=null
+local boolean ok=false
+local boolean channeled=false
+local boolean altActive=LoadInteger(BOT_DB,bi,290)>BOT_Clock
+if enemy!=null and not BOT_BlockedTarget(caster,enemy) then
+    set dist=BOT_Distance(caster,enemy)
+    if altActive and BOT_Ready(caster,'A0O7') then
+        set ax=LoadReal(BOT_DB,bi,291)
+        set ay=LoadReal(BOT_DB,bi,292)
+        set ang=LoadReal(BOT_DB,bi,293)
+        set lead=RMinBJ(2400.,I2R(BOT_Clock-LoadInteger(BOT_DB,bi,294))*35.+850.)
+        set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+        set ax=Bof_X(zone,ax+lead*Cos(ang))
+        set ay=Bof_Y(zone,ay+lead*Sin(ang))
+        if SR(GetUnitX(caster),GetUnitY(caster),ax,ay)<=2400. then
+            set ok=BOT_QueuePoint(caster,BOT_Order(caster,'A0O7'),ax,ay)
+        endif
+    elseif not altActive and BOT_Ready(caster,'A0I2') and dist<=1350. then
+        if dist>460. then
+            if GetUnitAbilityLevel(caster,'JlF1')==0 and GetUnitState(caster,UNIT_STATE_MANA)>GetUnitState(caster,UNIT_STATE_MAX_MANA)*.30 and BOT_Ready(caster,'A0HX') then
+                set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'A0HX'))
+            else
+                set ok=BOT_Move(caster,GetUnitX(enemy),GetUnitY(enemy))
+            endif
+        elseif BOT_Use(bi,'A0I2',enemy) then
+            set ok=true
+            call SaveInteger(BOT_DB,bi,290,BOT_Clock+64)
+            call SaveReal(BOT_DB,bi,291,GetUnitX(caster))
+            call SaveReal(BOT_DB,bi,292,GetUnitY(caster))
+            call SaveReal(BOT_DB,bi,293,Atan2(GetUnitY(enemy)-GetUnitY(caster),GetUnitX(enemy)-GetUnitX(caster)))
+            call SaveInteger(BOT_DB,bi,294,BOT_Clock)
+        endif
+    endif
+    if not ok then
+        if BOT_Use(bi,'A19U',enemy) or (not altActive and BOT_Use(bi,'A0O7',enemy)) or BOT_Use(bi,'A0HZ',enemy) then
+            set ok=true
+        elseif BOT_Use(bi,'A0HY',enemy) then
+            set ok=true
+            set channeled=true
+        endif
+    endif
+    if ok then
+        if channeled then
+            set BOT_Wait[bi]=BOT_Clock+4
+        else
+            set BOT_Wait[bi]=BOT_Clock+1
+        endif
+    endif
+endif
+set caster=null
+set zone=null
+return ok
+endfunction
+function BOT_GuyCombo takes integer bi,unit enemy returns boolean
+local unit caster=Hero[bi]
+local integer cid=GetHandleId(caster)
+local integer gate=Guy_Gate(caster)
+local unit qTarget=LoadUnitHandle(HH,cid,StringHash("GuyQ"))
+local real dist=99999.
+local boolean blocked=false
+local boolean ok=false
+if enemy!=null then
+    set dist=BOT_Distance(caster,enemy)
+    set blocked=BOT_BlockedTarget(caster,enemy)
+endif
+if qTarget!=null and UnitIsAlive(qTarget) and BOT_Ready(caster,'GyQ2') then
+    set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'GyQ2'))
+elseif enemy!=null and not blocked and dist<=360. and LoadBoolean(HH,cid,StringHash("GuyNun")) then
+    set ok=BOT_QueueTarget(caster,OrderId("attack"),enemy)
+elseif gate>=8 and enemy!=null then
+    if not blocked and BOT_Use(bi,'GyG4',enemy) then
+        set ok=true
+    elseif not LoadBoolean(HH,cid,StringHash("GuyNightGuyUsed")) and (not blocked or HeroHasShield(enemy)) and dist<=1450. and BOT_Use(bi,'GyF4',enemy) then
+        set ok=true
+    elseif LoadInteger(HH,cid,StringHash("GuyAir"))>0 and dist>580. and dist<=1350. and BOT_Use(bi,'GyD2',enemy) then
+        set ok=true
+    endif
+elseif enemy!=null and not blocked and IsUnitAbilityVisible(caster,'GyT2') and BOT_Ready(caster,'GyT2') then
+    if dist<=550. and GetWidgetLife(enemy)>GetUnitMaxLife(enemy)*.35 and (BOT_Use(bi,'GyG3',enemy) or BOT_Use(bi,'GyR1',enemy) or BOT_Use(bi,'GyW1',enemy)) then
+        set ok=true
+    elseif BOT_Use(bi,'GyT2',enemy) then
+        set ok=true
+    endif
+endif
+if not ok and enemy!=null and not blocked then
+    if BOT_Use(bi,'GyQ1',enemy) or BOT_Use(bi,'GyT1',enemy) then
+        set ok=true
+    elseif BOT_Use(bi,'GyG3',enemy) or BOT_Use(bi,'GyF3',enemy) or BOT_Use(bi,'GyF2',enemy) or BOT_Use(bi,'GyG2',enemy) then
+        set ok=true
+    elseif BOT_Use(bi,'GyW1',enemy) or BOT_Use(bi,'GyR1',enemy) or BOT_Use(bi,'GyD1',enemy) or BOT_Use(bi,'GyG1',enemy) then
+        set ok=true
+    elseif gate==0 and dist<=600. and (GetWidgetLife(caster)<GetUnitMaxLife(caster)*.85 or LoadInteger(BOT_DB,bi,60)>BOT_Clock) and BOT_Ready(caster,'GyF1') then
+        set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'GyF1'))
+    endif
+endif
+if ok then
+    set BOT_Wait[bi]=BOT_Clock+1
+endif
+set caster=null
+set qTarget=null
+return ok
+endfunction
 function BOT_Combo takes integer bcPlayer,unit bcEnemy returns boolean
 local unit bcUnit=Hero[bcPlayer]
 local unit bcTarget=LoadUnitHandle(BOT_DB,bcPlayer,52)
@@ -331865,6 +332441,21 @@ if BOT_Type[bcPlayer]=='H00M' then
 set bcUnit=null
 set bcTarget=null
 return BOT_ZoroCombo(bcPlayer,bcEnemy)
+endif
+if BOT_Type[bcPlayer]=='HIor' then
+set bcUnit=null
+set bcTarget=null
+return BOT_IoriCombo(bcPlayer,bcEnemy)
+endif
+if BOT_Type[bcPlayer]=='H02G' then
+set bcUnit=null
+set bcTarget=null
+return BOT_JellalCombo(bcPlayer,bcEnemy)
+endif
+if BOT_Type[bcPlayer]=='HGai' then
+set bcUnit=null
+set bcTarget=null
+return BOT_GuyCombo(bcPlayer,bcEnemy)
 endif
 if BOT_Type[bcPlayer]=='H02L' then
 set bcQ='A0JD'
@@ -331968,6 +332559,20 @@ if beOK then
     set beZone=null
     return true
 endif
+if BOT_Type[bePlayer]=='H02G' then
+if GetUnitAbilityLevel(beUnit,'JlF1')==0 and GetUnitState(beUnit,UNIT_STATE_MANA)>GetUnitState(beUnit,UNIT_STATE_MAX_MANA)*.20 and BOT_Ready(beUnit,'A0HX') then
+set beOK=BOT_QueueImmediate(beUnit,BOT_Order(beUnit,'A0HX'))
+if beOK then
+set BOT_Wait[bePlayer]=BOT_Clock+1
+endif
+elseif GetUnitAbilityLevel(beUnit,'JlF1')>0 then
+call BOT_Move(beUnit,beX,beY)
+set beOK=true
+endif
+set beUnit=null
+set beZone=null
+return beOK
+endif
 if BOT_Type[bePlayer]=='H10L' then
 if LoadBoolean(HH,GetHandleId(beUnit),SH_LucciSoru) then
 call BOT_Move(beUnit,beX,beY)
@@ -332000,6 +332605,12 @@ elseif BOT_Type[bePlayer]=='H069' and IsUnitAbilityVisible(beUnit,'A1BU') then
 set beAbility='A1BU'
 elseif BOT_Type[bePlayer]=='H04T' then
 set beAbility='A17G'
+elseif BOT_Type[bePlayer]=='HShn' then
+set beAbility='SnF1'
+elseif BOT_Type[bePlayer]=='HGai' and IsUnitAbilityVisible(beUnit,'GyD2') then
+set beAbility='GyD2'
+elseif BOT_Type[bePlayer]=='H02D' and GetHeroLevel(beUnit)>=6 and LoadTimerHandle(HH,GetHandleId(beUnit),StringHash("HakuFMirror"))==null and Haku_FChargesLeft(beUnit)>0 then
+set beAbility='HaF0'
 endif
 set beX=Bof_X(beZone,beX)
 set beY=Bof_Y(beZone,beY)
@@ -332244,6 +332855,132 @@ endif
 set blUnit=null
 return blResult
 endfunction
+function BOT_HakuMirror takes integer bi,unit enemy returns boolean
+local unit caster=Hero[bi]
+local timer mirrorTimer=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))
+local integer mirrorId=0
+local unit currentMirror=null
+local unit bestMirror=null
+local unit candidate=null
+local group mirrors=null
+local rect zone=null
+local real bestScore=99999.
+local real distToEnemy=99999.
+local real candDist=0.
+local real angle=0.
+local real x=0.
+local real y=0.
+local real hp=GetWidgetLife(caster)/GetUnitMaxLife(caster)
+local boolean ok=false
+if GetHeroLevel(caster)<6 then
+    set caster=null
+    set mirrorTimer=null
+    return false
+endif
+if enemy!=null then
+    set distToEnemy=BOT_Distance(caster,enemy)
+endif
+if mirrorTimer!=null then
+    set mirrorId=GetHandleId(mirrorTimer)
+    if LoadInteger(h,mirrorId,1)!=1 then
+        set caster=null
+        set mirrorTimer=null
+        return true
+    endif
+    set currentMirror=LoadUnitHandle(h,mirrorId,17)
+    if BOT_ShouldRetreat(bi) or hp<.40 then
+        set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+        if enemy!=null then
+            set angle=Atan2(GetUnitY(caster)-GetUnitY(enemy),GetUnitX(caster)-GetUnitX(enemy))
+        else
+            set angle=GetUnitFacing(caster)*bj_DEGTORAD
+        endif
+        set x=Bof_X(zone,GetUnitX(caster)+450.*Cos(angle))
+        set y=Bof_Y(zone,GetUnitY(caster)+450.*Sin(angle))
+        if Haku_FChargesLeft(caster)>0 and enemy!=null and distToEnemy<900. then
+            call Haku_FClickPoint(caster,x,y,null)
+            set ok=true
+        elseif BOT_Ready(caster,'HaF2') then
+            set ok=BOT_QueuePoint(caster,BOT_Order(caster,'HaF2'),x,y)
+        endif
+    elseif enemy!=null then
+        set mirrors=CreateGroup()
+        call GroupEnumUnitsInRange(mirrors,GetUnitX(caster),GetUnitY(caster),500.,null)
+        loop
+            set candidate=FirstOfGroup(mirrors)
+            exitwhen candidate==null
+            call GroupRemoveUnit(mirrors,candidate)
+            if candidate!=currentMirror and GetUnitTypeId(candidate)=='hAFm' and UnitIsAlive(candidate) and LoadUnitHandle(HH,GetHandleId(candidate),StringHash("HakuFMirrorCaster"))==caster then
+                set candDist=BOT_Distance(candidate,enemy)
+                if candDist<distToEnemy-100. and candDist<bestScore then
+                    set bestScore=candDist
+                    set bestMirror=candidate
+                endif
+            endif
+        endloop
+        call DestroyGroup(mirrors)
+        set mirrors=null
+        if bestMirror!=null and (not BOT_Ready(caster,'A0GP') or distToEnemy>550.) then
+            call Haku_FClickPoint(caster,GetUnitX(bestMirror),GetUnitY(bestMirror),bestMirror)
+            set ok=true
+        elseif Haku_FChargesLeft(caster)>0 and distToEnemy>380. and distToEnemy<=1000. then
+            call Haku_FClickPoint(caster,GetUnitX(enemy),GetUnitY(enemy),null)
+            set ok=true
+        elseif BOT_Ready(caster,'HaF2') then
+            set ok=BOT_QueuePoint(caster,BOT_Order(caster,'HaF2'),GetUnitX(enemy),GetUnitY(enemy))
+        endif
+    elseif BOT_Ready(caster,'HaF2') then
+        set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+        set ok=BOT_QueuePoint(caster,BOT_Order(caster,'HaF2'),GetRectCenterX(zone),GetRectCenterY(zone))
+    endif
+    if ok then
+        set BOT_Wait[bi]=BOT_Clock+2
+    endif
+    set caster=null
+    set mirrorTimer=null
+    set currentMirror=null
+    set bestMirror=null
+    set candidate=null
+    set zone=null
+    return true
+endif
+if enemy!=null and not BOT_BlockedTarget(caster,enemy) then
+    if distToEnemy>=350. and distToEnemy<=900. and Haku_FChargesLeft(caster)>0 and BOT_Ready(caster,'HaF0') then
+        set ok=BOT_Use(bi,'HaF0',enemy)
+    elseif distToEnemy>450. then
+        set mirrors=CreateGroup()
+        call GroupEnumUnitsInRange(mirrors,GetUnitX(caster),GetUnitY(caster),480.,null)
+        loop
+            set candidate=FirstOfGroup(mirrors)
+            exitwhen candidate==null
+            call GroupRemoveUnit(mirrors,candidate)
+            if GetUnitTypeId(candidate)=='hAFm' and UnitIsAlive(candidate) and LoadUnitHandle(HH,GetHandleId(candidate),StringHash("HakuFMirrorCaster"))==caster then
+                set candDist=BOT_Distance(candidate,enemy)
+                if candDist<distToEnemy-120. and candDist<bestScore then
+                    set bestScore=candDist
+                    set bestMirror=candidate
+                endif
+            endif
+        endloop
+        call DestroyGroup(mirrors)
+        set mirrors=null
+        if bestMirror!=null then
+            call Haku_FClickPoint(caster,GetUnitX(bestMirror),GetUnitY(bestMirror),bestMirror)
+            set ok=true
+        endif
+    endif
+endif
+if ok then
+    set BOT_Wait[bi]=BOT_Clock+2
+endif
+set caster=null
+set mirrorTimer=null
+set currentMirror=null
+set bestMirror=null
+set candidate=null
+set zone=null
+return ok
+endfunction
 function BOT_Extras takes integer bxPlayer,unit bxEnemy returns boolean
 local unit bxUnit=Hero[bxPlayer]
 local integer bxAbility=0
@@ -332251,6 +332988,16 @@ local real bxDistance=99999.
 local boolean bxOK=false
 local boolean nejiDashE=false
 local unit nejiFocus
+local integer shuVoid=0
+local integer shuSlot=0
+local unit shuAlly=null
+local unit shuPick=null
+local real shuBest=550.
+local real shuDist=0.
+local integer shnIdx=0
+local integer shnEn=0
+local integer shnAl=0
+local unit shnUnit=null
 if bxEnemy!=null then
 set bxDistance=BOT_Distance(bxUnit,bxEnemy)
 endif
@@ -332289,6 +333036,114 @@ elseif BOT_Type[bxPlayer]=='H054' and bxDistance<=1250. then
 set bxAbility='A10T'
 elseif BOT_Type[bxPlayer]=='H05N' and bxDistance<=1250. then
 set bxAbility='A14W'
+elseif BOT_Type[bxPlayer]=='H02G' and GetHeroLevel(bxUnit)>=25 and BOT_Ready(bxUnit,'A139') then
+set shuBest=450.
+loop
+exitwhen shuSlot>=10
+set shuAlly=Hero[shuSlot]
+if shuAlly!=null and shuAlly!=bxUnit and UnitIsAlive(shuAlly) and IsUnitAlly(shuAlly,OwnerOf(bxUnit)) and not Sh_InZone(shuAlly) then
+set shuDist=BOT_Distance(bxUnit,shuAlly)
+if shuDist<shuBest then
+set shuBest=shuDist
+set shuPick=shuAlly
+endif
+endif
+set shuSlot=shuSlot+1
+endloop
+if shuPick!=null then
+if shuBest<=100. then
+set bxOK=BOT_QueueTarget(bxUnit,BOT_Order(bxUnit,'A139'),shuPick)
+elseif bxEnemy==null or bxDistance>900. then
+set bxOK=BOT_Move(bxUnit,GetUnitX(shuPick),GetUnitY(shuPick))
+endif
+endif
+endif
+if not bxOK and bxAbility==0 and BOT_Type[bxPlayer]=='HIor' then
+set bxOK=BOT_IoriCombo(bxPlayer,null)
+elseif not bxOK and bxAbility==0 and BOT_Type[bxPlayer]=='HGai' and LoadUnitHandle(HH,GetHandleId(bxUnit),StringHash("GuyQ"))!=null and BOT_Ready(bxUnit,'GyQ2') then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'GyQ2'))
+elseif not bxOK and bxAbility==0 and BOT_Type[bxPlayer]=='H027' then
+if udg_B and not Sh_InZone(bxUnit) and BOT_Ready(bxUnit,'A0G0') and not BOT_ShouldRetreat(bxPlayer) then
+set shuSlot=0
+loop
+exitwhen shuSlot>=10 or bxOK
+set shuAlly=Hero[shuSlot]
+if shuAlly!=null and UnitIsAlive(shuAlly) and IsUnitEnemy(shuAlly,OwnerOf(bxUnit)) and not Sh_InZone(shuAlly) and not IsUnitInvulnerable(shuAlly) then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'A0G0'))
+endif
+set shuSlot=shuSlot+1
+endloop
+set shuSlot=0
+set shuAlly=null
+endif
+if not bxOK then
+set shuVoid=LoadInteger(h,PId(OwnerOf(bxUnit)),SH_Void)
+if shuVoid!=0 and GetUnitAbilityLevel(bxUnit,shuVoid)==0 then
+set shuVoid=0
+endif
+if shuVoid==0 and BOT_Ready(bxUnit,'A0FN') then
+loop
+exitwhen shuSlot>=10
+set shuAlly=Hero[shuSlot]
+if shuAlly!=null and shuAlly!=bxUnit and UnitIsAlive(shuAlly) and IsUnitAlly(shuAlly,OwnerOf(bxUnit)) and not Sh_InZone(shuAlly) then
+set shuDist=BOT_Distance(bxUnit,shuAlly)
+if shuDist<shuBest then
+set shuBest=shuDist
+set shuPick=shuAlly
+endif
+endif
+set shuSlot=shuSlot+1
+endloop
+if shuPick==null and bxEnemy!=null and bxDistance<=220. then
+set shuPick=bxEnemy
+endif
+if shuPick!=null then
+if BOT_Distance(bxUnit,shuPick)<=180. then
+set bxOK=BOT_QueueTarget(bxUnit,BOT_Order(bxUnit,'A0FN'),shuPick)
+elseif bxEnemy==null or bxDistance>650. then
+set bxOK=BOT_Move(bxUnit,GetUnitX(shuPick),GetUnitY(shuPick))
+endif
+endif
+elseif shuVoid=='A0FP' and BOT_Ready(bxUnit,'A0FP') then
+set shuPick=BOT_HealTarget(bxUnit,1450.,.78)
+if shuPick==null and GetWidgetLife(bxUnit)<GetUnitMaxLife(bxUnit)*.78 then
+set shuPick=bxUnit
+endif
+if shuPick!=null then
+set bxOK=BOT_QueueTarget(bxUnit,BOT_Order(bxUnit,'A0FP'),shuPick)
+endif
+elseif shuVoid=='A0SI' and bxEnemy!=null and bxDistance<=850. and (GetWidgetLife(bxUnit)<GetUnitMaxLife(bxUnit)*.85 or LoadInteger(BOT_DB,bxPlayer,60)>BOT_Clock) and BOT_Ready(bxUnit,'A0SI') then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'A0SI'))
+elseif shuVoid!=0 and bxEnemy!=null and not BOT_BlockedTarget(bxUnit,bxEnemy) then
+set bxOK=BOT_Use(bxPlayer,shuVoid,bxEnemy)
+endif
+endif
+elseif not bxOK and bxAbility==0 and BOT_Type[bxPlayer]=='HShn' and bxEnemy!=null and not BOT_BlockedTarget(bxUnit,bxEnemy) then
+if LoadBoolean(HH,GetHandleId(bxUnit),SH_ShnMask) and BOT_Use(bxPlayer,'SnEc',bxEnemy) then
+set bxOK=true
+elseif bxDistance<=590. and (LoadBoolean(HH,GetHandleId(bxUnit),SH_ShnMask) or GetWidgetLife(bxEnemy)<GetUnitMaxLife(bxEnemy)*.75) and BOT_Use(bxPlayer,'SnG1',bxEnemy) then
+set bxOK=true
+elseif bxDistance<=380. and BOT_Use(bxPlayer,'SnD1',bxEnemy) then
+set bxOK=true
+elseif bxDistance<=1100. and BOT_Ready(bxUnit,'SnT1') then
+loop
+exitwhen shnIdx>=10
+set shnUnit=Hero[shnIdx]
+if shnUnit!=null and shnUnit!=bxUnit and UnitIsAlive(shnUnit) and not Sh_InZone(shnUnit) and BOT_Distance(bxUnit,shnUnit)<=1100. then
+if IsUnitEnemy(shnUnit,OwnerOf(bxUnit)) then
+set shnEn=shnEn+1
+else
+set shnAl=shnAl+1
+endif
+endif
+set shnIdx=shnIdx+1
+endloop
+if shnEn>=2 or (shnEn>=1 and shnAl==0 and GetWidgetLife(bxEnemy)>GetUnitMaxLife(bxEnemy)*.35) then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'SnT1'))
+endif
+endif
+elseif not bxOK and bxAbility==0 and BOT_Type[bxPlayer]=='H02D' then
+set bxOK=BOT_HakuMirror(bxPlayer,bxEnemy)
 endif
 if bxAbility!=0 and BOT_Ready(bxUnit,bxAbility) then
 set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,bxAbility))
@@ -332307,6 +333162,9 @@ if bxOK then
 set BOT_Wait[bxPlayer]=BOT_Clock+2
 endif
 set bxUnit=null
+set shuAlly=null
+set shuPick=null
+set shnUnit=null
 return bxOK
 endfunction
 function BOT_PrioritySpell takes integer bpPlayer,unit bpEnemy returns boolean
@@ -332330,8 +333188,68 @@ endfunction
 function BOT_Form takes integer bfPlayer,unit bfEnemy returns boolean
 local unit bfUnit=Hero[bfPlayer]
 local integer bfId=0
+local integer bfGate=0
 local real bfMP=GetUnitState(bfUnit,UNIT_STATE_MANA)/RMaxBJ(1.,GetUnitState(bfUnit,UNIT_STATE_MAX_MANA))
 local boolean bfOK=false
+if BOT_Type[bfPlayer]=='HGai' then
+set bfGate=Guy_Gate(bfUnit)
+if bfEnemy!=null and BOT_Distance(bfUnit,bfEnemy)<=1350. and BOT_Ready(bfUnit,'GyE1') then
+if bfGate<7 and GetWidgetLife(bfUnit)/GetUnitMaxLife(bfUnit)>.35 then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'GyE1'))
+elseif bfGate==7 and GetHeroLevel(bfUnit)>=20 and BOT_Distance(bfUnit,bfEnemy)<=1100. and (GetWidgetLife(bfUnit)/GetUnitMaxLife(bfUnit)<.55 or GetWidgetLife(bfEnemy)/GetUnitMaxLife(bfEnemy)<.55) then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'GyE1'))
+endif
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
+if BOT_Type[bfPlayer]=='HShn' then
+if LoadBoolean(HH,GetHandleId(bfUnit),SH_ShnMask) then
+if (bfEnemy==null or BOT_Distance(bfUnit,bfEnemy)>1650.) and BOT_Ready(bfUnit,'SnE2') then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'SnE2'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+elseif bfEnemy!=null and BOT_Distance(bfUnit,bfEnemy)<=1350. and LoadReal(HH,GetHandleId(bfUnit),SH_ShnMaskRes)>=4. and BOT_Ready(bfUnit,'SnE1') then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'SnE1'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
+if BOT_Type[bfPlayer]=='H02G' then
+if GetUnitAbilityLevel(bfUnit,'JlF1')>0 then
+if (not IsUnitMoving(bfUnit) and not BOT_Casting[bfPlayer] and LoadInteger(BOT_DB,bfPlayer,60)<=BOT_Clock) or bfMP<.18 then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'A2HX'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+1
+endif
+endif
+elseif (IsUnitMoving(bfUnit) or LoadInteger(BOT_DB,bfPlayer,60)>BOT_Clock or LoadInteger(BOT_DB,bfPlayer,186)>BOT_Clock) and bfMP>.25 and BOT_Ready(bfUnit,'A0HX') then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'A0HX'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+1
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
+if BOT_Type[bfPlayer]=='H05D' then
+if ((bfEnemy!=null and BOT_Distance(bfUnit,bfEnemy)<=1400.) or GetWidgetLife(bfUnit)/GetUnitMaxLife(bfUnit)<.70) and BOT_Ready(bfUnit,'A141') then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'A141'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
 if BOT_Type[bfPlayer]=='H012' then
 if GetUnitTypeId(bfUnit)=='H012' and GetHeroLevel(bfUnit)>=25 and bfEnemy!=null and BOT_Distance(bfUnit,bfEnemy)<=1200. and BOT_Ready(bfUnit,'A07U') then
 set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'A07U'))
@@ -332714,6 +333632,47 @@ elseif ty=='H04C' then
     elseif BOT_Ready(caster,'A0UQ') then
         set spell='A0UQ'
     endif
+elseif ty=='H05D' then
+    if BOT_Ready(caster,'A13Y') then
+        set ally=BOT_HealTarget(caster,900.,.72)
+        if ally==null and GetWidgetLife(caster)<GetUnitMaxLife(caster)*.65 then
+            set ally=caster
+        endif
+        if ally!=null then
+            if BOT_Distance(caster,ally)<=149. then
+                set spell='A13Y'
+                set mode=1
+            else
+                call BOT_Move(caster,GetUnitX(ally),GetUnitY(ally))
+                set result=true
+            endif
+        endif
+    endif
+    if not result and spell==0 and BOT_Ready(caster,'A146') and GetUnitState(caster,UNIT_STATE_MANA)>GetUnitState(caster,UNIT_STATE_MAX_MANA)*.50 then
+        set slot=0
+        set closest=600.
+        loop
+            exitwhen slot>=10
+            set allyHero=Hero[slot]
+            if allyHero!=null and allyHero!=caster and UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) and not Sh_InZone(allyHero) and GetUnitState(allyHero,UNIT_STATE_MANA)<GetUnitState(allyHero,UNIT_STATE_MAX_MANA)*.45 then
+                set distance=BOT_Distance(caster,allyHero)
+                if distance<closest then
+                    set closest=distance
+                    set ally=allyHero
+                endif
+            endif
+            set slot=slot+1
+        endloop
+        if ally!=null then
+            if closest<=149. then
+                set spell='A146'
+                set mode=1
+            elseif not BOT_ShouldRetreat(bi) then
+                call BOT_Move(caster,GetUnitX(ally),GetUnitY(ally))
+                set result=true
+            endif
+        endif
+    endif
 endif
 if spell!=0 then
     if mode==0 then
@@ -332931,9 +333890,9 @@ return moved
 endfunction
 // 1: back line, 2: support, 3: front line. Use the tavern's roles for other tanks and supports.
 function BOT_PositionRole takes integer heroType returns integer
-if heroType=='H014' or heroType=='H00K' or heroType=='H00J' or heroType=='H04T' or heroType=='H018' or heroType=='H069' then
+if heroType=='H014' or heroType=='H00K' or heroType=='H00J' or heroType=='H04T' or heroType=='H018' or heroType=='H069' or heroType=='H02G' then
 return 1
-elseif heroType=='H051' or heroType=='HAlb' or heroType=='H060' or heroType=='HGrp' or heroType=='H00Y' or heroType=='H02L' or LoadBoolean(TavRoleHT,heroType,9) then
+elseif heroType=='H051' or heroType=='HAlb' or heroType=='H060' or heroType=='HGrp' or heroType=='H00Y' or heroType=='H02L' or heroType=='HGai' or LoadBoolean(TavRoleHT,heroType,9) then
 return 3
 elseif LoadBoolean(TavRoleHT,heroType,6) then
 return 2
@@ -333177,6 +334136,7 @@ call SaveInteger(BOT_DB,bi,104,0)
 call RemoveSavedInteger(BOT_DB,bi,260)
 call RemoveSavedInteger(BOT_DB,bi,262)
 call RemoveSavedInteger(BOT_DB,bi,264)
+call RemoveSavedInteger(BOT_DB,bi,290)
 if positionRole==3 then
     call SaveInteger(BOT_DB,bi,270,BOT_Clock+48)
 endif
@@ -333192,7 +334152,7 @@ if castOrder!=0 and not BOT_Casting[bi] and LoadInteger(BOT_DB,bi,262)==castOrde
     set u=null
     return
 endif
-if (BOT_Type[bi]=='H04C' and GetUnitAbilityLevel(u,'A0UL')>0 and GetUnitCurrentOrder(u)==OrderId("doom")) or BOT_RengokuRelease(bi) or BOT_Casting[bi] or BOT_Defend(bi) then
+if (BOT_Type[bi]=='H04C' and GetUnitAbilityLevel(u,'A0UL')>0 and GetUnitCurrentOrder(u)==OrderId("doom")) or (BOT_Type[bi]=='H05D' and (GetUnitCurrentOrder(u)==OrderId("drain") or GetUnitCurrentOrder(u)==OrderId("flare"))) or BOT_RengokuRelease(bi) or BOT_Casting[bi] or BOT_Defend(bi) then
 set u=null
 return
 endif
@@ -333297,7 +334257,7 @@ endif
 endif
 set leader=null
 endif
-if ((BOT_Type[bi]=='H074' or BOT_Type[bi]=='H051' or BOT_Type[bi]=='H04C') and BOT_Support(bi)) or (BOT_Type[bi]=='H04T' and BOT_Sinon(bi,e)) then
+if ((BOT_Type[bi]=='H074' or BOT_Type[bi]=='H051' or BOT_Type[bi]=='H04C' or BOT_Type[bi]=='H05D') and BOT_Support(bi)) or (BOT_Type[bi]=='H04T' and BOT_Sinon(bi,e)) then
 set u=null
 set e=null
 return

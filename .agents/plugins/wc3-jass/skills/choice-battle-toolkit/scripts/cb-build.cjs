@@ -54,8 +54,8 @@ function applyBetaLabel(betaNum) {
     const orig = fs.readFileSync(fp, 'utf8');
     backups.set(fp, orig);
     let mod = orig
-      .replace(/(map_name\s*=\s*"Choice Battle v\d+\.\d+\.\d+)(?:\s+Beta\s*\d+)?(\s+U=)/g, `$1 ${label}$2`)
-      .replace(/(Choice Battle \|r\|c0000FFFFv\d+\.\d+\.\d+)(?:\s+Beta\s*\d+)?((?:\s+EN)?\|r)/g, `$1 ${label}$2`);
+      .replace(/(map_name\s*=\s*"Choice Battle v\d+\.\d+(?:\.\d+)*)(?:\s+Beta\s*\d+)?(\s+U=)/g, `$1 ${label}$2`)
+      .replace(/(Choice Battle \|r\|c0000FFFFv\d+\.\d+(?:\.\d+)*)(?:\s+Beta\s*\d+)?((?:\s+EN)?\|r)/g, `$1 ${label}$2`);
     if (mod !== orig) fs.writeFileSync(fp, mod, 'utf8');
   }
   return () => {
