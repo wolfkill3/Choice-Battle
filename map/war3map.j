@@ -1354,6 +1354,24 @@ real array CBS_AbCastRange
 string array CBS_AbIcon
 integer array CBS_AbSlot
 image array CBS_RangeRing
+constant real ATALANTA_ARROW_STEP=75.
+constant real ATALANTA_ARROW_MIN_DISTANCE=2500.
+constant real ATALANTA_ARROW_CHARGE_PER_SECOND=300.
+constant real ATALANTA_ARROW_HIT_RADIUS=100.
+constant real ATALANTA_AIR_ARROW_AOE=300.
+constant real ATALANTA_ALTER_Q_HIT_RADIUS=150.
+constant real ATALANTA_ALTER_W_HIT_RADIUS=225.
+constant real ATALANTA_T_HIT_RADIUS=950.
+constant real ATALANTA_ALTER_T_HIT_RADIUS=2450.
+constant real ATALANTA_R_HIT_RADIUS=400.
+constant real ATALANTA_APPLE_PICKUP_RADIUS=125.
+constant real LI_Q_DASH_REACH=1000.
+constant real LI_W_DASH_REACH=1550.
+constant real LI_W_HIT_RADIUS=200.
+constant real LI_E_FORWARD_REACH=1700.
+constant real LI_E_RETURN_LEG=1000.
+constant real LI_E_TURN_ANGLE=65.
+constant real LI_E_HIT_RADIUS=350.
 constant real VEGETA_FINAL_EXPLOSION_RADIUS=1250.
 constant real VEGETA_FLASH_INITIAL_RADIUS=200.
 constant real VEGETA_FLASH_RADIUS_LIMIT=550.
@@ -1368,6 +1386,7 @@ real CBS_RangeBoundaryLength=0.
 real CBS_RangeBoundaryNear=0.
 real CBS_RangeBoundaryFar=0.
 real CBS_RangeBoundaryFlashRadius=0.
+integer CBS_RangeBoundarySpell=0
 boolean array CBS_RangeShown
 real array CBS_RangeSize
 real array CBS_RangeX
@@ -64412,7 +64431,7 @@ call CBS_RngSet('A1BZ',1400.,0.,0)
 call CBS_RngSet('A1C9',1250.,0.,0)
 call CBS_RngSet('A1CG',900.,0.,0)
 call CBS_RngSet('A1CW',1000.,0.,0)
-call CBS_RngSet('A1CU',1550.,0.,0)
+call CBS_RngSet('A1CU',LI_W_DASH_REACH,LI_W_HIT_RADIUS,1)
 call CBS_RngSet('A1CX',1000.,0.,0)
 call CBS_RngSet('A2M2',3000.,0.,0)
 call CBS_RngSet('A27Q',1500.,125.,0)
@@ -64515,15 +64534,15 @@ call CBS_RngSet('IcD1',700.,0.,0)
 call CBS_RngSet('IcW1',1100.,300.,0)
 call CBS_RngSet('IcE1',800.,0.,0)
 call CBS_RngSet('IcD2',500.,0.,0)
-call CBS_RngSet('IcQ3',1750.,0.,0)
-call CBS_RngSet('IcE2',850.,500.,0)
+call CBS_RngSet('IcQ3',1700.,225.,1)
+call CBS_RngSet('IcE2',850.,0.,0)
 call CBS_RngSet('IcR2',850.,0.,0)
 call CBS_RngSet('IcD4',800.,0.,0)
 call CBS_RngSet('IcW3',850.,0.,0)
-call CBS_RngSet('IcR3',3000.,0.,0)
+call CBS_RngSet('IcR3',3055.,350.,1)
 call CBS_RngSet('IcT5',850.,0.,0)
 call CBS_RngSet('MadD',1000.,350.,2)
-call CBS_RngSet('MaQ1',1500.,125.,1)
+call CBS_RngSet('MaQ1',4000.,125.,1)
 call CBS_RngSet('MadW',1000.,0.,0)
 call CBS_RngSet('MaE1',1500.,0.,0)
 call CBS_RngSet('MadR',800.,0.,0)
@@ -64543,7 +64562,7 @@ call CBS_RngSet('BelW',1500.,0.,0)
 call CBS_RngSet('BelE',1000.,0.,0)
 call CBS_RngSet('BelT',750.,750.,0)
 call CBS_RngSet('Ao69',1000.,0.,0)
-call CBS_RngSet('Ao51',2000.,150.,1)
+call CBS_RngSet('Ao51',1900.,150.,1)
 call CBS_RngSet('Ao52',2500.,225.,1)
 call CBS_RngSet('Ao55',0.,500.,0)
 call CBS_RngSet('Ao67',0.,900.,2)
@@ -64596,7 +64615,7 @@ call CBS_RngSet('SiR1',6500.,250.,1)
 call CBS_RngSet('SiT1',6000.,1800.,1)
 call CBS_RngSet('RsR2',900.,0.,0)
 call CBS_RngSet('RsW2',0.,250.,0)
-call CBS_RngSet('RsQ2',2000.,300.,1)
+call CBS_RngSet('RsQ2',2100.,300.,1)
 call CBS_RngSet('RsD1',1000.,200.,1)
 call CBS_RngSet('RsD2',1000.,200.,1)
 call CBS_RngSet('RsD3',1000.,200.,1)
@@ -65189,8 +65208,8 @@ call CBS_RngSet('A0RM',2500.,400.,0)
 call CBS_RngSet('A0RN',1300.,350.,0)
 call CBS_RngSet('A0RP',0.,1000.,2)
 call CBS_RngSet('A0RQ',3000.,0.,0)
-call CBS_RngSet('A0RR',3000.,0.,0)
-call CBS_RngSet('A0RU',4000.,0.,0)
+call CBS_RngSet('A0RR',3007.5,0.,0)
+call CBS_RngSet('A0RU',4028.,0.,0)
 call CBS_RngSet('A0RV',1000.,0.,0)
 call CBS_RngSet('A0SH',1200.,0.,0)
 call CBS_RngSet('A0SG',2000.,390.,1)
@@ -65329,9 +65348,30 @@ endif
 return maxSteps
 endfunction
 
-function CBS_RangeDrawBoundaries takes real originX, real originY, real heading, real length, real nearWidth, real farWidth, real finalFlashRadius returns nothing
+function CBS_AquariusWidth takes real forwardOffset returns real
+local integer branch=0
+local real angle
+local real distance
+local real delta
+local real width=1.
+// The five waves start 230 ahead, separate by 20 degrees and move 16 steps of 95.
+loop
+exitwhen branch>2
+set angle=I2R(branch)*20.*bj_DEGTORAD
+set distance=RMaxBJ(95.,RMinBJ(1520.,(forwardOffset-230.+300.*Sin(angle))/Cos(angle)))
+set delta=forwardOffset-230.-distance*Cos(angle)
+if RAbsBJ(delta)<300. then
+set width=RMaxBJ(width,distance*Sin(angle)+SquareRoot(90000.-delta*delta))
+endif
+set branch=branch+1
+endloop
+return width
+endfunction
+
+function CBS_RangeDrawBoundaries takes real originX, real originY, real heading, real length, real nearWidth, real farWidth, real finalFlashRadius, integer spellId returns nothing
 local integer boundaryIndex=0
 local integer segment=0
+local boolean liOrbit=spellId=='A1CV'
 local real alongX
 local real alongY
 local real acrossX
@@ -65345,6 +65385,13 @@ local real startY
 local real endX
 local real endY
 local real side
+local real legX=originX
+local real legY=originY
+local real nextLegX=originX
+local real nextLegY=originY
+local real legAngle
+local real legLength
+local real fanHeading
 local integer flashSteps=0
 local integer flashTailStart=0
 local integer flashSample=1
@@ -65354,7 +65401,7 @@ local real flashRemaining=length
 local boolean visible=length>0. and nearWidth>0. and farWidth>0.
 local lightning boundary
 if visible then
-if CBS_RangeBoundaryVisible and RAbsBJ(CBS_RangeBoundaryX-originX)<.5 and RAbsBJ(CBS_RangeBoundaryY-originY)<.5 and RAbsBJ(CBS_RangeBoundaryHeading-heading)<.001 and CBS_RangeBoundaryLength==length and CBS_RangeBoundaryNear==nearWidth and CBS_RangeBoundaryFar==farWidth and CBS_RangeBoundaryFlashRadius==finalFlashRadius then
+if CBS_RangeBoundaryVisible and RAbsBJ(CBS_RangeBoundaryX-originX)<.5 and RAbsBJ(CBS_RangeBoundaryY-originY)<.5 and RAbsBJ(CBS_RangeBoundaryHeading-heading)<.001 and CBS_RangeBoundaryLength==length and CBS_RangeBoundaryNear==nearWidth and CBS_RangeBoundaryFar==farWidth and CBS_RangeBoundaryFlashRadius==finalFlashRadius and CBS_RangeBoundarySpell==spellId then
 return
 endif
 set CBS_RangeBoundaryX=originX
@@ -65364,6 +65411,7 @@ set CBS_RangeBoundaryLength=length
 set CBS_RangeBoundaryNear=nearWidth
 set CBS_RangeBoundaryFar=farWidth
 set CBS_RangeBoundaryFlashRadius=finalFlashRadius
+set CBS_RangeBoundarySpell=spellId
 set alongX=Cos(heading)
 set alongY=Sin(heading)
 set acrossX=-alongY
@@ -65394,16 +65442,54 @@ set flashSample=flashSample+1
 endloop
 set segmentEnd=I2R(flashSample+1)*VEGETA_FLASH_STEP/length
 set width2=flashWidth
+elseif spellId=='A1EM' then
+if segment==0 then
+set segmentEnd=230./length
+elseif segment==1 then
+set segmentEnd=800./length
+elseif segment==2 then
+set segmentEnd=(230.+1520.*Cos(40.*bj_DEGTORAD))/length
+endif
+set width2=CBS_AquariusWidth(length*segmentEnd)
+endif
+if liOrbit then
+set legAngle=heading
+set legLength=length
+if segment==2 then
+set legAngle=heading+bj_PI-LI_E_TURN_ANGLE*bj_DEGTORAD
+set legLength=2.*LI_E_RETURN_LEG
+elseif segment>0 then
+set legAngle=heading+bj_PI+LI_E_TURN_ANGLE*bj_DEGTORAD
+set legLength=LI_E_RETURN_LEG
+endif
+set nextLegX=legX+legLength*Cos(legAngle)
+set nextLegY=legY+legLength*Sin(legAngle)
+set acrossX=-Sin(legAngle)
+set acrossY=Cos(legAngle)
 endif
 set side=-1.
 loop
 exitwhen side>1.
 set boundary=CBS_RangeBoundary[boundaryIndex]
 if boundary!=null then
+if spellId=='MaQ1' and length==1535. then
+// Each outer arrow in the five-arrow volley is 60 degrees from the centre.
+set fanHeading=heading+side*60.*bj_DEGTORAD
+set startX=originX+Cos(fanHeading)*length*segmentStart-Sin(fanHeading)*width1*side
+set startY=originY+Sin(fanHeading)*length*segmentStart+Cos(fanHeading)*width1*side
+set endX=originX+Cos(fanHeading)*length*segmentEnd-Sin(fanHeading)*width2*side
+set endY=originY+Sin(fanHeading)*length*segmentEnd+Cos(fanHeading)*width2*side
+elseif liOrbit then
+set startX=legX+acrossX*width1*side
+set startY=legY+acrossY*width1*side
+set endX=nextLegX+acrossX*width2*side
+set endY=nextLegY+acrossY*width2*side
+else
 set startX=originX+alongX*length*segmentStart+acrossX*width1*side
 set startY=originY+alongY*length*segmentStart+acrossY*width1*side
 set endX=originX+alongX*length*segmentEnd+acrossX*width2*side
 set endY=originY+alongY*length*segmentEnd+acrossY*width2*side
+endif
 call MoveLightningEx(boundary,false,startX,startY,GetAxisZEx(startX,startY,0,true,false)+25.,endX,endY,GetAxisZEx(endX,endY,0,true,false)+25.)
 if not CBS_RangeBoundaryVisible then
 call SetLightningColor(boundary,.56,.88,1.,.82)
@@ -65414,6 +65500,8 @@ set side=side+2.
 endloop
 set width1=width2
 set segmentStart=segmentEnd
+set legX=nextLegX
+set legY=nextLegY
 set segment=segment+1
 endloop
 elseif CBS_RangeBoundaryVisible then
@@ -65549,6 +65637,16 @@ if GetUnitAbilityLevel(caster,'VGH4')>0 or GetUnitAbilityLevel(caster,'VGH5')>0 
 return 5500.
 endif
 return 3500.
+endfunction
+
+function CBS_AtalantaArrowReach takes real charge returns real
+local real distance=ATALANTA_ARROW_MIN_DISTANCE+2.*ATALANTA_ARROW_CHARGE_PER_SECOND*charge
+local integer steps=R2I(distance/ATALANTA_ARROW_STEP)
+if I2R(steps)*ATALANTA_ARROW_STEP<distance then
+set steps=steps+1
+endif
+// The arrow starts one step in front of Atalanta.
+return I2R(steps+1)*ATALANTA_ARROW_STEP
 endfunction
 
 function CBS_RangeTick takes nothing returns nothing
@@ -65823,9 +65921,50 @@ elseif id=='A1E5' then
 set reach=900.+100.*I2R(GetUnitAbilityLevel(selectedHero,'A1E5'))
 set area=0.
 elseif id=='MaQ1' then
-set reach=1500.
-set area=125.
-set areaAlongHeading=1500.
+if GetUnitTypeId(selectedHero)=='HMad' and GetUnitAbilityLevel(selectedHero,'MaR1')==0 then
+set reach=4000.
+set area=0.
+set nearWidth=125.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif aiming and CBS_RangeAim==id and slot<0 and SquareRootPoint(x,y,areaX,areaY)>1500. then
+set reach=0.
+set area=450.
+else
+// Each arrow spawns 35 ahead and travels 1500 more.
+set reach=1535.
+set area=0.
+set nearWidth=125.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+endif
+elseif id=='MaT1' or id=='MaR2' then
+set reach=0.
+set area=1000.
+elseif id=='MaT2' then
+set reach=0.
+set area=0.
+elseif id=='RsQ2' then
+// The first beam check is 200 ahead of Roshi. The last is at 200+19*100.
+set reach=2100.
+set area=0.
+set nearWidth=300.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif id=='A0RR' then
+// Cero and Cero Oscuras share their launch offset, acceleration and collision radius.
+set reach=3007.5
+set area=0.
+set nearWidth=161.25
+set farWidth=264.75
+set areaAlongHeading=reach
+elseif id=='A0RU' then
+// The last step crosses the nominal range. Earlier collisions detonate on contact.
+set reach=4028.
+set area=800.
+set nearWidth=140.
+set farWidth=nearWidth
+set areaAlongHeading=reach
 elseif id=='SuF1' then
 set reach=1600.
 set area=280.
@@ -65917,14 +66056,35 @@ elseif id=='A1BS' then
 set reach=600.
 set area=200.
 set areaAlongHeading=600.
+elseif id=='AST2' then
+set area=600.
+elseif id=='A0DJ' then
+set reach=1480.
+set area=0.
+set nearWidth=200.+180.*Sin(10.*bj_DEGTORAD)
+set farWidth=200.+reach*Sin(10.*bj_DEGTORAD)
+set areaAlongHeading=reach
+elseif id=='DSE1' then
+set reach=2180.
+set area=0.
+set nearWidth=100.+140.*Sin(15.*bj_DEGTORAD)
+set farWidth=100.+reach*Sin(15.*bj_DEGTORAD)
+set areaAlongHeading=reach
 elseif id=='A1CT' then
-set reach=1550.
-set area=200.
-set areaAlongHeading=1550.
+set reach=LI_Q_DASH_REACH
+set area=0.
+elseif id=='A1CU' then
+set reach=LI_W_DASH_REACH
+set area=0.
+set nearWidth=LI_W_HIT_RADIUS
+set farWidth=nearWidth
+set areaAlongHeading=reach
 elseif id=='A1CV' then
-set reach=1000.
-set area=350.
-set areaAlongHeading=1000.
+set reach=LI_E_FORWARD_REACH
+set area=0.
+set nearWidth=LI_E_HIT_RADIUS
+set farWidth=nearWidth
+set areaAlongHeading=reach
 elseif id=='A1FM' then
 set reach=2200.
 set area=170.
@@ -65934,9 +66094,9 @@ set reach=2100.
 set area=150.
 set areaAlongHeading=2100.
 elseif id=='A1IA' then
-set reach=800.
-set area=200.
-set areaAlongHeading=800.
+set reach=1620.
+set area=100.
+set areaAlongHeading=reach
 elseif id=='A1IF' then
 set reach=1500.
 set area=150.
@@ -66084,24 +66244,121 @@ endif
 set area=0.
 set farWidth=nearWidth
 set areaAlongHeading=reach
-elseif id=='A1DW' then
-set reach=800.
+elseif id=='A1DS' then
 set area=0.
+if GetUnitTypeId(selectedHero)=='H06L' then
+// 32 movement and collision steps of 40 before the 1250 stop threshold.
+set reach=1280.
+set nearWidth=ATALANTA_ALTER_Q_HIT_RADIUS
+set farWidth=nearWidth
+set areaAlongHeading=reach
+else
+set minReach=CBS_AtalantaArrowReach(0.)
+set reach=CBS_AtalantaArrowReach(2.)
+endif
+elseif id=='A1DT' then
+if GetUnitAbilityLevel(selectedHero,'A1DV')>0 then
+set reach=0.
+set area=ATALANTA_AIR_ARROW_AOE
+else
+set reach=CBS_AtalantaArrowReach(LoadReal(h,GetHandleId(selectedHero),SH_QRng))
+set area=0.
+set nearWidth=ATALANTA_ARROW_HIT_RADIUS
+set farWidth=nearWidth
+set areaAlongHeading=reach
+endif
+elseif id=='A1DW' then
+set area=0.
+if GetUnitTypeId(selectedHero)=='H06L' then
+// The projectile starts 25 ahead and moves 50 times by 50.
+set reach=2525.
+set nearWidth=ATALANTA_ALTER_W_HIT_RADIUS
+set farWidth=nearWidth
+set areaAlongHeading=reach
+else
+// The 1100 jump is followed by a decelerating slide of about 256.16.
+set reach=1356.
+endif
+elseif id=='A1DX' then
+set reach=0.
+set area=0.
+set castOrAttack=0.
+elseif id=='A1DY' then
+set reach=1000.
+set area=ATALANTA_R_HIT_RADIUS
 elseif id=='A1DZ' then
-set reach=2500.
-set area=950.
+set reach=0.
+if GetUnitTypeId(selectedHero)=='H06L' then
+set area=ATALANTA_ALTER_T_HIT_RADIUS
+set areaX=x
+set areaY=y
+else
+set area=ATALANTA_T_HIT_RADIUS
+endif
+elseif id=='A1E0' then
+set reach=800.
+set area=ATALANTA_APPLE_PICKUP_RADIUS
+if aiming and CBS_RangeAim==id and slot<0 and IsTerrainPathable(areaX,areaY,PATHING_TYPE_FLYABILITY) then
+set areaX=x
+set areaY=y
+endif
 elseif id=='A1EM' then
-set reach=1800.
-set area=250.
-set areaAlongHeading=1800.
+set reach=1750.
+set area=0.
+set nearWidth=1.
+set farWidth=1.
+set areaAlongHeading=reach
 elseif id=='Ao7A' then
 set reach=1200.
 set area=200.
 set areaAlongHeading=1200.
-elseif id=='IcR1' then
-set reach=2000.
+elseif id=='IcQ2' then
+// The collision scan uses the pre-step center. The blast is 200 beyond the stopped projectile.
+set reach=1700.
 set area=300.
-set areaAlongHeading=2000.
+set nearWidth=175.
+set farWidth=nearWidth
+set areaAlongHeading=1950.
+elseif id=='IcQ3' then
+set reach=1700.
+set area=0.
+set nearWidth=225.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif id=='IcQ4' then
+// 520 from the dash, then up to 1500 to the last collision sample of the wave.
+set reach=2020.
+set area=0.
+set nearWidth=225.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif id=='IcQ5' then
+set reach=1500.
+set area=500.
+elseif id=='IcW2' then
+set reach=850.
+set area=0.
+elseif id=='IcE3' then
+set reach=0.
+set area=800.
+set areaX=x
+set areaY=y
+elseif id=='IcR1' then
+set reach=4000.
+set area=0.
+set nearWidth=300.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif id=='IcR3' then
+set reach=3055.
+set area=0.
+set nearWidth=350.
+set farWidth=nearWidth
+set areaAlongHeading=reach
+elseif id=='IcQ1' or id=='IcT0' or id=='IcT1' or id=='IcT2' then
+set reach=0.
+set area=0.
+set castOrAttack=0.
 elseif id=='RenR' then
 set reach=1500.
 set area=250.
@@ -66126,9 +66383,9 @@ elseif id=='A008' then
 set reach=800.
 set area=0.
 elseif id=='AST1' then
-set reach=1500.
-set area=400.
-set areaAlongHeading=1500.
+set reach=0.
+set area=0.
+set castOrAttack=0.
 elseif id=='A17U' then
 set reach=1000.
 set area=200.
@@ -66251,7 +66508,7 @@ endif
 call CBS_RangeDraw(0,RMaxBJ(castOrAttack,minReach),x,y)
 call CBS_RangeDraw(1,reach,x,y)
 call CBS_RangeDraw(2,area,areaX,areaY)
-call CBS_RangeDrawBoundaries(x,y,angle,reach,nearWidth,farWidth,finalFlashRadius)
+call CBS_RangeDrawBoundaries(x,y,angle,reach,nearWidth,farWidth,finalFlashRadius,id)
 set finalFlashCharge=null
 set selectedHero=null
 endfunction
@@ -147751,7 +148008,7 @@ call SaveStr(HH,SH_ShnChanO,'A0LV',"chainlightning")
 call SaveInteger(HH,SH_ShnChanT,'A0LV',1)
 call SaveStr(HH,SH_ShnChanO,'A0LW',"ambush")
 call SaveStr(HH,SH_ShnChanO,'A0LY',"root")
-call SaveStr(HH,SH_ShnChanO,'A0M2',"burrow")
+call SaveStr(HH,SH_ShnChanO,'A0M2',"purge")
 call SaveInteger(HH,SH_ShnChanT,'A0M2',2)
 call SaveStr(HH,SH_ShnChanO,'A0M6',"auraunholy")
 call SaveInteger(HH,SH_ShnChanT,'A0M6',2)
@@ -148030,7 +148287,7 @@ call SaveStr(HH,SH_ShnChanO,'A0XG',"root")
 call SaveStr(HH,SH_ShnChanO,'A0XI',"ancestralspirittarget")
 call SaveInteger(HH,SH_ShnChanT,'A0XI',1)
 call SaveStr(HH,SH_ShnChanO,'A0XJ',"root")
-call SaveStr(HH,SH_ShnChanO,'A0XK',"bearform")
+call SaveStr(HH,SH_ShnChanO,'A0XK',"parasite")
 call SaveInteger(HH,SH_ShnChanT,'A0XK',1)
 call SaveStr(HH,SH_ShnChanO,'A0XL',"absorb")
 call SaveInteger(HH,SH_ShnChanT,'A0XL',2)
@@ -148126,11 +148383,11 @@ call SaveStr(HH,SH_ShnChanO,'A118',"resumeharvesting")
 call SaveInteger(HH,SH_ShnChanT,'A118',1)
 call SaveStr(HH,SH_ShnChanO,'A11A',"ambush")
 call SaveInteger(HH,SH_ShnChanT,'A11A',2)
-call SaveStr(HH,SH_ShnChanO,'A11L',"acolyteharvest")
+call SaveStr(HH,SH_ShnChanO,'A11L',"monsoon")
 call SaveInteger(HH,SH_ShnChanT,'A11L',2)
 call SaveStr(HH,SH_ShnChanO,'A11M',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'A11M',1)
-call SaveStr(HH,SH_ShnChanO,'A11N',"attributemodskill")
+call SaveStr(HH,SH_ShnChanO,'A11N',"cyclone")
 call SaveInteger(HH,SH_ShnChanT,'A11N',2)
 call SaveStr(HH,SH_ShnChanO,'A11S',"autodispel")
 call SaveInteger(HH,SH_ShnChanT,'A11S',1)
@@ -148145,7 +148402,7 @@ call SaveInteger(HH,SH_ShnChanT,'A11Y',1)
 call SaveStr(HH,SH_ShnChanO,'A12B',"resumeharvesting")
 call SaveStr(HH,SH_ShnChanO,'A12E',"ancestralspirit")
 call SaveInteger(HH,SH_ShnChanT,'A12E',2)
-call SaveStr(HH,SH_ShnChanO,'A12H',"bearform")
+call SaveStr(HH,SH_ShnChanO,'A12H',"banish")
 call SaveInteger(HH,SH_ShnChanT,'A12H',1)
 call SaveStr(HH,SH_ShnChanO,'A12I',"hex")
 call SaveInteger(HH,SH_ShnChanT,'A12I',2)
@@ -148389,7 +148646,7 @@ call SaveStr(HH,SH_ShnChanO,'A1DM',"thunderclap")
 call SaveStr(HH,SH_ShnChanO,'A1DN',"channel")
 call SaveStr(HH,SH_ShnChanO,'A1DR',"curseon")
 call SaveStr(HH,SH_ShnChanO,'A1DS',"controlmagic")
-call SaveStr(HH,SH_ShnChanO,'A1DT',"corporealform")
+call SaveStr(HH,SH_ShnChanO,'A1DT',"carrionswarm")
 call SaveInteger(HH,SH_ShnChanT,'A1DT',2)
 call SaveStr(HH,SH_ShnChanO,'A1DW',"hex")
 call SaveInteger(HH,SH_ShnChanT,'A1DW',2)
@@ -148841,7 +149098,7 @@ call SaveInteger(HH,SH_ShnChanT,'EsE1',2)
 call SaveStr(HH,SH_ShnChanO,'EsF1',"shockwave")
 call SaveInteger(HH,SH_ShnChanT,'EsF1',2)
 call SaveStr(HH,SH_ShnChanO,'EsG1',"berserk")
-call SaveStr(HH,SH_ShnChanO,'EsQ1',"bearform")
+call SaveStr(HH,SH_ShnChanO,'EsQ1',"breathoffrost")
 call SaveInteger(HH,SH_ShnChanT,'EsQ1',2)
 call SaveStr(HH,SH_ShnChanO,'EsR1',"rainoffire")
 call SaveInteger(HH,SH_ShnChanT,'EsR1',2)
@@ -149102,9 +149359,9 @@ call SaveStr(HH,SH_ShnChanO,'IcQ2',"cripple")
 call SaveInteger(HH,SH_ShnChanT,'IcQ2',2)
 call SaveStr(HH,SH_ShnChanO,'IcQ3',"charm")
 call SaveInteger(HH,SH_ShnChanT,'IcQ3',2)
-call SaveStr(HH,SH_ShnChanO,'IcQ4',"burrow")
+call SaveStr(HH,SH_ShnChanO,'IcQ4',"breathoffrost")
 call SaveInteger(HH,SH_ShnChanT,'IcQ4',2)
-call SaveStr(HH,SH_ShnChanO,'IcQ5',"cannibalize")
+call SaveStr(HH,SH_ShnChanO,'IcQ5',"shockwave")
 call SaveInteger(HH,SH_ShnChanT,'IcQ5',2)
 call SaveStr(HH,SH_ShnChanO,'IcR1',"curse")
 call SaveInteger(HH,SH_ShnChanT,'IcR1',2)
@@ -149992,7 +150249,7 @@ call SaveStr(HH,SH_AbOrd,'A0LU',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'A0LV',"chainlightning")
 call SaveStr(HH,SH_AbOrd,'A0LW',"ambush")
 call SaveStr(HH,SH_AbOrd,'A0LY',"root")
-call SaveStr(HH,SH_AbOrd,'A0M2',"burrow")
+call SaveStr(HH,SH_AbOrd,'A0M2',"purge")
 call SaveStr(HH,SH_AbOrd,'A0M5',"engineeringupgrade")
 call SaveStr(HH,SH_AbOrd,'A0M6',"auraunholy")
 call SaveStr(HH,SH_AbOrd,'A0M7',"engineeringupgrade")
@@ -150214,7 +150471,7 @@ call SaveStr(HH,SH_AbOrd,'A0XF',"coldarrows")
 call SaveStr(HH,SH_AbOrd,'A0XG',"root")
 call SaveStr(HH,SH_AbOrd,'A0XI',"ancestralspirittarget")
 call SaveStr(HH,SH_AbOrd,'A0XJ',"root")
-call SaveStr(HH,SH_AbOrd,'A0XK',"bearform")
+call SaveStr(HH,SH_AbOrd,'A0XK',"parasite")
 call SaveStr(HH,SH_AbOrd,'A0XL',"absorb")
 call SaveStr(HH,SH_AbOrd,'A0XM',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'A0XN',"ancestralspirit")
@@ -150300,9 +150557,9 @@ call SaveStr(HH,SH_AbOrd,'A11H',"attributemodskill")
 call SaveStr(HH,SH_AbOrd,'A11I',"attributemodskill")
 call SaveStr(HH,SH_AbOrd,'A11J',"attributemodskill")
 call SaveStr(HH,SH_AbOrd,'A11K',"windwalk")
-call SaveStr(HH,SH_AbOrd,'A11L',"acolyteharvest")
+call SaveStr(HH,SH_AbOrd,'A11L',"monsoon")
 call SaveStr(HH,SH_AbOrd,'A11M',"acidbomb")
-call SaveStr(HH,SH_AbOrd,'A11N',"attributemodskill")
+call SaveStr(HH,SH_AbOrd,'A11N',"cyclone")
 call SaveStr(HH,SH_AbOrd,'A11S',"autodispel")
 call SaveStr(HH,SH_AbOrd,'A11T',"carrionscarabson")
 call SaveStr(HH,SH_AbOrd,'A11U',"invisibility")
@@ -150319,7 +150576,7 @@ call SaveStr(HH,SH_AbOrd,'A12C',"avatar")
 call SaveStr(HH,SH_AbOrd,'A12D',"bash")
 call SaveStr(HH,SH_AbOrd,'A12E',"ancestralspirit")
 call SaveStr(HH,SH_AbOrd,'A12G',"invisibility")
-call SaveStr(HH,SH_AbOrd,'A12H',"bearform")
+call SaveStr(HH,SH_AbOrd,'A12H',"banish")
 call SaveStr(HH,SH_AbOrd,'A12I',"hex")
 call SaveStr(HH,SH_AbOrd,'A12K',"animatedead")
 call SaveStr(HH,SH_AbOrd,'A12L',"ancestralspirittarget")
@@ -150509,7 +150766,7 @@ call SaveStr(HH,SH_AbOrd,'A1DN',"channel")
 call SaveStr(HH,SH_AbOrd,'A1DQ',"innerfire")
 call SaveStr(HH,SH_AbOrd,'A1DR',"curseon")
 call SaveStr(HH,SH_AbOrd,'A1DS',"controlmagic")
-call SaveStr(HH,SH_AbOrd,'A1DT',"corporealform")
+call SaveStr(HH,SH_AbOrd,'A1DT',"carrionswarm")
 call SaveStr(HH,SH_AbOrd,'A1DW',"hex")
 call SaveStr(HH,SH_AbOrd,'A1DX',"root")
 call SaveStr(HH,SH_AbOrd,'A1DY',"heal")
@@ -151230,7 +151487,7 @@ call SaveStr(HH,SH_AbOrd,'EsD1',"darkconversion")
 call SaveStr(HH,SH_AbOrd,'EsE1',"flamingarrowstarg")
 call SaveStr(HH,SH_AbOrd,'EsF1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'EsG1',"berserk")
-call SaveStr(HH,SH_AbOrd,'EsQ1',"bearform")
+call SaveStr(HH,SH_AbOrd,'EsQ1',"breathoffrost")
 call SaveStr(HH,SH_AbOrd,'EsR1',"rainoffire")
 call SaveStr(HH,SH_AbOrd,'EsT1',"wateryminion")
 call SaveStr(HH,SH_AbOrd,'EsW1',"flamingarrows")
@@ -151412,8 +151669,8 @@ call SaveStr(HH,SH_AbOrd,'IcF7',"carrionswarm")
 call SaveStr(HH,SH_AbOrd,'IcQ1',"heal")
 call SaveStr(HH,SH_AbOrd,'IcQ2',"cripple")
 call SaveStr(HH,SH_AbOrd,'IcQ3',"charm")
-call SaveStr(HH,SH_AbOrd,'IcQ4',"burrow")
-call SaveStr(HH,SH_AbOrd,'IcQ5',"cannibalize")
+call SaveStr(HH,SH_AbOrd,'IcQ4',"breathoffrost")
+call SaveStr(HH,SH_AbOrd,'IcQ5',"shockwave")
 call SaveStr(HH,SH_AbOrd,'IcR1',"curse")
 call SaveStr(HH,SH_AbOrd,'IcR2',"deathanddecay")
 call SaveStr(HH,SH_AbOrd,'IcR3',"carrionswarm")
@@ -188896,13 +189153,13 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real x1=0
 local real y1=0
-local real a=LoadReal(h,id,3)+65*bj_DEGTORAD+bj_PI
+local real a=LoadReal(h,id,3)+LI_E_TURN_ANGLE*bj_DEGTORAD+bj_PI
 local real dist=LoadReal(h,id,2)
 local real fe=LoadReal(h,id,4)
 local group g=LoadGroupHandle(h,id,5)
 local real sc=0
 local player p=OwnerOf(u)
-if dist<1000 then
+if dist<LI_E_RETURN_LEG then
 set x=x+100*Cos(a)
 set y=y+100*Sin(a)
 call SetUnitXY_1(u,x,y, false)
@@ -188913,7 +189170,7 @@ set n=CreateUnit(p,'e125',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(n,255,255,255,105)
 call SetUnitFacing(n,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',0.15)
-call GroupEnumUnitsInRange(G,x,y,350,Base)
+call GroupEnumUnitsInRange(G,x,y,LI_E_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -188961,13 +189218,13 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real x1=0
 local real y1=0
-local real a=LoadReal(h,id,3)-65*bj_DEGTORAD+bj_PI
+local real a=LoadReal(h,id,3)-LI_E_TURN_ANGLE*bj_DEGTORAD+bj_PI
 local real dist=LoadReal(h,id,2)
 local real fe=LoadReal(h,id,4)
 local group g=LoadGroupHandle(h,id,5)
 local real sc=0
 local player p=OwnerOf(u)
-if dist<2000 then
+if dist<2.*LI_E_RETURN_LEG then
 set x=x+100*Cos(a)
 set y=y+100*Sin(a)
 call SetUnitXY_1(u,x,y, false)
@@ -188977,7 +189234,7 @@ call SetUnitFacing(u,a*bj_RADTODEG)
 set n=CreateUnit(p,'e125',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(n,255,255,255,105)
 call UnitApplyTimedLife(n,'BTLF',0.15)
-call GroupEnumUnitsInRange(G,x,y,350,Base)
+call GroupEnumUnitsInRange(G,x,y,LI_E_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -189016,13 +189273,13 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real x1=0
 local real y1=0
-local real a=LoadReal(h,id,3)+65*bj_DEGTORAD+bj_PI
+local real a=LoadReal(h,id,3)+LI_E_TURN_ANGLE*bj_DEGTORAD+bj_PI
 local real dist=LoadReal(h,id,2)
 local real fe=LoadReal(h,id,4)
 local group g=LoadGroupHandle(h,id,5)
 local real sc=0
 local player p=OwnerOf(u)
-if dist<1000 then
+if dist<LI_E_RETURN_LEG then
 set x=x+100*Cos(a)
 set y=y+100*Sin(a)
 call SetUnitXY_1(u,x,y, false)
@@ -189033,7 +189290,7 @@ set n=CreateUnit(p,'e125',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(n,255,255,255,105)
 call SetUnitFacing(n,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',0.15)
-call GroupEnumUnitsInRange(G,x,y,350,Base)
+call GroupEnumUnitsInRange(G,x,y,LI_E_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -189078,7 +189335,7 @@ local real fe=LoadReal(h,id,4)
 local group g=LoadGroupHandle(h,id,5)
 local real sc=0
 local player p=OwnerOf(u)
-if dist<1690 then
+if dist<LI_E_FORWARD_REACH then
 set x=x+100*Cos(a)
 set y=y+100*Sin(a)
 call SetUnitXY_1(u,x,y, false)
@@ -189089,7 +189346,7 @@ set n=CreateUnit(p,'e125',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(n,255,255,255,105)
 call SetUnitFacing(n,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',0.15)
-call GroupEnumUnitsInRange(G,x,y,350,Base)
+call GroupEnumUnitsInRange(G,x,y,LI_E_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -189211,7 +189468,7 @@ local real sc
 local integer l__ide
 local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
-if dist<1550 and b==false and LoadBoolean(HH,GetHandleId(u),DASH_USER)==true then
+if dist<LI_W_DASH_REACH and b==false and LoadBoolean(HH,GetHandleId(u),DASH_USER)==true then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
 call SetUnitXY_1(u,x,y, false)
@@ -189228,7 +189485,7 @@ call SetUnitVertexColor(n,255,155,55,155)
 call SetUnitScale(n,3,3,3)
 call UnitApplyTimedLife(n,'BTLF',0.3)
 call SetUnitTimeScale(n,3.5)
-call GroupEnumUnitsInRange(g,x,y,200,Base)
+call GroupEnumUnitsInRange(g,x,y,LI_W_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(g)
 set l__ide=GetHandleId(E)
@@ -189509,9 +189766,9 @@ set n=CreateUnit(p,'e11J',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(n,155,75,255,155)
 call UnitApplyTimedLife(n,'BTLF',0.5)
 call SetUnitTimeScale(n,1)
-if dist>1000 then
-set x1=x+1000*Cos(a)
-set y1=y+1000*Sin(a)
+if dist>LI_Q_DASH_REACH then
+set x1=x+LI_Q_DASH_REACH*Cos(a)
+set y1=y+LI_Q_DASH_REACH*Sin(a)
 call SetUnitXY_1(u,x1,y1, false)
 loop
 exitwhen i>10
@@ -192819,7 +193076,7 @@ local integer i=10
 if UnitIsAlive(l__d)then
 call SetUnitX(LoadUnitHandle(HH,id,1), GetUnitX(l__d))
 call SetUnitY(LoadUnitHandle(HH,id,1), GetUnitY(l__d))
-call GroupEnumUnitsInRange(G,x,y,125,Base)
+call GroupEnumUnitsInRange(G,x,y,ATALANTA_APPLE_PICKUP_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -193140,7 +193397,7 @@ set sc=GetRandomReal(0.55,1.25)
 call SetUnitScale(n,sc,sc,sc)
 call UnitApplyTimedLife(n,'BTLF',0.4)
 call SetUnitTimeScale(n,3)
-call GroupEnumUnitsInRange(G,x,y,150,Base)
+call GroupEnumUnitsInRange(G,x,y,ATALANTA_ALTER_Q_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -193267,15 +193524,15 @@ local real a=LoadReal(h,id,3)
 local real dist=LoadReal(h,id,2)
 local real rd=LoadReal(h,id,4)
 local player p=OwnerOf(u)
-if dist<2500+rd*2 and GetWidgetLife(l__d)>0 then
-set x=x+75*Cos(a)
-set y=y+75*Sin(a)
+if dist<ATALANTA_ARROW_MIN_DISTANCE+rd*2. and GetWidgetLife(l__d)>0 then
+set x=x+ATALANTA_ARROW_STEP*Cos(a)
+set y=y+ATALANTA_ARROW_STEP*Sin(a)
 call SetUnitXY_1(l__d,x,y, false)
-call SaveReal(h,id,2,dist+75)
+call SaveReal(h,id,2,dist+ATALANTA_ARROW_STEP)
 set n=CreateUnit(p,'e134',x,y,a*bj_RADTODEG)
 call SetUnitTimeScale(n,2)
 call UnitApplyTimedLife(n,'BTLF',0.3)
-call GroupEnumUnitsInRange(G,x,y,100,Base)
+call GroupEnumUnitsInRange(G,x,y,ATALANTA_ARROW_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -193346,12 +193603,12 @@ local real y1=GetSpellTargetY()
 local real a=Atan2(y1-y,x1-x)
 call SaveUnitHandle(h,id,0,u)
 call MapPauseUnit(u,true)
-set n=CreateUnit(p,'e12X',x+75*Cos(a),y+75*Sin(a),a*bj_RADTODEG)
+set n=CreateUnit(p,'e12X',x+ATALANTA_ARROW_STEP*Cos(a),y+ATALANTA_ARROW_STEP*Sin(a),a*bj_RADTODEG)
 call SaveUnitHandle(h,id,1,n)
 call SaveUnitHandle(h,GetHandleId(u),SH_arrow,n)
 call SaveReal(h,id,2,0)
 call SaveReal(h,id,3,a)
-call SaveReal(h,id,4,300*LoadReal(h,GetHandleId(u),SH_QRng))
+call SaveReal(h,id,4,ATALANTA_ARROW_CHARGE_PER_SECOND*LoadReal(h,GetHandleId(u),SH_QRng))
 call SetUnitTimeScale(u,3)
 call SaveReal(h,id,6,GetHeroAgi(u,true)*(2+GetUnitAbilityLevel(u,'A1DS'))+50)
 set n=CreateUnit(p,'e118',x+150*Cos(a),y+150*Sin(a),a*bj_RADTODEG+180)
@@ -193425,7 +193682,7 @@ call SetUnitTimeScale(n,0.3)
 set n=CreateUnit(p,'e138',x1,y1,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',2)
 call SetUnitTimeScale(n,0.5)
-call GroupEnumUnitsInRange(G,x1,y1,300,Base)
+call GroupEnumUnitsInRange(G,x1,y1,ATALANTA_AIR_ARROW_AOE,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -193671,7 +193928,7 @@ call SetUnitTimeScale(n,15)
 call SetUnitFlyHeight(n,150,0)
 call SetUnitScale(n,8,8,8)
 call UnitApplyTimedLife(n,'BTLF',0.5)
-call GroupEnumUnitsInRange(g,x,y,225,Base)
+call GroupEnumUnitsInRange(g,x,y,ATALANTA_ALTER_W_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(g)
 set l__ide=GetHandleId(E)
@@ -193841,7 +194098,7 @@ call SetUnitFlyHeight(n,GetRandomReal(1550,1800)+sr2/4,0)
 call SetUnitVertexColor(n,GetRandomInt(125,200),GetRandomInt(155,255),GetRandomInt(55,100),255)
 call SetUnitTimeScale(n,2.5)
 call TAtalantaMissles(n,105,a,x2,y2,1.25-dist/2)
-call GroupEnumUnitsInRange(G,x1,y1,950,Base)
+call GroupEnumUnitsInRange(G,x1,y1,ATALANTA_T_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -194194,7 +194451,7 @@ function aTAtalantaCast5 takes nothing returns nothing
     call SetUnitVertexColor(n,GetRandomInt(60,70),0,GetRandomInt(200,255),255)
     call SetUnitTimeScale(n,4.5)
     call aTAtalantaMissles(n,75,r,x2,y2,1.25-dist/2)
-    call GroupEnumUnitsInRange(G,x1,y1,2450,Base)
+    call GroupEnumUnitsInRange(G,x1,y1,ATALANTA_ALTER_T_HIT_RADIUS,Base)
     loop
     set E=FirstOfGroup(G)
     exitwhen E==null
@@ -194412,7 +194669,7 @@ call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
 call SetUnitFlyHeight(l__d,f*fl,0)
 else
-call GroupEnumUnitsInRange(G,x,y,400,Base)
+call GroupEnumUnitsInRange(G,x,y,ATALANTA_R_HIT_RADIUS,Base)
 loop
 set E=FirstOfGroup(G)
 exitwhen E==null
@@ -316816,13 +317073,13 @@ call LANG_A('A0DJ',0,1,"Charge Shot, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0DJ',0,2,"Charge Shot, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A0DJ',0,3,"Charge Shot, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A0DJ',0,4,"Charge Shot, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('A0DJ',1,0,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
-call LANG_A('A0DJ',1,1,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
-call LANG_A('A0DJ',1,2,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
-call LANG_A('A0DJ',1,3,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
-call LANG_A('A0DJ',1,4,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',1,0,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',1,1,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',1,2,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',1,3,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',1,4,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
 call LANG_A('A0DJ',2,0,"Charge Shot, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('A0DJ',3,0,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1300|nAoE: 300|nCooldown: 25 seconds|r")
+call LANG_A('A0DJ',3,0,"Dante fires a powerful shot that knocks back enemies.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1480|nHit radius per projectile: 200|nCooldown: 25 seconds|r")
 call LANG_A('A0DK',0,0,"Ice Cerberus, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0DK',0,1,"Ice Cerberus, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A0DK',0,2,"Ice Cerberus, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -322288,13 +322545,13 @@ call LANG_A('DSE1',0,1,"Futon: Shinkugyoku, [|cffffcc00Level 2|r] (|cffffcc00E|r
 call LANG_A('DSE1',0,2,"Futon: Shinkugyoku, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,3,"Futon: Shinkugyoku, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,4,"Futon: Shinkugyoku, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('DSE1',1,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1+0.2*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30+6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29 sec")
-call LANG_A('DSE1',1,1,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 2+0.25*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 60+7.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 28 s"+"ec")
-call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 3+0.3*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 90+9*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 27 sec")
-call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 26"+" sec")
-call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 25 se"+"c")
+call LANG_A('DSE1',1,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1+0.2*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30+6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29 sec")
+call LANG_A('DSE1',1,1,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 2+0.25*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 60+7.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 28 s"+"ec")
+call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 3+0.3*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 90+9*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 27 sec")
+call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 26"+" sec")
+call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 25 se"+"c")
 call LANG_A('DSE1',2,0,"Futon: Shinkugyoku, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nAoE: 150|nStun: 0.2 sec|nAS"+"/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
+call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS"+"/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
 call LANG_A('DSF1',0,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('DSF1',1,0,"Danzō activates Izanagi for 10 eyes (not recovering), remembering the current HP and returning it each time the eye is closed.|n• Every 4 seconds, 1 eyes are closed and the current HP is remembered as new.|n• Danzo loses 1 eyes when killed, teleporting to a random location for 500 AoE and gaini"+"ng invisibility for 1 seconds.|n• Turning off resets the time on the current eye.|cff2b95ff|nEach eye activation drains 7% of MAX MP|nAoE: 400-1000|nCooldown: 5 sec|r|n|n• Activation of Ura Shisho Fuin when Danzō dies. Kills if HP is less than 20% (even in invincibility)|n|cff2b95ffStun: 4 seco"+"nds")
 call LANG_A('DSF1',4,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
@@ -322809,37 +323066,37 @@ call LANG_A('A1CT',0,1,"Hidden Strike, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1CT',0,2,"Hidden Strike, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A1CT',0,3,"Hidden Strike, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A1CT',0,4,"Hidden Strike, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('A1CT',1,0,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(1-3)|nCooldown: 24 seconds|r")
-call LANG_A('A1CT',1,1,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(2-4)|nCooldown: 20 seconds|r")
-call LANG_A('A1CT',1,2,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(3-5)|nCooldown: 16 seconds|r")
-call LANG_A('A1CT',1,3,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(4-6)|nCooldown: 12 seconds|r")
-call LANG_A('A1CT',1,4,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(5-7)|nCooldown: 8 seconds|r")
+call LANG_A('A1CT',1,0,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(1-3)|nDash range: 1000|nCooldown: 24 seconds|r")
+call LANG_A('A1CT',1,1,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(2-4)|nDash range: 1000|nCooldown: 20 seconds|r")
+call LANG_A('A1CT',1,2,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(3-5)|nDash range: 1000|nCooldown: 16 seconds|r")
+call LANG_A('A1CT',1,3,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(4-6)|nDash range: 1000|nCooldown: 12 seconds|r")
+call LANG_A('A1CT',1,4,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a blow from invisibility will cause critical damage, if a blow is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the blow.|nAfter reaching level 6, a direct backstab "+"will damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r|cFF00A5FF*(5-7)|nDash range: 1000|nCooldown: 8 seconds|r")
 call LANG_A('A1CT',2,0,"Hidden Strike, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A1CT',3,0,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a hit from invisibility will cause critical damage, if a hit is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the hit.|nAfter reaching level 6, a direct backstab wil"+"l damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r*(1-3)/(2-4)/(3-5)/(4-6)/(5-7)|nCooldown: 24\\20\\16\\12\\8 sec|r")
+call LANG_A('A1CT',3,0,"Li dashes to the specified point and goes into a state of invisibility for 3 seconds, a hit from invisibility will cause critical damage, if a hit is landed in the back, the target will be stunned and silenced, damage depends on the accuracy of the hit.|nAfter reaching level 6, a direct backstab wil"+"l damage by 20% of enemy Max HP, ignoring Magic Resist.|n|n|cFF00A5FF|nDamage: Attack+|c003CFF3CAGI|r*(1-3)/(2-4)/(3-5)/(4-6)/(5-7)|nDash range: 1000|nCooldown: 24\\20\\16\\12\\8 sec|r")
 call LANG_A('A1CU',0,0,"Cosmic Orbit, Focused Qi, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A1CU',0,1,"Cosmic Orbit, Focused Qi, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A1CU',0,2,"Cosmic Orbit, Focused Qi, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A1CU',0,3,"Cosmic Orbit, Focused Qi, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A1CU',0,4,"Cosmic Orbit, Focused Qi, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('A1CU',1,0,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
-call LANG_A('A1CU',1,1,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
-call LANG_A('A1CU',1,2,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
-call LANG_A('A1CU',1,3,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
-call LANG_A('A1CU',1,4,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',1,0,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',1,1,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',1,2,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',1,3,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',1,4,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
 call LANG_A('A1CU',2,0,"Cosmic Orbit, Focused Qi, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('A1CU',3,0,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nCooldown: 20 sec.|r")
+call LANG_A('A1CU',3,0,"Li spins at high speed and deals damage to enemies in the specified direction.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1550|nHit radius: 200|nCooldown: 20 sec.|r")
 call LANG_A('A1CV',0,0,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1CV',0,1,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A1CV',0,2,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A1CV',0,3,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A1CV',0,4,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('A1CV',1,0,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
-call LANG_A('A1CV',1,1,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
-call LANG_A('A1CV',1,2,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
-call LANG_A('A1CV',1,3,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
-call LANG_A('A1CV',1,4,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 8*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',1,0,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',1,1,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',1,2,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',1,3,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',1,4,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 8*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
 call LANG_A('A1CV',2,0,"Cosmic Orbit, Heightened Qi, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('A1CV',3,0,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c003CFF3CAGI|r|cFF00A5FF.|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A1CV',3,0,"Li attacks all opponents in the specified direction, and then returns to his original position.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c003CFF3CAGI|r|cFF00A5FF.|nForward dash: 1700|nHit radius along the path: 350|nCast time: +0.32 sec.|nCooldown: 30 sec.|r")
 call LANG_A('A1CW',0,0,"Cosmic Orbit, Charged Qi, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A1CW',0,1,"Cosmic Orbit, Charged Qi, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A1CW',0,2,"Cosmic Orbit, Charged Qi, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -324885,11 +325142,11 @@ call LANG_A('MaQ1',0,1,"Magic Arrow, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,2,"Magic Arrow, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,3,"Magic Arrow, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,4,"Magic Arrow, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('MaQ1',1,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 1500|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 24 seconds|r")
-call LANG_A('MaQ1',1,1,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 1500|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 22 seconds|r")
-call LANG_A('MaQ1',1,2,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 1500|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 18 seconds|r")
-call LANG_A('MaQ1',1,3,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 1500|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 16 seconds|r")
-call LANG_A('MaQ1',1,4,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 1500|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 14 seconds|r")
+call LANG_A('MaQ1',1,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 4000|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 24 seconds|r")
+call LANG_A('MaQ1',1,1,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 4000|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 22 seconds|r")
+call LANG_A('MaQ1',1,2,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 4000|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 18 seconds|r")
+call LANG_A('MaQ1',1,3,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 4000|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 16 seconds|r")
+call LANG_A('MaQ1',1,4,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 125|nRange: 4000|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 14 seconds|r")
 call LANG_A('MaQ1',2,0,"Magic Arrow, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',3,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 24/22/18/16/14 seconds|r")
 call LANG_A('MaR2',1,0,"Madoka creates a seal from which the specified area will be fired upon. If W is active on yourself, allies begin to heal for 40% of the damage.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF per second|nAoE: 1000|nDuration: 2.5 sec|nRange: Whole map|nCooldown: 35 seconds.")
