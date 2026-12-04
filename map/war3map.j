@@ -66117,7 +66117,8 @@ elseif id=='SNW1' then
 set reach=1500.
 set area=115.
 set areaAlongHeading=1500.
-elseif id=='A17G' then
+endif
+if id=='A17G' then
 set reach=450.
 set area=0.
 elseif id=='A0PN' then
