@@ -69,6 +69,8 @@ node "$tk/cb-changelog.cjs" sync        # copy current version RU+EN changelogs 
 node "$tk/cb-vfx.cjs" search purple rift  # find matching .mdx across ChoiceModels* packs (shows usedInMap)
 node "$tk/cb-vfx.cjs" unused slash      # find unused .mdx effects ready to use for hero visuals
 node "$tk/cb-vfx.cjs" hero Homura       # list all .mdx effects used per hero function
+node "$tk/cb-vfx-catalog.cjs" stats     # summary of indexed VFX & models (kind/type/color/shape/traits)
+node "$tk/cb-vfx-catalog.cjs" find --kind effect --type slash --color purple --unused
 ```
 
 ## Project Conventions (Choice-Battle)

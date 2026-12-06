@@ -11,6 +11,25 @@ Use this skill when adding or upgrading hero/ability visuals (`.mdx`) or voice/S
 
 `$tk = '.agents/plugins/wc3-jass/skills/choice-battle-toolkit/scripts'`
 
+### Pre-Built VFX & Model Catalog (Preferred for Picking by Visual Type)
+See [VFX_CATALOG.md](VFX_CATALOG.md) for the full taxonomy & counts across all packs (`vfx-catalog.json`, 6,324 models). Query it in <50ms without scanning `F:\`:
+
+```powershell
+# Summary statistics (by kind, type, color, shape, size, lifecycle, traits)
+node "$tk/cb-vfx-catalog.cjs" stats
+
+# Find effects by visual type, element, color, shape, lifecycle, traits, or unused status
+node "$tk/cb-vfx-catalog.cjs" find --kind effect --type slash --color purple --unused
+node "$tk/cb-vfx-catalog.cjs" find --kind effect --type ring --shape flat --limit 15
+node "$tk/cb-vfx-catalog.cjs" find --kind character --hero Hit
+node "$tk/cb-vfx-catalog.cjs" find --trait particles,additive --size small --q fire
+
+# Rebuild catalog after adding/updating .mdx files in ChoiceModels* or resource/
+node "$tk/cb-vfx-catalog.cjs" build
+```
+
+### Live Pack Search & Binary Inspection
+
 ```powershell
 # Search available .mdx files across ChoiceModels* packs (shows usedInMap)
 node "$tk/cb-vfx.cjs" search purple slash
