@@ -49,6 +49,7 @@ Review the `git diff` of `map/war3map.j` against these four checks:
 2. **Uninitialized locals**: Every `local` is assigned on all control-flow paths before being read (including inside `if`/`elseif`/`else` branches).
 3. **Handle leaks**: Every local handle (`unit`, `group`, `location`, `timer`, `effect`, `trigger`, `boolexpr`, `force`, `rect`, `image`, etc.) is nulled before every `return` path, and temporary objects are destroyed.
 4. **Desync safety**: Any `GetLocalPlayer()` block avoids creating/destroying synced handles, calling RNG (`GetRandomInt`/`GetRandomReal`), mutating synced gameplay state, or changing synced execution flow.
+5. **`if / elseif / else` nesting limit**: JASS has a parser/nesting limit on `if / elseif / else` chains (each `elseif` nests deeper). Never let an `elseif` chain grow unbounded — split long chains (every ~20–25 branches) by closing `endif` and starting a fresh `if ... endif` block.
 
 ## 5. Checking UjAPI Native Signatures
 

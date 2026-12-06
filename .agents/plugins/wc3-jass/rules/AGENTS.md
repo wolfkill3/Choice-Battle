@@ -45,6 +45,18 @@ This map ships as a single bilingual build (RU + EN via `GetLocale()` / `-en` / 
 3. **Changelogs (`changelog/`)**:
    - When updating a `*_RU.txt` changelog, update the matching `*_EN.txt` changelog as well.
 
+4. **Hero Names & Tooltip Style**:
+   - Keep hero names and proper titles in English (translate only ability texts and localizable strings).
+   - Write tooltips clearly (matching Jiren's style): state actual final damage, and distinguish target cast range from projectile travel range.
+
+## Project Workflow & Safety Additions
+
+- **Prefer UjAPI natives over `Blz*`** where UjAPI equivalents exist (especially in Hit's code and new systems).
+- **`if / elseif / else` limit**: split long `elseif` chains every ~20–25 branches with `endif` + a new `if ... endif` block.
+- **Verify all exit paths**: check control states (pause, invulnerability, Time Stop), reversals, and projectiles on hit, miss, cancel, death, round/duel end, and Time Stop.
+- **Evidence-first diagnostics**: never claim a crash, loading-screen exit, or desync cause without concrete evidence in code or logs (do not treat `AntiHackEnable*` as a proven loading-screen kick cause without proof).
+- **Workflow discipline**: preserve unrelated uncommitted edits, commit/push only when explicitly asked, respect "do not build yet", and always report whether a `.mix` pack was modified.
+
 ## Mandatory Verification
 
 - After any edit to `map/war3map.j`, run `pjass` validation (see the `jass-check` skill) before concluding the task.

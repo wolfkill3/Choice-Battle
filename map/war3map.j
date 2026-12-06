@@ -267359,8 +267359,10 @@ function HomuraRocketTick takes nothing returns nothing
                 endif
             elseif not LoadBoolean(h,homuraRocketId,17) then
                 if ModuloInteger(homuraRocketFrame,2)==0 then
-                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.34,0.24,225,212,195,115)
                     call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,0.32,0.14,255,210,140,185)
+                endif
+                if ModuloInteger(homuraRocketFrame,4)==0 then
+                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.16,0.16,225,212,195,65)
                 endif
                 if homuraStopOnEnemy and ModuloInteger(homuraRocketFrame,4)==0 then
                     call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,90.,0.34,2.2,110,0.18,0.08)
@@ -307779,12 +307781,18 @@ call RemoveSavedHandle(HH,id,13)
 endfunction
 function Guy_E_Aura takes unit caster,integer id,integer gate returns nothing
 local string mdl="Guy\\Aura.mdx"
+local effect ef=null
 call Guy_E_AuraOff(id)
 if gate>=8 then
 // 8 врат — красное пламя на груди, как в NL (триггер vrata_smerti: AuraItachi на chest); владелец 1 нояб:
 // красные огоньки az_lcdark на руках/ногах «говно» и отставали от Гая
 // на origin, как синяя: на chest пламя крутилось с костью груди и висело криво (владелец 1 нояб)
-call SaveEffectHandle(HH,id,10,AddSpecialEffectTarget("Guy\\AuraRed.mdx",caster,"origin"))
+set ef=AddSpecialEffectTarget("Guy\\AuraRed.mdx",caster,"origin")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,10,ef)
+set ef=null
 call RemoveSavedHandle(HH,id,11)
 call RemoveSavedHandle(HH,id,12)
 call RemoveSavedHandle(HH,id,13)
@@ -307792,16 +307800,38 @@ return
 endif
 if gate>=7 then
 // 7 врат — синее пламя (владелец 1 нояб: «на 6 зелёная, на 7 синяя»; в NL AuraLightBlue на origin)
-call SaveEffectHandle(HH,id,10,AddSpecialEffectTarget("Guy\\AuraBlue.mdx",caster,"origin"))
+set ef=AddSpecialEffectTarget("Guy\\AuraBlue.mdx",caster,"origin")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,10,ef)
+set ef=null
 call RemoveSavedHandle(HH,id,11)
 call RemoveSavedHandle(HH,id,12)
 call RemoveSavedHandle(HH,id,13)
 return
 endif
-call SaveEffectHandle(HH,id,10,AddSpecialEffectTarget(mdl,caster,"hand left"))
-call SaveEffectHandle(HH,id,11,AddSpecialEffectTarget(mdl,caster,"hand right"))
-call SaveEffectHandle(HH,id,12,AddSpecialEffectTarget(mdl,caster,"foot left"))
-call SaveEffectHandle(HH,id,13,AddSpecialEffectTarget(mdl,caster,"foot right"))
+set ef=AddSpecialEffectTarget(mdl,caster,"hand left")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,10,ef)
+set ef=AddSpecialEffectTarget(mdl,caster,"hand right")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,11,ef)
+set ef=AddSpecialEffectTarget(mdl,caster,"foot left")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,12,ef)
+set ef=AddSpecialEffectTarget(mdl,caster,"foot right")
+if TSE_On then
+call TSE_EffFreeze(ef)
+endif
+call SaveEffectHandle(HH,id,13,ef)
+set ef=null
 endfunction
 // после 8 врат (владелец 1 нояб: «не убивать, а сделать инвалидом и слабым, как у Гона после G»; было: 10 сек
 // оглушения и 200% здоровья): 20 сек Гай в коляске без способностей (Guy\GuyWheel x1.6 — модель владельца) и слаб, как Гон после
@@ -309783,6 +309813,9 @@ call SetSpecialEffectOrientation(EFF,ak,pitch,0.)
 call SetSpecialEffectScale(EFF,sc)
 call SetSpecialEffectAnimation(EFF,"birth")
 call SetSpecialEffectTimeScale(EFF,4.)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
 call Guy_PillarSave(id,EFF)
 endfunction
 // эффект 1 (толчок EffecthPush; у разраба Madara\\, у игроков есть Izayoi\\ — в патче 5.406) на враге на каждом ударе
@@ -309809,6 +309842,9 @@ call SetSpecialEffectScale(EFF,psc)
 call SetSpecialEffectAlpha(EFF,255)
 call SetSpecialEffectAnimation(EFF,"birth")
 call SetSpecialEffectTimeScale(EFF,4.)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
 call SaveReal(HH,id,81+LoadInteger(HH,id,60)/2,LoadReal(HH,id,5))
 call Guy_PillarSave(id,EFF)
 call Guy_PillarOld(id,x,y,z,ak,pitch,sc)
