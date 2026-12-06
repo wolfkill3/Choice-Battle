@@ -131,9 +131,12 @@ call SaveStr(LANG_HT,-40,lgId,LANG_Get(lgN))
 call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
-// Порция перевода: 400 записей за поток.
+// Порция перевода: 250 на старте, 400 при ручном переключении.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
+if not LANG_Ready then
+set lgE=LANG_I+250
+endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -233,7 +236,7 @@ endfunction
 // Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
 // и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
 function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+400
+local integer lgE=LANG_I+250
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -359,7 +362,7 @@ function LANG_LoadTick takes nothing returns nothing
 local integer lgK=0
 if LANG_LoadPhase==0 then
 loop
-exitwhen lgK>=2 or LANG_Chunk<0
+exitwhen lgK>=1 or LANG_Chunk<0
 call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
 set LANG_Chunk=LANG_Chunk-1
 set lgK=lgK+1
@@ -463,7 +466,7 @@ set LANG_LoadPhase=0
 set LANG_I=0
 set LANG_Dirty=true
 set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.05,true,function LANG_LoadTick)
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.10,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)

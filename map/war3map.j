@@ -2949,9 +2949,12 @@ call SaveStr(LANG_HT,-40,lgId,LANG_Get(lgN))
 call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
-// Порция перевода: 400 записей за поток.
+// Порция перевода: 250 на старте, 400 при ручном переключении.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
+if not LANG_Ready then
+set lgE=LANG_I+250
+endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -3051,7 +3054,7 @@ endfunction
 // Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
 // и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
 function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+400
+local integer lgE=LANG_I+250
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
@@ -3177,7 +3180,7 @@ function LANG_LoadTick takes nothing returns nothing
 local integer lgK=0
 if LANG_LoadPhase==0 then
 loop
-exitwhen lgK>=2 or LANG_Chunk<0
+exitwhen lgK>=1 or LANG_Chunk<0
 call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
 set LANG_Chunk=LANG_Chunk-1
 set lgK=lgK+1
@@ -3281,7 +3284,7 @@ set LANG_LoadPhase=0
 set LANG_I=0
 set LANG_Dirty=true
 set LANG_Ready=false
-call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.05,true,function LANG_LoadTick)
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.10,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
@@ -14423,8 +14426,8 @@ endif
 if CBS_OrdReady then
 set ldpPct=ldpPct+5
 endif
-set ldpSnd=IMinBJ(IMaxBJ(SND_LoadStep-1,0),20)
-set ldpPct=ldpPct+ldpSnd*2
+set ldpSnd=IMinBJ(IMaxBJ(SND_LoadStep,0),21)
+set ldpPct=ldpPct+(ldpSnd*40)/21
 if LANG_Ready and BOT_DataReady and ShBuilt and SHN_ChanReady and CBS_OrdReady and SND_LoadStep>20 then
 set ldpPct=100
 elseif ldpPct>99 then
@@ -14460,7 +14463,7 @@ endfunction
 function SND_ArrInit takes nothing returns nothing
 local timer st=CreateTimer()
 set SND_LoadStep=0
-call TimerStart(st,0.60,true,function SND_ArrStep)
+call TimerStart(st,1.2,true,function SND_ArrStep)
 set LDP_Done=0
 call TimerStart(CreateTimer(),0.13,true,function LDP_Tick)
 set st=null
@@ -15952,7 +15955,7 @@ function InitForfeit takes nothing returns nothing
     call TriggerRegisterDialogEvent( LocTrigger, GetDialog( ) )
     call TriggerAddAction( LocTrigger, function ModeSelectionFunction2 )
     call SaveTimerHandle( GameHashTable, GetHandleId( GameHashTable), SH_Timer0, CreateTimer( ) )
-    call TSE_TimerStart( LoadTimerHandle( GameHashTable, GetHandleId( GameHashTable ), SH_Timer0 ), 15, false, function StartVoting ) // открытие голосования -ff через 15 с (после отложенной загрузки)
+    call TSE_TimerStart( LoadTimerHandle( GameHashTable, GetHandleId( GameHashTable ), SH_Timer0 ), 30, false, function StartVoting ) // открытие голосования -ff через 30 с (после отложенной загрузки)
     set LocTrigger = null
 endfunction
 
@@ -39882,7 +39885,7 @@ endif
 endfunction
 function InitTrig_Table takes nothing returns nothing
 set gg_trg_Table=CreateTrigger()
-call TriggerRegisterTimerEventSingle(gg_trg_Table,21) // выбор режима после открытия голосования -ff и отложенной загрузки
+call TriggerRegisterTimerEventSingle(gg_trg_Table,36) // выбор режима после открытия голосования -ff и отложенной загрузки
 if ValidHLC() then
 call TriggerAddAction(gg_trg_Table,function Trig_Table2_Actions)
 else
