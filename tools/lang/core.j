@@ -131,17 +131,14 @@ call SaveStr(LANG_HT,-40,lgId,LANG_Get(lgN))
 call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
-// На экране загрузки и при ручной смене языка размер порций отличается.
+// Порция перевода: 400 записей за поток.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
-if not LANG_Ready then
-set lgE=LANG_I+LANG_PRELOAD_BATCH
-endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
-// язык этого игрока не менялся — пролистываем порцию вхолостую (число потоков у всех одинаковое)
-if not LANG_Dirty then
+// язык этого игрока не менялся (или на старте выбран RU) — пролистываем порцию вхолостую (число потоков у всех одинаковое)
+if not LANG_Dirty or (not LANG_Ready and not LANG_EN) then
 set LANG_I=lgE
 return
 endif
@@ -236,9 +233,13 @@ endfunction
 // Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
 // и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
 function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+LANG_PRELOAD_BATCH
+local integer lgE=LANG_I+400
 if lgE>LANG_N then
 set lgE=LANG_N
+endif
+if not LANG_EN then
+set LANG_I=lgE
+return
 endif
 loop
 exitwhen LANG_I>=lgE
@@ -353,6 +354,36 @@ call LANG_ResetTrack()
 set LANG_I=0
 call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.03,true,function LANG_SliceTick)
 endfunction
+// Отложенная загрузка локализации после старта карты (без зависания на экране загрузки).
+function LANG_LoadTick takes nothing returns nothing
+local integer lgK=0
+if LANG_LoadPhase==0 then
+loop
+exitwhen lgK>=2 or LANG_Chunk<0
+call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
+set LANG_Chunk=LANG_Chunk-1
+set lgK=lgK+1
+endloop
+if LANG_Chunk<0 then
+set LANG_LoadPhase=1
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==1 then
+call ExecuteFunc("LANG_CacheStep")
+if LANG_I>=LANG_N then
+set LANG_LoadPhase=2
+set LANG_I=0
+set LANG_Dirty=true
+endif
+else
+call ExecuteFunc("LANG_Step")
+if LANG_I>=LANG_N then
+call PauseTimer(GetExpiredTimer())
+set LANG_Ready=true
+call LANG_RefreshPanels()
+endif
+endif
+endfunction
 function LANG_Switch takes player lgPl,boolean lgToEn returns nothing
 local integer lgP=GetPlayerId(lgPl)
 local real lgNow=TimerGetElapsed(LANG_Clock)
@@ -371,6 +402,14 @@ call DisplayTimedTextToPlayer(lgPl,0,0,5,"Language: English. Some texts already 
 else
 call DisplayTimedTextToPlayer(lgPl,0,0,5,"Язык: русский. Часть уже показанных надписей обновится при следующем выводе.")
 endif
+endif
+if not LANG_Ready then
+if LANG_LoadPhase>=2 then
+set LANG_Dirty=true
+call LANG_ResetTrack()
+set LANG_I=0
+endif
+return
 endif
 call LANG_ApplySliced()
 endfunction
@@ -413,25 +452,18 @@ endfunction
 function LANG_Init takes nothing returns nothing
 local trigger lgT=CreateTrigger()
 local integer lgI=0
-local integer lgChunk=LANG_CHUNKS-1
 set LANG_EN=SubString(GetLocale(),0,2)!="ru"
 call LANG_Saved() // сохранённый в настройках язык важнее языка клиента
 set LANG_R=GetWorldBounds()
 set LANG_Clock=CreateTimer()
 call TimerStart(LANG_Clock,999999.,false,null) // общие часы для паузы между сменами языка
-call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер ручной смены языка
-// Полностью регистрируем переводы, затем отдельными проходами кешируем и применяем их.
-loop
-exitwhen lgChunk<0
-call ExecuteFunc("LANG_Data"+I2S(lgChunk))
-set lgChunk=lgChunk-1
-endloop
+call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер отложенной загрузки / ручной смены языка
+set LANG_Chunk=LANG_CHUNKS-1
+set LANG_LoadPhase=0
+set LANG_I=0
 set LANG_Dirty=true
-call LANG_RunStartupPass("LANG_CacheStep")
-call LANG_RunStartupPass("LANG_Step")
-call ExecuteFunc("LANG_Refresh")
-set LANG_Applied=LANG_EN
-set LANG_Ready=true
+set LANG_Ready=false
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.05,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)

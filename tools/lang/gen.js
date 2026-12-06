@@ -195,7 +195,7 @@ for (const [ln, s] of edits) L[ln] = s;
   conv.timerTitles = nt; conv.quests = nq;
 }
 // globals into the existing block, core after the last native, data before InitCustomTriggers, init call first in InitCustomTriggers
-const GL = ['boolean LANG_EN=false // язык интерфейса у локального игрока (LANG_Init, -en / -ru)', 'hashtable LANG_HT=InitHashtable()', 'integer LANG_N=0', 'integer LANG_I=0', 'group LANG_G=CreateGroup()', 'boolean LANG_Applied=false // какой язык сейчас выставлен у локального игрока', 'boolean LANG_Dirty=false', 'rect LANG_R=null', 'timer LANG_Clock=null', 'constant integer LANG_CHUNKS=' + nch, 'constant integer LANG_PRELOAD_BATCH=' + CH, 'boolean LANG_Ready=false'];
+const GL = ['boolean LANG_EN=false // язык интерфейса у локального игрока (LANG_Init, -en / -ru)', 'hashtable LANG_HT=InitHashtable()', 'integer LANG_N=0', 'integer LANG_I=0', 'group LANG_G=CreateGroup()', 'boolean LANG_Applied=false // какой язык сейчас выставлен у локального игрока', 'boolean LANG_Dirty=false', 'rect LANG_R=null', 'timer LANG_Clock=null', 'constant integer LANG_CHUNKS=' + nch, 'integer LANG_Chunk=0', 'integer LANG_LoadPhase=0', 'boolean LANG_Ready=false'];
 L = L.filter(l => !GL.includes(l));
 L.splice(L.indexOf('endglobals'), 0, ...GL);
 let lastNative = -1; L.forEach((l, i) => { if (/^native /.test(l)) lastNative = i; });

@@ -1,0 +1,29 @@
+@here
+3.9.1
+- Deferred localization and sound preloading moved completely off the map loading screen to post-start ticks (`LANG_LoadTick`, `SND_ArrStep`, including `SND_Arr0`), with RU string-table memory optimization in `LANG_CacheStep` and explicit `AntiHackEnable*` disabling to prevent loading-screen stalls and silent exits; `-ff` and mode selection timers shifted to 15 and 21 sec.
+- Judges (`-take` / `-take N`) can now take slots of players who left before hero selection, as well as empty slots via `-take N`, in any game mode.
+- Fixed `CBS_RangeEntry` preview selection when multiple abilities share an icon (slot match now takes priority).
+
+**Systems & Bug Fixes**
+- Fixed crash caused by freed `CAbility` (`'HmD1'` / underflowed hide and disable counters before `UnitRemoveAbility`): added `SafeRemoveUnitAbility`.
+- Fixed time stop restoration: preserves `0` effect time scale and `0..1` projectile speeds, hardens `CC_UnitEx` / `BF_UnitEx` (including pausing newly applied debuffs during time stop) and `TSE_StopEx`.
+- **Hit (T):** approach dash (`HitTApproach`) is now properly cancelled and cleaned up when a round or duel ends.
+- **Kirei:** fixed the Gilgamesh exclusion check in his passive ability (`and` instead of `or`).
+- Removed dead `Init_m` call and unused level-ratio division in the kill handler (`Trig_Killer_Actions`).
+
+**Heroes**
+**Homura Akemi**
+- Fixed cases where basic attacks dealt zero damage or stalled: enabled projectile homing (`MissileHoming_1`), reset attack state cleanly on weapon/form switch (`HomuraApplyWeapon`, `HomuraChangeForm`), ensured projectile damage/target fallback in `HomuraGrenadeLaunch`, and hooked bow range scaling for `Devil Homura`.
+- Upgraded base form visuals (Q shield, bullet/bazooka trails and hit impacts, W muzzle flashes, shell sparks, air rings and burst trails, E rocket trail, D blink, R/Q grenades, T time stop).
+- Q bazooka and sniper rifle shot windup sped up 2x (from 1.0 to 0.5 sec.).
+- Lethal damage save (`G`) now zeroes event damage cleanly; flash grenade no longer applies blind to dead targets.
+
+**Might Guy**
+- **Gate F (Omote Renge / Asakujaku / Sekizo: Night Guy):** cast range reduced to 850; `Omote Renge` and `Asakujaku` cooldown increased to 25 sec. Base F (`Soshuga`) is unchanged.
+- Fixed overlapping grab cleanup (`Guy_SetGrab` / `Guy_Release`) so ending an older grab no longer releases a newer active grab.
+
+**Iori Yagami**
+- Base movement speed reduced from 240 to 220.
+- Base damage of F and G combos halved before level 25; from level 25, F and G damage is doubled.
+- D now levels together with R.
+- R can now be turned and aimed by right-clicking during the channel (press S to fire early).

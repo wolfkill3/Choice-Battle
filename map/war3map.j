@@ -1438,10 +1438,13 @@ string array CBS_MmTex
 boolean CBS_MmOn=false
 // иконки героев на миникарте: всегда или никогда (опция у себя, по умолчанию включена); места 10..29 — иллюзии и клоны
 boolean CBS_MmOpt=true
+boolean CBS_RangeOpt=true
 integer CBS_Wide=-1
 framehandle CBS_WideTxt=null
 framehandle CBS_MmChk=null
 framehandle CBS_MmLbl=null
+framehandle CBS_RangeOptChk=null
+framehandle CBS_RangeOptLbl=null
 framehandle CBS_RangeKeyText=null
 integer CBS_RangeKeyCode=18
 oskeytype CBS_RangeKey=OSKEY_ALT
@@ -2632,6 +2635,8 @@ timer GRM_T=null
 // Остановка времени, модуль движка (TSE_*): юниты, баффы, откаты, время жизни, эффекты, снаряды.
 // Таймеры способностей — через обёртки TSE_TimerStart / TSE_DestroyTimer (весь код ниже модуля).
 boolean TSE_On=false
+boolean TSE_ReleasingHeldDamage=false
+boolean TSE_DiscardHeldAfterRelease=false
 unit TSE_Src=null
 unit array TSE_SrcL
 real array TSE_SrcEnd
@@ -2804,7 +2809,8 @@ boolean LANG_Dirty=false
 rect LANG_R=null
 timer LANG_Clock=null
 constant integer LANG_CHUNKS=101
-constant integer LANG_PRELOAD_BATCH=150
+integer LANG_Chunk=0
+integer LANG_LoadPhase=0
 boolean LANG_Ready=false
 endglobals
 native MergeUnits       takes integer qty, integer a, integer b, integer make returns boolean   // reserved native for call 4 integer function and return BOOLEAN value
@@ -2943,17 +2949,14 @@ call SaveStr(LANG_HT,-40,lgId,LANG_Get(lgN))
 call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
-// На экране загрузки и при ручной смене языка размер порций отличается.
+// Порция перевода: 400 записей за поток.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
-if not LANG_Ready then
-set lgE=LANG_I+LANG_PRELOAD_BATCH
-endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
-// язык этого игрока не менялся — пролистываем порцию вхолостую (число потоков у всех одинаковое)
-if not LANG_Dirty then
+// язык этого игрока не менялся (или на старте выбран RU) — пролистываем порцию вхолостую (число потоков у всех одинаковое)
+if not LANG_Dirty or (not LANG_Ready and not LANG_EN) then
 set LANG_I=lgE
 return
 endif
@@ -3048,9 +3051,13 @@ endfunction
 // Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
 // и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
 function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+LANG_PRELOAD_BATCH
+local integer lgE=LANG_I+400
 if lgE>LANG_N then
 set lgE=LANG_N
+endif
+if not LANG_EN then
+set LANG_I=lgE
+return
 endif
 loop
 exitwhen LANG_I>=lgE
@@ -3165,6 +3172,36 @@ call LANG_ResetTrack()
 set LANG_I=0
 call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.03,true,function LANG_SliceTick)
 endfunction
+// Отложенная загрузка локализации после старта карты (без зависания на экране загрузки).
+function LANG_LoadTick takes nothing returns nothing
+local integer lgK=0
+if LANG_LoadPhase==0 then
+loop
+exitwhen lgK>=2 or LANG_Chunk<0
+call ExecuteFunc("LANG_Data"+I2S(LANG_Chunk))
+set LANG_Chunk=LANG_Chunk-1
+set lgK=lgK+1
+endloop
+if LANG_Chunk<0 then
+set LANG_LoadPhase=1
+set LANG_I=0
+endif
+elseif LANG_LoadPhase==1 then
+call ExecuteFunc("LANG_CacheStep")
+if LANG_I>=LANG_N then
+set LANG_LoadPhase=2
+set LANG_I=0
+set LANG_Dirty=true
+endif
+else
+call ExecuteFunc("LANG_Step")
+if LANG_I>=LANG_N then
+call PauseTimer(GetExpiredTimer())
+set LANG_Ready=true
+call LANG_RefreshPanels()
+endif
+endif
+endfunction
 function LANG_Switch takes player lgPl,boolean lgToEn returns nothing
 local integer lgP=GetPlayerId(lgPl)
 local real lgNow=TimerGetElapsed(LANG_Clock)
@@ -3183,6 +3220,14 @@ call DisplayTimedTextToPlayer(lgPl,0,0,5,"Language: English. Some texts already 
 else
 call DisplayTimedTextToPlayer(lgPl,0,0,5,"Язык: русский. Часть уже показанных надписей обновится при следующем выводе.")
 endif
+endif
+if not LANG_Ready then
+if LANG_LoadPhase>=2 then
+set LANG_Dirty=true
+call LANG_ResetTrack()
+set LANG_I=0
+endif
+return
 endif
 call LANG_ApplySliced()
 endfunction
@@ -3225,25 +3270,18 @@ endfunction
 function LANG_Init takes nothing returns nothing
 local trigger lgT=CreateTrigger()
 local integer lgI=0
-local integer lgChunk=LANG_CHUNKS-1
 set LANG_EN=SubString(GetLocale(),0,2)!="ru"
 call LANG_Saved() // сохранённый в настройках язык важнее языка клиента
 set LANG_R=GetWorldBounds()
 set LANG_Clock=CreateTimer()
 call TimerStart(LANG_Clock,999999.,false,null) // общие часы для паузы между сменами языка
-call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер ручной смены языка
-// Полностью регистрируем переводы, затем отдельными проходами кешируем и применяем их.
-loop
-exitwhen lgChunk<0
-call ExecuteFunc("LANG_Data"+I2S(lgChunk))
-set lgChunk=lgChunk-1
-endloop
+call SaveTimerHandle(LANG_HT,-70,0,CreateTimer()) // таймер отложенной загрузки / ручной смены языка
+set LANG_Chunk=LANG_CHUNKS-1
+set LANG_LoadPhase=0
+set LANG_I=0
 set LANG_Dirty=true
-call LANG_RunStartupPass("LANG_CacheStep")
-call LANG_RunStartupPass("LANG_Step")
-call ExecuteFunc("LANG_Refresh")
-set LANG_Applied=LANG_EN
-set LANG_Ready=true
+set LANG_Ready=false
+call TimerStart(LoadTimerHandle(LANG_HT,-70,0),0.05,true,function LANG_LoadTick)
 loop
 exitwhen lgI>=bj_MAX_PLAYERS
 call TriggerRegisterPlayerChatEvent(lgT,Player(lgI),"-en",true)
@@ -7086,6 +7124,9 @@ endfunction
         local boolean hasBuff = false
         local buff buf = null
         
+        if target==null or IsUnitType(target,UNIT_TYPE_DEAD) or GetWidgetLife(target)<=0.405 then
+            return
+        endif
         if StringCase( c_type, false ) == "silencete" then
             set checker = true
             set c_type = "silence"
@@ -7311,6 +7352,9 @@ endfunction
             if time>0 and ((order != ""  and (IsUnitInvulnerable(target) == false or c_type == "frostbite") and LoadBoolean(HH,GetHandleId(target),'dmb+')==false  and GetUnitAbilityLevel(target,'A151') != 1) or (order != "" and checker == true and c_type != "silence") or (order != "" and checker == true and c_type == "silence" and GetUnitAbilityLevel(target,'A151') != 1)) then
                 if BuffId=='Bsl3' then
                     set buf = CreateBuff( BuffId )
+                    if buf==null then
+                        return
+                    endif
                     set baseModel = GetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET )
                     if vfx!="" then
                         call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
@@ -7322,6 +7366,9 @@ endfunction
                     call SetBuffRemainingDuration( buf, time )
                 elseif BuffId=='Bwk1' then
                     set buf = CreateBuff( BuffId )
+                    if buf==null then
+                        return
+                    endif
                     set baseModel = GetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET )
                     if vfx!="" then
                         call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
@@ -7334,6 +7381,9 @@ endfunction
                     call SaveReal(HH,GetHandleId(buf),MinusDmgHash,percent)
                 elseif BuffId=='cb12' then
                     set buf = CreateBuff( BuffId )
+                    if buf==null then
+                        return
+                    endif
                     set baseModel = GetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET )
                     if vfx!="" then
                         call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
@@ -7345,13 +7395,17 @@ endfunction
                     call SetBuffRemainingDuration( buf, time )
                     call SaveReal(HH,GetHandleId(buf),MissBuffHash,percent)
                 else
-                    set hasBuff = GetUnitAbilityLevel( target, BuffId ) > 0
+                    // UjAPI buff handles may be absent even while the raw ability level remains.
+                    // Use the actual handle so a stale level cannot feed null to GetBuffRemainingDuration.
+                    set buf = GetUnitBuff( target, BuffId )
+                    set hasBuff = buf != null
                     if not hasBuff then
                         set buf = CreateBuff( BuffId )
-                        set baseModel = GetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET )
-                        if vfx!="" then
-                            call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
-                        endif
+                        if buf != null then
+                            set baseModel = GetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET )
+                            if vfx!="" then
+                                call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
+                            endif
         
                         //call BJDebugMsg(Id2String(BuffId))
                         //call BJDebugMsg(Id2String(BuffId))
@@ -7400,30 +7454,38 @@ endfunction
                             call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,slowMS)
                             call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,slowAS)
                         endif
-                        call SetBuffOwner( buf, target )
-                        call SetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET, baseModel )
-                        if BuffId=='cbc8' then
-                            call SetBuffDispellable(buf, false)
+                            call SetBuffOwner( buf, target )
+                            call SetBuffBaseStringFieldById( BuffId, ABILITY_SLF_TARGET, baseModel )
+                            if BuffId=='cbc8' then
+                                call SetBuffDispellable(buf, false)
+                            endif
                         endif
                     endif
                     set buf = GetUnitBuff( target, BuffId )
-                    set remainTime = GetBuffRemainingDuration( buf )
-                    if not hasBuff then
-                        call SetBuffRemainingDuration( buf, time )
-                    else
-                        if c_type == "slow" then
-                            if GetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<slowMS then
-                                call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,slowMS)
+                    if buf != null then
+                        set remainTime = GetBuffRemainingDuration( buf )
+                        if not hasBuff then
+                            call SetBuffRemainingDuration( buf, time )
+                        else
+                            if c_type == "slow" then
+                                if GetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<slowMS then
+                                    call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,slowMS)
+                                endif
+                                if GetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2)<slowAS then
+                                    call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,slowAS)
+                                endif
                             endif
-                            if GetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2)<slowAS then
-                                call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,slowAS)
+                            if remainTime >= time and remainTime<100 then
+                                set time = remainTime
                             endif
+                            call SetBuffRemainingDuration( buf, time )
                         endif
-                        if remainTime >= time and remainTime<100 then
-                            set time = remainTime
-                        endif
-                        call SetBuffRemainingDuration( buf, time )
                     endif
+                endif
+                // Controls applied during timestop must retain their duration until time resumes.
+                if buf != null and TSE_On and IsUnitInGroup(target,TSE_G) and not IsBuffPaused(buf) then
+                    call PauseBuff(buf,true)
+                    call HandleListAddHandle(TSE_Buf,buf)
                 endif
             endif
         else
@@ -7496,36 +7558,42 @@ endfunction
         else
             return
         endif
-        set hasBuff=refresh and GetUnitAbilityLevel(target,BuffId)>0
+        set buf=GetUnitBuff(target,BuffId)
+        set hasBuff=refresh and buf!=null
         if not hasBuff then
             set buf=CreateBuff(BuffId)
-            set baseModel=GetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET)
-            if vfx!="" then
-                call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
-            endif
-            if BuffId=='BfHs' then
-                call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-power)
-                call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,-power)
-            else
-                call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.)
-                call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.)
-            endif
-            call SetBuffOwner(buf,target)
-            call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,baseModel)
-            call SetBuffDispellable(buf,dispellable)
-            call SetBuffRemainingDuration(buf,time)
-            if BuffId=='BfUp' then
-                call SaveReal(HH,GetHandleId(buf),PlusDmgHash,power)
-            elseif BuffId=='BfDr' then
-                call SaveReal(HH,GetHandleId(buf),DmgRedHash,power)
-            elseif BuffId=='BfHl' then
-                call SaveReal(HH,GetHandleId(buf),HealAmpHash,power)
+            if buf!=null then
+                set baseModel=GetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET)
+                if vfx!="" then
+                    call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,vfx)
+                endif
+                if BuffId=='BfHs' then
+                    call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-power)
+                    call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,-power)
+                else
+                    call SetBuffRealField(buf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.)
+                    call SetBuffRealField(buf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.)
+                endif
+                call SetBuffOwner(buf,target)
+                call SetBuffBaseStringFieldById(BuffId,ABILITY_SLF_TARGET,baseModel)
+                call SetBuffDispellable(buf,dispellable)
+                call SetBuffRemainingDuration(buf,time)
+                if BuffId=='BfUp' then
+                    call SaveReal(HH,GetHandleId(buf),PlusDmgHash,power)
+                elseif BuffId=='BfDr' then
+                    call SaveReal(HH,GetHandleId(buf),DmgRedHash,power)
+                elseif BuffId=='BfHl' then
+                    call SaveReal(HH,GetHandleId(buf),HealAmpHash,power)
+                endif
             endif
         else
-            set buf=GetUnitBuff(target,BuffId)
-            if buf!=null and GetBuffRemainingDuration(buf)<time then
+            if GetBuffRemainingDuration(buf)<time then
                 call SetBuffRemainingDuration(buf,time)
             endif
+        endif
+        if buf!=null and TSE_On and IsUnitInGroup(target,TSE_G) and not IsBuffPaused(buf) then
+            call PauseBuff(buf,true)
+            call HandleListAddHandle(TSE_Buf,buf)
         endif
         set buf=null
     endfunction
@@ -7629,6 +7697,19 @@ endfunction
 function DisableUnitAbility2 takes unit whichUnit, integer abilCode, boolean show, boolean enable returns nothing
 if IsAbilityEnabled(GetUnitAbility(whichUnit,abilCode))==true then
 call DisableUnitAbility(whichUnit,abilCode,show,enable)
+endif
+endfunction
+function SafeRemoveUnitAbility takes unit sruUnit, integer sruAbilId returns nothing
+local ability sruAbil=GetUnitAbility(sruUnit,sruAbilId)
+if sruAbil!=null then
+if not IsAbilityEnabled(sruAbil) then
+call EnableAbility(sruAbil,false,true)
+endif
+if not IsAbilityVisible(sruAbil) then
+call ShowAbility(sruAbil,true)
+endif
+set sruAbil=null
+call UnitRemoveAbility(sruUnit,sruAbilId)
 endif
 endfunction
 function Tornado_Filter takes nothing returns boolean
@@ -8021,8 +8102,9 @@ set ci=HandleListGetAbilityCount(TSE_Abl)-1
 loop
 exitwhen ci<0
 set ca=HandleListGetAbilityByIndex(TSE_Abl,ci)
+if ca!=null then
 set cu=LoadUnitHandle(TSE_HT,GetHandleId(ca),140)
-if TSE_CDActive(cu) then
+if TSE_CDActive(cu) and GetUnitTypeId(cu)!=0 and GetUnitAbility(cu,GetAbilityTypeId(ca))==ca then
 set cr=LoadReal(TSE_HT,GetHandleId(ca),1)
 if GetAbilityRemainingCooldown(ca)>cr+.16 then
 set cr=GetAbilityRemainingCooldown(ca)
@@ -8031,11 +8113,12 @@ endif
 call SaveBoolean(TSE_HT,GetHandleId(ca),141,true)
 call SetAbilityRemainingCooldown(ca,cr+.15)
 else
-if LoadBoolean(TSE_HT,GetHandleId(ca),141) then
+if cu!=null and GetUnitTypeId(cu)!=0 and GetUnitAbility(cu,GetAbilityTypeId(ca))==ca and LoadBoolean(TSE_HT,GetHandleId(ca),141) then
 call SetAbilityRemainingCooldown(ca,LoadReal(TSE_HT,GetHandleId(ca),1))
 endif
 call HandleListRemoveHandle(TSE_Abl,ca)
 call FlushChildHashtable(TSE_HT,GetHandleId(ca))
+endif
 endif
 set ci=ci-1
 endloop
@@ -8043,6 +8126,7 @@ set ci=HandleListGetItemCount(TSE_Itm)-1
 loop
 exitwhen ci<0
 set ct=HandleListGetItemByIndex(TSE_Itm,ci)
+if ct!=null then
 set cu=GetItemOwner(ct)
 if TSE_CDActive(cu) then
 set cr=LoadReal(TSE_HT,GetHandleId(ct),1)
@@ -8053,11 +8137,12 @@ endif
 call SaveBoolean(TSE_HT,GetHandleId(ct),141,true)
 call SetItemRemainingCooldown(ct,cr+.15)
 else
-if LoadBoolean(TSE_HT,GetHandleId(ct),141) then
+if cu!=null and GetUnitTypeId(cu)!=0 and LoadBoolean(TSE_HT,GetHandleId(ct),141) then
 call SetItemRemainingCooldown(ct,LoadReal(TSE_HT,GetHandleId(ct),1))
 endif
 call HandleListRemoveHandle(TSE_Itm,ct)
 call FlushChildHashtable(TSE_HT,GetHandleId(ct))
+endif
 endif
 set ci=ci-1
 endloop
@@ -8239,9 +8324,6 @@ if HaveSavedReal(TSE_HT,GetHandleId(e),0) then
 return
 endif
 call SaveReal(TSE_HT,GetHandleId(e),0,GetSpecialEffectTimeScale(e))
-if LoadReal(TSE_HT,GetHandleId(e),0)<=0.0011 then
-call SaveReal(TSE_HT,GetHandleId(e),0,1.)
-endif
 call SetSpecialEffectTimeScale(e,0.001)
 call HandleListAddHandle(TSE_Eff,e)
 endfunction
@@ -8373,6 +8455,9 @@ endfunction
 
 function TSE_HoldDmg takes unit u,unit c,real tsd returns nothing
 local integer id=GetHandleId(u)
+if u==null or tsd<=0. then
+return
+endif
 // 30 окт (правило таймскипа): накопленный урон -50%, кроме урона от таймскипщиков (класс TSE_AddExemptType по герою владельца)
 if c==null or not (LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(OwnerOf(c))])) or GetUnitAbilityLevel(Hero[PId(OwnerOf(c))],'TSkr')>0) then
 set tsd=tsd*0.5
@@ -8389,13 +8474,19 @@ local integer id=GetHandleId(u)
 local real tsd=LoadReal(TSE_DH,id,0)
 local unit c=LoadUnitHandle(TSE_DH,id,1)
 local real l=GetWidgetLife(u)
+if TSE_DiscardHeldAfterRelease then
+call FlushChildHashtable(TSE_DH,id)
+set u=null
+set c=null
+return
+endif
 call FlushChildHashtable(TSE_DH,id)
 if tsd>0 and l>0.405 then
 if l-tsd>0.405 then
 call SetWidgetLife(u,l-tsd)
 else
 call SetWidgetLife(u,1.)
-if c==null then
+if c==null or GetUnitTypeId(c)==0 then
 set c=u
 endif
 call SaveInteger(HH,id,StringHash("TSEReverseIgnore"),LoadInteger(HH,id,StringHash("TSEReverseIgnore"))+1)
@@ -8544,6 +8635,7 @@ local effect e
 local projectile pr
 local ability a
 local item it
+local buff tseBuf=null
 if not TSE_On then
 return
 endif
@@ -8583,7 +8675,10 @@ call HandleListRemoveEmpty(TSE_Itm)
 set cnt=HandleListGetBuffCount(TSE_Buf)
 loop
 exitwhen i>=cnt
-call PauseBuff(HandleListGetBuffByIndex(TSE_Buf,i),false)
+set tseBuf=HandleListGetBuffByIndex(TSE_Buf,i)
+if tseBuf!=null and GetBuffOwner(tseBuf)!=null then
+call PauseBuff(tseBuf,false)
+endif
 set i=i+1
 endloop
 set i=0
@@ -8593,7 +8688,7 @@ exitwhen i>=cnt
 set e=HandleListGetEffectByIndex(TSE_Eff,i)
 if e!=null then
 //call SetSpecialEffectAnimationFrozen(e,false)
-call SetSpecialEffectTimeScale(e,RMaxBJ(LoadReal(TSE_HT,GetHandleId(e),0),0.01))
+call SetSpecialEffectTimeScale(e,LoadReal(TSE_HT,GetHandleId(e),0))
 call FlushChildHashtable(TSE_HT,GetHandleId(e))
 endif
 set i=i+1
@@ -8604,7 +8699,11 @@ loop
 exitwhen i>=cnt
 set pr=HandleListGetProjectileByIndex(TSE_Prj,i)
 if pr!=null and IsProjectileAlive(pr) then
-call SetProjectileTimeScale(pr,RMaxBJ(LoadReal(TSE_HT,GetHandleId(pr),0),1.))
+if HaveSavedReal(TSE_HT,GetHandleId(pr),0) and LoadReal(TSE_HT,GetHandleId(pr),0)>=0. then
+call SetProjectileTimeScale(pr,LoadReal(TSE_HT,GetHandleId(pr),0))
+else
+call SetProjectileTimeScale(pr,1.)
+endif
 call SetProjectileAnimationFrozen(pr,false)
 // у летящего снаряда автоатаки скорость читалась как 0 — тогда 1000, иначе он висел навсегда (29 окт)
 if LoadReal(TSE_HT,GetHandleId(pr),1)>0 then
@@ -8647,12 +8746,20 @@ set e=null
 set pr=null
 set a=null
 set it=null
+set tseBuf=null
 if applyHeldDamage then
+set TSE_ReleasingHeldDamage=true
+set TSE_DiscardHeldAfterRelease=false
 call ForGroup(TSE_HG,function TSE_ReleaseDmg)
+set TSE_ReleasingHeldDamage=false
+if TSE_DiscardHeldAfterRelease then
+call ForGroup(TSE_HG,function TSE_DiscardHeldDamage)
+endif
 else
 call ForGroup(TSE_HG,function TSE_DiscardHeldDamage)
 endif
 call GroupClear(TSE_HG)
+set TSE_DiscardHeldAfterRelease=false
 call ExecuteFunc("TSE_RestoreSounds")
 endfunction
 function TSE_Stop takes nothing returns nothing
@@ -8676,8 +8783,12 @@ endfunction
 function TSE_EndRound takes nothing returns nothing
 call TSE_StopEx(false)
 // A stored hit may have ended the round while the normal stop was releasing damage.
+if TSE_ReleasingHeldDamage then
+set TSE_DiscardHeldAfterRelease=true
+else
 call ForGroup(TSE_HG,function TSE_DiscardHeldDamage)
 call GroupClear(TSE_HG)
+endif
 call ExecuteFunc("HitTRoundEnd")
 call ExecuteFunc("TSE_FinishRoundTimers")
 endfunction
@@ -14293,6 +14404,12 @@ call BlzFrameSetEnable(LDP_Text,false)
 endif
 if LANG_Ready then
 set ldpPct=40
+elseif LANG_LoadPhase==0 then
+set ldpPct=(IMaxBJ(LANG_CHUNKS-1-LANG_Chunk,0)*15)/IMaxBJ(LANG_CHUNKS,1)
+elseif LANG_LoadPhase==1 then
+set ldpPct=15+(LANG_I*12)/IMaxBJ(LANG_N,1)
+else
+set ldpPct=27+(LANG_I*13)/IMaxBJ(LANG_N,1)
 endif
 if BOT_DataReady then
 set ldpPct=ldpPct+5
@@ -14342,18 +14459,8 @@ set ldpT=null
 endfunction
 function SND_ArrInit takes nothing returns nothing
 local timer st=CreateTimer()
-call ExecuteFunc("SND_Arr0")
-call ExecuteFunc("SND_Arr1")
-call ExecuteFunc("SND_Arr2")
-call ExecuteFunc("SND_Arr3")
-call ExecuteFunc("SND_Arr4")
-call ExecuteFunc("SND_Arr5")
-call ExecuteFunc("SND_Arr6")
-call ExecuteFunc("SND_Arr7")
-call ExecuteFunc("SND_Arr8")
-call ExecuteFunc("SND_Arr9")
-set SND_LoadStep=10
-call TimerStart(st,0.9,true,function SND_ArrStep)
+set SND_LoadStep=0
+call TimerStart(st,0.60,true,function SND_ArrStep)
 set LDP_Done=0
 call TimerStart(CreateTimer(),0.13,true,function LDP_Tick)
 set st=null
@@ -15845,7 +15952,7 @@ function InitForfeit takes nothing returns nothing
     call TriggerRegisterDialogEvent( LocTrigger, GetDialog( ) )
     call TriggerAddAction( LocTrigger, function ModeSelectionFunction2 )
     call SaveTimerHandle( GameHashTable, GetHandleId( GameHashTable), SH_Timer0, CreateTimer( ) )
-    call TSE_TimerStart( LoadTimerHandle( GameHashTable, GetHandleId( GameHashTable ), SH_Timer0 ), 10, false, function StartVoting ) // открытие голосования -ff через 10 с
+    call TSE_TimerStart( LoadTimerHandle( GameHashTable, GetHandleId( GameHashTable ), SH_Timer0 ), 15, false, function StartVoting ) // открытие голосования -ff через 15 с (после отложенной загрузки)
     set LocTrigger = null
 endfunction
 
@@ -39775,7 +39882,7 @@ endif
 endfunction
 function InitTrig_Table takes nothing returns nothing
 set gg_trg_Table=CreateTrigger()
-call TriggerRegisterTimerEventSingle(gg_trg_Table,16) // выбор режима после открытия голосования -ff
+call TriggerRegisterTimerEventSingle(gg_trg_Table,21) // выбор режима после открытия голосования -ff и отложенной загрузки
 if ValidHLC() then
 call TriggerAddAction(gg_trg_Table,function Trig_Table2_Actions)
 else
@@ -42415,7 +42522,7 @@ elseif bu==udg_Button[3] then
     set x=x+1
     endloop
 
-    if GetPlayerSlotState(PlayerV(10))==PLAYER_SLOT_STATE_PLAYING or GetPlayerSlotState(PlayerV(11))==PLAYER_SLOT_STATE_PLAYING then
+    if (GetPlayerSlotState(Player(10))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[10]==0) or (GetPlayerSlotState(Player(11))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[11]==0) then
         set SpectacleCaptainSelect0=CreateFrameByType( "SIMPLEBUTTON", "TavernSelectPlayer", null, "", 0 )
         call ClearFrameAllPoints( SpectacleCaptainSelect0 )
         call SetFrameTexture( SpectacleCaptainSelect0, "checkbox-depressed2.blp", 0, true )
@@ -46399,7 +46506,7 @@ set soundplay=SndByPath("Sound\\war3mapImported\\Yuji_Kill"+I2S(GetRandomInt(1,2
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
-if GetUnitTypeId(Hero[id])=='HYuj' and GetRandomInt(0,1)==0 then
+if GetUnitTypeId(Hero[id])=='HKar' and GetRandomInt(0,1)==0 then
 set soundplay=SndByPath("Sound\\Music\\mp3Music\\KarnaKill"+I2S(GetRandomInt(1,2))+".ogg")
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
@@ -46490,7 +46597,6 @@ function Trig_Killer_Actions takes nothing returns nothing
         local integer goldTotal=0
         local integer ic=PId(OwnerOf(c))
         local integer iu=PId(OwnerOf(u))
-        local real k=GetHeroLevel(c)/GetHeroLevel(Hero[iu])
         local string assistnames=""
         local real totaldamage=0
         local timer t
@@ -46968,7 +47074,7 @@ if ItemP(it)==p and udg_test==false and (udg_B==false or DU2==false) then
     if (GetItemTypeId(it) ==  'ISPB' or GetItemTypeId(it) ==  'IPRB') and count==1 then
         // call BJDebugMsg(I2S(LoadInteger(HH,GetHandleId(it),'slot')))
         if LoadInteger(HH,GetHandleId(it),'slot')<6 then
-            if GetUnitTypeId(u)=='HHom' then
+            if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                 call CheckUnitBonusRange(u)
             else
                 call SetUnitAcquireRange(u, GetUnitAcquireRange(u)-GetUnitBaseRealFieldById(GetUnitTypeId(u),UNIT_RF_ACQUISITION_RANGE)*0.3-50)
@@ -46981,7 +47087,7 @@ elseif ItemP(it)==p then
     if (GetItemTypeId(it) ==  'ISPB' or GetItemTypeId(it) ==  'IPRB') and count==1 then
         // call BJDebugMsg(I2S(LoadInteger(HH,GetHandleId(it),'slot')))
         if LoadInteger(HH,GetHandleId(it),'slot')<6 then
-            if GetUnitTypeId(u)=='HHom' then
+            if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                 call CheckUnitBonusRange(u)
             else
                 call SetUnitAcquireRange(u, GetUnitAcquireRange(u)-GetUnitBaseRealFieldById(GetUnitTypeId(u),UNIT_RF_ACQUISITION_RANGE)*0.3-50)
@@ -47072,7 +47178,7 @@ if ItemP(it)==PlayerV(15) or ItemP(it)==p or udg_test==true then
                 set count=count+1
             endif
             if count==1 then
-                if GetUnitTypeId(u)=='HHom' then
+                if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                     call CheckUnitBonusRange(u)
                 else
                     call SetUnitAcquireRange(u, GetUnitAcquireRange(u)+GetUnitAttackRangeByIndex(u,0)*0.3+50)
@@ -47262,7 +47368,7 @@ else
                 call ItemDisableOwn(it,25)
                 call SetItemRemainingCooldown(it,cd)
                 if (GetItemTypeId(it) ==  'ISPB' or GetItemTypeId(it) ==  'IPRB') and count==1 and GetItemTypeId(ittarg) !=  'ISPB' and GetItemTypeId(ittarg) !=  'IPRB' then
-                    if GetUnitTypeId(u)=='HHom' then
+                    if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                         call CheckUnitBonusRange(u)
                     else
                         call SetUnitAcquireRange(u, GetUnitAcquireRange(u)-GetUnitBaseRealFieldById(GetUnitTypeId(u),UNIT_RF_ACQUISITION_RANGE)*0.3-50)
@@ -47275,7 +47381,7 @@ else
                 call ItemEnableOwn(it,25)
                 call SetItemRemainingCooldown(it,5)
                 if (GetItemTypeId(it) ==  'ISPB' or GetItemTypeId(it) ==  'IPRB') and count==0  then
-                    if GetUnitTypeId(u)=='HHom' then
+                    if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                         call CheckUnitBonusRange(u)
                     else
                         call SetUnitAcquireRange(u, GetUnitAcquireRange(u)+GetUnitAttackRangeByIndex(u,0)*0.3+50)
@@ -47291,7 +47397,7 @@ else
                     call SetItemRemainingCooldown(ittarg,cdtar)
                     call SetItemRemainingCooldown(it,5)
                     if (GetItemTypeId(ittarg) ==  'ISPB' or GetItemTypeId(ittarg) ==  'IPRB') and count==1 and GetItemTypeId(it) !=  'ISPB' and GetItemTypeId(it) !=  'IPRB' then
-                        if GetUnitTypeId(u)=='HHom' then
+                        if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                             call CheckUnitBonusRange(u)
                         else
                             call SetUnitAcquireRange(u, GetUnitAcquireRange(u)-GetUnitBaseRealFieldById(GetUnitTypeId(u),UNIT_RF_ACQUISITION_RANGE)*0.3-50)
@@ -47304,7 +47410,7 @@ else
                     call ItemEnableOwn(ittarg,25)
                     call SetItemRemainingCooldown(ittarg,5)
                     if (GetItemTypeId(ittarg) ==  'ISPB' or GetItemTypeId(ittarg) ==  'IPRB') and count==0  then
-                        if GetUnitTypeId(u)=='HHom' then
+                        if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
                             call CheckUnitBonusRange(u)
                         else
                             call SetUnitAcquireRange(u, GetUnitAcquireRange(u)+GetUnitAttackRangeByIndex(u,0)*0.3+50)
@@ -50618,9 +50724,10 @@ function Trig_mult_Actions takes nothing returns nothing
 local multiboarditem mbitem
 local integer y=0
 local integer x=0
+local boolean mbFirst=(CBS_OfMb==null)
 loop
 exitwhen x>=10
-if BOT_SlotPlaying(PlayerV(x)) then
+if BOT_SlotPlaying(PlayerV(x)) or ingame[x] then
 call ShowFrame( OpenStatusButton, false )
 set nick[x]=udg_Color[x+1]+GetPlayerName(PlayerV(x))+"["+I2S(x+1)+"]"
 set y=y+1
@@ -50684,7 +50791,7 @@ call MultiboardReleaseItem(mbitem)
 set x=0
 loop
 exitwhen x>=10
-if BOT_SlotPlaying(PlayerV(x)) then
+if BOT_SlotPlaying(PlayerV(x)) or ingame[x] then
 set mbitem=MultiboardGetItem(mbg,row[x],0)
 call MultiboardSetItemIcon(mbitem,"UI\\Widgets\\Console\\Human\\human-inventory-slotfiller.blp")
 call MultiboardSetItemValue(mbitem,nick[x])
@@ -50736,7 +50843,9 @@ set CBS_OfMb=GetOriginFrame(ORIGIN_FRAME_MULTIBOARD,0)
 set mbitem=null
 call UpdateMultiboard()
 
+if mbFirst then
 call Ini_effects_random()
+endif
 endfunction
 function InitTrig_mult takes nothing returns nothing
 set gg_trg_mult=CreateTrigger()
@@ -53830,9 +53939,7 @@ call UnitRemoveAbility(u,'ToEN')
 call UnitRemoveAbility(u,'B0TN')
 call UnitRemoveAbility(u,'ToEc')
 //call UnitRemoveAbility(u,'ToG1')
-call UnitRemoveAbility(u,'ToEf')
-call UnitRemoveAbility(u,'ToEo')
-call TousenHollowOff(u)
+call SafeRemoveUnitAbility(u,'ToEf')
 call TousenRestoreButton(u,'A0JA')
 call SetUnitVertexColor(u,255,255,255,255)
 endfunction
@@ -59513,6 +59620,9 @@ function HomuraBlastFx takes unit hvSource,real hvX,real hvY,real hvZ,real hvYaw
         call HomuraWitchBurst("Guts\\[A]Explodeorange.mdx","stand",hvX,hvY,hvZ+32.,hvYaw,1.18,2,188,0.48)
     elseif hvKind==2 then
         call HomuraBurstLayer("Homura\\HomuraGrenadeBurst.mdx",hvX,hvY,hvZ+10.,hvYaw,0.,0.91,1.55,220,0.74,0.28)
+        call HomuraBurstLayer("Homura\\HomuraBlastRing.mdx",hvX,hvY,hvZ+10.,hvYaw,0.,hvRadius/110.,3.4,155,0.36,0.18)
+        call HomuraBurstLayer("Minato-37.mdx",hvX,hvY,hvZ+34.,hvYaw,0.,0.72,2.4,185,0.22,0.)
+        call HomuraFxAt("DustWave.mdx",hvX,hvY,hvZ+8.,hvYaw,0.95,0.55,225,205,195,115)
     elseif hvKind==5 then
         call HomuraWitchBurst("war3mapImported\\SolarFlare.mdx","birth",hvX,hvY,hvZ+68.,hvYaw,2.65,1.55,240,0.58)
         call HomuraFxAt("FlashAura.mdx",hvX,hvY,hvZ+24.,hvYaw,hvRadius/160.,0.38,255,250,235,210)
@@ -59959,6 +60069,8 @@ function HomuraShieldStart takes unit homuraShielded returns nothing
     call SetSpecialEffectAnimation(homuraShieldFx,"stand")
     call SetSpecialEffectVertexColour(homuraShieldFx,220,205,255,170)
     call SetSpecialEffectScale(homuraShieldFx,0.65)
+    call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraShielded),GetUnitY(homuraShielded),GetUnitZ(homuraShielded)+14.,GetUnitFacing(homuraShielded),0.78,0.45,200,155,255,175)
+    call HomuraFxAt("CirclePulse_White.mdx",GetUnitX(homuraShielded),GetUnitY(homuraShielded),GetUnitZ(homuraShielded)+18.,GetUnitFacing(homuraShielded),0.95,0.35,210,165,255,185)
     call SaveEffectHandle(HH,homuraShieldKey,StringHash("HomuraShieldFX"),homuraShieldFx)
     call SaveTimerHandle(HH,homuraShieldKey,StringHash("HomuraShieldTimer"),homuraShieldTimer)
     call SaveReal(HH,homuraShieldKey,StringHash("HomuraShieldUntil"),TimerGetElapsed(ShnClock)+homuraShieldDuration)
@@ -60034,20 +60146,25 @@ endif
 endif
 set dvRecall=null
 endfunction
-function HomuraShowReturnButton takes unit homuraButtonUnit,integer homuraButtonId,boolean homuraButtonVisible returns nothing
-    local ability homuraReturnButton=GetUnitAbility(homuraButtonUnit,homuraButtonId)
-    if homuraReturnButton!=null then
-        if homuraButtonVisible then
-            if not IsAbilityVisible(homuraReturnButton) or not IsAbilityOrderEnabled(homuraReturnButton) then
-                call EnableUnitAbility(homuraButtonUnit,homuraButtonId,true,true)
-                call ShowAbility(homuraReturnButton,true)
+function HomuraSetAbilityState takes unit hssUnit,integer hssAbilId,boolean hssVisible,boolean hssEnabled returns nothing
+    local ability hssAbil=GetUnitAbility(hssUnit,hssAbilId)
+    if hssAbil!=null then
+        if IsAbilityVisible(hssAbil)!=hssVisible then
+            call ShowAbility(hssAbil,hssVisible)
+        endif
+        if hssEnabled then
+            if not IsAbilityEnabled(hssAbil) then
+                call EnableAbility(hssAbil,false,true)
             endif
-        elseif IsAbilityVisible(homuraReturnButton) or IsAbilityOrderEnabled(homuraReturnButton) then
-            call DisableUnitAbility(homuraButtonUnit,homuraButtonId,true,true)
-            call ShowAbility(homuraReturnButton,false)
+        elseif IsAbilityEnabled(hssAbil) then
+            call DisableAbility(hssAbil,false,true)
         endif
     endif
-    set homuraReturnButton=null
+    set hssAbil=null
+endfunction
+
+function HomuraShowReturnButton takes unit homuraButtonUnit,integer homuraButtonId,boolean homuraButtonVisible returns nothing
+    call HomuraSetAbilityState(homuraButtonUnit,homuraButtonId,homuraButtonVisible,homuraButtonVisible)
 endfunction
 
 function HomuraStepButtons takes unit caster returns nothing
@@ -60267,12 +60384,16 @@ function HomuraApplyWeapon takes unit homuraMover,integer homuraMode returns not
     endif
     call SaveInteger(HH,homuraKey,StringHash("HomuraWeapon"),homuraMode)
     call HomuraWeaponAnimation(homuraMover,homuraMode)
-    call SetUnitBaseDamageByIndex(homuraMover,0,GetUnitBaseDamageByIndex(homuraMover,0)-LoadInteger(HH,homuraKey,StringHash("HomuraAttackDelta"))+homuraBonus)
+    call SetUnitBaseDamageByIndex(homuraMover,0,IMaxBJ(1,GetUnitBaseDamageByIndex(homuraMover,0)-LoadInteger(HH,homuraKey,StringHash("HomuraAttackDelta"))+homuraBonus))
     call SaveInteger(HH,homuraKey,StringHash("HomuraAttackDelta"),homuraBonus)
+    call UnitAttackCancel(homuraMover)
     if homuraMode==0 then
         call SetUnitWeaponTypeByIndex(homuraMover,0,ConvertWeaponType(1))
+        call SetUnitAttackTypeByIndex(homuraMover,0,ATTACK_TYPE_HERO)
     else
         call SetUnitWeaponTypeByIndex(homuraMover,0,ConvertWeaponType(5))
+        call SetUnitAttackTypeByIndex(homuraMover,0,ATTACK_TYPE_HERO)
+        call SetUnitWeaponBooleanField(homuraMover,UNIT_WEAPON_BF_ATTACK_PROJECTILE_HOMING_ENABLED,0,true)
     endif
     call SetUnitWeaponStringField(homuraMover,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,HomuraAttackModel(homuraMode))
     call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_SPEED,0,HomuraAttackSpeed(homuraMode))
@@ -60287,7 +60408,9 @@ function HomuraApplyWeapon takes unit homuraMover,integer homuraMode returns not
     call SetUnitAttackRangeByIndex(homuraMover,0,homuraReach)
     call SetUnitAcquireRange(homuraMover,homuraReach+150.)
     call SetUnitAttackCooldownByIndex(homuraMover,0,homuraInterval)
-    call SetUnitAttackRemainingCooldown(homuraMover,homuraAttackLeft)
+    if homuraAttackLeft>0. then
+        call SetUnitAttackRemainingCooldown(homuraMover,RMinBJ(homuraAttackLeft,homuraInterval))
+    endif
 endfunction
 
 function HomuraRefreshQ takes unit homuraMover returns nothing
@@ -60335,7 +60458,9 @@ call SetUnitAbilityLevel(homuraMover,homuraFront,homuraRank)
 call SetAbilityRemainingCooldown(homuraNew,homuraLeft)
 call SetAbilityRemainingCooldown(homuraQ,homuraLeft)
 endif
+if not IsAbilityVisible(homuraNew) then
 call ShowAbility(homuraNew,true)
+endif
 loop
 exitwhen homuraScan>4
 set homuraScanId=HomuraQModeId(homuraScan)
@@ -60345,7 +60470,9 @@ call ShowAbility(homuraHiddenQ,false)
 endif
 set homuraScan=homuraScan+1
 endloop
+if IsAbilityVisible(homuraQ)!=(homuraFront=='HmQ1') then
 call ShowAbility(homuraQ,homuraFront=='HmQ1')
+endif
 call SaveInteger(HH,GetHandleId(homuraMover),StringHash("HomuraQFront"),homuraFront)
 if homuraFront=='HmQ1' then
 call SetAbilityStringField(homuraQ,ABILITY_SF_ICON_NORMAL,GetAbilityBaseStringFieldById('HmS0',ABILITY_SF_ICON_NORMAL))
@@ -60523,7 +60650,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     endif
     if not homuraFormDevil then
         call HomuraDevilStepClear(homuraFormUnit)
-        call UnitRemoveAbility(homuraFormUnit,'HdG2')
+        call SafeRemoveUnitAbility(homuraFormUnit,'HdG2')
     endif
     if homuraFormType=='HHDv' and homuraFormOld=='HHom' then
         set homuraFormBonus=1
@@ -60547,7 +60674,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
             call SetPlayerAbilityAvailable(OwnerOf(homuraFormUnit),homuraFormIds[homuraFormIndex],not homuraFormDevil)
         endif
         if homuraFormDevil then
-            call UnitRemoveAbility(homuraFormUnit,homuraFormIds[homuraFormIndex])
+            call SafeRemoveUnitAbility(homuraFormUnit,homuraFormIds[homuraFormIndex])
             if homuraFormAlternate!=0 then
                 if GetUnitAbilityLevel(homuraFormUnit,homuraFormAlternate)==0 then
                     call UnitAddAbility(homuraFormUnit,homuraFormAlternate)
@@ -60559,7 +60686,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
             endif
         else
             if homuraFormAlternate!=0 then
-                call UnitRemoveAbility(homuraFormUnit,homuraFormAlternate)
+                call SafeRemoveUnitAbility(homuraFormUnit,homuraFormAlternate)
             endif
             if homuraFormIndex==7 then
                 set homuraFormLevels[homuraFormIndex]=IMaxBJ(1,homuraFormLevels[homuraFormIndex])
@@ -60575,13 +60702,13 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         endif
         set homuraFormIndex=homuraFormIndex+1
     endloop
-    call UnitRemoveAbility(homuraFormUnit,'HdD1')
+    call SafeRemoveUnitAbility(homuraFormUnit,'HdD1')
     if homuraFormDevil then
         set homuraFormAbility=GetUnitAbility(homuraFormUnit,'HdG1')
     else
         set homuraFormAbility=GetUnitAbility(homuraFormUnit,'HmG1')
     endif
-    if homuraFormAbility!=null then
+    if homuraFormAbility!=null and not IsAbilityVisible(homuraFormAbility) then
         call ShowAbility(homuraFormAbility,true)
     endif
     if homuraFormDevil then
@@ -60598,20 +60725,22 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         set homuraFormIndex=0
         loop
             exitwhen homuraFormIndex>4
-            call UnitRemoveAbility(homuraFormUnit,HomuraQModeId(homuraFormIndex))
+            call SafeRemoveUnitAbility(homuraFormUnit,HomuraQModeId(homuraFormIndex))
             set homuraFormIndex=homuraFormIndex+1
         endloop
         call RemoveSavedInteger(HH,homuraFormKey,StringHash("HomuraQFront"))
         call UnitRemoveAbility(homuraFormUnit,'Ault')
         call StartSound(SndN(5061))
-        call UnitRemoveAbility(homuraFormUnit,'HmV1')
+        call SafeRemoveUnitAbility(homuraFormUnit,'HmV1')
         if GetUnitAbilityLevel(homuraFormUnit,'HdV0')==0 then
             call UnitAddAbility(homuraFormUnit,'HdV0')
         endif
         call RemoveSavedInteger(HH,homuraFormKey,StringHash("HomuraDevilReadyRound"))
+        call SaveInteger(HH,homuraFormKey,StringHash("HomuraAttackDelta"),0)
 
         call HomuraWeaponAnimation(homuraFormUnit,0)
         call HomuraWitchVisual("g",homuraFormUnit,homuraFormUnit,GetUnitX(homuraFormUnit),GetUnitY(homuraFormUnit))
+        call UnitAttackCancel(homuraFormUnit)
         call SetUnitWeaponTypeByIndex(homuraFormUnit,0,ConvertWeaponType(5))
         call SetUnitAttackCooldownByIndex(homuraFormUnit,0,1.4)
         call SetUnitAttackRangeByIndex(homuraFormUnit,0,900.)
@@ -60619,22 +60748,26 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         call SetUnitWeaponStringField(homuraFormUnit,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"Homura\\HomuraDarkAttack.mdx")
         call SetUnitWeaponRealField(homuraFormUnit,UNIT_WEAPON_RF_ATTACK_PROJECTILE_SPEED,0,1800.)
         call SetUnitWeaponRealField(homuraFormUnit,UNIT_WEAPON_RF_ATTACK_PROJECTILE_ARC,0,0.)
+        call SetUnitWeaponBooleanField(homuraFormUnit,UNIT_WEAPON_BF_ATTACK_PROJECTILE_HOMING_ENABLED,0,true)
         call SetWidgetPortrait(homuraFormUnit,"Homura\\HomuraWitch_Portrait.mdx")
         call IH('HHDv',homuraFormUnit,"ReplaceableTextures\\CommandButtons\\BTNDevilHomura.blp")
     else
         call HomuraRemoveFormRegen(homuraFormUnit)
         call UnitRemoveAbility(homuraFormUnit,'HdV0')
         call RemoveSavedBoolean(HH,homuraFormKey,StringHash("HomuraReturnPending"))
-        call UnitRemoveAbility(homuraFormUnit,'HmV1')
+        call SafeRemoveUnitAbility(homuraFormUnit,'HmV1')
         if GetUnitAbilityLevel(homuraFormUnit,'HmD1')==0 then
             call UnitAddAbility(homuraFormUnit,'HmD1')
         endif
-        call EnableUnitAbility(homuraFormUnit,'HmD1',true,true)
+        call HomuraSetAbilityState(homuraFormUnit,'HmD1',true,true)
+        call SaveInteger(HH,homuraFormKey,StringHash("HomuraAttackDelta"),0)
         call HomuraApplyWeapon(homuraFormUnit,homuraFormMode)
         call SetWidgetPortrait(homuraFormUnit,"Homura\\Homura_Portrait.mdx")
         call IH('HHom',homuraFormUnit,"ReplaceableTextures\\CommandButtons\\BTNHomura.blp")
     endif
-    call SetUnitAttackRemainingCooldown(homuraFormUnit,homuraFormAttackLeft)
+    if homuraFormAttackLeft>0. then
+        call SetUnitAttackRemainingCooldown(homuraFormUnit,RMinBJ(homuraFormAttackLeft,GetUnitAttackCooldownByIndex(homuraFormUnit,0)))
+    endif
     if homuraFormPoints>0 then
         call SaveInteger(HH,homuraFormKey,StringHash("HomuraStoredPoints"),LoadInteger(HH,homuraFormKey,StringHash("HomuraStoredPoints"))+homuraFormPoints)
     endif
@@ -60697,7 +60830,7 @@ function HomuraVowBind takes unit homuraKeeper,unit homuraVowAlly returns boolea
     call SetSpecialEffectScale(homuraVowMark,0.63)
     call SetSpecialEffectVertexColour(homuraVowMark,228,137,231,142)
     call SaveEffectHandle(HH,homuraVowKey,StringHash("HomuraVowMark"),homuraVowMark)
-    call DisableAbility(homuraVowButton,false,true)
+    call HomuraSetAbilityState(homuraKeeper,'HmD1',true,false)
     set homuraVowButton=null
     set homuraVowMark=null
     return true
@@ -60713,17 +60846,14 @@ function HomuraUnlockDevil takes unit homuraDevilKeeper returns nothing
     if GetUnitTypeId(homuraDevilKeeper)!='HHom' or not UnitIsAlive(homuraDevilKeeper) then
         return
     endif
-    if GetUnitAbilityLevel(homuraDevilKeeper,'HmD1')>0 then
-        call UnitRemoveAbility(homuraDevilKeeper,'HmD1')
-    endif
+    call SafeRemoveUnitAbility(homuraDevilKeeper,'HmD1')
     if GetUnitAbilityLevel(homuraDevilKeeper,'HmV1')==0 then
         call UnitAddAbility(homuraDevilKeeper,'HmV1')
     endif
     set homuraAwakenButton=GetUnitAbility(homuraDevilKeeper,'HmV1')
     if homuraAwakenButton!=null then
         call SetAbilityIntegerLevelField(homuraAwakenButton,ABILITY_ILF_MANA_COST,0,0)
-        call ShowAbility(homuraAwakenButton,true)
-        call EnableAbility(homuraAwakenButton,true,true)
+        call HomuraSetAbilityState(homuraDevilKeeper,'HmV1',true,true)
         call SaveInteger(HH,GetHandleId(homuraDevilKeeper),StringHash("HomuraDevilReadyRound"),round)
         call HomuraWitchVisual("v",homuraDevilKeeper,homuraDevilKeeper,GetUnitX(homuraDevilKeeper),GetUnitY(homuraDevilKeeper))
     endif
@@ -60820,15 +60950,16 @@ function HomuraVowRoundReset takes unit homuraKeeper returns nothing
     if GetUnitTypeId(homuraKeeper)=='HHom' then
         call HomuraRemoveFormRegen(homuraKeeper)
         call HomuraVowClear(homuraKeeper)
-        call UnitRemoveAbility(homuraKeeper,'HmV1')
+        call SafeRemoveUnitAbility(homuraKeeper,'HmV1')
         if GetUnitAbilityLevel(homuraKeeper,'HmD1')==0 then
             call UnitAddAbility(homuraKeeper,'HmD1')
         endif
-        call EnableUnitAbility(homuraKeeper,'HmD1',true,true)
+        call HomuraSetAbilityState(homuraKeeper,'HmD1',true,true)
         set homuraVowAbility=GetUnitAbility(homuraKeeper,'HmD1')
         if homuraVowAbility!=null then
             call SetAbilityRemainingCooldown(homuraVowAbility,0.)
         endif
+        call HomuraApplyWeapon(homuraKeeper,LoadInteger(HH,GetHandleId(homuraKeeper),StringHash("HomuraWeapon")))
     endif
     set homuraVowAbility=null
 endfunction
@@ -62110,8 +62241,31 @@ endfunction
 // свободное), "-untake" — вернуться в судьи. Юниты остаются за вышедшим игроком: судья получает общий контроль,
 // союз и обзор его команды, его золото (доход вышедшего каждые 0.2 с переходит судье) и магазин его героя (JudgeHid).
 // Судейские окна, обзор за командами и судейские HP-бары на это время пропадают (IsLocalJudge) — всё как у игрока.
+function JudgeFreeSlot takes integer js,boolean jtAllowEmpty returns boolean
+local playerslotstate jtState=PLAYER_SLOT_STATE_EMPTY
+if js<0 or js>=10 or SlotJudge[js]!=0 then
+return false
+endif
+set jtState=GetPlayerSlotState(Player(js))
+if jtState==PLAYER_SLOT_STATE_LEFT and Hero[js]!=null and GetUnitTypeId(Hero[js])!=0 then
+return true
+endif
+if jtState!=PLAYER_SLOT_STATE_LEFT and not (jtAllowEmpty and jtState==PLAYER_SLOT_STATE_EMPTY) then
+return false
+endif
+if udg_B or round>1 or BOT_Active[js] then
+return false
+endif
+if start and udg_RM then
+return false
+endif
+if SDMode and SD_Drafted and SD_Opt[js*3]<=0 then
+return false
+endif
+return true
+endfunction
 function JudgeFree takes integer js returns boolean
-return js>=0 and js<10 and GetPlayerSlotState(Player(js))==PLAYER_SLOT_STATE_LEFT and SlotJudge[js]==0 and Hero[js]!=null and GetUnitTypeId(Hero[js])!=0
+return JudgeFreeSlot(js,false)
 endfunction
 function JudgeGoldTick takes nothing returns nothing
 local integer j=10
@@ -62155,6 +62309,22 @@ endloop
 call DestroyGroup(g)
 set g=null
 endfunction
+function JudgeSyncSlotCount takes nothing returns nothing
+local integer jtSlot=0
+local integer jtCount=0
+set maxplayers=0
+set playedplayers=0
+loop
+exitwhen jtSlot>9
+if GetPlayerSlotState(PlayerV(jtSlot))==PLAYER_SLOT_STATE_PLAYING then
+set maxplayers=maxplayers+1
+set idpl[jtCount]=jtSlot
+set jtCount=jtCount+1
+set playedplayers=playedplayers+1
+endif
+set jtSlot=jtSlot+1
+endloop
+endfunction
 function JudgeTake takes integer j,integer js returns nothing
 local player pj=Player(j)
 local player ps=Player(js)
@@ -62164,7 +62334,11 @@ set JudgeSlot[j]=js+1
 set SlotJudge[js]=j+1
 set JT_Any=true
 set ingame[js]=true
+if udg_lvl[js]<=0 then
+set udg_lvl[js]=1
+endif
 set JudgeName[js]=GetPlayerName(ps)
+call JudgeSyncSlotCount()
 // союзы судьи — как у игрока места (12 окт): полный союз с его командой, вражда с остальными (место, занятое
 // другим судьёй, — с тем судьёй); с самим вышедшим — союз и общий контроль (его оставшиеся объекты)
 loop
@@ -62185,11 +62359,37 @@ call SetPlayerAlliance(ps,pj,ALLIANCE_SHARED_ADVANCED_CONTROL,true)
 // герой и все юниты места — судье: управление, изучение, предметы, панель героя — как у владельца.
 // Для логики карты судья и есть игрок места (V / PId / PlayerV), данные игрока — под ключом места (PH)
 call JT_Units(ps,pj)
+if Chest[js]!=null then
+if GetUnitAbilityLevel(Chest[js],'Aloc')>0 then
+call ShowUnit(Chest[js],false)
+call UnitRemoveAbility(Chest[js],'Aloc')
+call ShowUnit(Chest[js],true)
+endif
+call SetUnitOwner(Chest[js],pj,false)
+if start then
+call UnitAddAbility(Chest[js],'Alnv')
+endif
+endif
 set JudgeGold0[j]=GetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD)
 call SetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD))
 call SetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD,0)
 call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Color[j]+GetPlayerName(pj)+"|r"+Lng(" занял место игрока "," took the place of ")+Color[js]+JudgeName[js]+"|r")
 call SetPlayerName(ps,GetPlayerName(pj))
+if not start and not udg_button2 and not udg_test and udg_Dialog!=null and (js==0 or maxplayers==10) then
+call DialogDisplay(ps,udg_Dialog,false)
+call DialogDisplay(PlayerV(0),udg_Dialog,false)
+call DialogDestroy(udg_Dialog)
+call Mode_Dialog()
+endif
+if mbg!=null then
+if row[js]<=0 then
+call DestroyMultiboard(mbg)
+set mbg=null
+call Trig_mult_Actions()
+else
+call UpdateMultiboard()
+endif
+endif
 if j==10 then
 call ShowFrame(SpectacleTeamSelect,false)
 else
@@ -62197,8 +62397,28 @@ call ShowFrame(SpectacleTeamSelect1,false)
 endif
 if GetLocalPlayer()==pj then
 call ClearSelection()
+if Hero[js]!=null and GetUnitTypeId(Hero[js])!=0 then
 call SelectUnit(Hero[js],true)
 call PanCameraToTimed(GetUnitX(Hero[js]),GetUnitY(Hero[js]),0)
+elseif start and TavernPlayerPickAllow[js] then
+if pick==3 or cmb then
+call SetFrameColourEx(TavernHeroPick,0,0xFFFF2020)
+call SetFrameColourEx(TavernHeroPick,1,0xFFFF2020)
+call SetFrameColourEx(TavernHeroPick,2,0xFFFF2020)
+call SetFrameColourEx(TavernHeroRandom,0,0xFF404040)
+call SetFrameColourEx(TavernHeroRandom,1,0xFF404040)
+call SetFrameColourEx(TavernHeroRandom,2,0xFF404040)
+else
+call SetFrameColourEx(TavernHeroPick,0,0xFFFFFFFF)
+call SetFrameColourEx(TavernHeroPick,1,0xFFFFFFFF)
+call SetFrameColourEx(TavernHeroPick,2,0xFFFFFFFF)
+if randcond then
+call SetFrameColourEx(TavernHeroRandom,0,0xFFFFFFFF)
+call SetFrameColourEx(TavernHeroRandom,1,0xFFFFFFFF)
+call SetFrameColourEx(TavernHeroRandom,2,0xFFFFFFFF)
+endif
+endif
+endif
 endif
 set pj=null
 set ps=null
@@ -62219,6 +62439,14 @@ call JT_Units(pj,ps)
 set JudgeSlot[j]=0
 set SlotJudge[js]=0
 set JT_Any=JudgeSlot[10]>0 or JudgeSlot[11]>0
+if Hero[js]==null or GetUnitTypeId(Hero[js])==0 then
+set ingame[js]=false
+if Chest[js]!=null then
+call UnitAddAbility(Chest[js],'Aloc')
+call UnitRemoveAbility(Chest[js],'Alnv')
+endif
+endif
+call JudgeSyncSlotCount()
 loop
 exitwhen ip>9
 call JT_Ally(pj,Player(ip),false)
@@ -62233,6 +62461,9 @@ call SetPlayerAlliance(ps,pj,ALLIANCE_SHARED_ADVANCED_CONTROL,false)
 call SetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD)+GetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD))
 call SetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD,JudgeGold0[j])
 call SetPlayerName(ps,JudgeName[js])
+if mbg!=null then
+call UpdateMultiboard()
+endif
 // обзор судьи — снова «вся карта по командам», с начала круга кнопки
 if j==10 then
 call SetFrameText(SpectacleTeamSelectText,"Current team: All")
@@ -62242,6 +62473,14 @@ endif
 call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Color[j]+GetPlayerName(pj)+"|r"+Lng(" вернулся в судьи, место свободно: "," is a judge again, free place: ")+Color[js]+JudgeName[js]+"|r (-take "+I2S(js+1)+")")
 if GetLocalPlayer()==pj then
 call ClearSelection()
+if (Hero[js]==null or GetUnitTypeId(Hero[js])==0) and start then
+call SetFrameColourEx(TavernHeroPick,0,0xFF404040)
+call SetFrameColourEx(TavernHeroPick,1,0xFF404040)
+call SetFrameColourEx(TavernHeroPick,2,0xFF404040)
+call SetFrameColourEx(TavernHeroRandom,0,0xFF404040)
+call SetFrameColourEx(TavernHeroRandom,1,0xFF404040)
+call SetFrameColourEx(TavernHeroRandom,2,0xFF404040)
+endif
 endif
 set pj=null
 set ps=null
@@ -62355,6 +62594,7 @@ local integer j=GetPlayerId(p)
 local string cs=GetEventPlayerChatString()
 local integer jn=0
 local integer i=0
+local boolean jtExplicit=false
 if cs=="-untake" then
 call JudgeRelease(j)
 set p=null
@@ -62371,6 +62611,7 @@ return
 endif
 if StringLength(cs)>6 then
 set jn=S2I(SubString(cs,6,StringLength(cs)))
+set jtExplicit=(jn>0)
 endif
 if jn==0 then
 loop
@@ -62381,13 +62622,34 @@ endif
 set i=i+1
 endloop
 endif
-if JudgeFree(jn-1)==false then
-call DisplayTimedTextToPlayer(p,0,0,6,Lng("Нет свободного места вышедшего игрока с героем.","No free place of a player who left (with a hero)."))
+if not JudgeFreeSlot(jn-1,jtExplicit) then
+call DisplayTimedTextToPlayer(p,0,0,6,Lng("Нет свободного места для занятия (введите -take N для слота 1..10).","No free slot available to take (type -take N for slot 1..10)."))
 set p=null
 return
 endif
 call JudgeTake(j,jn-1)
 set p=null
+endfunction
+function JudgeEarlyLeftHint takes nothing returns nothing
+local integer jtSlot=0
+local string jtList=""
+call TSE_DestroyTimer(GetExpiredTimer())
+if not ((GetPlayerSlotState(Player(10))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[10]==0) or (GetPlayerSlotState(Player(11))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[11]==0)) then
+return
+endif
+loop
+exitwhen jtSlot>9
+if JudgeFree(jtSlot) then
+if jtList!="" then
+set jtList=jtList+", "
+endif
+set jtList=jtList+I2S(jtSlot+1)
+endif
+set jtSlot=jtSlot+1
+endloop
+if jtList!="" then
+call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Lng("Вышедшие до выбора героев слоты (судья может занять: -take N): ","Players left before hero pick (a judge can take via -take N): ")+jtList)
+endif
 endfunction
 function JudgeTakeInit takes nothing returns nothing
 local trigger t=CreateTrigger()
@@ -62405,6 +62667,7 @@ set ip=ip+1
 endloop
 call TriggerAddAction(t,function SwitchAct)
 call TSE_TimerStart(CreateTimer(),0.2,true,function JudgeGoldTick)
+call TSE_TimerStart(CreateTimer(),2.0,false,function JudgeEarlyLeftHint)
 set t=null
 endfunction
 //DraftStart
@@ -63180,7 +63443,7 @@ call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Color[i]+GetPlayer
 if i>=10 and i<12 then
 call JudgeRelease(i)
 endif
-if i<10 and Hero[i]!=null and ((GetPlayerSlotState(PlayerV(10))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[10]==0) or (GetPlayerSlotState(PlayerV(11))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[11]==0)) then
+if JudgeFree(i) and ((GetPlayerSlotState(Player(10))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[10]==0) or (GetPlayerSlotState(Player(11))==PLAYER_SLOT_STATE_PLAYING and JudgeSlot[11]==0)) then
 call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Lng("Судья может занять его место: -take ","A judge can take the place: -take ")+I2S(i+1))
 endif
 loop
@@ -63381,6 +63644,7 @@ call SetFrameText(CBS_HkResetTxt,Lng("Сбросить хоткеи","Reset hotk
 call SetFrameText(CBS_AlLbl,Lng("Автопрокачка способностей","Auto-learn abilities"))
 call SetFrameText(CBS_QcLbl,Lng("Квиккаст: при нажатии","Quick cast: on key press"))
 call SetFrameText(CBS_MmLbl,Lng("Миникарта: герои","Minimap hero icons"))
+call SetFrameText(CBS_RangeOptLbl,Lng("Показывать круги","Show range circles"))
 call SetFrameText(CBS_SmLbl,Lng("Смарткаст: при отпускании","Smart cast: on key release"))
 call ExecuteFunc("CBS_HkRefresh")
 endfunction
@@ -63512,6 +63776,7 @@ call ShowFrame(CBS_AlChk,cbM and CBS_AlOn)
 call ShowFrame(CBS_QcChk,HPB_MOpen and CBS_Tab==1 and CBS_QC)
 call ShowFrame(CBS_ScChk,HPB_MOpen and CBS_Tab==1 and CBS_SC)
 call ShowFrame(CBS_MmChk,HPB_MOpen and CBS_Tab==1 and CBS_MmOpt)
+call ShowFrame(CBS_RangeOptChk,HPB_MOpen and CBS_Tab==1 and CBS_RangeOpt)
 set cbK=0
 loop
 exitwhen cbK>2
@@ -65595,6 +65860,9 @@ set candidateScore=0
 if iconMatch then
 set candidateScore=candidateScore+4
 endif
+if slot>=0 and slot==CBS_AbSlot[key] then
+set candidateScore=candidateScore+2
+endif
 if CBS_AbOk[key] then
 set candidateScore=candidateScore+1
 endif
@@ -66506,10 +66774,17 @@ set CBS_RangeRecent=0
 set CBS_RangeRecentTicks=0
 endif
 // Reuse the attack ring for the shortest travel radius when a spell shows an interval.
+if CBS_RangeOpt then
 call CBS_RangeDraw(0,RMaxBJ(castOrAttack,minReach),x,y)
 call CBS_RangeDraw(1,reach,x,y)
 call CBS_RangeDraw(2,area,areaX,areaY)
 call CBS_RangeDrawBoundaries(x,y,angle,reach,nearWidth,farWidth,finalFlashRadius,id)
+else
+call CBS_RangeDraw(0,0.,0.,0.)
+call CBS_RangeDraw(1,0.,0.,0.)
+call CBS_RangeDraw(2,0.,0.,0.)
+call CBS_RangeDrawBoundaries(x,y,angle,0.,0.,0.,0.,0)
+endif
 set finalFlashCharge=null
 set selectedHero=null
 endfunction
@@ -66966,6 +67241,11 @@ set cbI=cbI+1
 endloop
 set cbD=cbD+";"+I2S(CBS_Wide)
 set cbD=cbD+";"+I2S(CBS_RangeKeyCode)
+if CBS_RangeOpt then
+set cbD=cbD+";1"
+else
+set cbD=cbD+";0"
+endif
 return cbD
 endfunction
 // файл — скрипт Preload: при чтении (Preloader) выполняется вставленный вызов SetPlayerName(Player(14), данные)
@@ -66994,6 +67274,7 @@ set ShHotWait=false
 set CBS_RangeKeyCode=18
 set CBS_RangeKey=OSKEY_ALT
 set CBS_RangeKeyWait=false
+set CBS_RangeOpt=true
 if CBS_Tok(cbD,0)!="CB1" then
 call CBS_HkRefresh()
 if cbSay then
@@ -67063,6 +67344,7 @@ if wideSetting=="0" or wideSetting=="1" then
 set CBS_Wide=S2I(wideSetting)
 call SetWidescreenState(CBS_Wide==1)
 endif
+set CBS_RangeOpt=CBS_Tok(cbD,55)!="0"
 call CBS_DisplayText()
 // озвучка DB: флаг SOUND_LANGUAGE читается только для локального игрока (какой звук играть у себя),
 // поэтому из файла выставляем его сразу и локально, без синхронизации (через 3 с она у игрока не срабатывала)
@@ -67184,6 +67466,9 @@ endif
 call CBS_HkRefresh()
 elseif cbK==242 then
 set CBS_MmOpt=CBS_MmOpt==false
+call CBS_RgbShow()
+elseif cbK==244 then
+set CBS_RangeOpt=CBS_RangeOpt==false
 call CBS_RgbShow()
 elseif cbK==243 then
 if CBS_Wide==1 then
@@ -68789,6 +69074,25 @@ call SetFramePriority(CBS_MmChk,6)
 call ShowFrame(CBS_MmChk,false)
 set CBS_MmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSMinimapOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3305)
 call CBS_AddHk(CBS_MmLbl)
+set cbF=CreateFrameByType("SIMPLEBUTTON","CBSRangeOpt",null,"",244)
+call ClearFrameAllPoints(cbF)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",0,true)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",1,true)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",2,true)
+call SetFrameSize(cbF,(.017)*CBS_Z,(.017)*CBS_Z)
+call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.346))
+call SetFramePriority(cbF,5)
+call TriggerRegisterFrameEvent(cbT,cbF,FRAMEEVENT_CONTROL_CLICK)
+call CBS_AddHk(cbF)
+set CBS_RangeOptChk=CreateFrameByType("SIMPLEFRAME","CBSRangeOptCheck",null,"",0)
+call ClearFrameAllPoints(CBS_RangeOptChk)
+call SetFrameSize(CBS_RangeOptChk,(.017)*CBS_Z,(.017)*CBS_Z)
+call SetFrameRelativePoint(CBS_RangeOptChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,0.)
+call SetFrameTextureEx(CBS_RangeOptChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
+call SetFramePriority(CBS_RangeOptChk,6)
+call ShowFrame(CBS_RangeOptChk,false)
+set CBS_RangeOptLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSRangeOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3545)
+call CBS_AddHk(CBS_RangeOptLbl)
 set CBS_IlG=CreateGroup()
 set CBS_OfMini=GetOriginFrame(ORIGIN_FRAME_MINIMAP,0)
 // родитель иконок — интерфейс игры (взят у всех при загрузке; HeroBarInit ставит его позже)
@@ -81014,6 +81318,7 @@ if nb>0 then
         set nb=0
     endif
     if HomuraVowDamageSave(u,nb,isTargetEnemy) then
+        call SetEventDamage(0.)
         set nb=0.
     endif
     if CurrentEventAttack and nb>0. and suid=='HGai' and isTargetEnemy and LoadBoolean(HH,cid,StringHash("GuyNun")) then
@@ -102950,7 +103255,7 @@ call SetUnitInvulnerable(mirrorCaster,LoadBoolean(h,mirrorId,11))
 call SetUnitVertexColor(mirrorCaster,255,255,255,255)
 call Haku_FButtons(mirrorCaster,mirrorId,false)
 call UnitMakeAbilityPermanent(mirrorCaster,false,'HaF2')
-call UnitRemoveAbility(mirrorCaster,'HaF2')
+call SafeRemoveUnitAbility(mirrorCaster,'HaF2')
 call Haku_FRefresh(mirrorCaster)
 endif
 if mirrorUnit!=null then
@@ -145806,7 +146111,7 @@ call SetUnitVertexColor(u,255,255,255,255)
 call UnitAddAbility(u,'Amrf')
 call UnitRemoveAbility(u,'Amrf')
 call SetUnitFlyHeight(u,40,0)
-call UnitRemoveAbility(u,'ToEf')
+call SafeRemoveUnitAbility(u,'ToEf')
 call UnitRemoveAbility(u,'ToEo')
 // G — удар мухи (W2 Кисаме, 22 окт)
 call UnitAddAbility(u,'ToFG')
@@ -212651,7 +212956,7 @@ local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)
 local player p=OwnerOf(u)
 if GetRandomReal(0,100)<17 then
-if GetUnitTypeId(c)!='H059' or GetUnitTypeId(c)!='H06S' or GetUnitTypeId(c)!='H070' then
+if GetUnitTypeId(c)!='H059' and GetUnitTypeId(c)!='H06S' and GetUnitTypeId(c)!='H070' then
 if IsUnitType(c,UNIT_TYPE_MELEE_ATTACKER)then
 set n=CreateUnit(p,'eo71',x,y,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',1)
@@ -266716,7 +267021,9 @@ function HomuraBulletTick takes nothing returns nothing
     local real homuraAngle=LoadReal(h,homuraId,3)
     local real homuraDistance=LoadReal(h,homuraId,4)
     local real homuraRange=LoadReal(h,homuraId,6)
-    local boolean homuraRifle=LoadInteger(h,homuraId,7)==3
+    local integer homuraStyle=LoadInteger(h,homuraId,7)
+    local integer homuraTickIdx=0
+    local boolean homuraRifle=(homuraStyle==3)
     local real homuraStep=RMinBJ(50.+50.*B2I(homuraRifle),homuraRange-homuraDistance)
     local real homuraX=GetUnitX(homuraBullet)+homuraStep*Cos(homuraAngle)
     local real homuraY=GetUnitY(homuraBullet)+homuraStep*Sin(homuraAngle)
@@ -266745,8 +267052,27 @@ function HomuraBulletTick takes nothing returns nothing
         if WaveRedirectedSource(homuraBullet)!=null then
             call SetUnitFacingInstant(homuraBullet,homuraAngle*bj_RADTODEG)
         endif
-        if homuraRifle and ModuloInteger(R2I((homuraDistance-55.)/100.),4)==0 then
-            call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.82,0.20,206,229,255,218)
+        if homuraStyle==3 then
+            set homuraTickIdx=R2I((homuraDistance-55.)/100.)
+            if ModuloInteger(homuraTickIdx,2)==0 then
+                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.95,0.24,205,215,255,235)
+            endif
+            if ModuloInteger(homuraTickIdx,4)==0 then
+                call HomuraBurstLayer("Others\\wind3.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,90.,0.44,2.2,130,0.22,0.10)
+            endif
+        elseif homuraStyle==1 then
+            set homuraTickIdx=R2I((homuraDistance-55.)/50.)
+            if ModuloInteger(homuraTickIdx,2)==0 then
+                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.58,0.15,255,232,185,205)
+            endif
+            if ModuloInteger(homuraTickIdx,4)==0 then
+                call HomuraBurstLayer("Others\\wind3.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,90.,0.24,2.4,95,0.16,0.08)
+            endif
+        else
+            set homuraTickIdx=R2I((homuraDistance-55.)/50.)
+            if ModuloInteger(homuraTickIdx,3)==0 then
+                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.42,0.11,255,224,150,175)
+            endif
         endif
         call SaveReal(h,homuraId,4,homuraDistance+homuraStep)
         call GroupEnumUnitsInRange(homuraScan,homuraX,homuraY,85.,null)
@@ -266763,22 +267089,27 @@ function HomuraBulletTick takes nothing returns nothing
             endif
         endloop
         if homuraVictim!=null then
-            if LoadInteger(h,homuraId,7)==1 then
+            if homuraStyle==1 then
                 call StartSound(SndN(5075))
-            elseif LoadInteger(h,homuraId,7)==3 then
+            elseif homuraStyle==3 then
                 call StartSound(SndN(5079))
             else
                 call StartSound(SndN(4973))
             endif
-            if LoadInteger(h,homuraId,7)==3 then
+            if homuraStyle==3 then
                 call HomuraBurstLayer("Minato-37.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+60.,homuraAngle*bj_RADTODEG,0.,0.55,2.2,185,0.3,0.)
                 call HomuraFxAt("az_hitheavy.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+62.,homuraAngle*bj_RADTODEG,0.42,0.22,242,225,255,175)
+                call HomuraFxAt("CirclePulse_White.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+60.,homuraAngle*bj_RADTODEG,0.78,0.26,210,195,255,200)
+                call HomuraBurstLayer("Homura\\HomuraBlastRing.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+56.,homuraAngle*bj_RADTODEG,0.,0.65,3.2,165,0.24,0.12)
             else
                 call HomuraBurstLayer("Others\\hit-juhuang-lizi.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+62.,homuraAngle*bj_RADTODEG,0.,0.45,2.1,180,0.32,0.)
                 call HomuraFxAt("az_hitheavy.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+60.,homuraAngle*bj_RADTODEG,0.19,0.17,255,224,175,120)
+                if homuraStyle==1 then
+                    call HomuraBurstLayer("Minato-37.mdx",GetUnitX(homuraVictim),GetUnitY(homuraVictim),GetUnitZ(homuraVictim)+60.,homuraAngle*bj_RADTODEG,0.,0.34,2.4,175,0.18,0.)
+                endif
             endif
             call myCustomDamage(homuraShooter,homuraVictim,LoadReal(h,homuraId,5),false,false,null,null,null)
-            if LoadInteger(h,homuraId,7)==3 and UnitIsAlive(homuraVictim) then
+            if homuraStyle==3 and UnitIsAlive(homuraVictim) then
                 call IssueImmediateOrder(homuraVictim,"stop")
             endif
         endif
@@ -266819,11 +267150,13 @@ function HomuraFireBullet takes unit homuraGunner,real homuraAim,real homuraBull
         if homuraShotStyle==3 then
             call SetUnitScale(homuraFlash,0.48,0.48,0.48)
         elseif homuraShotStyle==1 then
-            call SetUnitScale(homuraFlash,0.16,0.16,0.16)
+            call SetUnitScale(homuraFlash,0.26,0.26,0.26)
         else
             call SetUnitScale(homuraFlash,0.24,0.24,0.24)
         endif
         call MyRemoveUnit(homuraFlash,0.35)
+    else
+        call HomuraFxAt("Minato-37.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraGunner)+82.,homuraAim*bj_RADTODEG,0.22,0.12,255,232,175,165)
     endif
     set homuraTracer=CreateUnit(OwnerOf(homuraGunner),'hHmB',homuraOriginX,homuraOriginY,homuraAim*bj_RADTODEG)
     call SetUnitFlyHeight(homuraTracer,85.,0.)
@@ -266832,12 +267165,15 @@ function HomuraFireBullet takes unit homuraGunner,real homuraAim,real homuraBull
         call SetUnitVertexColor(homuraTracer,218,235,255,245)
         call SetUnitRealField(homuraTracer,UNIT_RF_SIGHT_RADIUS,650.)
         call HomuraBurstLayer("Others\\HakkeStart2.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraTracer),homuraAim*bj_RADTODEG,0.,0.43,2.5,146,0.22,0.12)
+        call HomuraFxAt("CirclePulse_White.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraGunner)+80.,homuraAim*bj_RADTODEG,0.85,0.30,215,190,255,190)
+        call HomuraFxAt("DustWave.mdx",GetUnitX(homuraGunner),GetUnitY(homuraGunner),GetUnitZ(homuraGunner)+10.,homuraAim*bj_RADTODEG,0.65,0.45,215,205,235,110)
     elseif homuraShotStyle==1 then
-        call SetUnitScale(homuraTracer,0.61,0.52,0.52)
-        call SetUnitVertexColor(homuraTracer,255,233,196,145)
+        call SetUnitScale(homuraTracer,0.72,0.60,0.60)
+        call SetUnitVertexColor(homuraTracer,255,233,196,205)
+        call HomuraBurstLayer("Others\\wind3.mdx",homuraOriginX+24.*Cos(homuraAim),homuraOriginY+24.*Sin(homuraAim),GetUnitZ(homuraGunner)+78.,homuraAim*bj_RADTODEG,90.,0.36,2.2,125,0.24,0.10)
     else
-        call SetUnitScale(homuraTracer,0.5,0.5,0.5)
-        call SetUnitVertexColor(homuraTracer,255,245,225,90)
+        call SetUnitScale(homuraTracer,0.58,0.58,0.58)
+        call SetUnitVertexColor(homuraTracer,255,245,225,165)
     endif
     set homuraShotTimer=CreateTimer()
     set homuraShotId=GetHandleId(homuraShotTimer)
@@ -266901,8 +267237,12 @@ function HomuraUziTick takes nothing returns nothing
             call SetSoundPlayPosition(homuraVolleySound,80*homuraShots)
         endif
         set homuraAim=homuraAim+GetRandomReal(-4.,4.)*bj_DEGTORAD
+        if ModuloInteger(homuraShots,2)==0 then
+            call HomuraBurstLayer("Homura\\HomuraGunFlash.mdx",GetUnitX(homuraGunner)+55.*Cos(homuraAim),GetUnitY(homuraGunner)+55.*Sin(homuraAim),GetUnitZ(homuraGunner)+85.,homuraAim*bj_RADTODEG,0.,0.26,2.7,210,0.14,0.)
+            call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",GetUnitX(homuraGunner)+36.*Cos(homuraAim+1.35),GetUnitY(homuraGunner)+36.*Sin(homuraAim+1.35),GetUnitZ(homuraGunner)+82.,(homuraAim+1.57)*bj_RADTODEG,0.28,0.16,255,220,145,175)
+        endif
         if ModuloInteger(homuraShots,3)==0 then
-            call HomuraBurstLayer("Homura\\HomuraGunFlash.mdx",GetUnitX(homuraGunner)+55.*Cos(homuraAim),GetUnitY(homuraGunner)+55.*Sin(homuraAim),GetUnitZ(homuraGunner)+85.,homuraAim*bj_RADTODEG,0.,0.25,2.7,200,0.14,0.)
+            call HomuraBurstLayer("Others\\wind3.mdx",GetUnitX(homuraGunner)+60.*Cos(homuraAim),GetUnitY(homuraGunner)+60.*Sin(homuraAim),GetUnitZ(homuraGunner)+78.,homuraAim*bj_RADTODEG,90.,0.30,2.4,115,0.20,0.08)
         endif
         call HomuraFireBullet(homuraGunner,homuraAim,LoadReal(h,homuraVolleyId,3),1100.,0)
         set homuraShots=homuraShots+1
@@ -267014,6 +267354,14 @@ function HomuraRocketTick takes nothing returns nothing
                 if homuraWarning!=null and homuraFraction>0.65 then
                     call SetSpecialEffectScale(homuraWarning,homuraRadius/88.5*RMaxBJ(0.08,(1.-homuraFraction)/0.35))
                 endif
+            elseif not LoadBoolean(h,homuraRocketId,17) then
+                if ModuloInteger(homuraRocketFrame,2)==0 then
+                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.34,0.24,225,212,195,115)
+                    call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,0.32,0.14,255,210,140,185)
+                endif
+                if homuraStopOnEnemy and ModuloInteger(homuraRocketFrame,4)==0 then
+                    call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,90.,0.34,2.2,110,0.18,0.08)
+                endif
             endif
             call SetSpecialEffectPositionWithZ(homuraRocket,homuraArcX,homuraArcY,homuraHeight)
             call SetSpecialEffectPitch(homuraRocket,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG)
@@ -267101,7 +267449,7 @@ function HomuraRocketTick takes nothing returns nothing
                         call myCustomDamage(homuraRocketSource,homuraBlastTarget,LoadReal(h,homuraRocketId,10),true,true,ATTACK_TYPE_HERO,DAMAGE_TYPE_NORMAL,null)
                     else
                         call myCustomDamage(homuraRocketSource,homuraBlastTarget,LoadReal(h,homuraRocketId,10),false,false,null,null,null)
-                        if homuraFlashGrenade then
+                        if homuraFlashGrenade and UnitIsAlive(homuraBlastTarget) then
                             call SetControlToUnit(homuraRocketSource,homuraBlastTarget,2.,"blind")
                         elseif homuraStuns and UnitIsAlive(homuraBlastTarget) then
                             call SetControlToUnit(homuraRocketSource,homuraBlastTarget,1.,"stun")
@@ -267244,6 +267592,8 @@ function HomuraWCast takes unit caster,integer level,real x,real y,real angle re
     call HomuraCombatAnim(caster,38,4)
     call HomuraPlayVoice(caster,4989,0.85)
     call HomuraFxAt("Others\\HakkeStart2.mdx",x+45.*Cos(angle),y+45.*Sin(angle),GetUnitZ(caster)+45.,angle*bj_RADTODEG,0.38,0.38,255,228,208,110)
+    call HomuraBurstLayer("Others\\wind3.mdx",x+62.*Cos(angle),y+62.*Sin(angle),GetUnitZ(caster)+72.,angle*bj_RADTODEG,90.,0.52,2.0,145,0.34,0.12)
+    call HomuraFxAt("DustWave.mdx",x,y,GetUnitZ(caster)+8.,angle*bj_RADTODEG,0.72,0.45,225,212,195,115)
     set volleyTimer=CreateTimer()
     set volleyId=GetHandleId(volleyTimer)
     call SaveUnitHandle(h,volleyId,0,caster)
@@ -267354,6 +267704,7 @@ function HomuraTeleport takes unit homuraMover,real homuraX,real homuraY returns
     call SetUnitXY_1(homuraMover,homuraX,homuraY,false)
     call ShinjiBlink(homuraX,homuraY)
     call HomuraFxAt("Homura\\HomuraTimeDial.mdx",homuraX,homuraY,GetTerrainHeightAt(homuraX,homuraY)+14.,homuraTravelYaw+15.,0.71,0.29,205,148,250,175)
+    call HomuraFxAt("CirclePulse_White.mdx",homuraX,homuraY,GetTerrainHeightAt(homuraX,homuraY)+16.,homuraTravelYaw,0.82,0.32,205,155,255,175)
     endif
 endfunction
 
@@ -267643,7 +267994,7 @@ local effect hapFocus=LoadEffectHandle(h,hapId,10)
 local effect hapRing=LoadEffectHandle(h,hapId,11)
 if LoadTimerHandle(HH,GetHandleId(hapUnit),StringHash("HomuraQPrepare"))!=hapTimer or not UnitIsAlive(hapUnit) or not udg_B or not DU2 or round!=LoadInteger(h,hapId,6) then
 call HomuraAimFinish(hapTimer,false)
-elseif hapElapsed>=0.999 then
+elseif hapElapsed>=0.499 then
 call HomuraAimFinish(hapTimer,true)
 else
 call SaveReal(h,hapId,9,hapElapsed)
@@ -267658,15 +268009,15 @@ call SetUnitFacingInstant(hapUnit,hapAngle*bj_RADTODEG)
 if hapFocus!=null then
 call SetSpecialEffectPositionWithZ(hapFocus,hapX,hapY,hapZ)
 if LoadInteger(h,hapId,3)==2 then
-call SetSpecialEffectScale(hapFocus,0.6-0.35*hapElapsed)
+call SetSpecialEffectScale(hapFocus,0.6-0.35*(hapElapsed*2.))
 else
-call SetSpecialEffectScale(hapFocus,0.15+0.2*hapElapsed)
+call SetSpecialEffectScale(hapFocus,0.15+0.2*(hapElapsed*2.))
 endif
 endif
 if hapRing!=null then
 call SetSpecialEffectPositionWithZ(hapRing,hapX,hapY,hapZ)
 call SetSpecialEffectYaw(hapRing,hapAngle*bj_RADTODEG)
-call SetSpecialEffectScale(hapRing,0.28-0.13*hapElapsed)
+call SetSpecialEffectScale(hapRing,0.28-0.13*(hapElapsed*2.))
 endif
 endif
 set hapFocus=null
@@ -267783,7 +268134,7 @@ endfunction
 
 function HomuraGrenadeOrder takes nothing returns boolean
     local unit homuraThrower=GetTriggerProjectileSource()
-    local boolean homuraThrows=udg_B and DU2 and (GetUnitTypeId(homuraThrower)=='HHom' or GetUnitTypeId(homuraThrower)=='HHDv') and not IsUnitIllusion(homuraThrower) and GetTriggerProjectileTargetUnit()!=null and GetProjectileSourceAbility(GetTriggerProjectile())==null
+    local boolean homuraThrows=(GetUnitTypeId(homuraThrower)=='HHom' or GetUnitTypeId(homuraThrower)=='HHDv') and GetProjectileSourceAbility(GetTriggerProjectile())==null
     set homuraThrower=null
     return homuraThrows
 endfunction
@@ -267794,8 +268145,16 @@ function HomuraGrenadeLaunch takes nothing returns nothing
     local unit homuraAimUnit=GetTriggerProjectileTargetUnit()
     local integer homuraAttackMode=LoadInteger(HH,GetHandleId(homuraThrower),StringHash("HomuraWeapon"))
     local real homuraDamage=GetProjectileDamage(homuraAttack,0)
+    local real homuraTX=0.
+    local real homuraTY=0.
     if homuraDamage<=0. then
         set homuraDamage=GetUnitTotalDamage(homuraThrower)
+    endif
+    if GetProjectileDamage(homuraAttack,0)<=0. and homuraDamage>0. then
+        call SetProjectileDamage(homuraAttack,0,homuraDamage)
+    endif
+    if GetProjectileTarget(homuraAttack)==null and homuraAimUnit!=null then
+        call SetProjectileTarget(homuraAttack,homuraAimUnit)
     endif
     if GetUnitTypeId(homuraThrower)=='HHDv' then
         call SetProjectileModel(homuraAttack,"Homura\\HomuraDarkAttack.mdx")
@@ -267803,12 +268162,26 @@ function HomuraGrenadeLaunch takes nothing returns nothing
         call SetProjectileScale(homuraAttack,0.65)
         call SetProjectileVertexColour(homuraAttack,205,155,255,235)
         call SetProjectileArc(homuraAttack,0.)
+    elseif homuraAttackMode==4 and not IsUnitIllusion(homuraThrower) and udg_B and DU2 then
+        if homuraAimUnit!=null then
+            set homuraTX=GetUnitX(homuraAimUnit)
+            set homuraTY=GetUnitY(homuraAimUnit)
+        else
+            set homuraTX=GetProjectileTargetX(homuraAttack)
+            set homuraTY=GetProjectileTargetY(homuraAttack)
+        endif
+        call KillProjectile(homuraAttack)
+        call HomuraLaunchArc(homuraThrower,homuraTX,homuraTY,"Grenade.mdx",homuraDamage,225.,32.,850.,true,false,false)
     elseif homuraAttackMode==4 then
-    call KillProjectile(homuraAttack)
-    call HomuraLaunchArc(homuraThrower,GetUnitX(homuraAimUnit),GetUnitY(homuraAimUnit),"Grenade.mdx",homuraDamage,225.,32.,850.,true,false,false)
-    else
+        call SetProjectileModel(homuraAttack,"Grenade.mdx")
+        call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(4))
+        call SetProjectileArc(homuraAttack,0.25)
+    elseif homuraAttackMode>=1 and homuraAttackMode<=3 then
         call SetProjectileModel(homuraAttack,HomuraAttackModel(homuraAttackMode))
         call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(homuraAttackMode))
+        call SetProjectileArc(homuraAttack,0.)
+    else
+        call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(0))
         call SetProjectileArc(homuraAttack,0.)
     endif
     set homuraAttack=null
@@ -268018,7 +268391,9 @@ call SetSpecialEffectScale(homuraTClock,9.1)
 else
 set homuraTClock=AddSpecialEffect("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster))
 call SetSpecialEffectScale(homuraTClock,1.3)
-call HomuraFxAt("Gear.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+18.,GetUnitFacing(homuraTCaster),1.45,0.85,205,175,255,180)
+call HomuraFxAt("CirclePulse_White.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+22.,GetUnitFacing(homuraTCaster),2.25,0.55,200,160,255,195)
+call HomuraFxAt("FlashAura.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+36.,GetUnitFacing(homuraTCaster),1.65,0.40,215,175,255,170)
+call HomuraFxAt("DustWave.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+10.,GetUnitFacing(homuraTCaster),1.65,0.65,195,170,245,130)
 endif
 call SaveBoolean(HH,GetHandleId(homuraTClock),StringHash("TSEOwnFx"),true)
 call SetSpecialEffectVertexColour(homuraTClock,200,180,255,150+24*B2I(GetUnitTypeId(homuraTCaster)=='HHDv'))
@@ -268058,6 +268433,8 @@ call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",homuraTCaster,GetUnitX(hom
 call HomuraFxAlpha(HomuraWitchFx("WitchTimeAsh",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+82.,90.,1.18,0.48),165)
 else
 call StartSound(SndN(5031))
+call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+16.,GetUnitFacing(homuraTCaster),0.95,0.35,190,145,255,175)
+call HomuraFxAt("CirclePulse_White.mdx",GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+18.,GetUnitFacing(homuraTCaster),1.15,0.32,205,165,255,170)
 endif
 set homuraTPrepare=CreateTimer()
 set homuraTPrepareId=GetHandleId(homuraTPrepare)
@@ -304056,15 +304433,27 @@ endfunction
 function HitTRoundEnd takes nothing returns nothing
 local integer slot=0
 local timer htt
+local timer htApp=null
 loop
 exitwhen slot>=10
 set htt=LoadTimerHandle(HH,GetHandleId(Hero[slot]),StringHash("HitTMain"))
 if htt!=null then
 call HitTFinish(htt,false)
 endif
+set htApp=LoadTimerHandle(HH,GetHandleId(Hero[slot]),StringHash("HitTApproach"))
+if htApp!=null then
+call RemoveSavedHandle(HH,GetHandleId(Hero[slot]),StringHash("HitTApproach"))
+call HitBlueAura(Hero[slot],false,"HitTAura")
+call MapPauseUnit(Hero[slot],false)
+call SetUnitInvulnerable(Hero[slot],false)
+call FlushChildHashtable(h,GetHandleId(htApp))
+call TSE_DestroyTimer(htApp)
+set htApp=null
+endif
 set slot=slot+1
 endloop
 set htt=null
+set htApp=null
 endfunction
 
 function HitTRebound takes nothing returns nothing
@@ -304469,7 +304858,7 @@ local unit htpau=LoadUnitHandle(h,htpai,0)
 local unit htpae=LoadUnitHandle(h,htpai,1)
 local integer htpak=LoadInteger(h,htpai,2)+1
 local real htpaa=Atan2(GetUnitY(htpae)-GetUnitY(htpau),GetUnitX(htpae)-GetUnitX(htpau))
-local boolean htpaok=htpau!=null and htpae!=null and UnitIsAlive(htpau) and UnitIsAlive(htpae) and udg_B
+local boolean htpaok=htpau!=null and htpae!=null and UnitIsAlive(htpau) and UnitIsAlive(htpae) and udg_B and DU2
 if htpaok and SquareRootUnit(htpau,htpae)>125. and htpak<200 then
 call SetUnitFacingInstant(htpau,htpaa*bj_RADTODEG)
 call SetUnitXY_1(htpau,GetUnitX(htpau)+(30.+3.*I2R(htpak/100))*Cos(htpaa),GetUnitY(htpau)+(30.+3.*I2R(htpak/100))*Sin(htpaa),false)
@@ -304496,6 +304885,9 @@ call HitBlueAura(htpau,false,"HitTAura")
 if htpau!=null and UnitIsAlive(htpau) then
 call SetUnitAnimationByIndex(htpau,9)
 endif
+endif
+if htpau!=null and LoadTimerHandle(HH,GetHandleId(htpau),StringHash("HitTApproach"))==htpat then
+call RemoveSavedHandle(HH,GetHandleId(htpau),StringHash("HitTApproach"))
 endif
 call FlushChildHashtable(h,htpai)
 call TSE_DestroyTimer(htpat)
@@ -304533,6 +304925,7 @@ call SetUnitTimeScale(htpcu,1.)
 call SetUnitAnimationByIndex(htpcu,23)
 call HitBlueAura(htpcu,true,"HitTAura")
 call HitVo("HitT1")
+call SaveTimerHandle(HH,GetHandleId(htpcu),StringHash("HitTApproach"),htpct)
 call TSE_TimerStartOwned(htpct,0.2,false,function HitTLaunch,OwnerOf(htpcu))
 set htpcu=null
 set htpce=null
@@ -307025,6 +307418,7 @@ function Guy_Release takes unit whom returns nothing
 local integer tid=GetHandleId(whom)
 if LoadBoolean(HH,tid,StringHash("GuyHeld")) then
 call RemoveSavedBoolean(HH,tid,StringHash("GuyHeld"))
+call RemoveSavedHandle(HH,tid,StringHash("GuyHeldBy"))
 call MapPauseUnit(whom,LoadBoolean(HH,tid,StringHash("GuyTargetWasPaused")))
 call SetUnitInvulnerable(whom,LoadBoolean(HH,tid,StringHash("GuyTargetWasInvulnerable")) and HeroHasShield(whom))
 call RemoveSavedBoolean(HH,tid,StringHash("GuyTargetWasPaused"))
@@ -307134,6 +307528,7 @@ call SaveBoolean(HH,tid,StringHash("GuyTargetWasPaused"),IsUnitPaused(target))
 call SaveBoolean(HH,tid,StringHash("GuyTargetWasInvulnerable"),IsUnitInvulnerable(target))
 endif
 call SaveBoolean(HH,tid,StringHash("GuyHeld"),true)
+call SaveUnitHandle(HH,tid,StringHash("GuyHeldBy"),caster)
 call MapPauseUnit(target,true)
 call SetUnitInvulnerable(target,true)
 call Guy_WatchProtection(target)
@@ -307147,8 +307542,10 @@ else
 call SetControlToUnit(caster,target,dur,"stun")
 endif
 else
+if caster==null or LoadUnitHandle(HH,tid,StringHash("GuyHeldBy"))==caster then
 call Guy_Release(target)
 call Guy_Fly(target,GetUnitDefaultFlyHeight(target),0.)
+endif
 endif
 endfunction
 
@@ -307278,7 +307675,7 @@ if key!="GuySD" then
 set left=GetAbilityRemainingCooldown(GetUnitAbility(caster,old))
 endif
 if old!=base then
-call UnitRemoveAbility(caster,old)
+call SafeRemoveUnitAbility(caster,old)
 endif
 if new==base then
 call SetPlayerAbilityAvailable(GetOwningPlayer(caster),base,true)
@@ -307298,7 +307695,6 @@ endfunction
 function Guy_Slots takes unit caster returns nothing
 local integer gate=Guy_Gate(caster)
 local integer lvl=IMaxBJ(GetUnitAbilityLevel(caster,'GyQ1'),1)
-local integer guyFLevel=0
 if gate>=8 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF4',lvl)
 call Guy_Slot(caster,"GuySG",'GyG1','GyG4',1)
@@ -307312,15 +307708,6 @@ if gate>=6 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF3',lvl)
 elseif gate>=1 then
 call Guy_Slot(caster,"GuySF",'GyF1','GyF2',lvl)
-loop
-exitwhen guyFLevel>=5
-if gate==5 then
-call SetAbilityRealLevelField(GetUnitAbility(caster,'GyF2'),ABILITY_RLF_CAST_RANGE,guyFLevel,1200.)
-else
-call SetAbilityRealLevelField(GetUnitAbility(caster,'GyF2'),ABILITY_RLF_CAST_RANGE,guyFLevel,1500.)
-endif
-set guyFLevel=guyFLevel+1
-endloop
 else
 call Guy_Slot(caster,"GuySF",'GyF1','GyF1',lvl)
 endif
@@ -310553,12 +310940,15 @@ local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 local integer cid=GetHandleId(caster)
 local real facing=GetUnitFacing(caster)
-local real damage=GetHeroAgi(caster,true)*3
+local real damage=GetHeroAgi(caster,true)*1.5
 // угол от текущего положения кастера до точки попадания R
 if HaveSavedReal(HH,cid,'IoRX') then
     set facing=Angle2(GetUnitX(caster),GetUnitY(caster),LoadReal(HH,cid,'IoRX'),LoadReal(HH,cid,'IoRY'))
     call RemoveSavedReal(HH,cid,'IoRX')
     call RemoveSavedReal(HH,cid,'IoRY')
+endif
+if GetHeroLevel(caster)>=25 then
+set damage=damage*2.
 endif
 
 call SaveUnitHandle(HH,id,1,caster)
@@ -310646,7 +311036,7 @@ local real py
 
 // настройки
 local string orderName="carrionscarabs" // order string базовой способности R (у Carrion Scarabs именно так), поменяй под свою базу
-local real maxChannel=3.          // максимум канала в секундах
+local real maxChannel=LoadReal(HH,id,25) // максимум канала в секундах
 local real launchDelay=0.3        // через сколько после конца канала вылетает снаряд и кастер выходит из паузы
 local real rangeMin=1000.         // дальность снаряда при минимальном канале
 local real rangeMax=2000.         // дальность снаряда при полном канале
@@ -310664,6 +311054,9 @@ local real stunPerSec=0.7
 local boolean hitOnce=true        // true: каждый враг получает урон от лучей только один раз за каст
 local real endTime=9.8            // конец способности
 
+if maxChannel<=0. then
+set maxChannel=3.
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 
@@ -310690,6 +311083,10 @@ if time>=endTime or (Dummy!=null and (WaveCancelled(Dummy) or GetUnitTypeId(Dumm
    //     call Iori_Clear(caster,hitU,4) // первый враг доступен для комбо (RU)
    // endif
 
+    if LoadInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))==id then
+        call RemoveSavedInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))
+        call RemoveSavedBoolean(HH,GetHandleId(uo),StringHash("IoriRTurning"))
+    endif
     call PauseTimer(GetExpiredTimer())
     call FlushChildHashtable(HH,id)
     call TSE_DestroyTimer(GetExpiredTimer())
@@ -310713,7 +311110,7 @@ else
 
         // кастер смотрит в сторону точки
         call SetUnitPathing(uo,false)
-        call SetUnitFacing(caster,facing)
+        call SetUnitFacingInstant(caster,facing)
 
         // накопление силы канала
         set charge=charge+0.02
@@ -310731,7 +311128,11 @@ else
         call SaveReal(HH,id,6,time1)
 
         // конец канала: приказ сменился или вышло максимальное время
-        if (time>0.1 and GetUnitCurrentOrder(caster)!=OrderId(orderName)) or time>=maxChannel then
+        if LoadBoolean(HH,id,24) or (time>0.1 and not LoadBoolean(HH,id,26) and GetUnitCurrentOrder(caster)!=OrderId(orderName)) or charge>=maxChannel or IsUnitPaused(uo) then
+            if LoadInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))==id then
+                call RemoveSavedInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))
+                call RemoveSavedBoolean(HH,GetHandleId(uo),StringHash("IoriRTurning"))
+            endif
             call SaveReal(HH,id,5,5)
         endif
     endif
@@ -310751,7 +311152,7 @@ else
 
             call DestroyEffect(LoadEffectHandle(HH,id,21))
             call DestroyEffect(LoadEffectHandle(HH,id,22))
-            call SetUnitFacing(caster,facing)
+            call SetUnitFacingInstant(caster,facing)
 
             call UnitSpeed(uo,1.5)
             call SetUnitAnimationByIndex(uo,15)
@@ -310933,12 +311334,18 @@ local real y0=GetUnitY(caster)
 local real facing=Angle2(x0,y0,x1,y1)
 local real damage=3*GetHeroAgi(caster,true) // подставь id своей способности
 local real damage1=GetHeroAgi(caster,true)*1 // добавка к урону за каждую секунду канала
+local real maxCh=0.5+0.5*I2R(IMaxBJ(1,GetUnitAbilityLevel(caster,'IoR1')))
 
 call SaveUnitHandle(HH,id,1,caster)
 call SaveReal(HH,id,3,facing)
 call SaveReal(HH,id,15,damage)
 call SaveReal(HH,id,16,damage1)
 call SaveReal(HH,id,17,0)
+call SaveReal(HH,id,25,maxCh)
+call SaveBoolean(HH,id,24,false)
+call SaveBoolean(HH,id,26,false)
+call SaveInteger(HH,GetHandleId(caster),StringHash("IoriRTimerId"),id)
+call SaveBoolean(HH,GetHandleId(caster),StringHash("IoriRTurning"),false)
 
 call TSE_TimerStart(t,0.02,true,function Iori_R_Act2)
 set t=null
@@ -313598,7 +314005,7 @@ local real y0=GetUnitY(caster)
 local real x1=0
 local real y1=0
 local real facing=0
-local real damage=2*GetHeroAgi(caster,true)
+local real damage=GetHeroAgi(caster,true)
 local real dist=0//SR(x0,y0,x1,y1)
 local integer type_F=0
 local integer run=0
@@ -313650,6 +314057,9 @@ call SaveUnitHandle(HH,id,1,caster)
 
 //call SaveReal(HH,id,8,dist)
 
+if GetHeroLevel(caster)>=25 then
+set damage=damage*2.
+endif
 call SaveReal(HH,id,15,damage)
 
 
@@ -314328,7 +314738,7 @@ local real y0=GetUnitY(caster)
 local real x1=0
 local real y1=0
 local real facing=0
-local real damage=GetHeroAgi(caster,true)
+local real damage=GetHeroAgi(caster,true)*0.5
 local real dist=0//SR(x0,y0,x1,y1)
 
 local integer type_G=0
@@ -314344,6 +314754,9 @@ set target=null
 
 //call SaveReal(HH,id,8,dist)
 
+if GetHeroLevel(caster)>=25 then
+set damage=damage*2.
+endif
 call SaveReal(HH,id,15,damage)
 
 set target=null
@@ -314598,14 +315011,76 @@ endfunction
 function IoriLearn takes nothing returns nothing
     local integer ioriSkill=GetLearnedSkill()
     local unit ioriHero=GetTriggerUnit()
-    if ioriSkill=='IoW1' then
-        call SetUnitAbilityLevel(ioriHero,'IoD1',GetUnitAbilityLevel(ioriHero,ioriSkill))
-    elseif ioriSkill=='IoE1' then
+    if ioriSkill=='IoE1' then
         call SetUnitAbilityLevel(ioriHero,'IoG3',GetUnitAbilityLevel(ioriHero,ioriSkill))
     elseif ioriSkill=='IoR1' then
         call SetUnitAbilityLevel(ioriHero,'IoF1',GetUnitAbilityLevel(ioriHero,ioriSkill))
+        call SetUnitAbilityLevel(ioriHero,'IoD1',GetUnitAbilityLevel(ioriHero,ioriSkill))
     endif
     set ioriHero=null
+endfunction
+
+function Iori_R_StopHold takes nothing returns nothing
+    local timer ioriStopTimer=GetExpiredTimer()
+    local integer ioriStopKey=GetHandleId(ioriStopTimer)
+    local unit ioriStopUnit=LoadUnitHandle(h,ioriStopKey,0)
+    local integer ioriStopRid=LoadInteger(h,ioriStopKey,1)
+    if ioriStopUnit!=null then
+        if LoadInteger(HH,GetHandleId(ioriStopUnit),StringHash("IoriRTimerId"))==ioriStopRid and LoadReal(HH,ioriStopRid,5)<5. then
+            call IssueImmediateOrder(ioriStopUnit,"stop")
+            call SetUnitFacingInstant(ioriStopUnit,LoadReal(HH,ioriStopRid,3))
+            call SetUnitAnimationByIndex(ioriStopUnit,14)
+        endif
+        call SaveBoolean(HH,GetHandleId(ioriStopUnit),StringHash("IoriRTurning"),false)
+    endif
+    call FlushChildHashtable(h,ioriStopKey)
+    call TSE_DestroyTimer(ioriStopTimer)
+    set ioriStopUnit=null
+    set ioriStopTimer=null
+endfunction
+
+function Iori_R_Order takes nothing returns nothing
+    local unit ioriOrdUnit=GetOrderedUnit()
+    local integer ioriOrdUid=GetHandleId(ioriOrdUnit)
+    local integer ioriOrdRid=LoadInteger(HH,ioriOrdUid,StringHash("IoriRTimerId"))
+    local integer ioriOrdId=GetIssuedOrderId()
+    local unit ioriOrdTarget=null
+    local real ioriOrdX=0.
+    local real ioriOrdY=0.
+    local real ioriOrdFace=0.
+    local timer ioriOrdTimer=null
+    if ioriOrdRid==0 or LoadReal(HH,ioriOrdRid,5)>=5. then
+        set ioriOrdUnit=null
+        return
+    endif
+    if LoadBoolean(HH,ioriOrdUid,StringHash("IoriRTurning")) then
+        set ioriOrdUnit=null
+        return
+    endif
+    if ioriOrdId==851971 or ioriOrdId==851986 or ioriOrdId==851983 or ioriOrdId==851990 then
+        set ioriOrdTarget=GetOrderTargetUnit()
+        if ioriOrdTarget!=null then
+            set ioriOrdX=GetUnitX(ioriOrdTarget)
+            set ioriOrdY=GetUnitY(ioriOrdTarget)
+        else
+            set ioriOrdX=GetOrderPointX()
+            set ioriOrdY=GetOrderPointY()
+        endif
+        set ioriOrdFace=Angle2(GetUnitX(ioriOrdUnit),GetUnitY(ioriOrdUnit),ioriOrdX,ioriOrdY)
+        call SaveReal(HH,ioriOrdRid,3,ioriOrdFace)
+        call SaveBoolean(HH,ioriOrdRid,26,true)
+        call SetUnitFacingInstant(ioriOrdUnit,ioriOrdFace)
+        call SaveBoolean(HH,ioriOrdUid,StringHash("IoriRTurning"),true)
+        set ioriOrdTimer=CreateTimer()
+        call SaveUnitHandle(h,GetHandleId(ioriOrdTimer),0,ioriOrdUnit)
+        call SaveInteger(h,GetHandleId(ioriOrdTimer),1,ioriOrdRid)
+        call TSE_TimerStart(ioriOrdTimer,0.001,false,function Iori_R_StopHold)
+        set ioriOrdTimer=null
+        set ioriOrdTarget=null
+    elseif ioriOrdId!=OrderId("carrionscarabs") then
+        call SaveBoolean(HH,ioriOrdRid,24,true)
+    endif
+    set ioriOrdUnit=null
 endfunction
 
 function IoriSkinCommand takes nothing returns nothing
@@ -314632,6 +315107,11 @@ function IoriInit takes nothing returns nothing
         set ioriSkinPlayer=ioriSkinPlayer+1
     endloop
     call TriggerAddAction(ioriTrigger,function IoriSkinCommand)
+    set ioriTrigger=CreateTrigger()
+    call TriggerRegisterAnyUnitEventBJ(ioriTrigger,EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER)
+    call TriggerRegisterAnyUnitEventBJ(ioriTrigger,EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER)
+    call TriggerRegisterAnyUnitEventBJ(ioriTrigger,EVENT_PLAYER_UNIT_ISSUED_ORDER)
+    call TriggerAddAction(ioriTrigger,function Iori_R_Order)
     set ioriTrigger=null
 endfunction
 
@@ -314658,17 +315138,17 @@ call LANG_A('A008',0,1,"Tsukiyomi, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A008',0,2,"Tsukiyomi, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A008',0,3,"Tsukiyomi, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A008',0,4,"Tsukiyomi, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('A008',1,0,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 1.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A008',1,0,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 1.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds"+"|r")
 call LANG_A('A008',1,1,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A008',1,2,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A008',1,2,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds"+"|r")
 call LANG_A('A008',1,3,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A008',1,4,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A008',1,4,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds"+"|r")
 call LANG_A('A008',2,0,"Tsukiyomi, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('A008',3,0,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 1.5\\2\\2.5\\3\\3.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCooldown: 20 seconds|r")
+call LANG_A('A008',3,0,"Itachi creates a powerful illusion with the Mangyoku Sharingan, which causes significant damage to the enemy, both physical and mental.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 1.5\\2\\2.5\\3\\3.5*|r|c0077FFFFINT|r|cFF00A5FF every second.|nCast range: 500|nStun: 0.5 sec|nDuration: 3 sec.|nCool"+"down: 20 seconds|r")
 call LANG_A('A009',0,0,"Genjutsu Master, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
-call LANG_A('A009',1,0,"Itachi creates a clone that cannot be distinguished from him|nThe clone explodes after 3 seconds and deals damage, if the clone is killed prematurely, it will not explode.|n|nPassive: Each cast makes the hero invisible for 3 sec.|n|n|n|cFF00A5FFDuration: 3 sec.|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nClone explosion radius: 300|nCooldown: 20 seconds|r")
+call LANG_A('A009',1,0,"Itachi creates a clone that cannot be distinguished from him|nThe clone explodes after 3 seconds and deals damage, if the clone is killed prematurely, it will not explode.|n|nPassive: Each cast makes the hero invisible for 3 sec.|n|n|n|cFF00A5FFDuration: 3 sec.|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF"+"|nClone explosion radius: 300|nCooldown: 20 seconds|r")
 call LANG_A('A009',2,0,"Bunshin no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('A009',3,0,"Itachi creates a clone that cannot be distinguished from him, and he himself becomes invisible to opponents.|nThe clone explodes after 5 seconds and deals damage, if the clone is killed prematurely, it will not explode.|n|n|cFF00A5FFDuration: 5 sec.|nDamage: 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nClone explosion radius: 300|nCooldown: 15 seconds|r")
+call LANG_A('A009',3,0,"Itachi creates a clone that cannot be distinguished from him, and he himself becomes invisible to opponents.|nThe clone explodes after 5 seconds and deals damage, if the clone is killed prematurely, it will not explode.|n|n|cFF00A5FFDuration: 5 sec.|nDamage: 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF"+"|nClone explosion radius: 300|nCooldown: 15 seconds|r")
 call LANG_A('A00B',0,0,"Amaterasu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A00B',1,0,"Itachi uses his Mangyoku Sharingan to set the area on fire with the unquenchable flame \"Amaterasu\", also forbidding spells.|n|n|cFF00A5FFMana cost: 50.|nDamage (instant): 50 per second.|nArea of Effect: 450 pts|nDuration: 5 sec.|nCooldown: 40 seconds|r")
 call LANG_A('A00B',2,0,"Amaterasu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
@@ -315408,13 +315888,13 @@ call LANG_A('MrE1',0,1,"Black Box, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('MrE1',0,2,"Black Box, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('MrE1',0,3,"Black Box, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('MrE1',0,4,"Black Box, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('MrE1',1,0,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 150 + 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
-call LANG_A('MrE1',1,1,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 200 + 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
-call LANG_A('MrE1',1,2,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 250 + 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
-call LANG_A('MrE1',1,3,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 300 + 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
-call LANG_A('MrE1',1,4,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 350 + 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
+call LANG_A('MrE1',1,0,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 150 + 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
+call LANG_A('MrE1',1,1,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 200 + 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
+call LANG_A('MrE1',1,2,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 250 + 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
+call LANG_A('MrE1',1,3,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 300 + 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
+call LANG_A('MrE1',1,4,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 350 + 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
 call LANG_A('MrE1',2,0,"Black Box, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('MrE1',3,0,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 150\\200\\250\\300\\350 + 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec. |nCooldown: 22 sec.")
+call LANG_A('MrE1',3,0,"Shadow bats begin to spin around the said hero, which after a second locks them in a shadow box, imposing shortsight and a net.|n|n|cFF00A5FFDamage: 150\\200\\250\\300\\350 + 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 900|nDuration: 3 sec.|nCooldown: 22 sec.")
 call LANG_A('MrR1',0,0,"Tsuno-Tokage, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('MrR1',0,1,"Tsuno-Tokage, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('MrR1',0,2,"Tsuno-Tokage, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -315987,9 +316467,9 @@ call LANG_A('A08U',1,3,"Shana strikes the targeted enemy many times, dealing hea
 call LANG_A('A08U',1,4,"Shana strikes the targeted enemy many times, dealing heavy damage to them, and during the attack, Shana is invulnerable.|n|n|cFF00A5FF|nDamage: 0.75*|r|c003CFF3CAGI|r|cFF00A5FF + Physical Attack|nRange: 1000|nHits: 8|nCooldown: 25 sec.|r")
 call LANG_A('A08U',2,0,"Burning Combination, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A08U',3,0,"Shana strikes the targeted enemy many times, dealing heavy damage to them, and during the attack, Shana is invulnerable.|n|n|cFF00A5FF|nDamage: 0.75*|r|c003CFF3CAGI|r|cFF00A5FF + Physical Attack|nRange: 1000|nHits: 4\\5\\6\\7\\8|nCooldown: 25 sec.|r")
-call LANG_A('A08V',1,0,"Shana summons the god Alastor to the battlefield, who deals damage to all enemies but takes away 75% of Shana's current HP. Shana is invulnerable while it is active. If Shana has less than 30% Max HP when using the ability, she dies.|n|n|cFFFF0000Channeling|r |n• The damage from the ability is pure unblockable (deals damage through invulnerability and shields)|n|cFF00A5FFDamage: 2*Max HP of Shana.|nPreparation time: 3.4.|nCooldown: 30 sec.|r|n|nDuring the duration, you can forcefully explode by pressing T2|n• The damage from the ability is magical|n|cFF00A5FFDamage: 30% of Max HP Shana per sec.|nRadius: 900|nCurrent HP loss: 30% per sec.")
+call LANG_A('A08V',1,0,"Shana summons the god Alastor to the battlefield, who deals damage to all enemies but takes away 75% of Shana's current HP. Shana is invulnerable while it is active. If Shana has less than 30% Max HP when using the ability, she dies.|n|n|cFFFF0000Channeling|r |n• The damage from the ability is pur"+"e unblockable (deals damage through invulnerability and shields)|n|cFF00A5FFDamage: 2*Max HP of Shana.|nPreparation time: 3.4.|nCooldown: 30 sec.|r|n|nDuring the duration, you can forcefully explode by pressing T2|n• The damage from the ability is magical|n|cFF00A5FFDamage: 30% of Max HP Shana per"+" sec.|nRadius: 900|nCurrent HP loss: 30% per sec.")
 call LANG_A('A08V',2,0,"Tenpa Josai, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A08V',3,0,"Shana summons the god Alastor to the battlefield, who deals damage to all enemies but takes away 75% of Shana's current HP. Shana is invulnerable while it is active. If Shana has less than 30% Max HP when using the ability, she dies.|n|n|cFFFF0000Channeling|r |n• The damage from the ability is pure unblockable (deals damage through invulnerability and shields)|n|cFF00A5FFDamage: 2*Max HP of Shana.|nPreparation time: 3.4.|nCooldown: 30 sec.|r|n|nDuring the duration, you can forcefully explode by pressing T2|n• The damage from the ability is magical|n|cFF00A5FFDamage: 30% of Max HP Shana per sec.|nRadius: 900|nCurrent HP loss: 30% per sec.")
+call LANG_A('A08V',3,0,"Shana summons the god Alastor to the battlefield, who deals damage to all enemies but takes away 75% of Shana's current HP. Shana is invulnerable while it is active. If Shana has less than 30% Max HP when using the ability, she dies.|n|n|cFFFF0000Channeling|r |n• The damage from the ability is pur"+"e unblockable (deals damage through invulnerability and shields)|n|cFF00A5FFDamage: 2*Max HP of Shana.|nPreparation time: 3.4.|nCooldown: 30 sec.|r|n|nDuring the duration, you can forcefully explode by pressing T2|n• The damage from the ability is magical|n|cFF00A5FFDamage: 30% of Max HP Shana per"+" sec.|nRadius: 900|nCurrent HP loss: 30% per sec.")
 call LANG_A('A08W',0,0,"Licht Regen, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A08W',0,1,"Licht Regen, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A08W',0,2,"Licht Regen, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -317272,13 +317752,13 @@ call LANG_A('A0FX',0,1,"Red Bomb, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A0FX',0,2,"Red Bomb, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A0FX',0,3,"Red Bomb, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A0FX',0,4,"Red Bomb, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('A0FX',1,0,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF + 1*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
-call LANG_A('A0FX',1,1,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.25*|r|c003CFF3CAGI|r|cFF00A5FF + 1.2*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
-call LANG_A('A0FX',1,2,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF + 1.4*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
-call LANG_A('A0FX',1,3,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.75*|r|c003CFF3CAGI|r|cFF00A5FF + 1.6*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
-call LANG_A('A0FX',1,4,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 1.8*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
+call LANG_A('A0FX',1,0,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF + 1*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5FFD"+"uration: 8 seconds|nCooldown: 30 seconds|r")
+call LANG_A('A0FX',1,1,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.25*|r|c003CFF3CAGI|r|cFF00A5FF + 1.2*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00"+"A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
+call LANG_A('A0FX',1,2,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF + 1.4*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A"+"5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
+call LANG_A('A0FX',1,3,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2.75*|r|c003CFF3CAGI|r|cFF00A5FF + 1.6*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00"+"A5FFDuration: 8 seconds|nCooldown: 30 seconds|r")
+call LANG_A('A0FX',1,4,"Shu creates a sphere of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 1.8*|r|c003CFF3CAGI|r|cFF00A5FF in 0.5 seconds.|nRange: 3000|r|nExplosion radius: 500|n|cFF00A5F"+"FDuration: 8 seconds|nCooldown: 30 seconds|r")
 call LANG_A('A0FX',2,0,"Red Bomb, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('A0FX',3,0,"Shu creates an orb of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2\\2.25\\2.5\\2.75\\3*|r|c003CFF3CAGI|r|cFF00A5FF + 1\\1.2\\1.4\\1.6\\1.8*|r|c003CFF3CAGI|r|cFF00A5FF over 0.5 seconds.|nExplosion radius: 500|nDuration: 8s|nCooldown: 30s|r")
+call LANG_A('A0FX',3,0,"Shu creates an orb of energy that gradually grows and gains power, then Shu launches it at the target area and explodes.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FF|nDamage: 2\\2.25\\2.5\\2.75\\3*|r|c003CFF3CAGI|r|cFF00A5FF + 1\\1.2\\1.4\\1.6\\1.8*|r|c003CFF3CAGI|r|cFF00A5FF over 0.5 seconds.|nExplosion"+" radius: 500|nDuration: 8s|nCooldown: 30s|r")
 call LANG_A('A0FZ',0,0,"Mist Energy, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A0FZ',0,1,"Mist Energy, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0FZ',0,2,"Mist Energy, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -319725,10 +320205,10 @@ call LANG_A('A0RI',1,0,"Vegito focuses on the target's energy and teleports to t
 call LANG_A('A0RI',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A0RI',3,0,"Gokudera shoots out hurricane flames, dealing damage and incapacitating abilities for 3 seconds.|n|n|cFF00A5FFDamage: 50\\100\\150\\200\\250+1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A1RI',1,0,"|cFF00A5FFTeleport Cancel.|nReduces cooldown to 5 sec.|r")
-call LANG_A('A0RJ',1,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radius in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
+call LANG_A('A0RJ',1,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radi"+"us in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
 call LANG_A('A0RJ',2,0,"Final Flash, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A0RJ',3,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radius in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
-call LANG_A('A0RJ',4,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radius in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
+call LANG_A('A0RJ',3,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radi"+"us in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
+call LANG_A('A0RJ',4,0,"Vegeta accumulates energy on which the radius and damage of the attack depends. When charging less than one second, the shot takes 1.2 seconds, otherwise 3 seconds.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF+ 1.4*|r|c00FF5555STR|r|cFF00A5FF per sec.|nRange: 4000 + 1250 per sec.|nBeam radi"+"us in the wide section: 550 + 50 per sec.|nReload time: 35 seconds from the moment of shooting|r")
 call LANG_A('A0RL',0,0,"Lightning Shinso, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0RL',0,1,"Lightning Shinso, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0RL',0,2,"Lightning Shinso, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -319819,9 +320299,9 @@ call LANG_A('A0RT',1,4,"Ulquiorra creates a reiatsu spear, increasing his attack
 call LANG_A('A0RT',2,0,"Lanza del Relampago, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0RT',3,0,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRunning Speed: Max|nAttack Speed:+100%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20\\17\\14\\11\\8|r")
 call LANG_A('A0RU',0,0,"Lanza del Relampago, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A0RU',1,0,"Ulquiorra throws a spear in the indicated direction. The spear is unstable and can change its direction of flight up to 5 degrees of error from the original.|n|n|cFF00A5FF|nDamage: 12*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 4028|nCollision radius: 140|nExplosion radius: 800|nCooldown: 30 sec.")
+call LANG_A('A0RU',1,0,"Ulquiorra throws a spear in the indicated direction. The spear is unstable and can change its direction of flight up to 5 degrees of error from the original.|n|n|cFF00A5FF|nDamage: 12*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 4028|nCollision radius: 140|nExplosion radius: 800|nCooldown: 30 sec"+".")
 call LANG_A('A0RU',2,0,"Lanza del Relampago, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A0RU',3,0,"Ulquiorra throws a reiatsu spear in the indicated direction. The spear is unstable and can change its direction of flight up to 5 degrees of error from the original.|n|n|cFF00A5FF|nDamage: 12*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 4028|nCollision radius: 140|nExplosion radius: 800|nCooldown: 30 sec.")
+call LANG_A('A0RU',3,0,"Ulquiorra throws a reiatsu spear in the indicated direction. The spear is unstable and can change its direction of flight up to 5 degrees of error from the original.|n|n|cFF00A5FF|nDamage: 12*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 4028|nCollision radius: 140|nExplosion radius: 800|nCooldown"+": 30 sec.")
 call LANG_A('A0RV',0,0,"Ulquiorra Instantly Blow, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A0RV',0,1,"Ulquiorra Instantly Blow, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0RV',0,2,"Ulquiorra Instantly Blow, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -321344,7 +321824,7 @@ call LANG_A('A12I',1,3,"Sasuke creates lightning in the specified direction, pie
 call LANG_A('A12I',1,4,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 7(8)*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('A12I',2,0,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A12I',3,0,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 3(4)\\4(5)\\5(6)\\6(7)\\7(8)*|r|c003CFF3CAGI|r|cFF00A5FF|nStun: 2 sec|nCooldown: 15 seconds|r")
-call LANG_A('A12K',1,0,"Itachi plunges the opponent into a powerful genjutsu. For 7 seconds after using it, Itachi remembers the damage dealt and deals an additional 25% of that damage 3 times, at 2 second intervals.|n|n|cFF00A5FF|nStarting Damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nCast range: 700|n|cFF00A5FFCooldown: 45 seconds|r")
+call LANG_A('A12K',1,0,"Itachi plunges the opponent into a powerful genjutsu. For 7 seconds after using it, Itachi remembers the damage dealt and deals an additional 25% of that damage 3 times, at 2 second intervals.|n|n|cFF00A5FF|nStarting Damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nCast range: 700|n|cFF00A5FFCooldown: 45 seco"+"nds|r")
 call LANG_A('A12K',2,0,"Izanami, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A12K',3,0,"Itachi plunges the opponent into a powerful genjutsu. For 7 seconds after using it, Itachi remembers the damage dealt and deals an additional 25% of that damage 3 times, at 2 second intervals.|n|n|cFF00A5FF|nStarting Damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nCast range: 700|nCooldown: 45 seconds|r")
 call LANG_A('A12L',0,0,"Kirin \\ Enton: Yasaka no Magatama, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
@@ -322546,13 +323026,13 @@ call LANG_A('DSE1',0,1,"Futon: Shinkugyoku, [|cffffcc00Level 2|r] (|cffffcc00E|r
 call LANG_A('DSE1',0,2,"Futon: Shinkugyoku, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,3,"Futon: Shinkugyoku, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,4,"Futon: Shinkugyoku, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('DSE1',1,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1+0.2*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30+6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29 sec")
-call LANG_A('DSE1',1,1,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 2+0.25*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 60+7.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 28 s"+"ec")
-call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 3+0.3*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 90+9*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 27 sec")
-call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 26"+" sec")
-call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 25 se"+"c")
+call LANG_A('DSE1',1,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1+0.2*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30+6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration"+": 3.5 sec|nCooldown: 29 sec")
+call LANG_A('DSE1',1,1,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 2+0.25*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 60+7.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDurat"+"ion: 3.5 sec|nCooldown: 28 sec")
+call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 3+0.3*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 90+9*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration"+": 3.5 sec|nCooldown: 27 sec")
+call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDur"+"ation: 3.5 sec|nCooldown: 26 sec")
+call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDurati"+"on: 3.5 sec|nCooldown: 25 sec")
 call LANG_A('DSE1',2,0,"Futon: Shinkugyoku, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS"+"/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
+call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projec"+"tile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
 call LANG_A('DSF1',0,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('DSF1',1,0,"Danzō activates Izanagi for 10 eyes (not recovering), remembering the current HP and returning it each time the eye is closed.|n• Every 4 seconds, 1 eyes are closed and the current HP is remembered as new.|n• Danzo loses 1 eyes when killed, teleporting to a random location for 500 AoE and gaini"+"ng invisibility for 1 seconds.|n• Turning off resets the time on the current eye.|cff2b95ff|nEach eye activation drains 7% of MAX MP|nAoE: 400-1000|nCooldown: 5 sec|r|n|n• Activation of Ura Shisho Fuin when Danzō dies. Kills if HP is less than 20% (even in invincibility)|n|cff2b95ffStun: 4 seco"+"nds")
 call LANG_A('DSF1',4,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
@@ -323234,14 +323714,14 @@ call LANG_A('A1DM',1,3,"Shielder provokes all enemies around to attack her for s
 call LANG_A('A1DM',1,4,"Shielder provokes all enemies around to attack her for some time. When receiving damage from enemies hit, F affects Shielder herself as well.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nTaunt: 3 sec.|nCooldown: 30 sec.")
 call LANG_A('A1DM',2,0,"Shield of Rousing Resolution, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1DM',3,0,"Shielder provokes all enemies around to attack her for some time. When receiving damage from enemies hit, F affects Shielder herself as well.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nProvocation: 2\\2.25\\2.5\\2.75\\3 sec.|nCooldown: 30 sec.")
-call LANG_A('A1DN',1,0,"Shielder uses his celestial phantasm, making all allies invulnerable for 3 seconds in a radius of 900.. When the ability ends, all allies gain a buff.|n|n|cFF00A5FF|nPhysical Attack Damage: +100% (Shielder does not receive this bonus)|nArmor:+200|nDamage Resistance: +30%|nRadius: 900|nDuration: 15 sec.|nCooldown: 45 sec.")
+call LANG_A('A1DN',1,0,"Shielder uses his celestial phantasm, making all allies invulnerable for 3 seconds in a radius of 900.. When the ability ends, all allies gain a buff.|n|n|cFF00A5FF|nPhysical Attack Damage: +100% (Shielder does not receive this bonus)|nArmor:+200|nDamage Resistance: +30%|nRadius: 900|nDuration: 15 s"+"ec.|nCooldown: 45 sec.")
 call LANG_A('A1DN',2,0,"Lord Camelot Castle of the Distant Utopia, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A1DN',3,0,"Shielder uses his celestial phantasm, making all allies invulnerable for 3 seconds in a radius of 900.. When the ability ends, all allies gain a buff.|n|n|cFF00A5FF|nPhysical Attack Damage: +100% (Shielder does not receive this bonus)|nArmor:+200|nDamage Resistance: +30%|nRadius: 900|nDuration: 15 sec.|nCooldown: 45 sec.")
+call LANG_A('A1DN',3,0,"Shielder uses his celestial phantasm, making all allies invulnerable for 3 seconds in a radius of 900.. When the ability ends, all allies gain a buff.|n|n|cFF00A5FF|nPhysical Attack Damage: +100% (Shielder does not receive this bonus)|nArmor:+200|nDamage Resistance: +30%|nRadius: 900|nDuration: 15 s"+"ec.|nCooldown: 45 sec.")
 call LANG_A('A1DP',1,0,"When Shielder takes damage, 20% of that damage heals allies within 1700.")
 call LANG_A('A1DP',2,0,"Bone Armor, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1DP',3,0,"Kimimaro's bones reduce damage he takes.|n|n|cFF00A5FFDamage Absorbed: 5% - 10%\\20%\\30%\\40%\\50%|r")
 call LANG_A('A1DR',2,0,"Tauropolos: Bow of Heaven \\ Cat's Strike, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A1DR',3,0,"Atalanta aims for 2 seconds, the longer, the farther she will shoot. While aiming, she cannot attack, but moves faster.|nIf it doesn't fire, the cooldown is reset to 2 sec.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 2625–3825|nHit radius: 100|nAcceleration: 30%|nCooldown: 12 sec after shot|r|n|nAtalanta dashes, attacking the first enemy hit.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF. |nDash range: 1280|nHit radius: 150|nCooldown: 15 sec.|r")
+call LANG_A('A1DR',3,0,"Atalanta aims for 2 seconds, the longer, the farther she will shoot. While aiming, she cannot attack, but moves faster.|nIf it doesn't fire, the cooldown is reset to 2 sec.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF.|nProjectile range: 2625–3825|nHit radius: 100|nAcceleration"+": 30%|nCooldown: 12 sec after shot|r|n|nAtalanta dashes, attacking the first enemy hit.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF. |nDash range: 1280|nHit radius: 150|nCooldown: 15 sec.|r")
 call LANG_A('A1DS',0,2,"Tauropolos: Bow of Heaven, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1DS',0,5,"Tauropolos: Bow of Heaven, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1DS',0,8,"Tauropolos: Bow of Heaven, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -323277,13 +323757,13 @@ call LANG_A('A1DW',0,1,"Jump \\ Cat's Slash, [|cffffcc00Level 2|r] (|cffffcc00W|
 call LANG_A('A1DW',0,2,"Jump \\ Cat's Slash, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A1DW',0,3,"Jump \\ Cat's Slash, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A1DW',0,4,"Jump \\ Cat's Slash, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('A1DW',1,0,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 15 seconds|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 15 sec.|r")
-call LANG_A('A1DW',1,1,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1.5*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 13 seconds|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 13 sec.|r")
-call LANG_A('A1DW',1,2,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 11 seconds|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 11 sec.|r")
-call LANG_A('A1DW',1,3,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 9 seconds|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 9 sec.|r")
-call LANG_A('A1DW',1,4,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 7 seconds|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 7 sec.|r")
+call LANG_A('A1DW',1,0,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 15 seconds|r|n|nAtalansta cuts"+" the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 15 sec.|r")
+call LANG_A('A1DW',1,1,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1.5*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 13 seconds|r|n|nAtalansta cu"+"ts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 13 sec.|r")
+call LANG_A('A1DW',1,2,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 11 seconds|r|n|nAtalansta cuts"+" the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 11 sec.|r")
+call LANG_A('A1DW',1,3,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 9 seconds|r|n|nAtalansta cut"+"s the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 9 sec.|r")
+call LANG_A('A1DW',1,4,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 7 seconds|r|n|nAtalansta cuts "+"the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 7 sec.|r")
 call LANG_A('A1DW',2,0,"Jump \\ Cat's Slash, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('A1DW',3,0,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1\\1.5\\2\\2.5\\3*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 15\\13\\11\\9\\7 sec|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 15\\13\\11\\9\\7 sec|r")
+call LANG_A('A1DW',3,0,"Atalanta jumps in the opposite direction, while flying the chance to dodge increases to 100%, Q becomes an AoE and increases damage. She also cannot attack enemies behind her.|n|n|cFF00A5FF|nDamage Increase: 1\\1.5\\2\\2.5\\3*|r|c003CFF3CAGI|r|cFF00A5FF|nLeap distance: 1356|nCooldown: 15\\13\\11\\9"+"\\7 sec|r|n|nAtalansta cuts the air and creates a stream that deals damage to the enemy.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF|nWave range: 2525|nHit radius: 225|nCooldown: 15\\13\\11\\9\\7 sec|r")
 call LANG_A('A1DX',0,0,"Agrius Metamorphosis, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1DX',0,1,"Agrius Metamorphosis, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A1DX',0,2,"Agrius Metamorphosis, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -323310,11 +323790,11 @@ call LANG_A('A1DY',1,3,"Atalanta rains 7 stars on the targeted enemy, dealing ar
 call LANG_A('A1DY',1,4,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 2*Max. target har|nCast range: 1000|nHit radius: 400|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1DY',2,0,"Seven Arrows: Grand Chariot, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',3,0,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1\\1.25\\1.5\\1.75\\2*Primary target har|nCast range: 1000|nHit radius: 400|nCooldown: 30 seconds|r")
-call LANG_A('A1DZ',1,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
-call LANG_A('A1DZ',3,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
-call LANG_A('A1E0',1,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 sec.")
+call LANG_A('A1DZ',1,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
+call LANG_A('A1DZ',3,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
+call LANG_A('A1E0',1,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
 call LANG_A('A1E0',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A1E0',3,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 sec.")
+call LANG_A('A1E0',3,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
 call LANG_A('A1E4',1,0,"All characters with the Swordsman stat take 25% more damage from the hero's abilities.")
 call LANG_A('HerF',0,0,"Saber Hunter, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('HerF',1,0,"Passive:|nAll characters with the Swordsman stat receive 15% more damage from hero abilities.|nAbilities deal 15% more damage to heroes with Artoria Pendragon's face.|nHeroine X quests:|nAfter killing Swordsman heroes, the following abilities are strengthened:|n2/4/6/8/9/10/12 Q/W/E/F/G/R/T kills |n"+"(Heroes with Artoria Pendragon's face count as 2 kills)|n|nActive:|n• 8 kills:|cFF00A5FF Stun: +1 sec.|r|nWhen activated, if the target of Heroine X's previous abilities was a Swordsman hero and they are within 1500 range, she will attack that target. The target is chosen randomly if the Ability w"+"as R or G and multiple Swordsman heroes were affected by them.|cFF00A5FF |nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nCooldown: 8 sec.|r")
@@ -323792,9 +324272,9 @@ call LANG_A('A1GZ',1,3,"Jeanne creates pillars of light that heal allies and dam
 call LANG_A('A1GZ',1,4,"Jeanne creates pillars of light that heal allies and damage enemies standing in them.|n|n|cFF00A5FF|nDamage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nHeal: 1.25*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 35 sec.")
 call LANG_A('A1GZ',2,0,"Revelation from Heaven, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1GZ',3,0,"Jeanne creates pillars of light that heal allies and damage enemies standing in them.|n|n|cFF00A5FF|nDamage: 1.5\\1.75\\2\\2.25\\2.5*|r|c0077FFFFINT|r|cFF00A5FF|nHeal: 0.75\\0.875\\1\\1.125\\1.25*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 35 sec.")
-call LANG_A('A1H0',1,0,"Within 4 sec. Jeanne makes allies within 400 range invulnerable and grants them protection from a single attack. While the effect is active, heroes recover 0.4% of their Max HP. After removing the protection, the treatment will last another 5 seconds.|nRadius: 400|n|n|cFF00A5FF|nDuration: 15 sec.|nCooldown: 60 sec.")
+call LANG_A('A1H0',1,0,"Within 4 sec. Jeanne makes allies within 400 range invulnerable and grants them protection from a single attack. While the effect is active, heroes recover 0.4% of their Max HP. After removing the protection, the treatment will last another 5 seconds.|nRadius: 400|n|n|cFF00A5FF|nDuration: 15 sec.|nC"+"ooldown: 60 sec.")
 call LANG_A('A1H0',2,0,"Luminosite Eternelle: God is Here With Me, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A1H0',3,0,"Within 4 sec. Jeanne makes allies within 400 range invulnerable and grants them protection from a single attack. While the effect is active, heroes recover 0.4% of their Max HP. After removing the protection, the treatment will last another 5 seconds.|nRadius: 400|n|n|cFF00A5FF|nDuration: 15 sec.|nCooldown: 60 sec.")
+call LANG_A('A1H0',3,0,"Within 4 sec. Jeanne makes allies within 400 range invulnerable and grants them protection from a single attack. While the effect is active, heroes recover 0.4% of their Max HP. After removing the protection, the treatment will last another 5 seconds.|nRadius: 400|n|n|cFF00A5FF|nDuration: 15 sec.|nC"+"ooldown: 60 sec.")
 call LANG_A('A1H9',0,0,"Tsubaki, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1H9',0,1,"Tsubaki, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1H9',0,2,"Tsubaki, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -323905,15 +324385,15 @@ call LANG_A('A1HW',0,1,"Flower of Humbaba, [|cffffcc00Level 2|r] (|cffffcc00Q|r)
 call LANG_A('A1HW',0,2,"Flower of Humbaba, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A1HW',0,3,"Flower of Humbaba, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A1HW',0,4,"Flower of Humbaba, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('A1HW',1,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
-call LANG_A('A1HW',1,1,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
+call LANG_A('A1HW',1,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
+call LANG_A('A1HW',1,1,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
 endfunction
 function LANG_Data61 takes nothing returns nothing
-call LANG_A('A1HW',1,2,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
-call LANG_A('A1HW',1,3,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
-call LANG_A('A1HW',1,4,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
+call LANG_A('A1HW',1,2,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
+call LANG_A('A1HW',1,3,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
+call LANG_A('A1HW',1,4,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
 call LANG_A('A1HW',2,0,"Flower of Humbaba, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A1HW',3,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldown: 20 sec.")
+call LANG_A('A1HW',3,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: "+"800|nCooldown: 20 sec.")
 call LANG_A('A1HX',0,0,"Transfiguration, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,1,"Transfiguration, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,2,"Transfiguration, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -324079,13 +324559,13 @@ call LANG_A('A2DJ',0,1,"Energy Shield, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A2DJ',0,2,"Energy Shield, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A2DJ',0,3,"Energy Shield, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A2DJ',0,4,"Energy Shield, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('A2DJ',1,0,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 20% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.1 sec|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 38 sec.")
-call LANG_A('A2DJ',1,1,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 25% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.2 sec|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 36 sec.")
-call LANG_A('A2DJ',1,2,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 30% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.3 sec|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 34 sec.")
-call LANG_A('A2DJ',1,3,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 35% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.4 sec|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 32 sec.")
-call LANG_A('A2DJ',1,4,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 40% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.5 sec|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 30 sec.")
+call LANG_A('A2DJ',1,0,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 20% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.1 sec|nDuration: 5 sec.|"+"nCast time: +0.2 sec.|nCooldown: 38 sec.")
+call LANG_A('A2DJ',1,1,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 25% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.2 sec|nDuration: 5 sec.|"+"nCast time: +0.2 sec.|nCooldown: 36 sec.")
+call LANG_A('A2DJ',1,2,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 30% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.3 sec|nDuration: 5 sec.|"+"nCast time: +0.2 sec.|nCooldown: 34 sec.")
+call LANG_A('A2DJ',1,3,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 35% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.4 sec|nDuration: 5 sec.|"+"nCast time: +0.2 sec.|nCooldown: 32 sec.")
+call LANG_A('A2DJ',1,4,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 40% of Max HP.|nDamage: 0.5*Current shield HP.|nRadius: 450|nStun: 0.5 sec|nDuration: 5 sec.|"+"nCast time: +0.2 sec.|nCooldown: 30 sec.")
 call LANG_A('A2DJ',2,0,"Energy Shield, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('A2DJ',3,0,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 20%\\25%\\30%\\35%\\40% of Max HP.|nDamage: 0.5*Current Shield HP|nRadius: 450|nStun: 0.1\\0.2\\0.3\\0.4\\0.5 sec.|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 38\\36\\34\\32\\30 sec.")
+call LANG_A('A2DJ',3,0,"Broly surrounds himself with a shield that blocks damage. Broly can stop the shield prematurely, dealing damage to surrounding enemies relative to the shield's remaining health.|n|n|cFF00A5FFDamage Blocked: 20%\\25%\\30%\\35%\\40% of Max HP.|nDamage: 0.5*Current Shield HP|nRadius: 450|nStun: 0.1\\0."+"2\\0.3\\0.4\\0.5 sec.|nDuration: 5 sec.|nCast time: +0.2 sec.|nCooldown: 38\\36\\34\\32\\30 sec.")
 call LANG_A('A2DM',1,0,"Dante transforms into a demon, enhancing all of his reflexes and abilities.|n|n|cFF00A5FF|n|c00FFFF66AllStat|r|cFF00A5FF Bonus: 20 pts|nHP Regeneration: +1.5% per second (When less than 25% HP - 2% per second)|nAS\\MS Speed: +75%|nSpell Damage: +10%|nMP Spent: 2.5% per second|nCooldown: 10 seconds|r")
 call LANG_A('A2DM',2,0,"Devil Trigger, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A2DM',3,0,"Dante transforms into a demon, enhancing all of his reflexes and abilities.|n|n|cFF00A5FF|n|c00FFFF66AllStat|r|cFF00A5FF Bonus: 20 pts|nHP Regeneration: +1.5% per second (When less than 25% HP - 2% per second)|nAS\\MS Speed: +75%|nSpell Damage: +10%|nMP Spent: 2.5% per second|nCooldown: 10 seconds|r")
@@ -324940,7 +325420,7 @@ call LANG_A('IcE1',1,3,"Ichigo makes shunpo towards the enemy and knocks him ove
 call LANG_A('IcE1',1,4,"Ichigo makes shunpo towards the enemy and knocks him over for himself, sending him flying, makes shunpo from above and hits the target with a powerful stream of reiatsu from above, pinning the target to the ground.|n|n|cFF00A5FFDamage: 5*|r|c00FF5555STR|r|cFF00A5FF+20% of missing enemy HP|nRange: 80"+"0|nStun: 1 sec|nCast time: +0.13 sec.|nCooldown: 25 seconds|r")
 call LANG_A('IcE1',2,0,"Zangetsu Air Transfer, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('IcE1',3,0,"Ichigo makes shunpo towards the enemy and knocks him over for himself, sending him flying, makes shunpo from above and hits the target with a powerful stream of reiatsu from above, pinning the target to the ground.|n|n|cFF00A5FFDamage: 1/2/3/4/5*|r|c00FF5555STR|r|cFF00A5FF+20% of missing enemy HP|nR"+"ange: 800|nStun: 1 sec|nCast time: +0.13 sec.|nCooldown: 25 seconds|r")
-call LANG_A('IcE2',1,0,"Ichigo performs a Shunpo combo on the targeted target and deals damage after 2 seconds. If the target leaves the combination area, then Ichigo immediately inflicts critical damage on it.|n|n|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF|nCast range: 850|nCritical Damage: +35%|nCast time: +0.13 sec.|nCooldown: 40 seconds|r")
+call LANG_A('IcE2',1,0,"Ichigo performs a Shunpo combo on the targeted target and deals damage after 2 seconds. If the target leaves the combination area, then Ichigo immediately inflicts critical damage on it.|n|n|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF|nCast range: 850|nCritical Damage: +35%|nCast time: +0.13 "+"sec.|nCooldown: 40 seconds|r")
 call LANG_A('IcE2',2,0,"Rapid Strike Combination, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('IcE3',1,0,"Ichigo attacks and slows all enemies with a powerful Reiatsu. Ichigo regenerates health equal to 1% Max HP every second.|n|n|cFFFF0000Channeling|r|n|n|cFF00A5FFDamage: 2.3*|r|c00FF5555STR|r|cFF00A5FF per second|nRadius: 800|nDuration: 7 sec.|nCooldown: 25 seconds|r")
 call LANG_A('IcF1',1,0,"Ichigo unleashes a large amount of reiatsu, increasing the damage for his next ability, and starts regenerating HP after a second.|n|n|cFF00A5FFSpend: 2% MP per second|nDamage Increase: 2.5% per second|nRegeneration: 2% HP per second|nBuff duration: 10 seconds.|nCooldown: 20 seconds.|r")
@@ -324973,11 +325453,11 @@ call LANG_A('IcQ2',0,3,"Reiatsu Slash, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('IcQ2',0,4,"Reiatsu Slash, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data68 takes nothing returns nothing
-call LANG_A('IcQ2',1,0,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown: 15 seconds.")
-call LANG_A('IcQ2',1,1,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown: 14 seconds.")
-call LANG_A('IcQ2',1,2,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown: 13  seconds.")
-call LANG_A('IcQ2',1,3,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown: 12 seconds.")
-call LANG_A('IcQ2',1,4,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown: 11 seconds.")
+call LANG_A('IcQ2',1,0,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 15 seconds.")
+call LANG_A('IcQ2',1,1,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 14 seconds.")
+call LANG_A('IcQ2',1,2,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 13  seconds.")
+call LANG_A('IcQ2',1,3,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 12 seconds.")
+call LANG_A('IcQ2',1,4,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 11 seconds.")
 call LANG_A('IcQ3',1,0,"Ichigo creates a quick getsugu and sends it in the direction indicated. Grants access to the remaining two getsugs for the duration of the spell's cooldown.|n|cFF00A5FF|nDamage: 4.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1750|nHit radius: 225|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
 call LANG_A('IcQ4',1,0,"Ichigo creates a getsugu and dashes 500 with it - all enemies hit are stunned for 1.5 seconds. The getsuga then flies and drags the enemies behind it.|n|cFF00A5FF|nDamage: 4.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 2020|nHit radius: 225|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
 call LANG_A('IcQ5',1,0,"Ichigo teleports into the air and sends an explosive getsugu to the target area. Enemies are stunned for 1.5 seconds.|n|cFF00A5FF|nDamage: 4.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1500|nAOE: 500|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
@@ -324986,13 +325466,13 @@ call LANG_A('IcR1',0,1,"Getsuga Tenshou, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,2,"Getsuga Tenshou, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,3,"Getsuga Tenshou, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,4,"Getsuga Tenshou, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('IcR1',1,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
-call LANG_A('IcR1',1,1,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
-call LANG_A('IcR1',1,2,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
-call LANG_A('IcR1',1,3,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
-call LANG_A('IcR1',1,4,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',1,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',1,1,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',1,2,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',1,3,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',1,4,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
 call LANG_A('IcR1',2,0,"Getsuga Tenshou, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('IcR1',3,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5/6/7/8/9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0.13 sec.|nCooldown: 30 sec|r")
+call LANG_A('IcR1',3,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5/6/7/8/9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast "+"time: +0.13 sec.|nCooldown: 30 sec|r")
 call LANG_A('IcR2',1,0,"Ichigo uses the maximum of his potential to inflict massive damage on the target.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF + 1% per percentage of target's missing HP (no more than 50% as additional damage)|nRange: 850|nCast time: +0.13 sec.|nCooldown: 45 seconds|r")
 call LANG_A('IcR3',1,0,"Ichigo gathers a massive amount of reiatsu and releases it in a destructive beam.|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nRange: 3055|nRadius: 350|nStun: 2 seconds|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
 call LANG_A('IcT1',1,0,"Ichigo uses his Bankai. Tensa Zangetsu buffs him physically and refreshes his entire skill set, reducing his cooldown by half, but slows his MP recovery by 40%.|n|n|cFF00A5FF|nMP Bonus: +2000|nHP Regen Boost: +10|nMS Boost: +180|nBase AS Boost: -0.2|nBonus STR/AGI: +20|nCooldown: 40 seconds|r")
@@ -325014,7 +325494,7 @@ call LANG_A('IcW1',1,4,"Ichigo jumps into the target area and knocks up all enem
 call LANG_A('IcW1',2,0,"Zangetsu Suppression, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('IcW1',3,0,"Ichigo jumps into the target area and knocks up all enemies hit.|n|n|cFF00A5FFDamage: 2/3/4/5/6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1100|nAOE: 300|nStun: 1.5 sec.|nCast time: +0.13 sec.|nCooldown: 20 sec.|r")
 call LANG_A('IcW2',0,0,"Swift Counterattack, (|cffffcc00W|r)")
-call LANG_A('IcW2',1,0,"Ichigo gets into a stance to block damage and counter-attack the enemy. If you click on an enemy, it deals normal damage.|n|cFF00A5FF|nDamage(counter): 6*|r|c00FF5555STR|r|cFF00A5FF|nDamage(target): 8*|r|c00FF5555STR|r|cFF00A5FF|nCast range on a target: 850|nDuration: 2 seconds|nStun: 2 seconds.|nDoom duration on unsuccessful counterattack: 0.5 sec.|nCooldown: 25 seconds.")
+call LANG_A('IcW2',1,0,"Ichigo gets into a stance to block damage and counter-attack the enemy. If you click on an enemy, it deals normal damage.|n|cFF00A5FF|nDamage(counter): 6*|r|c00FF5555STR|r|cFF00A5FF|nDamage(target): 8*|r|c00FF5555STR|r|cFF00A5FF|nCast range on a target: 850|nDuration: 2 seconds|nStun: 2 seconds.|nDo"+"om duration on unsuccessful counterattack: 0.5 sec.|nCooldown: 25 seconds.")
 call LANG_A('IcW3',1,0,"Ichigo instantly moves to the specified target, inflicts silence, disarms and slows by 90% for 2 seconds.|n|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF + 300% autoattack|nCast Range: 850|nCast time: +0.13 sec.|nCooldown: 25 seconds|r")
 call LANG_A('LCE1',0,0,"Zoan hybrid transformation, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('LCE1',0,1,"Zoan hybrid transformation, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
@@ -325143,13 +325623,13 @@ call LANG_A('MaQ1',0,1,"Magic Arrow, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,2,"Magic Arrow, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,3,"Magic Arrow, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('MaQ1',0,4,"Magic Arrow, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('MaQ1',1,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 24 seconds|r")
-call LANG_A('MaQ1',1,1,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 22 seconds|r")
-call LANG_A('MaQ1',1,2,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 18 seconds|r")
-call LANG_A('MaQ1',1,3,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 16 seconds|r")
-call LANG_A('MaQ1',1,4,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 14 seconds|r")
+call LANG_A('MaQ1',1,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining di"+"stance.|nCooldown: 24 seconds|r")
+call LANG_A('MaQ1',1,1,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining di"+"stance.|nCooldown: 22 seconds|r")
+call LANG_A('MaQ1',1,2,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining di"+"stance.|nCooldown: 18 seconds|r")
+call LANG_A('MaQ1',1,3,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining di"+"stance.|nCooldown: 16 seconds|r")
+call LANG_A('MaQ1',1,4,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining di"+"stance.|nCooldown: 14 seconds|r")
 call LANG_A('MaQ1',2,0,"Magic Arrow, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('MaQ1',3,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 remaining distance.|nCooldown: 24/22/18/16/14 seconds|r")
+call LANG_A('MaQ1',3,0,"Madoka takes aim and fires in the indicated direction. The first target hit is repelled.|n|n|cFF00A5FFDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nProjectile range: 4000, or 1535 during the volley|nHit radius: 125, or 450 for the long-range arrow impact|nStun: 1.5 sec|nKnockback: 300 + 1 to 4 rema"+"ining distance.|nCooldown: 24/22/18/16/14 seconds|r")
 call LANG_A('MaR2',1,0,"Madoka creates a seal from which the specified area will be fired upon. If W is active on yourself, allies begin to heal for 40% of the damage.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF per second|nAoE: 1000|nDuration: 2.5 sec|nRange: Whole map|nCooldown: 35 seconds.")
 call LANG_A('MaR2',3,0,"Madoka creates a seal from which the specified area will be fired upon. If W is active on yourself, allies begin to heal for 40% of the damage.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF per second|nAoE: 1000|nDuration: 2.5 sec|nRange: Whole map|nCooldown: 35 seconds.")
 call LANG_A('MaT1',1,0,"Madoka creates a seal from which the specified area will be fired upon. If W is active on yourself, allies begin to heal for 40% of the damage.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF per second|nAoE: 1000|nDuration: 2.5 sec|nRange: Whole map|nCooldown: 35 seconds.")
@@ -327483,13 +327963,13 @@ call LANG_A('MeiE',0,1,"Yoton: Yumesu, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('MeiE',0,2,"Yoton: Yumesu, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('MeiE',0,3,"Yoton: Yumesu, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('MeiE',0,4,"Yoton: Yumesu, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('MeiE',1,0,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2200|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
-call LANG_A('MeiE',1,1,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2400|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
-call LANG_A('MeiE',1,2,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2600|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
-call LANG_A('MeiE',1,3,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2800|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
-call LANG_A('MeiE',1,4,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 3000|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',1,0,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2200|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nAre"+"a (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',1,1,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2400|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nAre"+"a (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',1,2,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2600|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nAre"+"a (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',1,3,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2800|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nAre"+"a (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',1,4,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 3000|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nAre"+"a (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
 call LANG_A('MeiE',2,0,"Yoton: Yumesu, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('MeiE',3,0,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2200\\2400\\2600\\2800\\3000|nWave radius: 200|nExplosion radius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
+call LANG_A('MeiE',3,0,"Mei shoots a lava clot in the chosen direction that explodes on contact with an enemy or at max range.|n• If it hits the vapor of R, the damage is 1.5 times higher.|n|cFF00A5FF|nDamage: 50+3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2200\\2400\\2600\\2800\\3000|nWave radius: 200|nExplosion r"+"adius: 500|nArea (contact): 200|nArea (explosion): 500|nPreparation: 0.2 sec|nCooldown: 15 sec.|r")
 call LANG_A('MeiR',0,0,"Futton: Komo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('MeiR',0,1,"Futton: Komo no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('MeiR',0,2,"Futton: Komo no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -327503,9 +327983,9 @@ call LANG_A('MeiR',1,4,"Mei creates acid vapor that melts enemy armor and damage
 call LANG_A('MeiR',2,0,"Futton: Komo no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('MeiR',3,0,"Mei creates acid vapor that melts enemy armor and damages them.|n• If E hits the vapor, the damage is 1.5 times higher, and the vapor disappears, applying all its effects for 5 sec.|n|cFF00A5FF|nDuration: 6\\7\\8\\9\\10 sec.|nDamage (inside): 5% of current HP per sec.|nDamage (acid): 45\\75\\105\\"+"135\\165 per sec.|nRange: 1000\\1200\\1400\\1600\\1800|nArea: 500|nArmor: -5 pts.|nDuration: up to 5 sec|nPreparation: 0.3 sec|nCooldown: 30 sec.|r")
 call LANG_A('MeiT',0,0,"Yoton: Yokai no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('MeiT',1,0,"Mei creates a ring of hardened magma that does not let anyone enter or leave it.|n|cFF00A5FF|nDamage (DPS): 2*|r|c0077FFFFINT|r|cFF00A5FF per sec |nDamage (instant): 0.2*|r|c0077FFFFINT|r|cFF00A5FF. every 0.2 sec|nRange: 1700|nDamage radius: 600|nPull radius: 1000|nSilence: up to 6 sec|nDuration: 6 sec.|nArea (damage/hold): 600|nArea (entry border): 950|nPreparation: from 0.4 sec|nCooldown: 40 sec.|r")
+call LANG_A('MeiT',1,0,"Mei creates a ring of hardened magma that does not let anyone enter or leave it.|n|cFF00A5FF|nDamage (DPS): 2*|r|c0077FFFFINT|r|cFF00A5FF per sec |nDamage (instant): 0.2*|r|c0077FFFFINT|r|cFF00A5FF. every 0.2 sec|nRange: 1700|nDamage radius: 600|nPull radius: 1000|nSilence: up to 6 sec|nDuration: 6 "+"sec.|nArea (damage/hold): 600|nArea (entry border): 950|nPreparation: from 0.4 sec|nCooldown: 40 sec.|r")
 call LANG_A('MeiT',2,0,"Yoton: Yokai no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('MeiT',3,0,"Mei creates a ring of hardened magma that does not let anyone enter or leave it.|n|cFF00A5FF|nDamage (DPS): 2*|r|c0077FFFFINT|r|cFF00A5FF per sec |nDamage (instant): 0.2*|r|c0077FFFFINT|r|cFF00A5FF. every 0.2 sec|nRange: 1700|nDamage radius: 600|nPull radius: 1000|nSilence: up to 6 sec|nDuration: 6 sec.|nArea (damage/hold): 600|nArea (entry border): 950|nPreparation: from 0.4 sec|nCooldown: 40 sec.|r")
+call LANG_A('MeiT',3,0,"Mei creates a ring of hardened magma that does not let anyone enter or leave it.|n|cFF00A5FF|nDamage (DPS): 2*|r|c0077FFFFINT|r|cFF00A5FF per sec |nDamage (instant): 0.2*|r|c0077FFFFINT|r|cFF00A5FF. every 0.2 sec|nRange: 1700|nDamage radius: 600|nPull radius: 1000|nSilence: up to 6 sec|nDuration: 6 "+"sec.|nArea (damage/hold): 600|nArea (entry border): 950|nPreparation: from 0.4 sec|nCooldown: 40 sec.|r")
 call LANG_A('MeiG',1,0,"Mei jumps and creates a water dragon that flies to the target area, damaging and stunning enemies.|n• Range over 600: jump forward|n• Range under 600: jump back|n|cFF00A5FF |nDamage: 50+5*|r|c0077FFFFINT|r|cFF00A5FF |nRange: 1800|nArea: 400|nPreparation: 0.5 sec|nStun: 1.5 sec|nCooldown: 25 sec."+"|r")
 call LANG_A('SnQ1',0,0,"Sakanade: Slash, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('SnQ1',0,1,"Sakanade: Slash, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -327944,13 +328424,13 @@ call LANG_A('IoR1',0,1,"Ura 1029 Shiki: Homura Hotogi, [|cffffcc00Level 2|r] (|c
 call LANG_A('IoR1',0,2,"Ura 1029 Shiki: Homura Hotogi, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('IoR1',0,3,"Ura 1029 Shiki: Homura Hotogi, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('IoR1',0,4,"Ura 1029 Shiki: Homura Hotogi, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('IoR1',1,0,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 1 sec.|nPillar damage: (3 + second"+"s charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1333|nStun: 1 + 0.7 × seconds charged, max. 1.7 sec.|nPillars: 3 + 2 per full second charged, max. 5|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
-call LANG_A('IoR1',1,1,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 1.5 sec.|nPillar damage: (3 + seco"+"nds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4.5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1500|nStun: 1 + 0.7 × seconds charged, max. 2.05 sec.|nPillars: 3 + 2 per full second charged, max. 5|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
-call LANG_A('IoR1',1,2,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 2 sec.|nPillar damage: (3 + second"+"s charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1667|nStun: 1 + 0.7 × seconds charged, max. 2.4 sec.|nPillars: 3 + 2 per full second charged, max. 7|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
-call LANG_A('IoR1',1,3,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 2.5 sec.|nPillar damage: (3 + seco"+"nds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 5.5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1833|nStun: 1 + 0.7 × seconds charged, max. 2.75 sec.|nPillars: 3 + 2 per full second charged, max. 7|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
-call LANG_A('IoR1',1,4,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 3 sec.|nPillar damage: (3 + second"+"s charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 6*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 2000|nStun: 1 + 0.7 × seconds charged, max. 3.1 sec.|nPillars: 3 + 2 per full second charged, max. 9|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',1,0,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 1 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1333|nStun: 1 + 0.7 × seconds charged, max. 1.7 sec.|nPillars: 3 + 2 per full second charged, max. 5|nPillar AoE: 200|nCast t"+"ime: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',1,1,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 1.5 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4.5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1500|nStun: 1 + 0.7 × seconds charged, max. 2.05 sec.|nPillars: 3 + 2 per full second charged, max. 5|nPillar AoE: 200|nC"+"ast time: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',1,2,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 2 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1667|nStun: 1 + 0.7 × seconds charged, max. 2.4 sec.|nPillars: 3 + 2 per full second charged, max. 7|nPillar AoE: 200|nCast t"+"ime: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',1,3,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 2.5 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 5.5*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1833|nStun: 1 + 0.7 × seconds charged, max. 2.75 sec.|nPillars: 3 + 2 per full second charged, max. 7|nPillar AoE: 200|nC"+"ast time: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',1,4,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 3 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 6*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 2000|nStun: 1 + 0.7 × seconds charged, max. 3.1 sec.|nPillars: 3 + 2 per full second charged, max. 9|nPillar AoE: 200|nCast t"+"ime: 0.1 sec.|nCooldown: 35 sec.|r")
 call LANG_A('IoR1',2,0,"Ura 1029 Shiki: Homura Hotogi, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('IoR1',3,0,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once.|n|n|cFF00A5FFMax. channel: 1/1.5/2/2.5/3 sec.|nPillar damage:"+" (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4/4.5/5/5.5/6*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1333/1500/1667/1833/2000|nStun: 1 + 0.7 × seconds charged, max. 1.7/2.05/2.4/2.75/3.1 sec.|nPillars: 3 + 2 per full second charged, max. 5/5/7/7/9|nPillar AoE: 200|nCast tim"+"e: 0.1 sec.|nCooldown: 35 sec.|r")
+call LANG_A('IoR1',3,0,"Iori charges a flame projectile. On impact, a line of purple pillars erupts, stunning and burning enemies. A longer charge increases range, the number of pillars, damage and stun duration. Each enemy can take damage from the pillars once. Right-click during the channel to turn and aim (press S to fi"+"re early).|n|n|cFF00A5FFMax. channel: 1/1.5/2/2.5/3 sec.|nPillar damage: (3 + seconds charged)*|r|c003CFF3CAGI|r|cFF00A5FF, max. 4/4.5/5/5.5/6*|r|c003CFF3CAGI|r|cFF00A5FF|nProjectile range: 1000 to 1333/1500/1667/1833/2000|nStun: 1 + 0.7 × seconds charged, max. 1.7/2.05/2.4/2.75/3.1 sec.|nPillars: "+"3 + 2 per full second charged, max. 5/5/7/7/9|nPillar AoE: 200|nCast time: 0.1 sec.|nCooldown: 35 sec.|r")
 call LANG_A('IoT1',0,0,"Kin 1201 Shiki: Ya Otome, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('IoT1',1,0,"Iori strikes the target eight times and launches them, opening an F or G follow-up. If the target has less than 10*AGI HP after accounting for resistances, the eight strikes lead into a finishing cross slash. After T → F → F → G, the target is held until landing and stunned for 1 sec.|n|n|cFF0"+"0A5FFStandard: 8 hits of 1*|r|c003CFF3CAGI|r|cFF00A5FF and a final hit of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 10*|r|c003CFF3CAGI|r|cFF00A5FF)|nExecution: all 11*|r|c003CFF3CAGI|r|cFF00A5FF damage is dealt by the cross slash|nRange: 1000|nCast time: 0.15 sec.|nCooldown: 35 sec.|r")
 call LANG_A('IoT1',2,0,"Kin 1201 Shiki: Ya Otome, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -327960,37 +328440,37 @@ call LANG_A('IoD1',0,1,"Kin 25 Shiki: Homura Tsumugi, [|cffffcc00Level 2|r] (|cf
 call LANG_A('IoD1',0,2,"Kin 25 Shiki: Homura Tsumugi, [|cffffcc00Level 3|r] (|cffffcc00D|r)")
 call LANG_A('IoD1',0,3,"Kin 25 Shiki: Homura Tsumugi, [|cffffcc00Level 4|r] (|cffffcc00D|r)")
 call LANG_A('IoD1',0,4,"Kin 25 Shiki: Homura Tsumugi, [|cffffcc00Level 5|r] (|cffffcc00D|r)")
-call LANG_A('IoD1',1,0,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
-call LANG_A('IoD1',1,1,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
-call LANG_A('IoD1',1,2,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
-call LANG_A('IoD1',1,3,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
-call LANG_A('IoD1',1,4,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',1,0,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',1,1,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',1,2,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',1,3,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',1,4,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('IoD1',2,0,"Kin 25 Shiki: Homura Tsumugi, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
-call LANG_A('IoD1',3,0,"Iori rushes the target, catches them and throws them over his shoulder.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF3CAGI|r|cFF00A5"+"FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('IoD1',3,0,"Iori rushes the target, catches them and throws them over his shoulder. Levels with R.|n|nPassive: Q → G and T → G immobilize for 1 sec. The longest remaining immobilization takes precedence. Cleansing removes it.|n|n|cFF00A5FFDamage: two hits of 2*|r|c003CFF3CAGI|r|cFF00A5FF (total 4*|r|c003CFF"+"3CAGI|r|cFF00A5FF)|nRange: 900|nStun: 0.5 sec.|nCast time: 0.1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('IoF1',0,0,"311 Shiki: Tsumi Yomi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('IoF1',0,1,"311 Shiki: Tsumi Yomi, [|cffffcc00Level 2|r] (|cffffcc00F|r)")
 call LANG_A('IoF1',0,2,"311 Shiki: Tsumi Yomi, [|cffffcc00Level 3|r] (|cffffcc00F|r)")
 call LANG_A('IoF1',0,3,"311 Shiki: Tsumi Yomi, [|cffffcc00Level 4|r] (|cffffcc00F|r)")
 call LANG_A('IoF1',0,4,"311 Shiki: Tsumi Yomi, [|cffffcc00Level 5|r] (|cffffcc00F|r)")
-call LANG_A('IoF1',1,0,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 6 sec.|r")
-call LANG_A('IoF1',1,1,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 5 sec.|r")
-call LANG_A('IoF1',1,2,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 4 sec.|r")
-call LANG_A('IoF1',1,3,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 3 sec.|r")
-call LANG_A('IoF1',1,4,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 2 sec.|r")
+call LANG_A('IoF1',1,0,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 6 sec.|r")
+call LANG_A('IoF1',1,1,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 5 sec.|r")
+call LANG_A('IoF1',1,2,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 4 sec.|r")
+call LANG_A('IoF1',1,3,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 3 sec.|r")
+call LANG_A('IoF1',1,4,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 2 sec.|r")
 call LANG_A('IoF1',2,0,"311 Shiki: Tsumi Yomi, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('IoF1',3,0,"Follow up within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: strike the impact point for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air and burn them. Five hits of 0.4*|r|c0"+"03CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 4*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 2*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 2*|r|c003CFF3CAGI|r|cFF00A5FF. Can be used twice."+"|nCast time: 0.01 sec.|nCooldown: 6/5/4/3/2 sec.|r")
+call LANG_A('IoF1',3,0,"Follow up within 3 sec. of landing an ability. From level 25, F damage is doubled.|n|n|cFF00A5FFQ: strike the impact point for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1 sec.|nW: launch and burn nearby enemies for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 1.5 sec.|nE: spin the target in the air a"+"nd burn them. Five hits of 0.2*|r|c003CFF3CAGI|r|cFF00A5FF|nR: dash through enemies toward the projectile, up to 1500, dealing 2*|r|c003CFF3CAGI|r|cFF00A5FF|nD: pull the target in and knock them back for 1*|r|c003CFF3CAGI|r|cFF00A5FF and stun for 0.5 sec.|nT: lift the target higher for 1*|r|c003CFF3"+"CAGI|r|cFF00A5FF. Can be used twice.|nCast time: 0.01 sec.|nCooldown: 6/5/4/3/2 sec.|r")
 call LANG_A('IoG3',0,0,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('IoG3',0,1,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('IoG3',0,2,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('IoG3',0,3,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('IoG3',0,4,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('IoG3',1,0,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 6 sec.|r")
-call LANG_A('IoG3',1,1,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 5 sec.|r")
-call LANG_A('IoG3',1,2,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 4 sec.|r")
-call LANG_A('IoG3',1,3,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 3 sec.|r")
-call LANG_A('IoG3',1,4,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 2 sec.|r")
+call LANG_A('IoG3',1,0,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 6 sec.|r")
+call LANG_A('IoG3',1,1,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 5 sec.|r")
+call LANG_A('IoG3',1,2,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 4 sec.|r")
+call LANG_A('IoG3',1,3,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 3 sec.|r")
+call LANG_A('IoG3',1,4,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nRange: 1500|nCast time: 0.01 sec.|nCooldown: 2 sec.|r")
 call LANG_A('IoG3',2,0,"Ura 1207 Shiki: Yami Sogi, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
-call LANG_A('IoG3',3,0,"Finish the combo within 3 sec. of landing an ability.|n|n|cFF00A5FFQ: detonate the impact point for 3*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 4*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target.|nE: raise a pillar in 300 AoE. Ten h"+"its of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 3*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 2*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.5*|r|c003CFF3CAGI|r|cFF00A5FF. After two F lifts, slam fo"+"r 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nCast time: 0.01 sec.|nCooldown: 6/5/4/3/2 sec.|r")
+call LANG_A('IoG3',3,0,"Finish the combo within 3 sec. of landing an ability. From level 25, G damage is doubled.|n|n|cFF00A5FFQ: detonate the impact point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF in 400 AoE. Burns and immobilizes for 1 sec.|nW: strike and explode for 2*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE, burning the target"+".|nE: raise a pillar in 300 AoE. Ten hits of 0.25*|r|c003CFF3CAGI|r|cFF00A5FF|nR: fire a projectile up to 2000 toward the R target point for 1.5*|r|c003CFF3CAGI|r|cFF00A5FF and burn enemies.|nD: drag and strike the target for 1*|r|c003CFF3CAGI|r|cFF00A5FF|nT: six aerial strikes of 0.25*|r|c003CFF3CA"+"GI|r|cFF00A5FF. After two F lifts, slam for 1*|r|c003CFF3CAGI|r|cFF00A5FF in 300 AoE and stun for 1 sec.|nCast time: 0.01 sec.|nCooldown: 6/5/4/3/2 sec.|r")
 call LANG_A('GyD1',0,0,"Kuchiyose no Jutsu, (|cffffcc00D|r)")
 call LANG_A('GyD1',1,0,"Guy summons a turtle and kicks off toward the cursor. The turtle flies backward and hits the first enemy in its path.|n|n|cFF00A5FFDamage: 3/3.5/4/4.5/5×STR (E level)|nStun: 0.3 sec.|nDash / turtle travel: 600 / 900|nAvailable at hero level 12|nCooldown: 25 sec.|r")
 call LANG_A('GyD1',2,0,"Kuchiyose no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
@@ -328014,27 +328494,27 @@ call LANG_A('GyF1',2,0,"Soshuga, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 endfunction
 function LANG_Data88 takes nothing returns nothing
 call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2/2.5/3/3.5/4×STR|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,3,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GyF2',1,4,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
+call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GyF2',1,3,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GyF2',1,4,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('GyF2',2,0,"Omote Renge, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 1500 (gates 1–4), 1200 (gate 5)|nStun: 1 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
-call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
+call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',2,0,"Asakujaku, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF3',3,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 1200|nCooldown: 18 sec.|r")
-call LANG_A('GyF4',1,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,1,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,2,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,3,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
-call LANG_A('GyF4',1,4,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF3',3,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,1,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,2,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,3,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',1,4,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
 call LANG_A('GyF4',2,0,"Sekizō: Night Guy, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-call LANG_A('GyF4',3,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 1500|nS"+"tun: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
+call LANG_A('GyF4',3,0,"At gate 8, Guy prepares for 2.5 sec. while invulnerable, then pursues the target in a dragon of blood vapour. On contact he kicks the target, carries them forward and drives them into the ground. Pierces shields. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 9×STR|nRange: 850|nSt"+"un: 1.5 sec.|nKnockback: 400|nOnce per Eighth Gate activation|nCooldown: 25 sec.|r")
 call LANG_A('GyG1',0,0,"Konoha Tsumujikaze, (|cffffcc00G|r)")
 call LANG_A('GyG1',1,0,"Guy spins on his head for 2 sec., pushing enemies away before a final spinning kick. He is invulnerable during the spin.|n|n|cFF00A5FFSpin damage: 1.8/2/2.1/2.3/2.4×STR (E level)|nFinal hit: 4.2/4.6/4.9/5.3/5.6×STR (E level)|nKnockback: 300|nRadius: 300|nAvailable at hero level 12|nCooldown: 25 se"+"c.|r")
 call LANG_A('GyG1',2,0,"Konoha Tsumujikaze, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
@@ -330322,10 +330802,11 @@ endfunction
 function MainRest takes nothing returns nothing
 call TrageGoldInit()
 call AntiHackEnable(false)
-call AntiHackEnableAddressCheck(true)
-call AntiHackEnableBreakpointCheck(true)
-call AntiHackEnableProcessCheck(true)
-call AntiHackEnableModuleCheck(true)
+call AntiHackEnableKick(false)
+call AntiHackEnableAddressCheck(false)
+call AntiHackEnableBreakpointCheck(false)
+call AntiHackEnableProcessCheck(false)
+call AntiHackEnableModuleCheck(false)
 call SetBuffBarRenderDuplicates(true)
 call SetFrameGridSize( GetOriginFrame( ORIGIN_FRAME_INVENTORY_BAR, 0 ), 3, 4 )
 // call ConsolePrint("FRAMEPOINT_TOPLEFT: "+GetFramePointName(GetOriginFrame(ORIGIN_FRAME_ITEM_BUTTON, 0),FRAMEPOINT_TOPLEFT)+"   Parent: "+GetFrameName(GetFrameRelativePointParent(GetOriginFrame(ORIGIN_FRAME_ITEM_BUTTON, 0),FRAMEPOINT_TOPRIGHT))+"\n")
@@ -330668,7 +331149,6 @@ call CycloneStartInit()
 call RunInitializationTriggers()
 //call MusicONInit()
 call expMusicPlayer()
-call ExecuteFunc("Init_m")
 call ExecuteFunc("InitTrig_QFrieza")
 call ExecuteFunc("InitTrig_QFrieza2")
 call ExecuteFunc("CustomSpell")
@@ -331499,11 +331979,11 @@ call SaveReal(BOT_DB,'GyQ2',1,1100.)
 call SaveInteger(BOT_DB,'GyT2',0,1)
 call SaveReal(BOT_DB,'GyT2',1,1000.)
 call SaveInteger(BOT_DB,'GyF2',0,1)
-call SaveReal(BOT_DB,'GyF2',1,1400.)
+call SaveReal(BOT_DB,'GyF2',1,800.)
 call SaveInteger(BOT_DB,'GyF3',0,1)
-call SaveReal(BOT_DB,'GyF3',1,1150.)
+call SaveReal(BOT_DB,'GyF3',1,800.)
 call SaveInteger(BOT_DB,'GyF4',0,1)
-call SaveReal(BOT_DB,'GyF4',1,1450.)
+call SaveReal(BOT_DB,'GyF4',1,800.)
 call SaveInteger(BOT_DB,'GyG2',0,2)
 call SaveReal(BOT_DB,'GyG2',1,850.)
 call SaveInteger(BOT_DB,'GyG3',0,2)
