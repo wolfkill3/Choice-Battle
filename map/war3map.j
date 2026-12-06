@@ -8675,6 +8675,9 @@ endif
 call HandleListRemoveEmpty(TSE_Buf)
 call HandleListRemoveEmpty(TSE_Abl)
 call HandleListRemoveEmpty(TSE_Itm)
+call HandleListRemoveEmpty(TSE_Eff)
+call HandleListRemoveEmpty(TSE_Prj)
+call HandleListRemoveEmpty(TSE_PrjX)
 set cnt=HandleListGetBuffCount(TSE_Buf)
 loop
 exitwhen i>=cnt
@@ -8731,7 +8734,10 @@ set i=0
 set cnt=HandleListGetProjectileCount(TSE_PrjX)
 loop
 exitwhen i>=cnt
-call RemoveSavedInteger(TSE_HT,GetHandleId(HandleListGetProjectileByIndex(TSE_PrjX,i)),2)
+set pr=HandleListGetProjectileByIndex(TSE_PrjX,i)
+if pr!=null then
+call RemoveSavedInteger(TSE_HT,GetHandleId(pr),2)
+endif
 set i=i+1
 endloop
 call HandleListClear(TSE_PrjX)
@@ -16441,6 +16447,13 @@ function GroundFxFadeTick takes nothing returns nothing
     local real gfxFadeLeft=LoadReal(h,gfxFadeKey,1)-0.025
     local real gfxFadeTime=LoadReal(h,gfxFadeKey,2)
     if gfxFadeLeft<=0.001 then
+        if gfxFadeEffect!=null then
+            call RemoveSavedBoolean(HH,GetHandleId(gfxFadeEffect),StringHash("TSEOwnFx"))
+            if HandleListContainsHandle(TSE_Eff,gfxFadeEffect) then
+                call HandleListRemoveHandle(TSE_Eff,gfxFadeEffect)
+                call FlushChildHashtable(TSE_HT,GetHandleId(gfxFadeEffect))
+            endif
+        endif
         call Bof_EffHide(gfxFadeEffect)
         call FlushChildHashtable(h,gfxFadeKey)
         call DestroyTimer(gfxFadeTimer)
@@ -25190,6 +25203,13 @@ function RemoveEffectAct takes nothing returns nothing
     local effect newEffect  =LoadEffectHandle(h,i,0)
     if ShowEff==false then
 		call SetSpecialEffectVisible(newEffect,false)
+    endif
+    if newEffect!=null then
+        call RemoveSavedBoolean(HH,GetHandleId(newEffect),StringHash("TSEOwnFx"))
+        if HandleListContainsHandle(TSE_Eff,newEffect) then
+            call HandleListRemoveHandle(TSE_Eff,newEffect)
+            call FlushChildHashtable(TSE_HT,GetHandleId(newEffect))
+        endif
     endif
     call DestroyEffect(newEffect)
     call FlushChildHashtable(h,i)
@@ -59531,6 +59551,9 @@ endfunction
 function HomuraFxAt takes string homuraFxModel,real homuraFxX,real homuraFxY,real homuraFxZ,real homuraFxYaw,real homuraFxScale,real homuraFxTime,integer homuraRed,integer homuraGreen,integer homuraBlue,integer homuraAlpha returns nothing
     local effect homuraVisual=AddSpecialEffect(homuraFxModel,homuraFxX,homuraFxY)
     if homuraVisual!=null then
+        if TSE_On then
+            call SaveBoolean(HH,GetHandleId(homuraVisual),StringHash("TSEOwnFx"),true)
+        endif
         call SetSpecialEffectZ(homuraVisual,homuraFxZ)
         call SetSpecialEffectOrientation(homuraVisual,homuraFxYaw,0.,0.)
         call SetSpecialEffectScale(homuraVisual,homuraFxScale)
@@ -59543,6 +59566,9 @@ endfunction
 function HomuraBurstLayer takes string hvModel,real hvX,real hvY,real hvZ,real hvYaw,real hvPitch,real hvScale,real hvSpeed,integer hvAlpha,real hvLife,real hvFade returns nothing
     local effect hvEffect=AddSpecialEffect(hvModel,hvX,hvY)
     if hvEffect!=null then
+        if TSE_On then
+            call SaveBoolean(HH,GetHandleId(hvEffect),StringHash("TSEOwnFx"),true)
+        endif
         call SetSpecialEffectPositionWithZ(hvEffect,hvX,hvY,hvZ)
         call SetSpecialEffectOrientation(hvEffect,hvYaw,hvPitch,0.)
         call SetSpecialEffectScale(hvEffect,hvScale)
@@ -59575,6 +59601,9 @@ endfunction
 function HomuraWitchBurst takes string hwbModel,string hwbAnim,real hwbX,real hwbY,real hwbZ,real hwbYaw,real hwbScale,real hwbSpeed,integer hwbAlpha,real hwbLife returns nothing
     local effect hwbFx=AddSpecialEffect(hwbModel,hwbX,hwbY)
     if hwbFx!=null then
+        if TSE_On then
+            call SaveBoolean(HH,GetHandleId(hwbFx),StringHash("TSEOwnFx"),true)
+        endif
         call SetSpecialEffectPositionWithZ(hwbFx,hwbX,hwbY,hwbZ)
         call SetSpecialEffectYaw(hwbFx,hwbYaw)
         call SetSpecialEffectScale(hwbFx,hwbScale)
@@ -59692,6 +59721,13 @@ endif
 if hwAge>=hwLife+0.4 then
 call SetSpecialEffectVisible(hwEffect,false)
 call RemoveSavedHandle(HH,GetHandleId(hwEffect),StringHash("HomuraWitchTimer"))
+if hwEffect!=null then
+call RemoveSavedBoolean(HH,GetHandleId(hwEffect),StringHash("TSEOwnFx"))
+if HandleListContainsHandle(TSE_Eff,hwEffect) then
+call HandleListRemoveHandle(TSE_Eff,hwEffect)
+call FlushChildHashtable(TSE_HT,GetHandleId(hwEffect))
+endif
+endif
 call DestroyEffect(hwEffect)
 call FlushChildHashtable(h,hwKey)
 call DestroyTimer(hwTimer)
@@ -59727,6 +59763,9 @@ local effect hwNew=AddSpecialEffect("Homura\\"+hwModel+".mdx",hwX,hwY)
 local timer hwTimer
 local integer hwKey
 if hwNew!=null then
+if TSE_On then
+call SaveBoolean(HH,GetHandleId(hwNew),StringHash("TSEOwnFx"),true)
+endif
 call SetSpecialEffectPositionWithZ(hwNew,hwX,hwY,hwZ)
 if hwModel=="WitchAegis" or hwModel=="WitchAwakening" then
 call SetSpecialEffectFacing(hwNew,hwYaw)
@@ -59772,7 +59811,10 @@ endfunction
 function HomuraGroundWave takes real hgwX,real hgwY,real hgwScale,integer hgwAlpha returns nothing
     local effect hgwEffect=AddSpecialEffect("Homura\\WitchGroundWave.mdx",hgwX,hgwY)
     if hgwEffect!=null then
-        call SetSpecialEffectPositionWithZ(hgwEffect,hgwX,hgwY,GetTerrainHeightAt(hgwX,hgwY)+16.)
+        if TSE_On then
+            call SaveBoolean(HH,GetHandleId(hgwEffect),StringHash("TSEOwnFx"),true)
+        endif
+        call SetSpecialEffectPositionWithZ(hgwEffect,hgwX,hgwY,GetTerrainZ(hgwX,hgwY)+16.)
         call SetSpecialEffectMatrixScale(hgwEffect,hgwScale,hgwScale,0.16*hgwScale)
         call SetSpecialEffectAnimation(hgwEffect,"stand")
         call SetSpecialEffectTimeScale(hgwEffect,1.35)
@@ -59794,7 +59836,7 @@ call HomuraFxAlpha(HomuraWitchFx("WitchVoidBloom",null,hwBlinkX,hwBlinkY,hwBlink
 endfunction
 
 function HomuraDarkGroundFx takes string hdgModel,real hdgX,real hdgY,real hdgYaw,real hdgWidth,real hdgHeight,real hdgLife,integer hdgAlpha returns nothing
-    local effect hdgEffect=HomuraWitchFx(hdgModel,null,hdgX,hdgY,GetTerrainHeightAt(hdgX,hdgY)+12.,hdgYaw,1.,hdgLife)
+    local effect hdgEffect=HomuraWitchFx(hdgModel,null,hdgX,hdgY,GetTerrainZ(hdgX,hdgY)+12.,hdgYaw,1.,hdgLife)
     if hdgEffect!=null then
         call SetSpecialEffectMatrixScale(hdgEffect,hdgWidth,hdgWidth,hdgHeight)
         call SetSpecialEffectVertexColour(hdgEffect,110,70,153,hdgAlpha)
@@ -59805,7 +59847,7 @@ endfunction
 function HomuraWorldShadow takes real hwsX,real hwsY,real hwsYaw returns nothing
     local effect hwsEffect=AddSpecialEffect("Homura\\WitchGroundWave.mdx",hwsX,hwsY)
     if hwsEffect!=null then
-        call SetSpecialEffectPositionWithZ(hwsEffect,hwsX,hwsY,GetTerrainHeightAt(hwsX,hwsY)+10.)
+        call SetSpecialEffectPositionWithZ(hwsEffect,hwsX,hwsY,GetTerrainZ(hwsX,hwsY)+10.)
         call SetSpecialEffectMatrixScale(hwsEffect,1.88,1.88,0.18)
         call SetSpecialEffectYaw(hwsEffect,hwsYaw)
         call SetSpecialEffectAnimation(hwsEffect,"stand")
@@ -59819,7 +59861,7 @@ endfunction
 function HomuraWorldLightning takes real hwlX,real hwlY,real hwlYaw,real hwlScale returns nothing
     local effect hwlEffect=AddSpecialEffect("war3mapImported\\Purple Lightning.mdx",hwlX,hwlY)
     if hwlEffect!=null then
-        call SetSpecialEffectPositionWithZ(hwlEffect,hwlX,hwlY,GetTerrainHeightAt(hwlX,hwlY)+18.)
+        call SetSpecialEffectPositionWithZ(hwlEffect,hwlX,hwlY,GetTerrainZ(hwlX,hwlY)+18.)
         call SetSpecialEffectYaw(hwlEffect,hwlYaw)
         call SetSpecialEffectMatrixScale(hwlEffect,hwlScale,hwlScale,0.28)
         call SetSpecialEffectAnimation(hwlEffect,"birth")
@@ -59831,7 +59873,7 @@ function HomuraWorldLightning takes real hwlX,real hwlY,real hwlYaw,real hwlScal
 endfunction
 
 function HomuraWitchVisual takes string hwButton,unit hwCaster,unit hwTarget,real hwAimX,real hwAimY returns nothing
-local real hwGround=GetTerrainHeightAt(hwAimX,hwAimY)+8.
+local real hwGround=GetTerrainZ(hwAimX,hwAimY)+8.
 local real hwFacing=GetUnitFacing(hwCaster)
 local effect hwRift=null
 local real hwRiftAngle=0.
@@ -59855,6 +59897,9 @@ set hwRiftYaw=hwRiftAngle*bj_RADTODEG
 set hwRiftSide=hwRiftAngle+bj_PI*0.5
 set hwRift=AddSpecialEffect("chushou_by_wood_effect_earth_sandycrack_fag.mdx",hwAimX,hwAimY)
 if hwRift!=null then
+if TSE_On then
+call SaveBoolean(HH,GetHandleId(hwRift),StringHash("TSEOwnFx"),true)
+endif
 call SetSpecialEffectPositionWithZ(hwRift,hwAimX,hwAimY,hwGround)
 call SetSpecialEffectYaw(hwRift,hwRiftYaw)
 call SetSpecialEffectMatrixScale(hwRift,2.42,1.24,1.65)
@@ -59923,13 +59968,13 @@ exitwhen hwSector>=8
 set hwSectorAngle=hwFacing*bj_DEGTORAD+I2R(hwSector)*bj_PI*0.25
 set hwSectorX=hwAimX+245.*Cos(hwSectorAngle)
 set hwSectorY=hwAimY+245.*Sin(hwSectorAngle)
-call HomuraFxAlpha(HomuraWitchFx("WitchWorldEmbers",null,hwSectorX,hwSectorY,GetTerrainHeightAt(hwSectorX,hwSectorY)+30.,hwSectorAngle*bj_RADTODEG,1.27,3.),167)
+call HomuraFxAlpha(HomuraWitchFx("WitchWorldEmbers",null,hwSectorX,hwSectorY,GetTerrainZ(hwSectorX,hwSectorY)+30.,hwSectorAngle*bj_RADTODEG,1.27,3.),167)
 if ModuloInteger(hwSector,2)==0 then
     call HomuraDarkGroundFx("WitchLabyrinthSmoke",hwSectorX,hwSectorY,hwSectorAngle*bj_RADTODEG,2.12,0.77,1.6,181)
 endif
 if hwSector==1 or hwSector==5 then
     call HomuraWorldLightning(hwSectorX,hwSectorY,hwSectorAngle*bj_RADTODEG,1.18)
-    call HomuraFxAlpha(HomuraWitchFx("WitchCurseHaze",null,hwSectorX,hwSectorY,GetTerrainHeightAt(hwSectorX,hwSectorY)+48.,hwFacing+90.,2.25,1.1),167)
+    call HomuraFxAlpha(HomuraWitchFx("WitchCurseHaze",null,hwSectorX,hwSectorY,GetTerrainZ(hwSectorX,hwSectorY)+48.,hwFacing+90.,2.25,1.1),167)
 endif
 set hwSector=hwSector+1
 endloop
@@ -267375,7 +267420,7 @@ function HomuraRocketTick takes nothing returns nothing
                 if OwnerOf(homuraRocketCarrier)!=OwnerOf(homuraRocketSource) then
                     call SetUnitOwner(homuraRocketCarrier,OwnerOf(homuraRocketSource),false)
                 endif
-                call SetUnitFlyHeight(homuraRocketCarrier,homuraHeight-GetTerrainHeightAt(homuraArcX,homuraArcY),0.)
+                call SetUnitFlyHeight(homuraRocketCarrier,homuraHeight-GetTerrainZ(homuraArcX,homuraArcY),0.)
                 call SetUnitOrientation(homuraRocketCarrier,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG,0.)
             endif
             call SaveInteger(h,homuraRocketId,9,homuraRocketFrame)
@@ -267397,7 +267442,7 @@ function HomuraRocketTick takes nothing returns nothing
             endif
         endif
         if I2R(homuraRocketFrame)>=homuraFrameLimit and not WaveCancelled(homuraRocket) then
-            set homuraImpactZ=GetTerrainHeightAt(homuraDestinationX,homuraDestinationY)
+            set homuraImpactZ=GetTerrainZ(homuraDestinationX,homuraDestinationY)
             if LoadBoolean(h,homuraRocketId,17) then
                 if homuraFrameLimit==24. then
                     set homuraBlastKind=4
@@ -267530,7 +267575,7 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
         else
             call SetUnitScale(homuraRocketCarrier,1.5,1.5,1.5)
         endif
-        call SetUnitFlyHeight(homuraRocketCarrier,GetUnitZ(homuraCaster)-GetTerrainHeightAt(homuraStartX,homuraStartY)+85.,0.)
+        call SetUnitFlyHeight(homuraRocketCarrier,GetUnitZ(homuraCaster)-GetTerrainZ(homuraStartX,homuraStartY)+85.,0.)
         call SetUnitAnimationByIndex(homuraRocketCarrier,1)
         call SaveUnitHandle(h,homuraCastId,18,homuraRocketCarrier)
         call SetSpecialEffectAnimation(homuraCastRocket,"stand")
@@ -267701,15 +267746,15 @@ function HomuraTeleport takes unit homuraMover,real homuraX,real homuraY returns
     if GetUnitTypeId(homuraMover)=='HHDv' then
         call HomuraWitchBlinkFx(homuraTravelX,homuraTravelY,GetUnitZ(homuraMover)+5.,homuraTravelYaw)
         call SetUnitXY_1(homuraMover,homuraX,homuraY,false)
-        call HomuraWitchBlinkFx(homuraX,homuraY,GetTerrainHeightAt(homuraX,homuraY)+5.,homuraTravelYaw)
+        call HomuraWitchBlinkFx(homuraX,homuraY,GetTerrainZ(homuraX,homuraY)+5.,homuraTravelYaw)
     else
-    call HomuraFxAt("Homura\\HomuraTimeDial.mdx",homuraTravelX,homuraTravelY,GetTerrainHeightAt(homuraTravelX,homuraTravelY)+14.,homuraTravelYaw,0.85,0.40,167,101,244,148)
+    call HomuraFxAt("Homura\\HomuraTimeDial.mdx",homuraTravelX,homuraTravelY,GetTerrainZ(homuraTravelX,homuraTravelY)+14.,homuraTravelYaw,0.85,0.40,167,101,244,148)
     call HomuraFxAt("Others\\HakkeStart2.mdx",homuraTravelX,homuraTravelY,GetUnitZ(homuraMover)+13.,homuraTravelYaw,0.46,0.29,212,150,255,95)
     call ShinjiBlink(homuraTravelX,homuraTravelY)
     call SetUnitXY_1(homuraMover,homuraX,homuraY,false)
     call ShinjiBlink(homuraX,homuraY)
-    call HomuraFxAt("Homura\\HomuraTimeDial.mdx",homuraX,homuraY,GetTerrainHeightAt(homuraX,homuraY)+14.,homuraTravelYaw+15.,0.71,0.29,205,148,250,175)
-    call HomuraFxAt("CirclePulse_White.mdx",homuraX,homuraY,GetTerrainHeightAt(homuraX,homuraY)+16.,homuraTravelYaw,0.82,0.32,205,155,255,175)
+    call HomuraFxAt("Homura\\HomuraTimeDial.mdx",homuraX,homuraY,GetTerrainZ(homuraX,homuraY)+14.,homuraTravelYaw+15.,0.71,0.29,205,148,250,175)
+    call HomuraFxAt("CirclePulse_White.mdx",homuraX,homuraY,GetTerrainZ(homuraX,homuraY)+16.,homuraTravelYaw,0.82,0.32,205,155,255,175)
     endif
 endfunction
 
@@ -267834,21 +267879,21 @@ function HomuraRecallCast takes unit homuraRecallCaster,integer homuraCastSpell 
             set homuraRecallFx=AddSpecialEffect("Homura\\HomuraTimeDial.mdx",homuraSavedX,homuraSavedY)
             endif
             if GetUnitTypeId(homuraRecallCaster)=='HHDv' then
-                call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",null,homuraSavedX,homuraSavedY,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+12.,0.,1.14,0.88),151)
-                call HomuraFxAlpha(HomuraWitchFx("WitchVoidBloom",null,homuraSavedX,homuraSavedY,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+25.,0.,1.18,0.31),173)
+                call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",null,homuraSavedX,homuraSavedY,GetTerrainZ(homuraSavedX,homuraSavedY)+12.,0.,1.14,0.88),151)
+                call HomuraFxAlpha(HomuraWitchFx("WitchVoidBloom",null,homuraSavedX,homuraSavedY,GetTerrainZ(homuraSavedX,homuraSavedY)+25.,0.,1.18,0.31),173)
                 call SetSpecialEffectScale(homuraRecallFx,3.15)
-                call HomuraWitchFx("WitchRecallThreads",null,homuraSavedX,homuraSavedY,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+10.,0.,1.42,1.16)
-                call HomuraFxAlpha(HomuraWitchFx("WitchPortal",null,homuraSavedX,homuraSavedY,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+72.,90.,1.30,0.7),155)
+                call HomuraWitchFx("WitchRecallThreads",null,homuraSavedX,homuraSavedY,GetTerrainZ(homuraSavedX,homuraSavedY)+10.,0.,1.42,1.16)
+                call HomuraFxAlpha(HomuraWitchFx("WitchPortal",null,homuraSavedX,homuraSavedY,GetTerrainZ(homuraSavedX,homuraSavedY)+72.,90.,1.30,0.7),155)
                 call HomuraFxAlpha(HomuraWitchFx("WitchAegisWisps",homuraRecallAlly,homuraSavedX,homuraSavedY,GetUnitZ(homuraRecallAlly)+64.,0.,1.25,0.9),175)
-                call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,homuraSavedX,homuraSavedY,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+116.,180.,1.92,1.2),140)
+                call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,homuraSavedX,homuraSavedY,GetTerrainZ(homuraSavedX,homuraSavedY)+116.,180.,1.92,1.2),140)
             else
                 call SetSpecialEffectScale(homuraRecallFx,1.15)
             endif
-            call SetSpecialEffectZ(homuraRecallFx,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+10.)
+            call SetSpecialEffectZ(homuraRecallFx,GetTerrainZ(homuraSavedX,homuraSavedY)+10.)
             call SetSpecialEffectVertexColour(homuraRecallFx,174,118,245,195)
             if GetUnitTypeId(homuraRecallCaster)!='HHDv' then
             set homuraRecallClock=AddSpecialEffect("Others\\clockwisetimer.mdx",homuraSavedX,homuraSavedY)
-            call SetSpecialEffectZ(homuraRecallClock,GetTerrainHeightAt(homuraSavedX,homuraSavedY)+20.)
+            call SetSpecialEffectZ(homuraRecallClock,GetTerrainZ(homuraSavedX,homuraSavedY)+20.)
             call SetSpecialEffectScale(homuraRecallClock,0.37)
             call SetSpecialEffectVertexColour(homuraRecallClock,206,147,255,150)
             call SetSpecialEffectAnimationByIndex(homuraRecallClock,1)
@@ -268282,14 +268327,14 @@ function HomuraBarrageCast takes unit homuraBarrageCaster returns nothing
     local effect homuraBarrageMark=AddSpecialEffect("Homura\\HomuraReticle.mdx",homuraBarrageX,homuraBarrageY)
     local effect homuraBarrageEmbers=AddSpecialEffect("Homura\\HomuraBarrageEmbers.mdx",homuraBarrageX,homuraBarrageY)
     if homuraBarrageEmbers!=null then
-        call SetSpecialEffectZ(homuraBarrageEmbers,GetTerrainHeightAt(homuraBarrageX,homuraBarrageY)+22.)
+        call SetSpecialEffectZ(homuraBarrageEmbers,GetTerrainZ(homuraBarrageX,homuraBarrageY)+22.)
         call SetSpecialEffectScale(homuraBarrageEmbers,1.35)
         call SetSpecialEffectAnimation(homuraBarrageEmbers,"birth")
         call GroundFxFade(homuraBarrageEmbers,100,2.36,0.08)
         call SaveEffectHandle(h,homuraBarrageId,9,homuraBarrageEmbers)
     endif
     call SetSpecialEffectScale(homuraBarrageMark,550./88.5)
-    call SetSpecialEffectZ(homuraBarrageMark,GetTerrainHeightAt(homuraBarrageX,homuraBarrageY)+10.)
+    call SetSpecialEffectZ(homuraBarrageMark,GetTerrainZ(homuraBarrageX,homuraBarrageY)+10.)
     call SetSpecialEffectVertexColour(homuraBarrageMark,255,141,89,112)
     call SaveEffectHandle(h,homuraBarrageId,6,homuraBarrageMark)
     call SaveTimerHandle(HH,GetHandleId(homuraBarrageCaster),StringHash("HomuraBarrage"),homuraBarrageTimer)
@@ -268335,8 +268380,6 @@ endif
 call RemoveSavedBoolean(HH,GetHandleId(homuraTClock),StringHash("TSEOwnFx"))
 call DestroyEffect(homuraTClock)
 call HomuraWitchEnd(LoadEffectHandle(h,homuraTId,2))
-call HomuraWitchEnd(LoadEffectHandle(h,homuraTId,3))
-call HomuraWitchEnd(LoadEffectHandle(h,homuraTId,4))
 call FlushChildHashtable(h,homuraTId)
 call TSE_DestroyTimer(homuraTTimer)
 else
@@ -268408,9 +268451,8 @@ call SaveUnitHandle(h,homuraTId,0,homuraTCaster)
 call SaveEffectHandle(h,homuraTId,1,homuraTClock)
 if GetUnitTypeId(homuraTCaster)=='HHDv' then
 call SaveEffectHandle(h,homuraTId,2,HomuraWitchFx("WitchOrbitVeil",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+8.,0.,3.5,homuraTDuration))
-call SaveEffectHandle(h,homuraTId,3,HomuraWitchFx("WitchTimeAsh",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+8.,0.,2.48,1.62))
-call SaveEffectHandle(h,homuraTId,4,HomuraWitchFx("WitchLabyrinthSmoke",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+20.,0.,2.40,1.02))
-call HomuraFxAlpha(LoadEffectHandle(h,homuraTId,4),155)
+call HomuraWitchFx("WitchTimeAsh",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+8.,0.,2.48,1.62)
+call HomuraFxAlpha(HomuraWitchFx("WitchLabyrinthSmoke",homuraTCaster,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+20.,0.,2.40,1.02),155)
 call HomuraGroundWave(GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),1.95,180)
 call HomuraWitchFx("WitchVoidBloom",null,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+70.,0.,3.,0.4)
 call HomuraFxAlpha(HomuraWitchFx("WitchSurge",null,GetUnitX(homuraTCaster),GetUnitY(homuraTCaster),GetUnitZ(homuraTCaster)+45.,0.,5.1,0.45),160)
@@ -302049,7 +302091,7 @@ if hdrPrevious!=null then
 endif
 if hdrTick>0 and hdrTick<=30 and ModuloInteger(hdrTick,5)==0 and udg_B and DU2 and round==LoadInteger(h,hdrId,5) then
     if hdrTick<30 then
-        call HomuraWitchBurst("Iori\\Iori (15).mdx","stand",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+96.,0.,5.5,1.8,225,0.48)
+        call HomuraWitchBurst("Iori\\Iori (15).mdx","stand",hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+96.,0.,5.5,1.8,225,0.48)
     endif
     set hdrPulseIndex=0
     loop
@@ -302059,20 +302101,20 @@ if hdrTick>0 and hdrTick<=30 and ModuloInteger(hdrTick,5)==0 and udg_B and DU2 a
         set hdrPulseY=hdrY+(170.+90.*I2R(hdrPulseIndex))*Sin(hdrPulseAngle)
         if hdrTick<30 then
             call HomuraDarkGroundFx("WitchLabyrinthSmoke",hdrPulseX,hdrPulseY,hdrPulseAngle*bj_RADTODEG,2.05,0.63,0.7,170)
-            call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,hdrPulseX,hdrPulseY,GetTerrainHeightAt(hdrPulseX,hdrPulseY)+100.,hdrPulseAngle*bj_RADTODEG,2.1,0.46),180)
+            call HomuraFxAlpha(HomuraWitchFx("WitchRecallThreads",null,hdrPulseX,hdrPulseY,GetTerrainZ(hdrPulseX,hdrPulseY)+100.,hdrPulseAngle*bj_RADTODEG,2.1,0.46),180)
         else
-            call HomuraFxAlpha(HomuraWitchFx("WitchVoidBloom",null,hdrPulseX,hdrPulseY,GetTerrainHeightAt(hdrPulseX,hdrPulseY)+68.,hdrPulseAngle*bj_RADTODEG,1.65,0.35),205)
+            call HomuraFxAlpha(HomuraWitchFx("WitchVoidBloom",null,hdrPulseX,hdrPulseY,GetTerrainZ(hdrPulseX,hdrPulseY)+68.,hdrPulseAngle*bj_RADTODEG,1.65,0.35),205)
         endif
         set hdrPulseIndex=hdrPulseIndex+1
     endloop
     if hdrTick==15 then
-        call HomuraFxAt("Others\\WindNewFaw4.mdx",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+30.,120.,2.18,0.62,172,96,241,146)
-        call HomuraWitchBurst("Iori\\Iori (50).mdx","death",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+82.,0.,2.65,1.45,190,0.66)
+        call HomuraFxAt("Others\\WindNewFaw4.mdx",hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+30.,120.,2.18,0.62,172,96,241,146)
+        call HomuraWitchBurst("Iori\\Iori (50).mdx","death",hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+82.,0.,2.65,1.45,190,0.66)
     endif
     if hdrTick==30 then
-        call HomuraWitchFx("WitchVoidBloom",null,hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+68.,0.,2.65,0.42)
-        call HomuraWitchBurst("Iori\\fire-boom-new-zisepurple.mdx","death",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+52.,0.,4.35,1.55,235,1.12)
-        call HomuraWitchBurst("Iori\\[A]TohkaExp.mdx","birth",hdrX,hdrY,GetTerrainHeightAt(hdrX,hdrY)+165.,0.,3.55,1.38,190,0.58)
+        call HomuraWitchFx("WitchVoidBloom",null,hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+68.,0.,2.65,0.42)
+        call HomuraWitchBurst("Iori\\fire-boom-new-zisepurple.mdx","death",hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+52.,0.,4.35,1.55,235,1.12)
+        call HomuraWitchBurst("Iori\\[A]TohkaExp.mdx","birth",hdrX,hdrY,GetTerrainZ(hdrX,hdrY)+165.,0.,3.55,1.38,190,0.58)
     endif
 endif
 if hdrTick>=30 then
@@ -302127,7 +302169,7 @@ function HomuraDevilQCast takes unit caster,real x,real y,real intelligence retu
     local unit enemy
     local effect flash
     call SetUnitAnimationByIndex(caster,6)
-    set flash=HomuraWitchFx("WitchVoidBloom",null,x,y,GetTerrainHeightAt(x,y)+24.,0.,2.3,0.3)
+    set flash=HomuraWitchFx("WitchVoidBloom",null,x,y,GetTerrainZ(x,y)+24.,0.,2.3,0.3)
     if flash!=null then
         call SetSpecialEffectVertexColour(flash,255,220,255,235)
     endif
