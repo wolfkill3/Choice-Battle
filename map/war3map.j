@@ -8559,7 +8559,8 @@ function TSE_TickF takes nothing returns nothing
 set TSE_TickN=TSE_TickN+1
 call ForGroup(TSE_RG,function TSE_ResRefresh)
 call TSE_ScanUnits()
-call TSE_ScanProjectiles()
+// Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
+//call TSE_ScanProjectiles()
 call TSE_ScanEffects()
 call TSE_PauseTimers(null)
 call ForGroup(TSE_G,function TSE_ZeroScale)
@@ -8904,7 +8905,8 @@ endif
 call TSE_ScanUnits()
 call TSE_HoldCooldowns()
 call TSE_ScanEffects()
-call TSE_ScanProjectiles()
+// Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
+//call TSE_ScanProjectiles()
 call TSE_PauseTimers(null)
 if not area then
 call TSE_PauseRound(TD,0)
