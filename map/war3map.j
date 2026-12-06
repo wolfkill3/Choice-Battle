@@ -268184,7 +268184,7 @@ endfunction
 
 function HomuraGrenadeOrder takes nothing returns boolean
     local unit homuraThrower=GetTriggerProjectileSource()
-    local boolean homuraThrows=(GetUnitTypeId(homuraThrower)=='HHom' or GetUnitTypeId(homuraThrower)=='HHDv') and GetProjectileSourceAbility(GetTriggerProjectile())==null
+    local boolean homuraThrows=GetUnitTypeId(homuraThrower)=='HHom' and GetProjectileSourceAbility(GetTriggerProjectile())==null
     set homuraThrower=null
     return homuraThrows
 endfunction
@@ -268206,13 +268206,7 @@ function HomuraGrenadeLaunch takes nothing returns nothing
     if GetProjectileTarget(homuraAttack)==null and homuraAimUnit!=null then
         call SetProjectileTarget(homuraAttack,homuraAimUnit)
     endif
-    if GetUnitTypeId(homuraThrower)=='HHDv' then
-        call SetProjectileModel(homuraAttack,"Homura\\HomuraDarkAttack.mdx")
-        call SetProjectileSpeed(homuraAttack,1800.)
-        call SetProjectileScale(homuraAttack,0.65)
-        call SetProjectileVertexColour(homuraAttack,205,155,255,235)
-        call SetProjectileArc(homuraAttack,0.)
-    elseif homuraAttackMode==4 and not IsUnitIllusion(homuraThrower) and udg_B and DU2 then
+    if homuraAttackMode==4 and not IsUnitIllusion(homuraThrower) and udg_B and DU2 then
         if homuraAimUnit!=null then
             set homuraTX=GetUnitX(homuraAimUnit)
             set homuraTY=GetUnitY(homuraAimUnit)
