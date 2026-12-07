@@ -59653,10 +59653,11 @@ function HomuraBlastFx takes unit hvSource,real hvX,real hvY,real hvZ,real hvYaw
         call HomuraBurstLayer("Minato-37.mdx",hvX,hvY,hvZ+34.,hvYaw,0.,0.72,2.4,185,0.22,0.)
         call HomuraFxAt("DustWave.mdx",hvX,hvY,hvZ+8.,hvYaw,0.95,0.55,225,205,195,115)
     elseif hvKind==5 then
-        call HomuraWitchBurst("war3mapImported\\SolarFlare.mdx","birth",hvX,hvY,hvZ+68.,hvYaw,2.65,1.55,240,0.58)
-        call HomuraFxAt("FlashAura.mdx",hvX,hvY,hvZ+24.,hvYaw,hvRadius/160.,0.38,255,250,235,210)
-        call HomuraBurstLayer("Minato-37.mdx",hvX,hvY,hvZ+35.,hvYaw,0.,0.85,2.3,205,0.24,0.1)
-        call HomuraWitchBurst("CirclePulse_White.mdx","stand",hvX,hvY,hvZ+8.,hvYaw,hvRadius/100.,2.55,195,0.4)
+        call HomuraWitchBurst("war3mapImported\\SolarFlare.mdx","birth",hvX,hvY,hvZ+68.,hvYaw,3.65,1.55,255,0.65)
+        call HomuraWitchBurst("war3mapImported\\SolarFlare.mdx","birth",hvX,hvY,hvZ+42.,hvYaw+45.,2.40,1.20,255,0.50)
+        call HomuraBurstLayer("FlashAura.mdx",hvX,hvY,hvZ+14.,hvYaw,-90.,hvRadius/110.,1.,255,0.48,0.)
+        call HomuraBurstLayer("Minato-37.mdx",hvX,hvY,hvZ+35.,hvYaw,0.,1.35,2.3,255,0.32,0.12)
+        call HomuraWitchBurst("CirclePulse_White.mdx","stand",hvX,hvY,hvZ+8.,hvYaw,hvRadius/78.,2.55,245,0.45)
     elseif hvKind==3 then
         call HomuraBurstLayer("Homura\\HomuraHeavyBurst.mdx",hvX,hvY,hvZ+12.,hvYaw,0.,1.85,1.2,225,1.65,0.35)
         call HomuraWitchBurst("Others\\[A]Boom.mdx","birth",hvX,hvY,hvZ+24.,hvYaw,1.10,2.35,200,0.63)
@@ -60391,7 +60392,7 @@ function HomuraAttackModel takes integer homuraMode returns string
     elseif homuraMode==4 then
         return "Grenade.mdx"
     elseif homuraMode==1 then
-        return "Sinon_Bullet.mdx"
+        return "war3mapImported\\Konstrukt_AssaultRifleMissile.mdl"
     endif
     return ""
 endfunction
@@ -60436,15 +60437,16 @@ function HomuraApplyWeapon takes unit homuraMover,integer homuraMode returns not
         call SetUnitWeaponTypeByIndex(homuraMover,0,ConvertWeaponType(1))
         call SetUnitAttackTypeByIndex(homuraMover,0,ATTACK_TYPE_HERO)
     else
-        call SetUnitWeaponTypeByIndex(homuraMover,0,ConvertWeaponType(5))
+        call SetUnitWeaponTypeByIndex(homuraMover,0,ConvertWeaponType(2))
         call SetUnitAttackTypeByIndex(homuraMover,0,ATTACK_TYPE_HERO)
         call SetUnitWeaponBooleanField(homuraMover,UNIT_WEAPON_BF_ATTACK_PROJECTILE_HOMING_ENABLED,0,true)
-    endif
-    call SetUnitWeaponStringField(homuraMover,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,HomuraAttackModel(homuraMode))
-    call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_SPEED,0,HomuraAttackSpeed(homuraMode))
-    call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_ARC,0,0.)
-    if homuraMode==4 then
-        call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_ARC,0,0.25)
+        call SetUnitWeaponStringField(homuraMover,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,HomuraAttackModel(homuraMode))
+        call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_SPEED,0,HomuraAttackSpeed(homuraMode))
+        if homuraMode==4 then
+            call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_ARC,0,0.25)
+        else
+            call SetUnitWeaponRealField(homuraMover,UNIT_WEAPON_RF_ATTACK_PROJECTILE_ARC,0,0.)
+        endif
     endif
     call SaveReal(HH,homuraKey,StringHash("HomuraAttackRange"),homuraReach)
     if UnitHasBow(homuraMover) then
@@ -60786,7 +60788,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         call HomuraWeaponAnimation(homuraFormUnit,0)
         call HomuraWitchVisual("g",homuraFormUnit,homuraFormUnit,GetUnitX(homuraFormUnit),GetUnitY(homuraFormUnit))
         call UnitAttackCancel(homuraFormUnit)
-        call SetUnitWeaponTypeByIndex(homuraFormUnit,0,ConvertWeaponType(5))
+        call SetUnitWeaponTypeByIndex(homuraFormUnit,0,ConvertWeaponType(2))
         call SetUnitAttackCooldownByIndex(homuraFormUnit,0,1.4)
         call SetUnitAttackRangeByIndex(homuraFormUnit,0,900.)
         call SetUnitAcquireRange(homuraFormUnit,1050.)
@@ -64989,6 +64991,7 @@ call CBS_RngSet('HmG1',750.,0.,0)
 call CBS_RngSet('HmW1',1100.,0.,0)
 call CBS_RngSet('HmE1',1200.,350.,0)
 call CBS_RngSet('HmR1',1100.,350.,0)
+call CBS_RngSet('HmA0',750.,250.,0)
 call CBS_RngSet('HdQ1',900.,500.,0)
 call CBS_RngSet('HdW1',900.,0.,0)
 call CBS_RngSet('HdE1',900.,0.,0)
@@ -103071,7 +103074,7 @@ else
             if RectContainsCoords(bj_mapInitialPlayableArea,sideX,sideY) then
                 set needle=AddSpecialEffect("Haku\\IceRainBurst.mdx",sideX,sideY)
                 if needle!=null then
-                    call SetSpecialEffectPositionWithZ(needle,sideX,sideY,GetTerrainHeightAt(sideX,sideY)+8.)
+                    call SetSpecialEffectPositionWithZ(needle,sideX,sideY,GetTerrainZ(sideX,sideY)+8.)
                     call SetSpecialEffectFacing(needle,angle*bj_RADTODEG)
                     call SetSpecialEffectScale(needle,.65)
                     call SetSpecialEffectAnimationByIndex(needle,0)
@@ -103122,7 +103125,7 @@ local real startY
 local effect needle
 if GetSpellAbilityId()=='HaG1' and GetUnitAbilityLevel(caster,'HaG1')>0 and udg_B and DU2 and LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))==null then
     call StartSound(SndN(4961))
-    set z=GetTerrainHeightAt(x,y)
+    set z=GetTerrainZ(x,y)
     set rainTimer=CreateTimer()
     set rainId=GetHandleId(rainTimer)
     call SaveUnitHandle(h,rainId,0,caster)
@@ -267076,6 +267079,7 @@ function HomuraBulletTick takes nothing returns nothing
     local real homuraNear
     local unit homuraCandidate
     local unit homuraVictim=null
+    local unit homuraTrail=null
     local unit homuraNewOwner=WaveRedirectedSource(homuraBullet)
     if homuraNewOwner!=null then
         set homuraShooter=homuraNewOwner
@@ -267099,24 +267103,21 @@ function HomuraBulletTick takes nothing returns nothing
         endif
         if homuraStyle==3 then
             set homuraTickIdx=R2I((homuraDistance-55.)/100.)
-            if ModuloInteger(homuraTickIdx,2)==0 then
-                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.95,0.24,205,215,255,235)
-            endif
-            if ModuloInteger(homuraTickIdx,4)==0 then
-                call HomuraBurstLayer("Others\\wind3.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,90.,0.44,2.2,130,0.22,0.10)
+            if ModuloInteger(homuraTickIdx,3)==0 then
+                set homuraTrail=CreateUnit(OwnerOf(homuraShooter),'hHmB',homuraX,homuraY,homuraAngle*bj_RADTODEG)
+                call SetUnitModel(homuraTrail,"Others\\wind3.mdx")
+                call SetUnitFlyHeight(homuraTrail,GetUnitFlyHeight(homuraBullet),0.)
+                call UnitEnableAutoOrientation(homuraTrail,false)
+                call SetUnitOrientation(homuraTrail,homuraAngle*bj_RADTODEG,90.,0.)
+                call SetUnitScale(homuraTrail,0.55,0.55,0.55)
+                call SetUnitTimeScale(homuraTrail,2.2)
+                call SetUnitVertexColor(homuraTrail,255,255,255,165)
+                call MyRemoveUnit(homuraTrail,1.0)
             endif
         elseif homuraStyle==1 then
             set homuraTickIdx=R2I((homuraDistance-55.)/50.)
-            if ModuloInteger(homuraTickIdx,2)==0 then
-                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.58,0.15,255,232,185,205)
-            endif
             if ModuloInteger(homuraTickIdx,4)==0 then
-                call HomuraBurstLayer("Others\\wind3.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,90.,0.24,2.4,95,0.16,0.08)
-            endif
-        else
-            set homuraTickIdx=R2I((homuraDistance-55.)/50.)
-            if ModuloInteger(homuraTickIdx,3)==0 then
-                call HomuraFxAt("war3mapImported\\TracerBullet v 1-03.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,0.42,0.11,255,224,150,175)
+                call HomuraBurstLayer("Others\\wind3.mdx",homuraX,homuraY,GetUnitZ(homuraBullet),homuraAngle*bj_RADTODEG,90.,0.30,2.4,130,0.16,0.08)
             endif
         endif
         call SaveReal(h,homuraId,4,homuraDistance+homuraStep)
@@ -267166,6 +267167,7 @@ function HomuraBulletTick takes nothing returns nothing
         call FlushChildHashtable(h,homuraId)
         call TSE_DestroyTimer(homuraTimer)
     endif
+    set homuraTrail=null
     set homuraVictim=null
     set homuraCandidate=null
     set homuraScan=null
@@ -267204,21 +267206,22 @@ function HomuraFireBullet takes unit homuraGunner,real homuraAim,real homuraBull
         call HomuraFxAt("Minato-37.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraGunner)+82.,homuraAim*bj_RADTODEG,0.22,0.12,255,232,175,165)
     endif
     set homuraTracer=CreateUnit(OwnerOf(homuraGunner),'hHmB',homuraOriginX,homuraOriginY,homuraAim*bj_RADTODEG)
+    call SetUnitModel(homuraTracer,"Sinon_Bullet.mdl")
     call SetUnitFlyHeight(homuraTracer,85.,0.)
     if homuraShotStyle==3 then
-        call SetUnitScale(homuraTracer,1.48,1.14,1.14)
-        call SetUnitVertexColor(homuraTracer,218,235,255,245)
-        call SetUnitRealField(homuraTracer,UNIT_RF_SIGHT_RADIUS,650.)
+        call SetUnitScale(homuraTracer,1.65,1.65,1.65)
+        call SetUnitVertexColor(homuraTracer,205,225,255,255)
+        call HomuraBurstLayer("[Plagiat]Effect132.mdl",homuraOriginX+25.*Cos(homuraAim),homuraOriginY+25.*Sin(homuraAim),GetUnitZ(homuraGunner)+72.,homuraAim*bj_RADTODEG,0.,1.0,1.2,220,0.45,0.15)
         call HomuraBurstLayer("Others\\HakkeStart2.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraTracer),homuraAim*bj_RADTODEG,0.,0.43,2.5,146,0.22,0.12)
         call HomuraFxAt("CirclePulse_White.mdx",homuraOriginX,homuraOriginY,GetUnitZ(homuraGunner)+80.,homuraAim*bj_RADTODEG,0.85,0.30,215,190,255,190)
         call HomuraFxAt("DustWave.mdx",GetUnitX(homuraGunner),GetUnitY(homuraGunner),GetUnitZ(homuraGunner)+10.,homuraAim*bj_RADTODEG,0.65,0.45,215,205,235,110)
     elseif homuraShotStyle==1 then
-        call SetUnitScale(homuraTracer,0.72,0.60,0.60)
-        call SetUnitVertexColor(homuraTracer,255,233,196,205)
+        call SetUnitScale(homuraTracer,1.05,1.05,1.05)
+        call SetUnitVertexColor(homuraTracer,255,225,145,255)
         call HomuraBurstLayer("Others\\wind3.mdx",homuraOriginX+24.*Cos(homuraAim),homuraOriginY+24.*Sin(homuraAim),GetUnitZ(homuraGunner)+78.,homuraAim*bj_RADTODEG,90.,0.36,2.2,125,0.24,0.10)
     else
-        call SetUnitScale(homuraTracer,0.58,0.58,0.58)
-        call SetUnitVertexColor(homuraTracer,255,245,225,165)
+        call SetUnitScale(homuraTracer,0.85,0.85,0.85)
+        call SetUnitVertexColor(homuraTracer,255,230,150,255)
     endif
     set homuraShotTimer=CreateTimer()
     set homuraShotId=GetHandleId(homuraShotTimer)
@@ -267401,17 +267404,17 @@ function HomuraRocketTick takes nothing returns nothing
                 endif
             elseif not LoadBoolean(h,homuraRocketId,17) then
                 if ModuloInteger(homuraRocketFrame,2)==0 then
-                    call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,0.32,0.14,255,210,140,185)
+                    call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,0.48,0.22,255,215,130,235)
                 endif
-                if ModuloInteger(homuraRocketFrame,4)==0 then
-                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.16,0.16,225,212,195,65)
+                if ModuloInteger(homuraRocketFrame,3)==0 then
+                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.28,0.24,225,212,195,120)
                 endif
-                if homuraStopOnEnemy and ModuloInteger(homuraRocketFrame,4)==0 then
-                    call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,90.,0.34,2.2,110,0.18,0.08)
+                if homuraStopOnEnemy and ModuloInteger(homuraRocketFrame,3)==0 then
+                    call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,90.,0.44,2.2,155,0.18,0.08)
                 endif
             endif
             call SetSpecialEffectPositionWithZ(homuraRocket,homuraArcX,homuraArcY,homuraHeight)
-            call SetSpecialEffectPitch(homuraRocket,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG)
+            call SetSpecialEffectOrientation(homuraRocket,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG,0.)
             if homuraRocketCarrier!=null then
                 call SetUnitXY_1(homuraRocketCarrier,homuraArcX,homuraArcY,false)
                 if OwnerOf(homuraRocketCarrier)!=OwnerOf(homuraRocketSource) then
@@ -267497,9 +267500,13 @@ function HomuraRocketTick takes nothing returns nothing
                     else
                         call myCustomDamage(homuraRocketSource,homuraBlastTarget,LoadReal(h,homuraRocketId,10),false,false,null,null,null)
                         if homuraFlashGrenade and UnitIsAlive(homuraBlastTarget) then
+                            call SetControlToUnit(homuraRocketSource,homuraBlastTarget,0.1,"stun")
                             call SetControlToUnit(homuraRocketSource,homuraBlastTarget,2.,"blind")
+                            call SlowUnit(homuraRocketSource,homuraBlastTarget,0.4,0.4,2.,2,false)
+                        elseif LoadBoolean(h,homuraRocketId,17) and homuraFrameLimit==24. and UnitIsAlive(homuraBlastTarget) then
+                            call SlowUnit(homuraRocketSource,homuraBlastTarget,0.35,0.35,1.5,2,false)
                         elseif homuraStuns and UnitIsAlive(homuraBlastTarget) then
-                            call SetControlToUnit(homuraRocketSource,homuraBlastTarget,1.,"stun")
+                            call SetControlToUnit(homuraRocketSource,homuraBlastTarget,1.5,"stun")
                         endif
                     endif
                 endif
@@ -267557,9 +267564,9 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     call SaveUnitHandle(h,homuraCastId,0,homuraCaster)
     set homuraCastRocket=AddSpecialEffect(homuraRocketModel,homuraStartX,homuraStartY)
     call SetSpecialEffectZ(homuraCastRocket,GetUnitZ(homuraCaster)+85.)
-    call SetSpecialEffectYaw(homuraCastRocket,homuraShotAngle*bj_RADTODEG)
+    call SetSpecialEffectOrientation(homuraCastRocket,homuraShotAngle*bj_RADTODEG,0.,0.)
     if homuraIsGrenade then
-        call SetSpecialEffectScale(homuraCastRocket,0.55)
+        call SetSpecialEffectScale(homuraCastRocket,0.78)
         call SetSpecialEffectAnimation(homuraCastRocket,"stand")
     else
         call SetSpecialEffectVisible(homuraCastRocket,false)
@@ -267645,7 +267652,7 @@ function HomuraWCast takes unit caster,integer level,real x,real y,real angle re
     set volleyId=GetHandleId(volleyTimer)
     call SaveUnitHandle(h,volleyId,0,caster)
     call SaveReal(h,volleyId,2,angle)
-    call SaveReal(h,volleyId,3,(2.+level)*0.1*GetHeroInt(caster,true))
+    call SaveReal(h,volleyId,3,(3.+level)*0.1*GetHeroInt(caster,true))
     set burstSound=CreateSound("Sound\\Homura\\Homura_W_Burst.mp3",false,false,false,10,10,"DefaultEAXON")
     call SetSoundVolume(burstSound,127)
     call SaveSoundHandle(h,volleyId,4,burstSound)
@@ -268156,7 +268163,7 @@ function HomuraQCast takes unit homuraQCaster returns nothing
     else
         call SetUnitFacingInstant(homuraQCaster,homuraQA*bj_RADTODEG)
         if homuraMode==1 then
-            set homuraQDmg=(0.5+0.5*homuraRank)*homuraInt
+            set homuraQDmg=(1.+0.5*homuraRank)*homuraInt
             call HomuraCombatAnim(homuraQCaster,34,15)
             call HomuraFireBullet(homuraQCaster,homuraQA,homuraQDmg,1500.,1)
             set homuraQTimer=CreateTimer()
@@ -268181,7 +268188,7 @@ endfunction
 
 function HomuraGrenadeOrder takes nothing returns boolean
     local unit homuraThrower=GetTriggerProjectileSource()
-    local boolean homuraThrows=GetUnitTypeId(homuraThrower)=='HHom' and GetProjectileSourceAbility(GetTriggerProjectile())==null
+    local boolean homuraThrows=GetUnitTypeId(homuraThrower)=='HHom' and LoadInteger(HH,GetHandleId(homuraThrower),StringHash("HomuraWeapon"))==4 and not IsUnitIllusion(homuraThrower) and udg_B and DU2 and GetProjectileSourceAbility(GetTriggerProjectile())==null
     set homuraThrower=null
     return homuraThrows
 endfunction
@@ -268190,41 +268197,21 @@ function HomuraGrenadeLaunch takes nothing returns nothing
     local projectile homuraAttack=GetTriggerProjectile()
     local unit homuraThrower=GetTriggerProjectileSource()
     local unit homuraAimUnit=GetTriggerProjectileTargetUnit()
-    local integer homuraAttackMode=LoadInteger(HH,GetHandleId(homuraThrower),StringHash("HomuraWeapon"))
     local real homuraDamage=GetProjectileDamage(homuraAttack,0)
     local real homuraTX=0.
     local real homuraTY=0.
     if homuraDamage<=0. then
         set homuraDamage=GetUnitTotalDamage(homuraThrower)
     endif
-    if GetProjectileDamage(homuraAttack,0)<=0. and homuraDamage>0. then
-        call SetProjectileDamage(homuraAttack,0,homuraDamage)
-    endif
-    if GetProjectileTarget(homuraAttack)==null and homuraAimUnit!=null then
-        call SetProjectileTarget(homuraAttack,homuraAimUnit)
-    endif
-    if homuraAttackMode==4 and not IsUnitIllusion(homuraThrower) and udg_B and DU2 then
-        if homuraAimUnit!=null then
-            set homuraTX=GetUnitX(homuraAimUnit)
-            set homuraTY=GetUnitY(homuraAimUnit)
-        else
-            set homuraTX=GetProjectileTargetX(homuraAttack)
-            set homuraTY=GetProjectileTargetY(homuraAttack)
-        endif
-        call KillProjectile(homuraAttack)
-        call HomuraLaunchArc(homuraThrower,homuraTX,homuraTY,"Grenade.mdx",homuraDamage,225.,32.,850.,true,false,false)
-    elseif homuraAttackMode==4 then
-        call SetProjectileModel(homuraAttack,"Grenade.mdx")
-        call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(4))
-        call SetProjectileArc(homuraAttack,0.25)
-    elseif homuraAttackMode>=1 and homuraAttackMode<=3 then
-        call SetProjectileModel(homuraAttack,HomuraAttackModel(homuraAttackMode))
-        call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(homuraAttackMode))
-        call SetProjectileArc(homuraAttack,0.)
+    if homuraAimUnit!=null then
+        set homuraTX=GetUnitX(homuraAimUnit)
+        set homuraTY=GetUnitY(homuraAimUnit)
     else
-        call SetProjectileSpeed(homuraAttack,HomuraAttackSpeed(0))
-        call SetProjectileArc(homuraAttack,0.)
+        set homuraTX=GetProjectileTargetX(homuraAttack)
+        set homuraTY=GetProjectileTargetY(homuraAttack)
     endif
+    call KillProjectile(homuraAttack)
+    call HomuraLaunchArc(homuraThrower,homuraTX,homuraTY,"Grenade.mdx",homuraDamage,225.,32.,850.,true,false,false)
     set homuraAttack=null
     set homuraThrower=null
     set homuraAimUnit=null
@@ -278367,6 +278354,7 @@ local string pref=GetTriggerSyncPrefix()
 local integer val=S2I(GetTriggerSyncData())
 local unit hu=Hero[JudgeHid(pid)]
 local integer cost
+local integer soldId
 local item itm
 if Sh_InZone(hu)==false then
 if GetLocalPlayer()==p then
@@ -278381,12 +278369,18 @@ if pref=="SHS" then
 if val>=0 and val<10 then
 set itm=UnitItemInSlot(hu,val)
 if itm!=null then
-set cost=Sh_Sell(GetItemTypeId(itm))
+set soldId=GetItemTypeId(itm)
+set cost=Sh_Sell(soldId)
 if GetLocalPlayer()==p then
-call Sh_Msg(Lng("|c00FFD700Продано: ","|c00FFD700Sold: ")+Sh_Name(GetItemTypeId(itm))+Lng(" за "," for ")+I2S(cost)+"|r")
+call Sh_Msg(Lng("|c00FFD700Продано: ","|c00FFD700Sold: ")+Sh_Name(soldId)+Lng(" за "," for ")+I2S(cost)+"|r")
 endif
 call RemoveItem(itm)
 call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+cost)
+if soldId=='ISPB' or soldId=='IPRB' then
+call CheckUnitBonusRange(hu)
+elseif soldId=='I03P' or soldId=='I03Q' then
+call SphereInventorySync(hu)
+endif
 set itm=null
 endif
 endif
@@ -328362,30 +328356,30 @@ call LANG_A('IsQc',0,0,"Cancel Licht Regen (|cffffcc00Q|r)")
 call LANG_A('IsQc',1,0,"Stops firing and restores normal Q. Its cooldown continues from the start of the barrage.")
 call LANG_A('MaTc',0,0,"Aim poison (|cffffcc00T|r)")
 call LANG_A('MaTc',1,0,"Choose the center of the poison spray, up to 1300 away. The zanpakuto moves into position. Does not extend its duration.")
-call LANG_A('HmQ1',1,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 2*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 3*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14 sec. / other modes: 16 sec.|r")
-call LANG_A('HmQ1',1,1,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 3*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 4*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 13 sec. / other modes: 15 sec.|r")
-call LANG_A('HmQ1',1,2,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 4*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 5*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 12 sec. / other modes: 14 sec.|r")
-call LANG_A('HmQ1',1,3,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 5*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 6*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 11 sec. / other modes: 13 sec.|r")
-call LANG_A('HmQ1',1,4,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 7*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 10 sec. / other modes: 12 sec.|r")
-call LANG_A('HmQ1',3,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka dama"+"ge: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14/13/12/11/10 sec. / other modes: 16/15/14/13/12 sec.|r")
-call LANG_A('HmW1',1,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 14 sec.|r")
-call LANG_A('HmW1',1,1,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 13 sec.|r")
-call LANG_A('HmW1',1,2,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HmW1',1,3,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 11 sec.|r")
-call LANG_A('HmW1',1,4,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 10 sec.|r")
-call LANG_A('HmW1',3,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 14"+"/13/12/11/10 sec.|r")
-call LANG_A('HmE1',1,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24 sec.|r")
-call LANG_A('HmE1',1,1,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 23 sec.|r")
-call LANG_A('HmE1',1,2,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 22 sec.|r")
-call LANG_A('HmE1',1,3,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 21 sec.|r")
-call LANG_A('HmE1',1,4,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 20 sec.|r")
-call LANG_A('HmE1',3,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5/6/7/8/9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1 sec.|nFlight: distance-dependent|nCooldown: 24/23/22"+"/21/20 sec.|r")
-call LANG_A('HmR1',1,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1*|r|c0077FFFFINT|r|cFF00A5FF|nMa"+"ximum damage (6 grenades): 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34 sec.|r")
-call LANG_A('HmR1',1,1,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.17*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 32 sec.|r")
-call LANG_A('HmR1',1,2,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.33*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 30 sec.|r")
-call LANG_A('HmR1',1,3,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|n"+"Maximum damage (6 grenades): 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 28 sec.|r")
-call LANG_A('HmR1',1,4,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.67*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 26 sec.|r")
-call LANG_A('HmR1',3,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1/1.17/1.33/1.5/1.67*|r|c0077FFFF"+"INT|r|cFF00A5FF|nMaximum damage (6 grenades): 6/7/8/9/10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nGrenade delay: 0.6 sec.|nCooldown: 34/32/30/28/26 sec.|r")
+call LANG_A('HmQ1',1,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 3*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 3*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14 sec. / other modes: 16 sec.|r")
+call LANG_A('HmQ1',1,1,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 4*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 4*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 13 sec. / other modes: 15 sec.|r")
+call LANG_A('HmQ1',1,2,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 5*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 5*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 12 sec. / other modes: 14 sec.|r")
+call LANG_A('HmQ1',1,3,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 6*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 6*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 11 sec. / other modes: 13 sec.|r")
+call LANG_A('HmQ1',1,4,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 7*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka damage: 7*|r"+"|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 10 sec. / other modes: 12 sec.|r")
+call LANG_A('HmQ1',3,0,"Uses her selected weapon: shield, pistol, bazooka, rifle, or grenade. D changes her weapon and basic attack.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFShield: 4 sec. (0 MP, silence immunity, usable while silenced)|nPistol damage (2 shots): 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nBazooka dama"+"ge: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nRifle damage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nGrenade damage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nShield and pistol cooldown: 14/13/12/11/10 sec. / other modes: 16/15/14/13/12 sec.|r")
+call LANG_A('HmW1',1,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 14 sec.|r")
+call LANG_A('HmW1',1,1,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 13 sec.|r")
+call LANG_A('HmW1',1,2,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HmW1',1,3,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 11 sec.|r")
+call LANG_A('HmW1',1,4,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 10 sec.|r")
+call LANG_A('HmW1',3,0,"Fires ten bullets in the chosen direction. Each bullet hits the first enemy in its path. Moving or issuing another order interrupts the burst.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nShots: 10|nBurst: 0.8 sec.|nCooldown: 14"+"/13/12/11/10 sec.|r")
+call LANG_A('HmE1',1,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 24 sec.|r")
+call LANG_A('HmE1',1,1,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 23 sec.|r")
+call LANG_A('HmE1',1,2,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 22 sec.|r")
+call LANG_A('HmE1',1,3,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 21 sec.|r")
+call LANG_A('HmE1',1,4,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 20 sec.|r")
+call LANG_A('HmE1',3,0,"Launches a rocket toward the target point. The rocket explodes on impact, stunning enemies in the blast area.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5/6/7/8/9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nBlast radius: 350|nStun: 1.5 sec.|nFlight: distance-dependent|nCooldown: 24/23/"+"22/21/20 sec.|r")
+call LANG_A('HmR1',1,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1*|r|c0077FFFFINT|r|cFF00A5FF|nMa"+"ximum damage (6 grenades): 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 34 sec.|r")
+call LANG_A('HmR1',1,1,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.17*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 32 sec.|r")
+call LANG_A('HmR1',1,2,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.33*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 30 sec.|r")
+call LANG_A('HmR1',1,3,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|n"+"Maximum damage (6 grenades): 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 28 sec.|r")
+call LANG_A('HmR1',1,4,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1.67*|r|c0077FFFFINT|r|cFF00A5FF|"+"nMaximum damage (6 grenades): 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 26 sec.|r")
+call LANG_A('HmR1',3,0,"Blinks around the target area and throws six grenades. Each explodes separately. Homura is invulnerable and cannot act during the throws. Enemies can leave the marked circles before they explode.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage per grenade: 1/1.17/1.33/1.5/1.67*|r|c0077FFFF"+"INT|r|cFF00A5FF|nMaximum damage (6 grenades): 6/7/8/9/10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nBlast radius: 350|nMS/AS slow: 35% for 1.5 sec.|nGrenade delay: 0.6 sec.|nCooldown: 34/32/30/28/26 sec.|r")
 call LANG_A('HmT1',1,0,"Stops time across the entire map. Units without time-stop immunity are frozen. Projectiles and sustained attacks stop and resume when time returns. Homura can move and cast. From hero level 35, her chosen ally can also act.|n|n|cFF00A5FFDuration: 5 sec.|nPreparation: 0.4 sec.|nTime-stop delay: 0.3 s"+"ec.|nD cooldown during time stop: 1.5 sec.|nCooldown: 70 sec.|r")
 call LANG_A('HmT1',3,0,"Stops time across the entire map. Units without time-stop immunity are frozen. Projectiles and sustained attacks stop and resume when time returns. Homura can move and cast. From hero level 35, her chosen ally can also act.|n|n|cFF00A5FFDuration: 5 sec.|nPreparation: 0.4 sec.|nTime-stop delay: 0.3 s"+"ec.|nD cooldown during time stop: 1.5 sec.|nCooldown: 70 sec.|r")
 call LANG_A('HmD1',1,0,"Homura chooses an allied hero for the round. If an enemy deals a lethal hit to that hero, she saves them and unlocks her Devil form until the round ends. Press G again when you wish to transform. Homura’s death breaks the bond.|nMadoka is chosen automatically and receives a stronger save. Her Godd"+"ess transformation also unlocks the form for living Homura. Saving or transforming consumes the bond. Homura’s save takes priority over the ally’s own death saves. It also saves Madoka from Cataclysm’s sacrifice.|nA successful cast reduces D cooldown by 2 sec.|n|n|cFF00A5FFHealth on save: 15%|"+"nMadoka’s health on save: 30%|nRange: 1200|nUses: once per round|r")
@@ -328423,12 +328417,12 @@ call LANG_A('HmS0',1,2,"Raises her shield, blocking the next enemy hit. While ac
 call LANG_A('HmS0',1,3,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 11 sec.|r")
 call LANG_A('HmS0',1,4,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 10 sec.|r")
 call LANG_A('HmS0',3,0,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 14/13/12/11/10 sec.|r")
-call LANG_A('HmP0',1,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14 sec.|r")
-call LANG_A('HmP0',1,1,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 13 sec.|r")
-call LANG_A('HmP0',1,2,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 12 sec.|r")
-call LANG_A('HmP0',1,3,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 11 sec.|r")
-call LANG_A('HmP0',1,4,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 10 sec.|r")
-call LANG_A('HmP0',3,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14/13/12/11/10 sec.|r")
+call LANG_A('HmP0',1,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14 sec.|r")
+call LANG_A('HmP0',1,1,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 13 sec.|r")
+call LANG_A('HmP0',1,2,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 12 sec.|r")
+call LANG_A('HmP0',1,3,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 11 sec.|r")
+call LANG_A('HmP0',1,4,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 10 sec.|r")
+call LANG_A('HmP0',3,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14/13/12/11/10 sec.|r")
 call LANG_A('HmB0',1,0,"Fires a rocket forward. It explodes on the first enemy hit or at the end of its flight. Grants vision along its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2500|nBlast radius: 300|nPreparation: 1 sec.|nCooldown: 16 sec.|r")
 call LANG_A('HmB0',1,1,"Fires a rocket forward. It explodes on the first enemy hit or at the end of its flight. Grants vision along its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2500|nBlast radius: 300|nPreparation: 1 sec.|nCooldown: 15 sec.|r")
 call LANG_A('HmB0',1,2,"Fires a rocket forward. It explodes on the first enemy hit or at the end of its flight. Grants vision along its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2500|nBlast radius: 300|nPreparation: 1 sec.|nCooldown: 14 sec.|r")
@@ -328441,12 +328435,12 @@ call LANG_A('HmN0',1,2,"Fires a long-range rifle shot that hits the first enemy 
 call LANG_A('HmN0',1,3,"Fires a long-range rifle shot that hits the first enemy in its path and interrupts their current order.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 4000|nPreparation: 1 sec.|nCooldown: 13 sec.|r")
 call LANG_A('HmN0',1,4,"Fires a long-range rifle shot that hits the first enemy in its path and interrupts their current order.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 4000|nPreparation: 1 sec.|nCooldown: 12 sec.|r")
 call LANG_A('HmN0',3,0,"Fires a long-range rifle shot that hits the first enemy in its path and interrupts their current order.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 4000|nPreparation: 1 sec.|nCooldown: 16/15/14/13/12 sec.|r")
-call LANG_A('HmA0',1,0,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 16 sec.|r")
-call LANG_A('HmA0',1,1,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 15 sec.|r")
-call LANG_A('HmA0',1,2,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 14 sec.|r")
-call LANG_A('HmA0',1,3,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 13 sec.|r")
-call LANG_A('HmA0',1,4,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 12 sec.|r")
-call LANG_A('HmA0',3,0,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nBlind: 2 sec., 100% miss chance|nDelay: 0.675 sec.|nCooldown: 16/15/14/13/12 sec"+".|r")
+call LANG_A('HmA0',1,0,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDelay: 0.67"+"5 sec.|nCooldown: 16 sec.|r")
+call LANG_A('HmA0',1,1,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDelay: 0.67"+"5 sec.|nCooldown: 15 sec.|r")
+call LANG_A('HmA0',1,2,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDelay: 0.67"+"5 sec.|nCooldown: 14 sec.|r")
+call LANG_A('HmA0',1,3,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDelay: 0.67"+"5 sec.|nCooldown: 13 sec.|r")
+call LANG_A('HmA0',1,4,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDelay: 0.67"+"5 sec.|nCooldown: 12 sec.|r")
+call LANG_A('HmA0',3,0,"Throws a flash grenade at the marked point. Enemies can leave its area before it explodes.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDamage: 2/3/4/5/6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 750|nBlast radius: 250|nStun: 0.1 sec.|nBlind: 2 sec., 100% miss chance|nMS/AS slow: 40% for 2 sec.|nDel"+"ay: 0.675 sec.|nCooldown: 16/15/14/13/12 sec.|r")
 call LANG_A('HmV1',1,0,"Transforms into a devil until the end of the round. Becomes available after G saves her ally or linked Madoka becomes a Goddess. Homura is invulnerable during the 1.15 sec. transformation.|n|n|cFF00A5FFAttack damage: +200|nHP/MP: +2000|nHP/MP regeneration: +40 per sec.|nControl duration: −80%|nArm"+"or: +30|r")
 call LANG_A('HmV1',3,0,"Transforms into a devil until the end of the round.|n|n|cFF00A5FFAttack damage: +200|nHP/MP: +2000|nHP/MP regeneration: +40 per sec.|nControl duration: −80%|nArmor: +30|r|n|n|cffffcc00Devil abilities:|r|nQ — Temporal Rupture: area damage and roots on enemies hit.|nW — Demonic Curse: a curse st"+"rengthened by enemy ability casts.|nE — Wings of Salvation: attributes, a shield and time-stop immunity for an ally.|nR — Rewritten World: an area that damages, slows and reduces resistance.|nD — Time Step: blink, return and cooldown reduction.|nF — Last Attempt: recall an ally selected anyw"+"here on the map.|nT — Time Stop: global time stop for 6 sec.")
 call LANG_A('HdV0',0,0,"Demonic Awakening")
