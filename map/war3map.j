@@ -7979,6 +7979,9 @@ set twa=null
 set twit=null
 endfunction
 
+function TSE_IsShop takes unit u returns boolean
+return u!=null and (GetUnitAbilityLevel(u,'Asid')>0 or GetUnitAbilityLevel(u,'Apit')>0)
+endfunction
 function TSE_FreezeUnit takes unit u returns nothing
 local integer id=GetHandleId(u)
 local integer i=0
@@ -7986,6 +7989,9 @@ local integer cnt
 local buff b
 local ability a
 local item it
+if TSE_IsShop(u) then
+return
+endif
 if LoadReal(HH,GetHandleId(u),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) then
 return
 endif
@@ -330461,9 +330467,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.2 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.2 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.2 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
