@@ -115,7 +115,7 @@ real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
 constant integer BOT_PoolCount=39
-constant integer HERO_ROSTER_LAST=150
+constant integer HERO_ROSTER_LAST=145
 integer array BOT_Pool
 integer array BOT_Buy
 integer array BOT_Spell
@@ -14378,6 +14378,18 @@ call SND_Add(5335,2,"Guy\\GuyG4-2.mp3",12700)
 call SND_Add(5337,2,"Guy\\GuyG4-3.mp3",12700)
 call SND_Add(5339,2,"Guy\\GuyG4-4.mp3",12700)
 call SND_Add(5341,2,"Guy\\GuyG4-5.mp3",12700)
+call SND_Add(5343,2,"Voice\\SakuyaSummon.mp3",3600)
+call SND_Add(5345,2,"Sound\\Sakuya\\Sakuya_T_ZaWarudo.mp3",1390)
+call SND_Add(5347,2,"Sound\\Sakuya\\Sakuya_R_PrivateSquare.mp3",3000)
+call SND_Add(5349,2,"Sound\\Sakuya\\Sakuya_T2_Cast.mp3",2950)
+call SND_Add(5351,2,"Sound\\Sakuya\\Sakuya_T_TimeStop_SFX.mp3",3790)
+call SND_Add(5353,2,"Sound\\Sakuya\\Sakuya_Q_Throw.mp3",2480)
+call SND_Add(5355,2,"Sound\\Sakuya\\Sakuya_W_Scatter.mp3",1010)
+call SND_Add(5357,2,"Sound\\Sakuya\\Sakuya_D_Pickup.mp3",1930)
+call SND_Add(5359,2,"Sound\\Sakuya\\Sakuya_E_Blink.mp3",890)
+call SND_Add(5361,2,"Sound\\Sakuya\\Sakuya_R_Recall.mp3",2660)
+call SND_Add(5363,2,"Sound\\Sakuya\\Sakuya_Clock_Tick.mp3",3710)
+call SND_Add(5365,2,"Sound\\Sakuya\\Sakuya_F_Toggle.mp3",1500)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
@@ -29245,6 +29257,9 @@ call TriggerAddAction(gg_trg_VoicePreload,function Trig_VoicePreload_Actions)
 endfunction
 function InitVoice takes integer id returns string
 local string l__s="sdf.mp3"
+if id=='HSak' then
+return "SakuyaSummon.mp3"
+endif
 if id=='HHom' then
 set l__s="HomuraSummon.mp3"
 elseif id=='HHDv' then
@@ -30028,157 +30043,158 @@ set udg_RH[16]='H00X'
 set udg_RH[17]='H032'
 set udg_RH[18]='H00Z' //gintoki
 set udg_RH[200]='H058'
-set udg_RH[20]='H012'   //old Ichigo
+set udg_RH[19]='H012'   //old Ichigo
 // set udg_RH[20]='H06D'
-set udg_RH[21]='H014'
+set udg_RH[20]='H014'
 //set udg_RH[22]='H00L' //old Lucci
 //set udg_RH[201]='H008'
-set udg_RH[24]='H00N'
-set udg_RH[25]='H01C'
-set udg_RH[26]='H01D'
-set udg_RH[27]='H01F'
-set udg_RH[28]='H01H'
-set udg_RH[29]='H01J'
-set udg_RH[30]='H01L'
-set udg_RH[31]='H01M'
-set udg_RH[32]='H027'
-set udg_RH[33]='H02B'
-set udg_RH[34]='H02D'
-set udg_RH[35]='H01B'
-set udg_RH[36]='H02F'
-set udg_RH[37]='H02G'
-set udg_RH[38]='H02H'
-set udg_RH[39]='H02I'
-set udg_RH[40]='H02J'
-set udg_RH[41]='H02K'
-set udg_RH[42]='H02L'
-set udg_RH[43]='H02M'//aizen
-set udg_RH[44]='H02O'
-set udg_RH[45]='H02P'
-set udg_RH[46]='H02R'
-set udg_RH[47]='H02S'
-set udg_RH[48]='H02U'
-set udg_RH[49]='H02V'
-set udg_RH[50]='H02X'
-set udg_RH[51]='H02Y'
-set udg_RH[52]='H033'
-set udg_RH[53]='H034'
-set udg_RH[54]='H03B'
-set udg_RH[55]='H00Y'
-set udg_RH[56]='H03K'
-set udg_RH[57]='H03L'
-set udg_RH[58]='H03N'
-set udg_RH[59]='H03P'
-set udg_RH[60]='H03R'
-set udg_RH[61]='H03S'
+set udg_RH[21]='H00N'
+set udg_RH[22]='H01C'
+set udg_RH[23]='H01D'
+set udg_RH[24]='H01F'
+set udg_RH[25]='H01H'
+set udg_RH[26]='H01J'
+set udg_RH[27]='H01L'
+set udg_RH[28]='H01M'
+set udg_RH[29]='H027'
+set udg_RH[30]='H02B'
+set udg_RH[31]='H02D'
+set udg_RH[32]='H01B'
+set udg_RH[33]='H02F'
+set udg_RH[34]='H02G'
+set udg_RH[35]='H02H'
+set udg_RH[36]='H02I'
+set udg_RH[37]='H02J'
+set udg_RH[38]='H02K'
+set udg_RH[39]='H02L'
+set udg_RH[40]='H02M'//aizen
+set udg_RH[41]='H02O'
+set udg_RH[42]='H02P'
+set udg_RH[43]='H02R'
+set udg_RH[44]='H02S'
+set udg_RH[45]='H02U'
+set udg_RH[46]='H02V'
+set udg_RH[47]='H02X'
+set udg_RH[48]='H02Y'
+set udg_RH[49]='H033'
+set udg_RH[50]='H034'
+set udg_RH[51]='H03B'
+set udg_RH[52]='H00Y'
+set udg_RH[53]='H03K'
+set udg_RH[54]='H03L'
+set udg_RH[55]='H03N'
+set udg_RH[56]='H03P'
+set udg_RH[57]='H03R'
+set udg_RH[58]='H03S'
 //set udg_RH[62]='H03Z' // old Minato
-set udg_RH[63]='H031'
-set udg_RH[64]='H042'
-set udg_RH[65]='H043'
-set udg_RH[66]='H044'
-set udg_RH[67]='H045'
-set udg_RH[68]='H047'
-set udg_RH[69]='H048'
-set udg_RH[70]='HYuj'  //old 'H049'
-set udg_RH[71]='H04A' //Fucking_Gon
-set udg_RH[72]='H04C'
-set udg_RH[73]='H04E' //Killua
-set udg_RH[74]='H04F'
-set udg_RH[75]='H04H'
-set udg_RH[76]='H04L'
-set udg_RH[77]='H04O'
-set udg_RH[78]='H04T'
-set udg_RH[79]='H052'
-set udg_RH[80]='H053'
-set udg_RH[81]='H054'
-set udg_RH[82]='H057'
-set udg_RH[83]='H055'
-set udg_RH[84]='H059'
-set udg_RH[85]='H05A'
-set udg_RH[86]='H05D'
-set udg_RH[87]='H05N'
-set udg_RH[88]='H05Q'
-set udg_RH[89]='H05R'
+set udg_RH[59]='H031'
+set udg_RH[60]='H042'
+set udg_RH[61]='H043'
+set udg_RH[62]='H044'
+set udg_RH[63]='H045'
+set udg_RH[64]='H047'
+set udg_RH[65]='H048'
+set udg_RH[66]='HYuj'  //old 'H049'
+set udg_RH[67]='H04A' //Fucking_Gon
+set udg_RH[68]='H04C'
+set udg_RH[69]='H04E' //Killua
+set udg_RH[70]='H04F'
+set udg_RH[71]='H04H'
+set udg_RH[72]='H04L'
+set udg_RH[73]='H04O'
+set udg_RH[74]='H04T'
+set udg_RH[75]='H052'
+set udg_RH[76]='H053'
+set udg_RH[77]='H054'
+set udg_RH[78]='H057'
+set udg_RH[79]='H055'
+set udg_RH[80]='H059'
+set udg_RH[81]='H05A'
+set udg_RH[82]='H05D'
+set udg_RH[83]='H05N'
+set udg_RH[84]='H05Q'
+set udg_RH[85]='H05R'
 set udg_RH[208]='H05Z'
-set udg_RH[91]='H060'
-set udg_RH[92]='H061'
-set udg_RH[93]='H063'
-set udg_RH[94]='H066'
-set udg_RH[95]='H067'
-set udg_RH[96]='H069'
-set udg_RH[97]='H06B'
-set udg_RH[98]='H06F'
-set udg_RH[99]='H051'
-set udg_RH[100]='H06G'
-set udg_RH[101]='H06M'
-set udg_RH[102]='H06C'
-set udg_RH[103]='H06Y'
-set udg_RH[104]='H072'
-set udg_RH[105]='H075'
-set udg_RH[106]='H076' //Jeanne Ruler
-set udg_RH[107]='H077' //Enkidu
-set udg_RH[108]='H112'
-set udg_RH[109]='H074'
-set udg_RH[110]='H05C'
-set udg_RH[111]='Ho0Z'
-set udg_RH[112]='H078'
-set udg_RH[113]='H073'
-set udg_RH[114]='ORH1'  
-set udg_RH[115]='H06T' //lucy
-set udg_RH[116]='WEND'
-set udg_RH[117]='Hbel'
-set udg_RH[118]='Ho11'
-set udg_RH[119]='H116'
-set udg_RH[120]='Ho0O'
-set udg_RH[121]='HAlb'
-set udg_RH[122]='HRen'
-set udg_RH[123]='HMin'
-set udg_RH[124]='HMad'
-set udg_RH[125]='H10L'
-set udg_RH[126]='HIc1'
-set udg_RH[127]='Ho14'
-set udg_RH[128]='H35Z'
-set udg_RH[129]='HHSN'
-set udg_RH[130]='H34Z'
-set udg_RH[131]='HDSN'
-set udg_RH[132]='HKar'
-set udg_RH[133]='HBGN'//Black Goku надо 133
-set udg_RH[134]='HSab'//sabrac
-set udg_RH[135]='HJi1'//Jiren
-set udg_RH[136]='HGoj'//Gojo
+set udg_RH[86]='H060'
+set udg_RH[87]='H061'
+set udg_RH[88]='H063'
+set udg_RH[89]='H066'
+set udg_RH[90]='H067'
+set udg_RH[91]='H069'
+set udg_RH[92]='H06B'
+set udg_RH[93]='H06F'
+set udg_RH[94]='H051'
+set udg_RH[95]='H06G'
+set udg_RH[96]='H06M'
+set udg_RH[97]='H06C'
+set udg_RH[98]='H06Y'
+set udg_RH[99]='H072'
+set udg_RH[100]='H075'
+set udg_RH[101]='H076' //Jeanne Ruler
+set udg_RH[102]='H077' //Enkidu
+set udg_RH[103]='H112'
+set udg_RH[104]='H074'
+set udg_RH[105]='H05C'
+set udg_RH[106]='Ho0Z'
+set udg_RH[107]='H078'
+set udg_RH[108]='H073'
+set udg_RH[109]='ORH1'  
+set udg_RH[110]='H06T' //lucy
+set udg_RH[111]='WEND'
+set udg_RH[112]='Hbel'
+set udg_RH[113]='Ho11'
+set udg_RH[114]='H116'
+set udg_RH[115]='Ho0O'
+set udg_RH[116]='HAlb'
+set udg_RH[117]='HRen'
+set udg_RH[118]='HMin'
+set udg_RH[119]='HMad'
+set udg_RH[120]='H10L'
+set udg_RH[121]='HIc1'
+set udg_RH[122]='Ho14'
+set udg_RH[123]='H35Z'
+set udg_RH[124]='HHSN'
+set udg_RH[125]='H34Z'
+set udg_RH[126]='HDSN'
+set udg_RH[127]='HKar'
+set udg_RH[128]='HBGN'//Black Goku надо 133
+set udg_RH[129]='HSab'//sabrac
+set udg_RH[130]='HJi1'//Jiren
+set udg_RH[131]='HGoj'//Gojo
 //Garp1start
-set udg_RH[137]='HGrp'//Garp
+set udg_RH[132]='HGrp'//Garp
 //Garp1end
 
 //set udg_RH[127]='HIc3'
-set udg_RH[138]='HSig'//Signum
-set udg_RH[139]='Rosh'//Мутен Роши
+set udg_RH[133]='HSig'//Signum
+set udg_RH[134]='Rosh'//Мутен Роши
 //Barragan1start
-set udg_RH[140]='HBrg'//Baraggan
+set udg_RH[135]='HBrg'//Baraggan
 //Barragan1end
 //Suigintou1start
-set udg_RH[144]='HSui'//Suigintou — не готова, не релизить
+set udg_RH[139]='HSui'//Suigintou — не готова, не релизить
 //Suigintou1end
 //Remilia1start
-set udg_RH[141]='HRem'//Remilia
+set udg_RH[136]='HRem'//Remilia
 //Remilia1end
 //Flandre1start
-set udg_RH[142]='HFla'//Flandre
+set udg_RH[137]='HFla'//Flandre
 //Flandre1end
 //Escanor1start
-set udg_RH[143]='HEsc'//Escanor
+set udg_RH[138]='HEsc'//Escanor
 //Escanor1end
 //Shinji1start
-set udg_RH[145]='HShn'//Hirako — на тест (3.7.10)
+set udg_RH[140]='HShn'//Hirako — на тест (3.7.10)
 //Shinji1end
 //DeadMaster1start
-set udg_RH[146]='HDMa'//Dead Master (3.8.2, из Choice Random 5.3)
+set udg_RH[141]='HDMa'//Dead Master (3.8.2, из Choice Random 5.3)
 //DeadMaster1end
 //Hit1start
-set udg_RH[147]='HHit'
-set udg_RH[148]='HHom'
-set udg_RH[149]='HIor'
-set udg_RH[150]='HGai'
+set udg_RH[142]='HHit'
+set udg_RH[143]='HHom'
+set udg_RH[144]='HIor'
+set udg_RH[145]='HGai'
+//set udg_RH[146]='HSak' // временно недоступна для выбора
 //Hit — на тест (30 окт)
 //Hit1end
 loop
@@ -30188,6 +30204,7 @@ exitwhen i>=210
         endif
         set i=i+1
 endloop
+set RH_Force[146]='HSak'
 set udg_RH2[1]="Byakuran"
 set udg_RH2[2]="Kimimaro Kaguya"
 set udg_RH2[3]="Bovino Lambo" //lambo
@@ -30206,144 +30223,139 @@ set udg_RH2[15]="Enel"
 set udg_RH2[16]="Hibari Kyoya"
 set udg_RH2[17]="Terumi Mei"
 set udg_RH2[18]="Gintoki" //gintoki
-set udg_RH2[19]=""
 set udg_RH2[200]="Nami"
-set udg_RH2[20]="Hichigo"
-set udg_RH2[21]="Gokudera"
-//set udg_RH2[22]="Rob Lucci"
-set udg_RH2[23]=""
+set udg_RH2[19]="Hichigo"
+set udg_RH2[20]="Gokudera"
 set udg_RH2[201]=""
-set udg_RH2[24]="Viper"
-set udg_RH2[25]="Urahara"
-set udg_RH2[26]="Maka Albarn"
-set udg_RH2[27]="Black Star"
-set udg_RH2[28]="Death the Kid"
-set udg_RH2[29]="Jiraiya"
-set udg_RH2[30]="Mayuri"
-set udg_RH2[31]="Dante"
-set udg_RH2[32]="Ouma Shu"
-set udg_RH2[33]="Accelerator"
-set udg_RH2[34]="Haku"
-set udg_RH2[35]="Gamma"
-set udg_RH2[36]="Kirito"
-set udg_RH2[37]="Jellal"
-set udg_RH2[38]="Son Goku"
-set udg_RH2[39]="Vegeta"
-set udg_RH2[40]="Ichimaru Gin"
-set udg_RH2[41]="Tousen"
-set udg_RH2[42]="Broly"
-set udg_RH2[43]="Aizen"
-set udg_RH2[44]="Super Buu"
-set udg_RH2[45]="Trafalgar Law"
-set udg_RH2[46]="Gaara"
-set udg_RH2[47]="Kizaru"
-set udg_RH2[48]="Aokiji"
-set udg_RH2[49]="Stiyl Magnus"
-set udg_RH2[50]="Killer Bee"
-set udg_RH2[51]="Genkishi"
-set udg_RH2[52]="Madara"
-set udg_RH2[53]="Gotenks"
-set udg_RH2[54]="Kuuko"
-set udg_RH2[55]="Akainu"
-set udg_RH2[56]="Gogeta"
-set udg_RH2[57]="Nelliel"
-set udg_RH2[58]="Vergil"
-set udg_RH2[59]="Katsura"
-set udg_RH2[60]="Yomu"
-set udg_RH2[61]="Pain"
-set udg_RH2[62]=""
-//set udg_RH2[62]="Minato"
-set udg_RH2[63]="Sanji"
-set udg_RH2[64]="Trunks"
-set udg_RH2[65]="Vegito"
-set udg_RH2[66]="Misaka Mikoto"
-set udg_RH2[67]="Ulquiorra Schiffer"
-set udg_RH2[68]="Laxus Dreyar"
-set udg_RH2[69]="Lord Frieza"
-set udg_RH2[70]="Sakai Yuji"
-set udg_RH2[71]="Gon Freecss" //Fucking_Gon
-set udg_RH2[72]="Yuzuriha Inori"
-set udg_RH2[73]="Killua Zoldyck"
-set udg_RH2[74]="Naruto Uzumaki"
-set udg_RH2[75]="Sogiita Gunha"
-set udg_RH2[76]="Gray Fullbuster"
-set udg_RH2[77]="Kurapika"
-set udg_RH2[78]="Sinon"
-set udg_RH2[79]="Perfect Cell"
-set udg_RH2[80]="Louise"
-set udg_RH2[81]="Natsu Dragneel"
-set udg_RH2[82]="Sasuke Uchiha"
-set udg_RH2[83]="Xanxus"
-set udg_RH2[84]="Gilgamesh"
-set udg_RH2[85]="Emiya Shirou"
-set udg_RH2[86]="Haruno Sakura"
-set udg_RH2[87]="Gajeel Redfox"
-set udg_RH2[88]="Admiral Fujitora"
-set udg_RH2[89]="Kamijo Touma"
-//set udg_RH2[90]="Sabrac" old
-set udg_RH2[91]="Whitebeard"
-set udg_RH2[92]="Ryougi Shiki"
-set udg_RH2[93]="Frenda"
+set udg_RH2[21]="Viper"
+set udg_RH2[22]="Urahara"
+set udg_RH2[23]="Maka Albarn"
+set udg_RH2[24]="Black Star"
+set udg_RH2[25]="Death the Kid"
+set udg_RH2[26]="Jiraiya"
+set udg_RH2[27]="Mayuri"
+set udg_RH2[28]="Dante"
+set udg_RH2[29]="Ouma Shu"
+set udg_RH2[30]="Accelerator"
+set udg_RH2[31]="Haku"
+set udg_RH2[32]="Gamma"
+set udg_RH2[33]="Kirito"
+set udg_RH2[34]="Jellal"
+set udg_RH2[35]="Son Goku"
+set udg_RH2[36]="Vegeta"
+set udg_RH2[37]="Ichimaru Gin"
+set udg_RH2[38]="Tousen"
+set udg_RH2[39]="Broly"
+set udg_RH2[40]="Aizen"
+set udg_RH2[41]="Super Buu"
+set udg_RH2[42]="Trafalgar Law"
+set udg_RH2[43]="Gaara"
+set udg_RH2[44]="Kizaru"
+set udg_RH2[45]="Aokiji"
+set udg_RH2[46]="Stiyl Magnus"
+set udg_RH2[47]="Killer Bee"
+set udg_RH2[48]="Genkishi"
+set udg_RH2[49]="Madara"
+set udg_RH2[50]="Gotenks"
+set udg_RH2[51]="Kuuko"
+set udg_RH2[52]="Akainu"
+set udg_RH2[53]="Gogeta"
+set udg_RH2[54]="Nelliel"
+set udg_RH2[55]="Vergil"
+set udg_RH2[56]="Katsura"
+set udg_RH2[57]="Yomu"
+set udg_RH2[58]="Pain"
+set udg_RH2[59]="Sanji"
+set udg_RH2[60]="Trunks"
+set udg_RH2[61]="Vegito"
+set udg_RH2[62]="Misaka Mikoto"
+set udg_RH2[63]="Ulquiorra Schiffer"
+set udg_RH2[64]="Laxus Dreyar"
+set udg_RH2[65]="Lord Frieza"
+set udg_RH2[66]="Sakai Yuji"
+set udg_RH2[67]="Gon Freecss" //Fucking_Gon
+set udg_RH2[68]="Yuzuriha Inori"
+set udg_RH2[69]="Killua Zoldyck"
+set udg_RH2[70]="Naruto Uzumaki"
+set udg_RH2[71]="Sogiita Gunha"
+set udg_RH2[72]="Gray Fullbuster"
+set udg_RH2[73]="Kurapika"
+set udg_RH2[74]="Sinon"
+set udg_RH2[75]="Perfect Cell"
+set udg_RH2[76]="Louise"
+set udg_RH2[77]="Natsu Dragneel"
+set udg_RH2[78]="Sasuke Uchiha"
+set udg_RH2[79]="Xanxus"
+set udg_RH2[80]="Gilgamesh"
+set udg_RH2[81]="Emiya Shirou"
+set udg_RH2[82]="Haruno Sakura"
+set udg_RH2[83]="Gajeel Redfox"
+set udg_RH2[84]="Admiral Fujitora"
+set udg_RH2[85]="Kamijo Touma"
+set udg_RH2[86]="Whitebeard"
+set udg_RH2[87]="Ryougi Shiki"
+set udg_RH2[88]="Frenda"
 set udg_RH2[205]=""
-set udg_RH2[94]="Doflamingo"
-set udg_RH2[95]="Tamamo no Mae"
-set udg_RH2[96]="Nanaya Shiki"
-set udg_RH2[97]="Nero"
-set udg_RH2[98]="Alter Jeanne"
-set udg_RH2[99]="Shielder"
-set udg_RH2[100]="Atalanta"
-set udg_RH2[101]="Heroine X"
-set udg_RH2[102]="Li Shuwen"
-set udg_RH2[103]="Scathach"
-set udg_RH2[104]="Archetype of Earth"
-set udg_RH2[105]="King Hassan"
-set udg_RH2[106]="Ruler Jeanne" //Jeanne Ruler
-set udg_RH2[107]="Enkidu" //Enkidu
-set udg_RH2[108]="Deidara"
-set udg_RH2[109]="Orihime"
-set udg_RH2[110]="Saber Artoria"
-set udg_RH2[111]="Edmond Dantes"
-set udg_RH2[112]="Kotomine Kirei"
-set udg_RH2[113]="Tohsaka Rin"
-set udg_RH2[114]="Orochimaru"  
-set udg_RH2[115]="Lucy"
-set udg_RH2[116]="Wendy"
-set udg_RH2[117]="Belfegor"
-set udg_RH2[118]="Kiyohime"
-set udg_RH2[119]="Hyuga Neji"
-set udg_RH2[120]="Waver Velvet"
-set udg_RH2[121]="Albedo"
-set udg_RH2[122]="Rengoku Kyojuro"
-set udg_RH2[123]="Minato Namikaze"
-set udg_RH2[124]="Madoka Kaname"
-set udg_RH2[125]="Rob Lucci"
-set udg_RH2[126]="Kurosaki Ichigo"
-set udg_RH2[127]="Satou Kazuma"
-set udg_RH2[128]="Yoruichi Shihoin"
-set udg_RH2[129]="Hashirama Senju"
-set udg_RH2[130]="Tobirama Senju"
-set udg_RH2[131]="Danzo Shimura"
-set udg_RH2[132]="Karna"
-set udg_RH2[133]="Goku Black"
-set udg_RH2[134]="Sabrac"
-set udg_RH2[135]="Jiren"
-set udg_RH2[136]="Gojo"
-set udg_RH2[137]="Garp"
-set udg_RH2[138]="Signum"
-set udg_RH2[139]="Muten Roshi"
-set udg_RH2[140]="Baraggan"
+set udg_RH2[89]="Doflamingo"
+set udg_RH2[90]="Tamamo no Mae"
+set udg_RH2[91]="Nanaya Shiki"
+set udg_RH2[92]="Nero"
+set udg_RH2[93]="Alter Jeanne"
+set udg_RH2[94]="Shielder"
+set udg_RH2[95]="Atalanta"
+set udg_RH2[96]="Heroine X"
+set udg_RH2[97]="Li Shuwen"
+set udg_RH2[98]="Scathach"
+set udg_RH2[99]="Archetype of Earth"
+set udg_RH2[100]="King Hassan"
+set udg_RH2[101]="Ruler Jeanne" //Jeanne Ruler
+set udg_RH2[102]="Enkidu" //Enkidu
+set udg_RH2[103]="Deidara"
+set udg_RH2[104]="Orihime"
+set udg_RH2[105]="Saber Artoria"
+set udg_RH2[106]="Edmond Dantes"
+set udg_RH2[107]="Kotomine Kirei"
+set udg_RH2[108]="Tohsaka Rin"
+set udg_RH2[109]="Orochimaru"  
+set udg_RH2[110]="Lucy"
+set udg_RH2[111]="Wendy"
+set udg_RH2[112]="Belfegor"
+set udg_RH2[113]="Kiyohime"
+set udg_RH2[114]="Hyuga Neji"
+set udg_RH2[115]="Waver Velvet"
+set udg_RH2[116]="Albedo"
+set udg_RH2[117]="Rengoku Kyojuro"
+set udg_RH2[118]="Minato Namikaze"
+set udg_RH2[119]="Madoka Kaname"
+set udg_RH2[120]="Rob Lucci"
+set udg_RH2[121]="Kurosaki Ichigo"
+set udg_RH2[122]="Satou Kazuma"
+set udg_RH2[123]="Yoruichi Shihoin"
+set udg_RH2[124]="Hashirama Senju"
+set udg_RH2[125]="Tobirama Senju"
+set udg_RH2[126]="Danzo Shimura"
+set udg_RH2[127]="Karna"
+set udg_RH2[128]="Goku Black"
+set udg_RH2[129]="Sabrac"
+set udg_RH2[130]="Jiren"
+set udg_RH2[131]="Gojo"
+set udg_RH2[132]="Garp"
+set udg_RH2[133]="Signum"
+set udg_RH2[134]="Muten Roshi"
+set udg_RH2[135]="Baraggan"
 //Suigintou1start
-set udg_RH2[144]="Suigintou"
+set udg_RH2[139]="Suigintou"
 //Suigintou1end
-set udg_RH2[141]="Remilia"
-set udg_RH2[142]="Flandre"
-set udg_RH2[143]="Escanor"
-set udg_RH2[145]="Hirako"
-set udg_RH2[146]="Dead Master"
-set udg_RH2[147]="Hit"
-set udg_RH2[148]="Homura Akemi"
-set udg_RH2[149]="Iori Yagami"
-set udg_RH2[150]="Might Guy"
+set udg_RH2[136]="Remilia"
+set udg_RH2[137]="Flandre"
+set udg_RH2[138]="Escanor"
+set udg_RH2[140]="Hirako"
+set udg_RH2[141]="Dead Master"
+set udg_RH2[142]="Hit"
+set udg_RH2[143]="Homura Akemi"
+set udg_RH2[144]="Iori Yagami"
+set udg_RH2[145]="Might Guy"
+set udg_RH2[146]="Sakuya Izayoi"
 call DestroyTrigger(GetTriggeringTrigger())
 endfunction
 function InitTrig_Init takes nothing returns nothing
@@ -33765,6 +33777,11 @@ function OnButtonPickHeroId takes nothing returns nothing
         endif
         if (pick==3 or cmb) and PId(p)<10 and TavernPlayerPickAllow[PId(p)] and HeroBanProtected(udg_RH[TavernHeroId[PId(p)]]) then
             call DisplayTextToPlayer(p,0,0,GetUnitBaseStringFieldById(udg_RH[TavernHeroId[PId(p)]],UNIT_SF_NAME)+Lng(" — этого героя нельзя забанить"," — this hero cannot be banned"))
+            set p=null
+            return
+        endif
+        if TavernPlayerPickAllow[PId(p)]==true and PId(p)<10 and RH_Force[TavernHeroId[PId(p)]]=='HSak' then
+            call DisplayTextToPlayer(p,0,0,Lng("Sakuya Izayoi — временно недоступна для выбора","Sakuya Izayoi — temporarily unavailable for selection"))
             set p=null
             return
         endif
@@ -38987,7 +39004,7 @@ call ShowFrame(InfoTavernText,true)
             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",1), "\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGW3" ), ABILITY_SF_NAME )+", (|cffffcc00R|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGW3" ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",2), "\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGE2" ), ABILITY_SF_NAME )+", (|cffffcc00T|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGE2" ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGG2" ), ABILITY_SF_NAME )+", (|cffffcc00G|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( "BGG2" ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
-        elseif GetFrameTexture(but,0)==GetAbilityBaseStringFieldById('BGG2',ABILITY_SF_ICON_NORMAL) and GetFrameSpriteModel(TavernHeroPortrait)==GetUnitBaseStringFieldById(RH_Force[133],UNIT_SF_PORTRAIT) then
+        elseif GetFrameTexture(but,0)==GetAbilityBaseStringFieldById('BGG2',ABILITY_SF_ICON_NORMAL) and GetFrameSpriteModel(TavernHeroPortrait)==GetUnitBaseStringFieldById(RH_Force[128],UNIT_SF_PORTRAIT) then
             call SetFrameText( GetFrameByName("TavernAbilityTooltipText",0), "     " )
             call SetFrameText( GetFrameByName("TavernAbilityTooltipText",1), "     " )
             call SetFrameText( GetFrameByName("TavernAbilityTooltipText",2), "     " )
@@ -40821,6 +40838,11 @@ if udg_test==false then
     call ShowFrame( HeroTavernIcon, true )
     call SetFramePriority( HeroTavernIcon, 5 )
     call SetFrameGridFrame( TavernHeroGrid, GrX, GrY, HeroTavernIcon )
+    if RH_Force[x]=='HSak' then
+        call SetFrameColourEx( HeroTavernIcon, 0, 0xFF505050 )
+        call SetFrameColourEx( HeroTavernIcon, 1, 0xFF505050 )
+        call SetFrameColourEx( HeroTavernIcon, 2, 0xFF505050 )
+    endif
 
     set HoverHeroTavernIcon=CreateFrameByType("SIMPLEFRAME", "TavernBarHeroHover", HeroTavernIcon, "", 0)
     call ClearFrameAllPoints( HoverHeroTavernIcon )
@@ -41860,6 +41882,11 @@ if udg_test==false then
     call ShowFrame( HeroTavernIcon, true )
     call SetFramePriority( HeroTavernIcon, 5 )
     call SetFrameGridFrame( TavernHeroGrid, GrX, GrY, HeroTavernIcon )
+    if RH_Force[x]=='HSak' then
+        call SetFrameColourEx( HeroTavernIcon, 0, 0xFF505050 )
+        call SetFrameColourEx( HeroTavernIcon, 1, 0xFF505050 )
+        call SetFrameColourEx( HeroTavernIcon, 2, 0xFF505050 )
+    endif
 
     set HeroTavernIconStats=CreateFrameByType( "SIMPLEBUTTON", "TavernBarHeroStat", HeroTavernIcon, "", x )
     call ClearFrameAllPoints( HeroTavernIconStats )
@@ -42094,26 +42121,26 @@ call HeroBarInit()
 set y=0
 loop 
 exitwhen y>=12
-    if LoadBoolean(HH,PH(PlayerV(y)),NIWHash)==true and udg_RH[136]!=0 then
-        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 0, true ) 
-        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 1, true ) 
-        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 2, true ) 
-        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 0, true ) 
-        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 1, true ) 
-        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",136),0), 2, true ) 
-        call SetFrameColourEx( GetFrameByName("TavernBarHero",136),0, 0xFF505050 )
-        call SetFrameColourEx( GetFrameByName("TavernBarHero",136),1, 0xFF505050 )
-        call SetFrameColourEx( GetFrameByName("TavernBarHero",136),2, 0xFF505050 )
-        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",136),0, 0xFF505050 )
-        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",136),1, 0xFF505050 )
-        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",136),2, 0xFF505050 )
-        set Hero[y]=CreateUnit(PlayerV(y),udg_RH[136],GetRectCenterX(gg_rct_Rect1),GetRectCenterY(gg_rct_Rect1),0)
+    if LoadBoolean(HH,PH(PlayerV(y)),NIWHash)==true and udg_RH[131]!=0 then
+        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 0, true ) 
+        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 1, true ) 
+        call SetFrameTexture( GetFrameByName("SelectedHeroPlayer",y), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 2, true ) 
+        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 0, true ) 
+        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 1, true ) 
+        call SetFrameTexture( GetFrameByName("TavernCMHero",Globalpick), GetFrameTexture(GetFrameByName("TavernBarHero",131),0), 2, true ) 
+        call SetFrameColourEx( GetFrameByName("TavernBarHero",131),0, 0xFF505050 )
+        call SetFrameColourEx( GetFrameByName("TavernBarHero",131),1, 0xFF505050 )
+        call SetFrameColourEx( GetFrameByName("TavernBarHero",131),2, 0xFF505050 )
+        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",131),0, 0xFF505050 )
+        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",131),1, 0xFF505050 )
+        call SetFrameColourEx( GetFrameByName("TavernBarHeroTitle",131),2, 0xFF505050 )
+        set Hero[y]=CreateUnit(PlayerV(y),udg_RH[131],GetRectCenterX(gg_rct_Rect1),GetRectCenterY(gg_rct_Rect1),0)
         call UnitInventorySetSize(Hero[y],10)
         set udg_Hero[y+1]=Hero[y]
         call W3MMD_Lite_Set_Integer(PlayerV(y),"Picked_hero",HeroSkin(udg_Hero[y+1]))
-        set udg_RH[136]=0
+        set udg_RH[131]=0
         set TavernPlayerPickAllow[y]=false
-        set TavernHeroId[136]=0
+        set TavernHeroId[131]=0
         call TriggerSleepAction(0.01)
         if GetLocalPlayer()==PlayerV(y) then
             if bu==udg_Button[4] then
@@ -42774,7 +42801,7 @@ call TavRole_Set('H00X',6)
 call TavRole_Set('H032',17)
 call TavRole_Set('H00Z',385)
 call TavRole_Set('H012',130)
-call TavRole_Set('H06D',130)
+call TavRole_Set('H06D',2)
 call TavRole_Set('H014',1029)
 call TavRole_Set('H00L',35)
 call TavRole_Set('H00N',49)
@@ -42903,28 +42930,7 @@ call TavRole_Set('HHit',22)
 call TavRole_Set('HHom',83)
 call TavRole_Set('HIor',6)
 call TavRole_Set('HGai',2069)
-call TavRole_Set('H06X',73)
-call TavRole_Set('H06V',17)
-call TavRole_Set('H06Z',5)
-call TavRole_Set('H16Z',5)
-call TavRole_Set('H06P',130)
-call TavRole_Set('H05E',130)
-call TavRole_Set('H15C',130)
-call TavRole_Set('H06R',33)
-call TavRole_Set('H26B',153)
-call TavRole_Set('H16B',153)
-call TavRole_Set('H12M',137)
-call TavRole_Set('H14H',9)
-call TavRole_Set('H06S',19)
-call TavRole_Set('H070',19)
-call TavRole_Set('H06Q',337)
-call TavRole_Set('H06N',35)
-call TavRole_Set('H05B',163)
-call TavRole_Set('H064',133)
-call TavRole_Set('Ho1O',99)
-call TavRole_Set('H05X',17)
-call TavRole_Set('H05Y',139)
-call TavRole_Set('H12G',257)
+call TavRole_Set('HSak',278)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -52421,6 +52427,7 @@ if cmb!=true then
         call IH('HHom',u,"ReplaceableTextures\\CommandButtons\\BTNHomura.blp")
         call IH('HIor',u,"ReplaceableTextures\\CommandButtons\\BTNIoriIcon.blp")
         call IH('HGai',u,"ReplaceableTextures\\CommandButtons\\BTNGuyHero.blp")
+        call IH('HSak',u,"ReplaceableTextures\\CommandButtons\\BTNSakuyaHero.blp")
         if GetUnitTypeId(u)=='HGai' then
             call ExecuteFunc("Guy_Preload")
         endif
@@ -59647,6 +59654,7 @@ function HomuraBlastFx takes unit hvSource,real hvX,real hvY,real hvZ,real hvYaw
         call HomuraBurstLayer("Minato-37.mdx",hvX+55.*Cos(hvYaw*bj_DEGTORAD),hvY+55.*Sin(hvYaw*bj_DEGTORAD),hvZ+45.,hvYaw,0.,0.68,2.2,195,0.28,0.)
         call HomuraBurstLayer("Others\\HakkeStart2.mdx",hvX,hvY,hvZ+33.,hvYaw,0.,0.76,1.8,185,0.3,0.)
         call HomuraWitchBurst("Guts\\[A]Explodeorange.mdx","stand",hvX,hvY,hvZ+32.,hvYaw,1.18,2,188,0.48)
+        call HomuraBurstLayer("war3mapImported\\A_P.blast2.mdx",hvX,hvY,hvZ+12.,hvYaw,0.,0.42,1.6,165,0.65,0.25)
     elseif hvKind==2 then
         call HomuraBurstLayer("Homura\\HomuraGrenadeBurst.mdx",hvX,hvY,hvZ+10.,hvYaw,0.,0.91,1.55,220,0.74,0.28)
         call HomuraBurstLayer("Homura\\HomuraBlastRing.mdx",hvX,hvY,hvZ+10.,hvYaw,0.,hvRadius/110.,3.4,155,0.36,0.18)
@@ -65010,6 +65018,13 @@ call CBS_RngSet('GyQ1',1000.,0.,0)
 call CBS_RngSet('GyW1',600.,0.,0)
 call CBS_RngSet('GyR1',0.,550.,2)
 call CBS_RngSet('GyT1',1000.,0.,0)
+call CBS_RngSet('SkD1',0.,350.,2)
+call CBS_RngSet('SkQ1',850.,120.,1)
+call CBS_RngSet('SkW1',0.,500.,2)
+call CBS_RngSet('SkE1',750.,0.,0)
+call CBS_RngSet('SkR1',0.,750.,2)
+call CBS_RngSet('SkT1',0.,1200.,2)
+call CBS_RngSet('SkT2',900.,0.,0)
 call CBS_RngLv('A02X',3,0.,0.)
 call CBS_RngLv('A02Q',1,800.,0.)
 call CBS_RngLv('A02Q',2,900.,0.)
@@ -267327,6 +267342,7 @@ function HomuraRocketTick takes nothing returns nothing
     local timer homuraRocketTimer=GetExpiredTimer()
     local integer homuraRocketId=GetHandleId(homuraRocketTimer)
     local unit homuraRocketCarrier=LoadUnitHandle(h,homuraRocketId,18)
+    local unit homuraRocketTail=LoadUnitHandle(h,homuraRocketId,20)
     local unit homuraLauncher=LoadUnitHandle(h,homuraRocketId,0)
     local effect homuraRocket=LoadEffectHandle(h,homuraRocketId,1)
     local effect homuraWarning=LoadEffectHandle(h,homuraRocketId,2)
@@ -267360,6 +267376,11 @@ function HomuraRocketTick takes nothing returns nothing
     local real homuraPushAngle
     local real homuraNewY
     local location homuraNewGround
+    local real homuraFlyAngle=0.
+    local real homuraFlyPitch=0.
+    local real homuraBackX=0.
+    local real homuraBackY=0.
+    local real homuraBackZ=0.
     if not WaveCancelled(homuraRocket) and udg_B and DU2 and GetUnitTypeId(homuraLauncher)!=0 then
         if homuraRocketSource!=null then
             set homuraNewX=WaveTargetX(homuraRocket)
@@ -267395,6 +267416,11 @@ function HomuraRocketTick takes nothing returns nothing
             set homuraRise=homuraRocketEndZ-homuraRocketBaseZ+homuraArc*(1.-2.*homuraFraction)
             set homuraArcX=homuraRocketStartX+(homuraDestinationX-homuraRocketStartX)*homuraFraction
             set homuraArcY=homuraRocketStartY+(homuraDestinationY-homuraRocketStartY)*homuraFraction
+            set homuraFlyAngle=Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)
+            set homuraFlyPitch=Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))
+            set homuraBackX=homuraArcX-65.*Cos(homuraFlyPitch)*Cos(homuraFlyAngle)
+            set homuraBackY=homuraArcY-65.*Cos(homuraFlyPitch)*Sin(homuraFlyAngle)
+            set homuraBackZ=homuraHeight-65.*Sin(homuraFlyPitch)
             if LoadBoolean(h,homuraRocketId,17) and homuraFrameLimit==24. then
                 if ModuloInteger(homuraRocketFrame,4)==0 then
                     call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.20,0.08,216,201,178,68)
@@ -267403,25 +267429,45 @@ function HomuraRocketTick takes nothing returns nothing
                     call SetSpecialEffectScale(homuraWarning,homuraRadius/88.5*RMaxBJ(0.08,(1.-homuraFraction)/0.35))
                 endif
             elseif not LoadBoolean(h,homuraRocketId,17) then
-                if ModuloInteger(homuraRocketFrame,2)==0 then
-                    call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,0.48,0.22,255,215,130,235)
-                endif
-                if ModuloInteger(homuraRocketFrame,3)==0 then
-                    call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.28,0.24,225,212,195,120)
-                endif
-                if homuraStopOnEnemy and ModuloInteger(homuraRocketFrame,3)==0 then
-                    call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,90.,0.44,2.2,155,0.18,0.08)
+                if homuraStopOnEnemy then
+                    if ModuloInteger(homuraRocketFrame,2)==0 then
+                        call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraArcX,homuraArcY,homuraHeight,homuraFlyAngle*bj_RADTODEG,0.48,0.22,255,215,130,235)
+                    endif
+                    if ModuloInteger(homuraRocketFrame,3)==0 then
+                        call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraArcX,homuraArcY,homuraHeight,0.,0.28,0.24,225,212,195,120)
+                    endif
+                    if ModuloInteger(homuraRocketFrame,3)==0 then
+                        call HomuraBurstLayer("Others\\wind3.mdx",homuraArcX,homuraArcY,homuraHeight,homuraFlyAngle*bj_RADTODEG,90.,0.44,2.2,155,0.18,0.08)
+                    endif
+                else
+                    if ModuloInteger(homuraRocketFrame,2)==0 then
+                        call HomuraFxAt("Others\\hit-juhuang-lizi.mdx",homuraBackX,homuraBackY,homuraBackZ,homuraFlyAngle*bj_RADTODEG,0.40,0.20,255,215,130,220)
+                    endif
+                    if ModuloInteger(homuraRocketFrame,3)==0 then
+                        call HomuraFxAt("Others\\SmokeFuzzy1.mdx",homuraBackX,homuraBackY,homuraBackZ,0.,0.18,0.22,225,212,195,95)
+                    endif
+                    if ModuloInteger(homuraRocketFrame,4)==0 then
+                        call HomuraBurstLayer("Others\\wind3.mdx",homuraBackX,homuraBackY,homuraBackZ,homuraFlyAngle*bj_RADTODEG,90.-homuraFlyPitch*bj_RADTODEG,0.62,2.0,145,0.24,0.10)
+                    endif
                 endif
             endif
             call SetSpecialEffectPositionWithZ(homuraRocket,homuraArcX,homuraArcY,homuraHeight)
-            call SetSpecialEffectOrientation(homuraRocket,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG,0.)
+            call SetSpecialEffectOrientation(homuraRocket,homuraFlyAngle*bj_RADTODEG,homuraFlyPitch*bj_RADTODEG,0.)
             if homuraRocketCarrier!=null then
                 call SetUnitXY_1(homuraRocketCarrier,homuraArcX,homuraArcY,false)
                 if OwnerOf(homuraRocketCarrier)!=OwnerOf(homuraRocketSource) then
                     call SetUnitOwner(homuraRocketCarrier,OwnerOf(homuraRocketSource),false)
                 endif
                 call SetUnitFlyHeight(homuraRocketCarrier,homuraHeight-GetTerrainZ(homuraArcX,homuraArcY),0.)
-                call SetUnitOrientation(homuraRocketCarrier,Atan2(homuraDestinationY-homuraRocketStartY,homuraDestinationX-homuraRocketStartX)*bj_RADTODEG,Atan2(homuraRise,SR1(homuraRocketStartX,homuraRocketStartY,homuraDestinationX,homuraDestinationY))*bj_RADTODEG,0.)
+                call SetUnitOrientation(homuraRocketCarrier,homuraFlyAngle*bj_RADTODEG,homuraFlyPitch*bj_RADTODEG,0.)
+            endif
+            if homuraRocketTail!=null then
+                call SetUnitXY_1(homuraRocketTail,homuraBackX,homuraBackY,false)
+                if OwnerOf(homuraRocketTail)!=OwnerOf(homuraRocketSource) then
+                    call SetUnitOwner(homuraRocketTail,OwnerOf(homuraRocketSource),false)
+                endif
+                call SetUnitFlyHeight(homuraRocketTail,homuraBackZ-GetTerrainZ(homuraBackX,homuraBackY),0.)
+                call SetUnitOrientation(homuraRocketTail,homuraFlyAngle*bj_RADTODEG,homuraFlyPitch*bj_RADTODEG,0.)
             endif
             call SaveInteger(h,homuraRocketId,9,homuraRocketFrame)
             if homuraStopOnEnemy then
@@ -267530,6 +267576,9 @@ function HomuraRocketTick takes nothing returns nothing
                     call RemoveUnit(homuraRocketCarrier)
                 endif
             endif
+            if homuraRocketTail!=null then
+                call RemoveUnit(homuraRocketTail)
+            endif
             call SetSpecialEffectVisible(homuraRocket,false)
             call DestroyEffect(homuraRocket)
         endif
@@ -267540,6 +267589,7 @@ function HomuraRocketTick takes nothing returns nothing
         call TSE_DestroyTimer(homuraRocketTimer)
     endif
     set homuraRocketCarrier=null
+    set homuraRocketTail=null
     set homuraRocketSource=null
     set homuraBlastTarget=null
     set homuraBlastGroup=null
@@ -267556,6 +267606,7 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     local real homuraStartY=GetUnitY(homuraCaster)
     local real homuraShotAngle=Atan2(homuraTargetY-homuraStartY,homuraTargetX-homuraStartX)
     local unit homuraRocketCarrier=null
+    local unit homuraRocketTail=null
     local group homuraRocketVisuals=null
     local effect homuraCastRocket=null
     local effect homuraCastWarning=null
@@ -267578,6 +267629,13 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
             call SetUnitScale(homuraRocketCarrier,1.6,1.6,1.6)
         else
             call SetUnitScale(homuraRocketCarrier,1.5,1.5,1.5)
+            set homuraRocketTail=CreateUnit(OwnerOf(homuraCaster),'hHmB',homuraStartX,homuraStartY,homuraShotAngle*bj_RADTODEG)
+            call SetUnitModel(homuraRocketTail,"Sinon_Bullet.mdl")
+            call UnitEnableAutoOrientation(homuraRocketTail,false)
+            call SetUnitScale(homuraRocketTail,2.6,2.6,2.6)
+            call SetUnitVertexColor(homuraRocketTail,255,195,120,210)
+            call SetUnitFlyHeight(homuraRocketTail,GetUnitZ(homuraCaster)-GetTerrainZ(homuraStartX,homuraStartY)+85.,0.)
+            call SaveUnitHandle(h,homuraCastId,20,homuraRocketTail)
         endif
         call SetUnitFlyHeight(homuraRocketCarrier,GetUnitZ(homuraCaster)-GetTerrainZ(homuraStartX,homuraStartY)+85.,0.)
         call SetUnitAnimationByIndex(homuraRocketCarrier,1)
@@ -267626,10 +267684,14 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     if homuraRocketCarrier!=null then
         set homuraRocketVisuals=CreateGroup()
         call GroupAddUnit(homuraRocketVisuals,homuraRocketCarrier)
+        if homuraRocketTail!=null then
+            call GroupAddUnit(homuraRocketVisuals,homuraRocketTail)
+        endif
         call SaveGroupHandle(HH,GetHandleId(homuraCastRocket),StringHash("WaveVisuals"),homuraRocketVisuals)
     endif
     call TSE_TimerStartOwned(homuraCastTimer,0.025,true,function HomuraRocketTick,OwnerOf(homuraCaster))
     set homuraRocketCarrier=null
+    set homuraRocketTail=null
     set homuraRocketVisuals=null
     set homuraGround=null
     set homuraCastRocket=null
@@ -328630,6 +328692,35 @@ call LANG_A('GyW1',1,2,"Guy leaps onto the enemy and strikes six times from diff
 call LANG_A('GyW1',1,3,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
 call LANG_A('GyW1',1,4,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
 call LANG_A('GyW1',3,0,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
+call LANG_A('SkQ1',1,0,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 1.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 9 sec.|r")
+call LANG_A('SkQ1',1,1,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 2×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 8 sec.|r")
+call LANG_A('SkQ1',1,2,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 2.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 7 sec.|r")
+call LANG_A('SkQ1',1,3,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 3×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 6 sec.|r")
+call LANG_A('SkQ1',1,4,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 5 sec.|r")
+call LANG_A('SkQ1',3,0,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 1.5/2/2.5/3/3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 9/8/7/6/5 sec.|r")
+call LANG_A('SkW1',1,0,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 14 sec.|r")
+call LANG_A('SkW1',1,1,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 12.5 sec.|r")
+call LANG_A('SkW1',1,2,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 11 sec.|r")
+call LANG_A('SkW1',1,3,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 9.5 sec.|r")
+call LANG_A('SkW1',1,4,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 8 sec.|r")
+call LANG_A('SkW1',3,0,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 14/12.5/11/9.5/8 sec.|r")
+call LANG_A('SkE1',1,0,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 14 sec.|r")
+call LANG_A('SkE1',1,1,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 12 sec.|r")
+call LANG_A('SkE1',1,2,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 10 sec.|r")
+call LANG_A('SkE1',1,3,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 8 sec.|r")
+call LANG_A('SkE1',1,4,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 6 sec.|r")
+call LANG_A('SkE1',3,0,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 14/12/10/8/6 sec.|r")
+call LANG_A('SkR1',1,0,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 10"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 28 sec.|r")
+call LANG_A('SkR1',1,1,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 15"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 25 sec.|r")
+call LANG_A('SkR1',1,2,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 20"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 3×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 22 sec.|r")
+call LANG_A('SkR1',1,3,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 25"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 19 sec.|r")
+call LANG_A('SkR1',1,4,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 30"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 4×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 16 sec.|r")
+call LANG_A('SkR1',3,0,"Passive: 12 sec. timer and 4-sec. delayed afterimage. Active: recalls to afterimage, throws a fan of knives, and restores 10/15/20/25/30% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2/2.5/3/3.5/4×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 28/25/22/19/16 sec.|r")
+call LANG_A('SkT1',1,0,"Stops time in a wide radius, spending accumulated timer seconds 1:1 to sustain it; cannot be cancelled early. Inside the zone, Sakuya gains 2x movement speed (exceeding the speed limit) and T swaps to T2. Does not affect Remilia Scarlet or units with strong Time Stop resistance. [In development]|n|n"+"|cFF00A5FFAoE: 1200|nCooldown: 70 sec.|r")
+call LANG_A('SkT1',3,0,"Stops time in a wide radius, spending accumulated timer seconds 1:1; swaps T to T2 and grants 2x MS. Does not affect Remilia Scarlet or units with strong Time Stop resistance. [In development]|n|n|cFF00A5FFAoE: 1200|nCooldown: 70 sec.|r")
+call LANG_A('SkT2',1,0,"During Time Stop, scatters knives around the target every 2 sec.; when Time Stop ends, the knives fly into the target with a stun and drop knives on the ground. [In development]|n|n|cFF00A5FFDamage: 3×|r|c0055FF55AGI|r|n|cFF00A5FFStun: 1.5 sec.|nRange: 900|nCooldown: 2 sec.|r")
+call LANG_A('SkD1',1,0,"Passive: -30% max HP permanently; defensive effects (breakers, Medusa, Vongola Storm, etc.) expire 50% faster. Picking up a knife deals AoE damage around Sakuya. [In development]|n|n|cFF00A5FFPickup Damage: 1.5×|r|c0055FF55AGI|r|n|cFF00A5FFAoE: 350|r")
+call LANG_A('SkF1',1,0,"Toggleable ability (available from level 16, spends timer): Sakuya's afterimage begins copying knife throws from Q, W, R (on R, the clone swaps positions early without the 4 sec. delay), and T2. [In development]|n|n|cFF00A5FFCooldown: 1 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
@@ -328680,6 +328771,8 @@ call LANG_It('I00D',2,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP re
 call LANG_It('I00D',3,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP recovery efficiency by 15%. |n|nAbility: \"Extreme Recovery\" - Instantly restores the target 20% of their Max HP. Using -itemsc, you can target allies.|n|nRange: 200|nCD: 30 sec.")
 call LANG_It('I00E',0,"Upgrade Item")
 call LANG_It('I00E',1,"Upgrade Item")
+endfunction
+function LANG_Data89 takes nothing returns nothing
 call LANG_It('I00E',2,"Upgrade Item")
 call LANG_It('I00E',3,"Upgrade Item")
 call LANG_It('I00F',0,"Vongola Mist Ring, Rank D")
@@ -328709,8 +328802,6 @@ call LANG_It('I00K',3,"Increase |c0077FFFFINT|r by 45 and |c00FF5555STR|r by 30.
 call LANG_It('I00L',0,"Vongola Cloud Ring, Rank D")
 call LANG_It('I00L',1,"Vongola Cloud Ring, Rank D")
 call LANG_It('I00L',2,"Increase |c003CFF3CAGI|r by 10 and |c00FF5555STR|r by 5.")
-endfunction
-function LANG_Data89 takes nothing returns nothing
 call LANG_It('I00L',3,"Increase |c003CFF3CAGI|r by 10 and |c00FF5555STR|r by 5.")
 call LANG_It('I00M',0,"Vongola Cloud Ring, Rank C")
 call LANG_It('I00M',1,"Vongola Cloud Ring, Rank C")
@@ -328832,6 +328923,8 @@ call LANG_It('I01F',0,"Boots of Speed")
 call LANG_It('I01F',1,"Boots of Speed")
 call LANG_It('I01F',2,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
 call LANG_It('I01F',3,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
+endfunction
+function LANG_Data90 takes nothing returns nothing
 call LANG_It('I01G',0,"Boots of Speed (Recipe)")
 call LANG_It('I01G',1,"Boots of Speed (Recipe)")
 call LANG_It('I01G',2,"Speed up the movement of the hero by 100, DEF by 5 and |c00FFFF66AllStat|r by 15|n|nRequires: Walking Boots, Vongola Gloves, Recipe.")
@@ -328861,8 +328954,6 @@ call LANG_It('I01M',3,"Increase |c00FFFF66AllStat|r by 14.")
 call LANG_It('I01N',0,"Medal of Courage (Recipe)")
 call LANG_It('I01N',1,"Medal of Courage (Recipe)")
 call LANG_It('I01N',2,"Increase |c00FFFF66AllStat|r by 14.|n|nRequires: Robe of the Sage, Boots of Agility, Bracers of Strength.")
-endfunction
-function LANG_Data90 takes nothing returns nothing
 call LANG_It('I01N',3,"Increase |c00FFFF66AllStat|r by 14.|n|nRequires: Robe of the Sage, Boots of Agility, Bracers of Strength.")
 call LANG_It('I01O',0,"Sandai Kitetsu")
 call LANG_It('I01O',1,"Sandai Kitetsu")
@@ -328984,6 +329075,8 @@ call LANG_It('I02H',0,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',1,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',2,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02H',3,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
+endfunction
+function LANG_Data91 takes nothing returns nothing
 call LANG_It('I02I',0,"Sealed Hell Ring: \"Soul Eater\"")
 call LANG_It('I02I',1,"Sealed Hell Ring: \"Soul Eater\"")
 call LANG_It('I02I',2,"Increases attack by 35, AS by 30%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
@@ -329013,8 +329106,6 @@ call LANG_It('I02O',1,"Hell Ring: \"Demonic Eye\", Rank A")
 call LANG_It('I02O',2,"Increases DEF by 12, HP regen by 28, HP 400, |c00FFFF66AllStat|r by 18.")
 call LANG_It('I02O',3,"Increases DEF by 12, HP regen by 28, HP 400, |c00FFFF66AllStat|r by 18.")
 call LANG_It('I02P',0,"Sealed Hell Ring: \"Demonic Eye\"")
-endfunction
-function LANG_Data91 takes nothing returns nothing
 call LANG_It('I02P',1,"Sealed Hell Ring: \"Demonic Eye\"")
 call LANG_It('I02P',2,"Increases DEF by 15, HP regen by 28, HP 400, |c00FFFF66AllStat|r by 20.")
 call LANG_It('I02P',3,"Increases DEF by 15, HP regen by 28, HP 400, |c00FFFF66AllStat|r by 20.")
@@ -329136,6 +329227,8 @@ call LANG_It('I03H',2,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03H',3,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03I',0,"Vongola Gloves Level 3")
 call LANG_It('I03I',1,"Vongola Gloves Level 3")
+endfunction
+function LANG_Data92 takes nothing returns nothing
 call LANG_It('I03I',2,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I03I',3,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I03J',0,"Vongola Gloves Level 4")
@@ -329165,8 +329258,6 @@ call LANG_It('I03O',3,"Increase |c00FF5555STR|r and |c0077FFFFINT|r by 35, Attac
 call LANG_It('I03P',0,"Time Sphere")
 call LANG_It('I03P',1,"Time Sphere")
 call LANG_It('I03P',2,"Increases |c00FFFF66AllStat|r by 30 and grants the Time Resistant class while held. The hero keeps any innate class after dropping the sphere.|n|nActive: \"Health Rewind\" restores 25% of the health lost over the last 4 sec. Self-cast only.|n|nMana: 100|nCooldown: 25 sec.")
-endfunction
-function LANG_Data92 takes nothing returns nothing
 call LANG_It('I03P',3,"Increases |c00FFFF66AllStat|r by 30 and grants the Time Resistant class while held. The hero keeps any innate class after dropping the sphere.|n|nActive: \"Health Rewind\" restores 25% of the health lost over the last 4 sec. Self-cast only.|n|nMana: 100|nCooldown: 25 sec.")
 call LANG_It('ITS0',0,"Time Sphere (Recipe)")
 call LANG_It('ITS0',1,"Time Sphere (Recipe)")
@@ -329288,6 +329379,8 @@ call LANG_It('I04B',2,"Increases damage dealt by 40, reduces DEF of enemies with
 call LANG_It('I04B',3,"Increases damage dealt by 40, reduces DEF of enemies within 500 by 9, |c00FFFF66AllStat|r by 9.")
 call LANG_It('I04C',0,"Hell Ring: \"666\", Rank A")
 call LANG_It('I04C',1,"Hell Ring: \"666\", Rank A")
+endfunction
+function LANG_Data93 takes nothing returns nothing
 call LANG_It('I04C',2,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I04C',3,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I04D',0,"Sealed Hell Ring: \"666\"")
@@ -329317,8 +329410,6 @@ call LANG_It('I04I',3,"Increases |c00FFFF66AllStat|r by 20, mana regen by 50%, a
 call LANG_It('I04J',0,"Security Droid mk.II (Recipe)")
 call LANG_It('I04J',1,"Security Droid mk.II (Recipe)")
 call LANG_It('I04J',2,"Increases |c00FFFF66AllStat|r by 20, mana regen by 50%, and HP by 10. Active ability: \"Guard droid\" - places a ward in the specified area, for 80 sec.|n|nCooldown: 25 sec.|n|nRequires: Security Droid x2, Upgrade an item.")
-endfunction
-function LANG_Data93 takes nothing returns nothing
 call LANG_It('I04J',3,"Increases |c00FFFF66AllStat|r by 20, mana regen by 50%, and HP by 10. Active ability: \"Guard droid\" - places a ward in the specified area, for 80 sec.|n|nCooldown: 25 sec.|n|nRequires: Security Droid x2, Upgrade an item.")
 call LANG_It('I04K',2,"Speed up the movement of the hero by 60.")
 call LANG_It('I04K',3,"Speed up the movement of the hero by 60.")
@@ -329440,6 +329531,8 @@ call LANG_It('I05D',0,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',1,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',2,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
 call LANG_It('I05D',3,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
+endfunction
+function LANG_Data94 takes nothing returns nothing
 call LANG_It('I05E',0,"Sun Mare Ring, Rank B")
 call LANG_It('I05E',1,"Sun Mare Ring, Rank B")
 call LANG_It('I05E',2,"Increase |c00FF5555STR|r by 20 HP regen: 12% of |c0077FFFFINT|r.")
@@ -329469,8 +329562,6 @@ call LANG_It('I05K',1,"Storm Mare Ring, Rank B")
 call LANG_It('I05K',2,"Increase |c0077FFFFINT|r, |c003CFF3CAGI|r by 25, 25% of damage dealt are done in 600 AoE to adjacent enemies. CD: 2 sec.")
 call LANG_It('I05K',3,"Increase |c0077FFFFINT|r, |c003CFF3CAGI|r by 25, 25% of damage dealt are done in 600 AoE to adjacent enemies. CD: 2 sec.")
 call LANG_It('I05L',0,"Storm Mare Ring, Rank A")
-endfunction
-function LANG_Data94 takes nothing returns nothing
 call LANG_It('I05L',1,"Storm Mare Ring, Rank A")
 call LANG_It('I05L',2,"Increase |c0077FFFFINT|r, |c003CFF3CAGI|r by 30, 30% of damage dealt are done in 600 AoE to adjacent enemies. CD: 2 sec.")
 call LANG_It('I05L',3,"Increase |c0077FFFFINT|r, |c003CFF3CAGI|r by 30, 30% of damage dealt are done in 600 AoE to adjacent enemies. CD: 2 sec.")
@@ -329592,6 +329683,8 @@ call LANG_It('I06G',2,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06G',3,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06H',0,"Saiyan Armor")
 call LANG_It('I06H',1,"Saiyan Armor")
+endfunction
+function LANG_Data95 takes nothing returns nothing
 call LANG_It('I06H',2,"Increase DEF by 10")
 call LANG_It('I06H',3,"Increase DEF by 10")
 call LANG_It('I06I',0,"Scouter")
@@ -329621,8 +329714,6 @@ call LANG_It('I06N',3,"Increase movement speed by 20%, stat by 10.")
 call LANG_It('I06O',0,"Dark Grail")
 call LANG_It('I06O',1,"Dark Grail")
 call LANG_It('I06O',2,"MS +25%, Regeneration +25, DEF +10, AoE +1500, |c00FFFF66AllStat|r +30|n|nActive: \"Healing\" - gradually restores 1000 + Level * 20. HP to all allies for 6 sec. within a radius of 1000. Cannot be used again on affected targets for 15 seconds after it ends.|n|nCDR: 45 sec")
-endfunction
-function LANG_Data95 takes nothing returns nothing
 call LANG_It('I06O',3,"MS +25%, Regeneration +25, DEF +10, AoE +1500, |c00FFFF66AllStat|r +30|n|nActive: \"Healing\" - gradually restores 1000 + Level * 20. HP to all allies for 6 sec. within a radius of 1000. Cannot be used again on affected targets for 15 seconds after it ends.|n|nCDR: 45 sec")
 call LANG_It('I06P',0,"Dark Grail (Recipe)")
 call LANG_It('I06P',1,"Dark Grail (Recipe)")
@@ -329744,6 +329835,8 @@ call LANG_It('IBSR',3,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80
 call LANG_It('IAoF',0,"Heart of Fafnir")
 call LANG_It('IAoF',1,"Heart of Fafnir")
 call LANG_It('IAoF',2,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
+endfunction
+function LANG_Data96 takes nothing returns nothing
 call LANG_It('IAoF',3,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
 call LANG_It('IAFR',0,"Heart of Fafnir (Recipe)")
 call LANG_It('IAFR',1,"Heart of Fafnir (Recipe)")
@@ -329773,8 +329866,6 @@ call LANG_It('IPlA',0,"Perfect Amulet")
 call LANG_It('IPlA',1,"Perfect Amulet")
 call LANG_It('IPlA',2,"Increases |c00FFFF66AllStat|r by 15, |c003CFF3CAGI|r and |c00FF5555STR|r by an additional 10, HP and MP by 1000, DEF by 5, MP recovery by 10%, and HP Regen by 5. When dealing damage, restores HP equal to 7.5% of the damage and MP equal to 10%.|nThis effect does not stack with other amulets or Blood "+"Sphere.|n")
 call LANG_It('IPlA',3,"Increases |c00FFFF66AllStat|r by 15, |c003CFF3CAGI|r and |c00FF5555STR|r by an additional 10, HP and MP by 1000, DEF by 5, MP recovery by 10%, and HP Regen by 5. When dealing damage, restores HP equal to 7.5% of the damage and MP equal to 10%.|nThis effect does not stack with other amulets or Blood "+"Sphere.|n")
-endfunction
-function LANG_Data96 takes nothing returns nothing
 call LANG_It('IPlR',0,"Perfect Amulet (Recipe)")
 call LANG_It('IPlR',1,"Perfect Amulet (Recipe)")
 call LANG_It('IPlR',2,"Increases |c00FFFF66AllStat|r by 15, |c003CFF3CAGI|r and |c00FF5555STR|r by an additional 10, HP and MP by 1000, DEF by 5, MP recovery by 10%, and HP Regen by 5. When dealing damage, restores HP equal to 7.5% of the damage and MP equal to 10%.|nThis effect does not stack with other amulets or Blood "+"Sphere.|n|nRequires: Golden Amulet, Silver Amulet, Recipe.")
@@ -329896,6 +329987,8 @@ call LANG_U('H01M',3,"Dante is a legendary demon hunter. The son of the demon Sp
 call LANG_U('H01N',3,"Dante is the main protagonist of the Devil May Cry series. The son of the demon Sparda and the earthly woman Eve. He has an older twin brother Virgil. Dante is none other than a demon hunter; he is chasing those who killed his mother and enslaved his brother.")
 call LANG_U('H01R',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
 call LANG_U('H01S',0,"Dante")
+endfunction
+function LANG_Data97 takes nothing returns nothing
 call LANG_U('H01S',2,"Dante")
 call LANG_U('H01S',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
 call LANG_U('H027',3,"Oma Shu is a 17-year-old Tokyo high school student who got the ability to control the voids of people and saved the whole world from the \"Apocalypse Virus\".|n|nRole: Caster, Carry, Support, Disabler|n|n")
@@ -329925,8 +330018,6 @@ call LANG_U('H02P',3,"Trafalgar Law is the captain of the Heart Pirates, a forme
 call LANG_U('H02R',3,"Gaara is the 5th Kazekage of the Sand Village.|n|nRole: Caster, Durable, Disabler, Exhauster|n|n")
 call LANG_U('H02S',3,"Borsalino - 1 of the Marine Admirals, ate the \"Pika Pika no Mi\" fruit and became a \"light man\".|n|nRole: Carry, Caster, Escape, Assassin|n|n")
 call LANG_U('H02U',3,"Kuzan, a former Marine Admiral, ate the \"Hie Hie no Mi\" fruit and became an \"Ice Man\".|n|nRole: Caster, Disabler|n|n")
-endfunction
-function LANG_Data97 takes nothing returns nothing
 call LANG_U('H02V',3,"Stile Magnus is one of the warriors of the Anglican-Protistant Church.|n|nRole: Caster, Carry, Disabler, Durable|n|n")
 call LANG_U('H02X',3,"Killer Bee, the jinchuriki of the Eight-Tails, has mastered the eight-sword style.|n|nRole: Assassin, Durable, Disabler, Swordsman|n|n")
 call LANG_U('H02Y',3,"Genkishi - one of the pseudo-funeral wreaths, master of illusions and 4 swords.|n|nRole: Carry, Caster, Exhauster, Swordsman|n|n")
@@ -330048,6 +330139,8 @@ call LANG_U('H06V',3,"Gray is an Ice Creation Mage of the Fairy Tail Guild.|n|nR
 call LANG_U('H06W',3,"Shana is a supporter of the fire mist, whose task is to protect the world from collapse.|n|nRole: Caster, Carry, Disabler, Exhauster, Swordsman|n|n")
 call LANG_U('H06X',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
 call LANG_U('H06Y',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
+endfunction
+function LANG_Data98 takes nothing returns nothing
 call LANG_U('H06Z',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H16Z',3,"Scathach - Cu Chulainn's mentor, wields Gae Bolg masterfully.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H070',3,"Gilgamesh is a servant called in the fourth war.|n|nRole: Caster|n|n")
@@ -330077,8 +330170,6 @@ call LANG_U('H34X',3,"Tobirama is the 2th Hokage of the village hidden in the le
 call LANG_U('H35Z',3,"Yoruichi is the former captain of the 2nd Division and the princess of the Shihōin clan.|n|nRole: Caster, Assassin, Exhauster|n|n")
 call LANG_U('H35X',3,"Yoruichi is the former captain of the 2nd Division and the princess of the Shihōin clan.|n|nRole: Caster, Assassin, Exhauster|n|n")
 call LANG_U('HHSN',3,"Hashirama Senju is a member of the famed Senju clan. Founded Konoha with members of his clan and childhood friend and rival Madara Uchiha and the Uchiha clan.|n|nRole: Caster, Disabler, Support, Durable|n|n")
-endfunction
-function LANG_Data98 takes nothing returns nothing
 call LANG_U('HHSG',3,"Madara Uchiha, one of the founders of the Leaf Village, left his village to implement the \"Eye of the Moon\" plan.|n|nRole: Caster, Disabler, Support, Durable|n|n")
 call LANG_U('HDSN',3,"Danzō Shimura was the elder of the Hidden Leaf. As the founder and leader of the Root, Danzō earned notoriety as the Darkness of the Shinobi.|n|nRole: Caster, Disabler, Support|n|n")
 call LANG_U('HBGN',3,"Goku Black is the result of Zamasu's soul being transferred into Goku's body.|n|nRole: Caster, Disabler|n|n")
@@ -330162,6 +330253,7 @@ call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She cur
 call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
 call LANG_U('HGai',2,"Might Guy")
 call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
+call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time. [In development]|n|nRole: Assassin, Carry, Disabler, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
 call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
@@ -330199,6 +330291,8 @@ call LANG_B('B014',1,"Strawberry yogurt.")
 call LANG_B('B017',0,"Poison (taking 1 damage)")
 call LANG_B('B017',1,"Poison (taking 1 damage)")
 call LANG_B('B019',0,"Poison (taking 2 damage)")
+endfunction
+function LANG_Data99 takes nothing returns nothing
 call LANG_B('B019',1,"Poison (taking 2 damage)")
 call LANG_B('B01E',1,"This warrior is slowed down by the flames of rain.")
 call LANG_B('B01G',1,"This warrior is protected from damage.")
@@ -330229,8 +330323,6 @@ call LANG_B('B02O',1,"Hell Ring")
 call LANG_B('B02P',0,"Hell Ring")
 call LANG_B('B02P',1,"Hell Ring")
 call LANG_B('B02Q',0,"Hell Ring: \"Demonic Eye\"")
-endfunction
-function LANG_Data99 takes nothing returns nothing
 call LANG_B('B02Q',1,"All physical damage received is returned to the enemy.")
 call LANG_B('B02R',0,"Acceleration")
 call LANG_B('B02R',1,"Ayasa's acceleration")
@@ -330351,6 +330443,8 @@ call LANG_B('BWE0',1,"This warrior deals bonus damage and stuns.")
 call LANG_B('Bgf1',1,"Fatigue.")
 call LANG_B('Bgf2',1,"Slow 90%.")
 call LANG_B('Bgf3',1,"Silence.")
+endfunction
+function LANG_Data100 takes nothing returns nothing
 call LANG_B('Bsl1',1,"This warrior is slowed.")
 call LANG_B('Bsl6',1,"This warrior is slowed.")
 call LANG_B('Bsl7',1,"This warrior is slowed.")
@@ -330381,8 +330475,6 @@ call LANG_B('I14b',1,"Mousse recharge")
 call LANG_B('I24b',0,"Set recharge")
 call LANG_B('I24b',1,"Set recharge")
 call LANG_B('IHYb',0,"Yukirin's Hourglass")
-endfunction
-function LANG_Data100 takes nothing returns nothing
 call LANG_B('IHYb',1,"This unit's health regeneration efficiency has been reduced by 25/50/75%. Depending on the level of this buff.")
 call LANG_B('IO3b',0,"Weighty Argument")
 call LANG_B('IO3b',1,"This unit's health regeneration efficiency has been reduced by 25%.")
@@ -330461,9 +330553,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.3 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
