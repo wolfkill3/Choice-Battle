@@ -310459,8 +310459,7 @@ function Sak_SpawnKnife takes unit skU,real skX,real skY returns nothing
     endif
     set skCx=Sak_ClampX(skX)
     set skCy=Sak_ClampY(skY)
-    set skK=CreateUnit(OwnerOf(skU),'dM03',skCx,skCy,GetRandomReal(0.,360.))
-    call UnitRemoveAbility(skK,'Aloc')
+    set skK=CreateUnit(OwnerOf(skU),'cdm1',skCx,skCy,GetRandomReal(0.,360.))
     call UnitAddAbility(skK,'Avul')
     set skUid=GetHandleId(skU)
     set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
@@ -310526,9 +310525,9 @@ function Sak_QTick takes nothing returns nothing
         set skEff=null
         return
     endif
-    set skX=skX+30.*Cos(skAng)
-    set skY=skY+30.*Sin(skAng)
-    set skDist=skDist+30.
+    set skX=skX+48.*Cos(skAng)
+    set skY=skY+48.*Sin(skAng)
+    set skDist=skDist+48.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,60.)
     set skGrp=CreateGroup()
@@ -310731,7 +310730,6 @@ function Sak_LaunchRFan takes unit skU,real skSx,real skSy,real skBaseAng,intege
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
         call SetSpecialEffectZ(skEff,55.)
         call SetSpecialEffectOrientation(skEff,skAng*bj_RADTODEG,0.,0.)
-        call SetSpecialEffectMatrixScale(skEff,1.15,0.68,0.68)
         call TSE_EffFreeze(skEff)
         set skHitG=CreateGroup()
         set skT=CreateTimer()
@@ -310978,7 +310976,6 @@ function Sak_LaunchQ takes unit skU,real skSx,real skSy,real skAng,integer skLv 
     set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
     call SetSpecialEffectZ(skEff,60.)
     call SetSpecialEffectOrientation(skEff,skAng*bj_RADTODEG,0.,0.)
-    call SetSpecialEffectMatrixScale(skEff,1.15,0.68,0.68)
     call TSE_EffFreeze(skEff)
     set skT=CreateTimer()
     set skTid=GetHandleId(skT)
@@ -311013,7 +311010,6 @@ function Sak_LaunchW takes unit skU,real skSx,real skSy,real skAng returns nothi
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
         call SetSpecialEffectZ(skEff,45.)
         call SetSpecialEffectOrientation(skEff,skTx*bj_RADTODEG,0.,0.)
-        call SetSpecialEffectMatrixScale(skEff,1.10,0.66,0.66)
         call TSE_EffFreeze(skEff)
         set skT=CreateTimer()
         set skTid=GetHandleId(skT)
@@ -311087,7 +311083,6 @@ function Sak_T2Tick takes nothing returns nothing
                 call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
                 call SetSpecialEffectZ(skEff,skCurZ)
                 call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
-                call SetSpecialEffectMatrixScale(skEff,1.15,0.68,0.68)
             endif
             set skEff=null
             set skI=skI+1
@@ -311115,7 +311110,6 @@ function Sak_T2Tick takes nothing returns nothing
                 call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
                 call SetSpecialEffectZ(skEff,skCurZ)
                 call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
-                call SetSpecialEffectMatrixScale(skEff,1.15,0.68,0.68)
                 set skAlive=skAlive+1
             endif
         endif
@@ -311186,7 +311180,6 @@ function Sak_LaunchT2 takes unit skU,unit skTar,real skOff returns nothing
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
         call SetSpecialEffectZ(skEff,skCurZ)
         call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
-        call SetSpecialEffectMatrixScale(skEff,1.15,0.68,0.68)
         call SaveEffectHandle(HH,skTid,10+skI,skEff)
         set skEff=null
         set skI=skI+1
@@ -311390,7 +311383,7 @@ function SakuyaCast takes nothing returns nothing
                     set skE=FirstOfGroup(skGrp)
                     exitwhen skE==null
                     call GroupRemoveUnit(skGrp,skE)
-                    if skE!=skU and UnitIsAlive(skE) and GetUnitTypeId(skE)!='dM03' and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
+                    if skE!=skU and UnitIsAlive(skE) and GetUnitTypeId(skE)!='cdm1' and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
                         set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
                         if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=850. and skD<skBestUd then
                             set skBestUd=skD
