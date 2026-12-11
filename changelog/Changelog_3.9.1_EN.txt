@@ -1,0 +1,30 @@
+@here
+3.9.1
+- Moved localization and sound loading off the loading screen to the start of the game to prevent loading-screen freezes and crashes; `-ff` and mode selection timers shifted to 30 and 36 sec.
+- Judges (`-take` / `-take N`) can now take slots of players who left before hero selection, as well as empty slots via `-take N`, in any game mode.
+- Fixed ability preview selection when multiple abilities share the same icon.
+- Fixed a rare game crash when removing or switching abilities.
+- Fixed Time Stop behavior: effects and projectiles resume cleanly after Time Stop ends, and newly applied debuffs are properly paused during Time Stop.
+
+**Heroes**
+**Hit**
+- Approach dash (T) is now properly cancelled when a round or duel ends.
+
+**Homura Akemi**
+- Fixed cases where basic attacks dealt zero damage or stalled when switching weapons or forms; enabled projectile homing and fixed bow range scaling in Devil form.
+- Upgraded base form visuals (Q shield, bullet/bazooka trails and hit impacts; W muzzle flashes, shell sparks, air rings and burst trails; E rocket trail; D blink; R/Q grenades; T time stop).
+- Q bazooka and sniper rifle shot windup sped up 2x (from 1.0 to 0.5 sec.).
+- Lethal damage save (G) now fully zeroes the lethal hit; flash grenade no longer applies its debuff to dead targets.
+
+**Iori Yagami**
+- Base movement speed reduced from 240 to 220.
+- Base damage of F and G combos reduced by 50%; from level 25, F and G gain a 2x bonus damage multiplier (half damage before level 25, same as before from level 25).
+- D now levels together with R.
+- R can now be aimed by right-clicking during the channel (press S to fire early).
+
+**Kirei**
+- Fixed passive ability check against Gilgamesh forms.
+
+**Might Guy**
+- **Gate F (Omote Renge / Asakujaku / Sekizo: Night Guy):** cast range reduced to 850; Omote Renge and Asakujaku cooldown increased to 25 sec. Base F (Soshuga) is unchanged.
+- Fixed overlapping grabs so ending a previous grab no longer releases a newer active grab.
