@@ -103100,24 +103100,24 @@ local timer panelTimer=GetExpiredTimer()
 local integer panelId=GetHandleId(panelTimer)
 local unit caster=Hero[LoadInteger(h,panelId,0)]
 local real cooldown=0.
-local integer capacity
-local string value
+local integer capacity=0
+local string value=""
 if GetUnitTypeId(caster)=='H02D' then
     if IsUnitSelected(caster,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),OwnerOf(caster)) then
         if GetHeroLevel(caster)<6 then
-            set value=Lng("F доступна с 6 уровня","F unlocks at level 6")
+            set value=Lng("|c0080D8FFЗеркала (F)|r: с 6 ур.","|c0080D8FFMirrors (F)|r: unlocks at lv 6")
         else
             set capacity=Haku_FRank(caster)
             set cooldown=Haku_FCooldown(caster)
-            set value="F: "+I2S(Haku_FChargesLeft(caster))+"/"+I2S(capacity)
+            set value=Lng("|c0080D8FFЗеркала (F)|r: ","|c0080D8FFMirrors (F)|r: ")+I2S(Haku_FChargesLeft(caster))+"/"+I2S(capacity)
             if cooldown>0. then
                 set value=value+"  ("+I2S(R2I(cooldown+.99))+Lng(" сек."," sec.")+")"
             endif
         endif
         call SetFrameText(GetFrameByName("CustomLeaderboardText",0),value)
+        call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
         call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+.016)
         call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
-        call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
     endif
 endif
 set caster=null
