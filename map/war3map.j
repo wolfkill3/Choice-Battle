@@ -30277,7 +30277,7 @@ set udg_RH[142]='HHit'
 set udg_RH[143]='HHom'
 set udg_RH[144]='HIor'
 set udg_RH[145]='HGai'
-//set udg_RH[146]='HSak' // временно недоступна для выбора
+set udg_RH[146]='HSak'
 //Hit — на тест (30 окт)
 //Hit1end
 loop
@@ -33860,11 +33860,6 @@ function OnButtonPickHeroId takes nothing returns nothing
         endif
         if (pick==3 or cmb) and PId(p)<10 and TavernPlayerPickAllow[PId(p)] and HeroBanProtected(udg_RH[TavernHeroId[PId(p)]]) then
             call DisplayTextToPlayer(p,0,0,GetUnitBaseStringFieldById(udg_RH[TavernHeroId[PId(p)]],UNIT_SF_NAME)+Lng(" — этого героя нельзя забанить"," — this hero cannot be banned"))
-            set p=null
-            return
-        endif
-        if TavernPlayerPickAllow[PId(p)]==true and PId(p)<10 and RH_Force[TavernHeroId[PId(p)]]=='HSak' then
-            call DisplayTextToPlayer(p,0,0,Lng("Sakuya Izayoi — временно недоступна для выбора","Sakuya Izayoi — temporarily unavailable for selection"))
             set p=null
             return
         endif
@@ -40911,7 +40906,7 @@ if udg_test==false then
     set GrX=0
     loop 
     exitwhen x>=220
-    if RH_Force[x]!=0 and GetUnitBaseIntegerFieldById(RH_Force[x],UNIT_IF_PRIMARY_ATTRIBUTE)==3 and x!=200 and RH_Force[x]!='HSak' then //and x!=208 
+    if RH_Force[x]!=0 and GetUnitBaseIntegerFieldById(RH_Force[x],UNIT_IF_PRIMARY_ATTRIBUTE)==3 and x!=200 then //and x!=208 
     set HeroTavernIcon=CreateFrameByType( "SIMPLEBUTTON", "TavernBarHero", TavernHeroGrid, "", x )
     call ClearFrameAllPoints( HeroTavernIcon )
     call SetFrameTexture( HeroTavernIcon, GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ICON_NORMAL), 0, true )
@@ -41950,7 +41945,7 @@ if udg_test==false then
     set GrX=0
     loop 
     exitwhen x>=220
-    if RH_Force[x]!=0 and StringContains(GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ABILITY_LIST),"AT12",false)==true and x!=200 and RH_Force[x]!='HSak' then //and x!=208   //Nami and x!=200
+    if RH_Force[x]!=0 and StringContains(GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ABILITY_LIST),"AT12",false)==true and x!=200 then //and x!=208   //Nami and x!=200
     set HeroTavernIcon=CreateFrameByType( "SIMPLEBUTTON", "TavernBarHeroTitle", TavernHeroGrid, "", x )
     call ClearFrameAllPoints( HeroTavernIcon )
     call SetFrameTexture( HeroTavernIcon, GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ICON_NORMAL), 0, true )
@@ -333034,9 +333029,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
