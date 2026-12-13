@@ -1,19 +1,73 @@
 @here
 3.9.4
-- Optimized the damage calculation pipeline (event-driven inventory item caching and early exit on zero or fully absorbed damage).
-- Fixed separation between basic-attack and spell procs: basic-attack effects (Excalibur armor reduction, Saber, Jeanne d'Arc (Alter), Yuji, Karna, Minato, Tosen, Sabrac, Xanxus, and summon attack procs) now trigger from basic attacks instead of spells.
+- Optimized the damage calculation system for smoother combat FPS.
 - Delayed damage released after Time Stop no longer counts as a basic attack and no longer triggers crits, dodges, or on-hit effects.
-- Fixed Weaken debuff application, fixed a target check typo on stun-counter passive, added guards against bypassing shields/evasion and negative damage values, and fixed condition precedence in several defensive and sustain effects.
+- Fixed several damage system issues: weaken effects now properly reduce damage, shields and evasion reliably block bonus damage procs, and defensive/sustain effects trigger more consistently.
 
 **Heroes**
 **Akainu**
-- Meigo: now properly deals physical damage (reduced by armor instead of magic resistance).
+F
+- Meigo now properly deals physical damage (reduced by armor instead of magic resistance).
+
+**Dead Master**
+E
+- Empowered bonus damage and root now properly trigger on basic attacks.
 
 **Haku**
-- Demonic Mirror (F): right-clicking an enemy no longer hijacks the order into a nearby mirror or conflicts with the W dash; casting onto unpathable terrain steps back to the nearest valid point (or refunds mana); casting F onto an existing mirror reuses it without spending a charge or mana; reaching level 12/18 resets the ability cooldown when a new charge becomes available.
+F
+- Right-clicking an enemy no longer hijacks the order into a nearby mirror or conflicts with the W dash.
+- Casting onto unpathable terrain now steps back to the nearest valid point (or refunds mana).
+- Casting F onto an existing mirror reuses it without spending a charge or mana.
+- Reaching level 12 and 18 resets the ability cooldown when a new charge becomes available.
+- Updated the mirror charge counter display on the HUD panel.
+
+**Itadori Yuji**
+Q
+- Empowered bonus attack damage now triggers on basic attacks instead of abilities.
+
+**Jeanne d'Arc (Alter)**
+F
+- Passive missing-HP bonus damage now triggers on basic attacks instead of abilities.
+
+**Kaname Tosen**
+- Blinking behind the target in Hollow Mask / Resurreccion form now triggers on basic attacks instead of abilities.
+
+**Karna**
+F
+- Empowered attack now triggers on basic attacks instead of abilities.
+
+**Minato Namikaze**
+W
+- Empowered Rasengan hit now triggers on basic attacks instead of abilities.
 
 **Orihime Inoue**
-- G: damage switched to standard magic damage type (no longer takes an extra penalty against heroes).
+G
+- Damage is now standard magic damage and no longer suffers an extra penalty against heroes.
+
+**Saber**
+F
+- Bonus pure damage now triggers on basic attacks instead of abilities.
+
+**Sabrac**
+- Attack from invisibility now triggers on basic attacks instead of abilities.
+
+**Trafalgar Law**
+R
+- Teleport and bonus damage inside Room no longer trigger on fully blocked hits.
 
 **Uchiha Madara**
 - Fixed bone Susanoo bonus damage and attack animation triggering.
+
+**Xanxus**
+F
+- X-Gun shot counter now properly counts basic attacks.
+
+**Items**
+**Anbu Sword / Anbu Set**
+- Bonus damage no longer bypasses shields and evasion.
+
+**Excalibur**
+- Armor reduction (-3 for 10 sec.) now triggers on basic attacks instead of abilities.
+
+**Yamato**
+- Teleport and clone proc no longer triggers on fully blocked hits.
