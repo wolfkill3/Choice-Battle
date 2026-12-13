@@ -9,9 +9,8 @@
 F
 - Meigo now properly deals physical damage (reduced by armor instead of magic resistance).
 
-**Dead Master**
-E
-- Empowered bonus damage and root now properly trigger on basic attacks.
+**Dead Master / Itadori Yuji / Jeanne d'Arc (Alter) / Kaname Tosen / Karna / Minato Namikaze / Saber / Sabrac**
+- Basic-attack procs (Dead Master E, Yuji Q, Jeanne Alter F, Tosen Hollow Mask/Resurreccion blink, Karna F, Minato W, Saber F, Sabrac stealth attack) now trigger on basic attacks instead of abilities.
 
 **Haku**
 F
@@ -21,35 +20,9 @@ F
 - Reaching level 12 and 18 resets the ability cooldown when a new charge becomes available.
 - Updated the mirror charge counter display on the HUD panel.
 
-**Itadori Yuji**
-Q
-- Empowered bonus attack damage now triggers on basic attacks instead of abilities.
-
-**Jeanne d'Arc (Alter)**
-F
-- Passive missing-HP bonus damage now triggers on basic attacks instead of abilities.
-
-**Kaname Tosen**
-- Blinking behind the target in Hollow Mask / Resurreccion form now triggers on basic attacks instead of abilities.
-
-**Karna**
-F
-- Empowered attack now triggers on basic attacks instead of abilities.
-
-**Minato Namikaze**
-W
-- Empowered Rasengan hit now triggers on basic attacks instead of abilities.
-
 **Orihime Inoue**
 G
 - Damage is now standard magic damage and no longer suffers an extra penalty against heroes.
-
-**Saber**
-F
-- Bonus pure damage now triggers on basic attacks instead of abilities.
-
-**Sabrac**
-- Attack from invisibility now triggers on basic attacks instead of abilities.
 
 **Trafalgar Law**
 R
