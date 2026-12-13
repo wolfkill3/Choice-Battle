@@ -80396,7 +80396,7 @@ endif
     //     //set nb=nb+0.5*GetHeroInt(Hero[idc],true)+0.25*GetHeroInt(Hero[idc],true)*GetUnitAbilityLevel(Hero[idc],'MrF1')*myCustomDamage2(u,1)
     // endif
 
-    if GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetUnitAbilityLevel(c,'STR1')==0 and GetUnitAbilityLevel(c,'B064')>0 and nb>100 and c!=UltimateDamage then
+    if CurrentEventAttack==false and GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetUnitAbilityLevel(c,'STR1')==0 and GetUnitAbilityLevel(c,'B064')>0 and nb>100 and c!=UltimateDamage then
         call GroupEnumUnitsInRange(strm,x,y,600,Base)
         call GroupRemoveUnit(strm,u)
         call GroupRemoveUnit(strm,c)
@@ -300725,7 +300725,7 @@ call OrihimeGFlashLayer(EffectID[0],ogDX,ogDY,GetUnitZ(ogVictim)+22.,1.15,2.2,16
 call OrihimeGFinish(ogTimer)
 set ogPriorDamageTarget=LoadUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 call SaveUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"),ogVictim)
-call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,null,null,null)
+call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
 if ogPriorDamageTarget==null then
 call RemoveSavedHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 else
