@@ -8274,6 +8274,94 @@ call TSE_MarkRoundTimer(st)
 set st=null
 endfunction
 
+function TSE_ExemptClearHero takes unit u returns nothing
+local integer uid
+local effect ae
+if u==null then
+return
+endif
+set uid=GetHandleId(u)
+set ae=LoadEffectHandle(TSE_HT,uid,211)
+if ae!=null then
+call SetSpecialEffectAlpha(ae,0)
+call SetSpecialEffectScale(ae,0.)
+call DestroyEffect(ae)
+call RemoveSavedHandle(TSE_HT,uid,211)
+set ae=null
+endif
+if LoadBoolean(TSE_HT,uid,210) then
+if LoadInteger(HH,uid,StringHash("HitSoft"))==0 then
+call UnitRemoveAbility(u,'BTRs')
+endif
+call RemoveSavedBoolean(TSE_HT,uid,210)
+endif
+endfunction
+
+function TSE_ExemptClear takes nothing returns nothing
+local integer i=0
+loop
+exitwhen i>=16
+if Hero[i]!=null then
+call TSE_ExemptClearHero(Hero[i])
+endif
+set i=i+1
+endloop
+endfunction
+
+function TSE_ExemptScan takes nothing returns nothing
+local integer i=0
+local unit u
+local integer uid
+local boolean inZ
+local buff sb
+local effect fx
+loop
+exitwhen i>=16
+set u=Hero[i]
+if u!=null and not IsUnitType(u,UNIT_TYPE_DEAD) and TSE_PlayerExempt(OwnerOf(u)) and not TSE_HasSrc(u) then
+set uid=GetHandleId(u)
+set inZ=not TSE_Area or IsUnitInRangeXY(u,TSE_AX,TSE_AY,TSE_AR)
+if inZ then
+if not LoadBoolean(TSE_HT,uid,210) then
+call SaveBoolean(TSE_HT,uid,210,true)
+if GetUnitBuff(u,'BTRs')==null then
+set sb=CreateBuff('BTRs')
+if sb!=null then
+call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.15)
+call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.15)
+call SetBuffRemainingDuration(sb,0.75)
+call SetBuffDispellable(sb,false)
+call UnitAddBuff(u,sb)
+set sb=null
+endif
+endif
+set fx=AddSpecialEffect("Hit\\TimeIceFacingShatter.mdx",GetUnitX(u),GetUnitY(u))
+call SetSpecialEffectScale(fx,0.75)
+call SetSpecialEffectZ(fx,55.)
+call DestroyEffect(fx)
+set fx=null
+endif
+if LoadEffectHandle(TSE_HT,uid,211)==null then
+set fx=AddSpecialEffectTarget("Hit\\TimeBlueAura.mdx",u,"origin")
+call SaveEffectHandle(TSE_HT,uid,211,fx)
+set fx=null
+endif
+else
+set fx=LoadEffectHandle(TSE_HT,uid,211)
+if fx!=null then
+call SetSpecialEffectAlpha(fx,0)
+call SetSpecialEffectScale(fx,0.)
+call DestroyEffect(fx)
+call RemoveSavedHandle(TSE_HT,uid,211)
+set fx=null
+endif
+endif
+endif
+set i=i+1
+endloop
+set u=null
+endfunction
+
 function TSE_ScanUnits takes nothing returns nothing
 local integer i=0
 local unit u
@@ -8647,6 +8735,7 @@ function TSE_TickF takes nothing returns nothing
 set TSE_TickN=TSE_TickN+1
 call ForGroup(TSE_RG,function TSE_ResRefresh)
 call TSE_ScanUnits()
+call TSE_ExemptScan()
 // Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
 //call TSE_ScanProjectiles()
 call TSE_ScanEffects()
@@ -8805,6 +8894,7 @@ endloop
 call HandleListClear(TSE_Buf)
 call ForGroup(TSE_RG,function TSE_ResClear)
 call GroupClear(TSE_RG)
+call TSE_ExemptClear()
 call TSE_HoldCooldowns()
 call HandleListClear(TSE_Eff)
 call HandleListClear(TSE_Prj)
@@ -8991,6 +9081,7 @@ if not area then
 call TSE_Filter()
 endif
 call TSE_ScanUnits()
+call TSE_ExemptScan()
 call TSE_HoldCooldowns()
 call TSE_ScanEffects()
 // Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
