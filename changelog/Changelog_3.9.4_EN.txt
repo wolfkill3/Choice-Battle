@@ -1,46 +1,42 @@
 @here
 3.9.4
 - Optimized the damage calculation system for smoother combat FPS.
-- Delayed damage released after Time Stop no longer counts as a basic attack and no longer triggers crits, dodges, or on-hit effects.
-- Fixed several damage system issues: weaken effects now properly reduce damage, shields and evasion reliably block bonus damage procs, and defensive/sustain effects trigger more consistently.
+- Delayed damage after Time Stop no longer counts as a basic attack and no longer triggers crits, dodges, or on-hit effects.
+- Fixed damage system issues: weaken properly reduces damage, shields/evasion reliably block bonus procs, and defensive/sustain effects trigger consistently.
 
 **Heroes**
 **Akainu**
 F
-- Meigo now properly deals physical damage (reduced by armor instead of magic resistance).
+- Meigo now deals physical damage (reduced by armor instead of magic resistance).
 
 **Dead Master / Itadori Yuji / Jeanne d'Arc (Alter) / Kaname Tosen / Karna / Minato Namikaze / Saber / Sabrac**
-- Basic-attack procs (Dead Master E, Yuji Q, Jeanne Alter F, Tosen Hollow Mask/Resurreccion blink, Karna F, Minato W, Saber F, Sabrac stealth attack) now trigger on basic attacks instead of abilities.
+- Basic-attack procs (E / Q / F / mask & form / F / W / F / stealth) now trigger on basic attacks instead of abilities.
 
 **Haku**
 F
-- Right-clicking an enemy no longer hijacks the order into a nearby mirror or conflicts with the W dash.
-- Casting onto unpathable terrain now steps back to the nearest valid point (or refunds mana).
+- Right-clicking an enemy no longer hijacks into a mirror or conflicts with W dash.
+- Casting on unpathable terrain steps back to the nearest valid point (or refunds mana).
 - Casting F onto an existing mirror reuses it without spending a charge or mana.
-- Reaching level 12 and 18 resets the ability cooldown when a new charge becomes available.
-- Updated the mirror charge counter display on the HUD panel.
+- Reaching lv 12/18 resets cooldown when a charge is gained; updated the HUD mirror counter.
 
 **Orihime Inoue**
 G
-- Damage is now standard magic damage and no longer suffers an extra penalty against heroes.
+- Switched to standard magic damage (no extra penalty against heroes).
 
 **Trafalgar Law**
 R
-- Teleport and bonus damage inside Room no longer trigger on fully blocked hits.
+- Teleport and bonus damage in Room no longer trigger on fully blocked hits.
 
 **Uchiha Madara**
-- Fixed bone Susanoo bonus damage and attack animation triggering.
+- Fixed bone Susanoo bonus damage and attack animation.
 
 **Xanxus**
 F
-- X-Gun shot counter now properly counts basic attacks.
+- X-Gun shot counter now counts basic attacks.
 
 **Items**
-**Anbu Sword / Anbu Set**
-- Bonus damage no longer bypasses shields and evasion.
+**Anbu Sword / Anbu Set / Yamato**
+- Bonus damage (Anbu) and teleport/clones (Yamato) no longer trigger on fully blocked hits.
 
 **Excalibur**
 - Armor reduction (-3 for 10 sec.) now triggers on basic attacks instead of abilities.
-
-**Yamato**
-- Teleport and clone proc no longer triggers on fully blocked hits.
