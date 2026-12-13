@@ -300725,7 +300725,7 @@ call OrihimeGFlashLayer(EffectID[0],ogDX,ogDY,GetUnitZ(ogVictim)+22.,1.15,2.2,16
 call OrihimeGFinish(ogTimer)
 set ogPriorDamageTarget=LoadUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 call SaveUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"),ogVictim)
-call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
+call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,null,null,null)
 if ogPriorDamageTarget==null then
 call RemoveSavedHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 else
