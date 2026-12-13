@@ -12,5 +12,8 @@
 **Haku**
 - Demonic Mirror (F): right-clicking an enemy no longer hijacks the order into a nearby mirror or conflicts with the W dash; casting onto unpathable terrain steps back to the nearest valid point (or refunds mana); casting F onto an existing mirror reuses it without spending a charge or mana; reaching level 12/18 resets the ability cooldown when a new charge becomes available.
 
+**Orihime Inoue**
+- G: damage switched to standard magic damage type (no longer takes an extra penalty against heroes).
+
 **Uchiha Madara**
 - Fixed bone Susanoo bonus damage and attack animation triggering.
