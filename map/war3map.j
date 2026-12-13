@@ -5367,7 +5367,7 @@ function myCustomDamage2 takes unit target, real amount returns real
             set minusres=1
         endif
     endif
-    if GetUnitAbilityLevel(target,'SNT1') == 1 then  // Хрупкость Синон
+    if GetUnitAbilityLevel(target,'SNX1') == 1 then  // Хрупкость Синон
         set minusres = minusres - 0.15
     endif
     //~ конец модификации увеличения урона
@@ -5523,7 +5523,7 @@ function myCustomDamage2_dec takes unit target, real amount returns real
             set minusres=1
         endif
     endif
-    if GetUnitAbilityLevel(target,'SNT1') == 1 then  // Хрупкость Синон
+    if GetUnitAbilityLevel(target,'SNX1') == 1 then  // Хрупкость Синон
         set minusres = minusres - 0.15
     endif
     //~ конец модификации увеличения урона
@@ -263490,7 +263490,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
         endif
 
         // Хрупкость -15% маг реза
-        if GetUnitAbilityLevel(newTarget, 'SNT1')>0 then
+        if GetUnitAbilityLevel(newTarget, 'SNX1')>0 then
             set fragility = true
             call UnitAddAbility(newTarget, 'SNT2')
 			set soundplay=SndN(4165) // Sound\Music\mp3Music\SinonThit.mp3
@@ -263557,7 +263557,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
 	endif	
     if fragility then
         call UnitRemoveAbility(newTarget, 'SNT2')
-        call UnitRemoveAbility(newTarget, 'SNT1')
+        call UnitRemoveAbility(newTarget, 'SNX1')
         call UnitRemoveAbility(newTarget, 'B16W')
     endif
 	return miss
@@ -267222,9 +267222,9 @@ function SinonT_Periodic takes nothing returns nothing
                             call Push5(E,35,AU(E,caster),70,"")
                         endif
                     endif
-                    call UnitAddAbility(E, 'SNT1')
-                    call UnitMakeAbilityPermanent(E, true, 'SNT1')
-                    call UnitRemoveAbilityTimed_ExD(E, 'SNT1', 5.0)
+                    call UnitAddAbility(E, 'SNX1')
+                    call UnitMakeAbilityPermanent(E, true, 'SNX1')
+                    call UnitRemoveAbilityTimed_ExD(E, 'SNX1', 5.0)
                     call UnitRemoveAbilityTimed_ExD(E, 'B16W', 5.0)
                     call Push3(E, 40, angle, 200, "null")
 					call SaveUnitHandle(h,GetHandleId(bjLCG),ide,E)
@@ -330404,7 +330404,7 @@ call LANG_A('KaAG',3,0,"Vasavi Shakti is ready. There are two types of use avail
 call LANG_A('A2DC',1,0,"Gives 7 ammo at the start of the level. Used for R and T Sinon, health restoration from them is 60% effective. The last ammo is always overcharged.|nCritical damage can work simultaneously from different sources, but no more than 2, and one of the items has a double chance of crit.|nDouble chance pr"+"iority: Yamato -> Fully assembled jump swords -> Tempered Sword -> All other modifiers.|n|nPressing it reloads the clip, adding +3 ammo and speeding up Sinon.|n|n • |c00007cceSniper Backstab:|r Hitting in the back deals additional damage.|n|n|cFF00A5FFSupercharge: +20% of enemy's missing HP.|nHast"+"e: 35% for 5 sec.|nBackstab: +15%|nAoE: 350|r|n|cFF00A5FFCooldown: 25 seconds|r")
 call LANG_A('SNW2',1,0,"|cFF00A5FFCancels Sinon W.|r")
 call LANG_A('A222',0,0,"Speed boost from Sinon's magazine reload.")
-call LANG_A('SNT1',0,0,"Fragility on target. Display")
+call LANG_A('SNX1',0,0,"Fragility on target. Display")
 call LANG_A('SNT2',0,0,"Fragility on target. Damage")
 call LANG_A('IcT0',1,0,"|cFF00A5FFChoice of Ichigo Kurosaki's development path. Replaces the ultimate permanently.|r")
 call LANG_A('IcT0',3,0,"|cFF00A5FFChoice of Ichigo Kurosaki's development path. Replaces the ultimate permanently.|r")
@@ -331414,8 +331414,8 @@ call LANG_A('ToEc',1,3,"The fly fires two green Ceros side by side: a wide beam 
 call LANG_A('ToEc',1,4,"The fly fires two green Ceros side by side: a wide beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 9*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200, width 450|nStun: 2.5 sec.|nCooldown: 16 sec.|r")
 call LANG_A('ToEc',2,0,"Double Cero, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('ToEc',3,0,"The fly fires two green Ceros side by side: a wide beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200, width 450|nStun: 2.5 sec.|nCooldown: 16 sec.|r")
-call LANG_A('SnT1',1,0,"Bankai: a bud around Hirako releases a mist (W ends). The mask is not spent. Every second everyone in the mist except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd second, a \"!\" above them before that); on the first confusion the target drops its order a"+"nd uses a random ability at the nearest \"enemy\" (looks for a ready one for up to 2 sec., orders do not go through meanwhile). All damage of the confused to Hirako's enemies is dealt by Hirako himself. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FF|nMist AoE: 1400 (grows over 1 sec.)|n"+"Duration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round start)|r")
-call LANG_A('SnT1',3,0,"Bankai: a bud around Hirako releases a mist (W ends). The mask is not spent. Every second everyone in the mist except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd second, a \"!\" above them before that); on the first confusion the target drops its order a"+"nd uses a random ability at the nearest \"enemy\" (looks for a ready one for up to 2 sec., orders do not go through meanwhile). All damage of the confused to Hirako's enemies is dealt by Hirako himself. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FF|nMist AoE: 1400 (grows over 1 sec.)|n"+"Duration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round start)|r")
+call LANG_A('SnT1',1,0,"Bankai: a bud releases mist (W ends), mask is not spent. Every sec. everyone inside except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd sec., \"!\" before that). On first confusion, the target drops its order and casts a random skill at the nearest \"enem"+"y\" (searches up to 2 sec., orders blocked). Damage by confused units to Hirako's enemies is credited to Hirako. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FFMist AoE: 1400 (over 1 sec.)|nDuration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round s"+"tart)|r")
+call LANG_A('SnT1',3,0,"Bankai: a bud releases mist (W ends), mask is not spent. Every sec. everyone inside except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd sec., \"!\" before that). On first confusion, the target drops its order and casts a random skill at the nearest \"enem"+"y\" (searches up to 2 sec., orders blocked). Damage by confused units to Hirako's enemies is credited to Hirako. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FFMist AoE: 1400 (over 1 sec.)|nDuration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round s"+"tart)|r")
 call LANG_A('SnTc',0,0,"Cancel Bankai (|cffffcc00T|r)")
 call LANG_A('SnTc',1,0,"|cFF00A5FFEnds the bankai early: the bud opens, the mist fades. Available 2 sec. after the start.|r")
 call LANG_A('SnD1',1,0,"Hirako spins Sakanade by its ring: a wave of scent around him. Nearby enemies take damage and are briefly inverted: their movement and turning go the opposite way.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 400|nInversion: 1.25 sec.|nCooldown: 20 sec.|r")
