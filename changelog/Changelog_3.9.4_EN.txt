@@ -1,0 +1,23 @@
+@here
+3.9.4
+- Optimized the damage calculation pipeline (event-driven inventory item caching and early exit on zero or fully absorbed damage).
+- Fixed separation between basic-attack and spell procs: basic-attack effects (Excalibur armor reduction, Saber, Jeanne d'Arc (Alter), Yuji, Karna, Minato, Tosen, Sabrac, Xanxus, and summon attack procs) now trigger from basic attacks instead of spells.
+- Delayed damage released after Time Stop no longer counts as a basic attack and no longer triggers crits, dodges, or on-hit effects.
+- Fixed Weaken debuff application, fixed a target check typo on stun-counter passive, added guards against bypassing shields/evasion and negative damage values, and fixed condition precedence in several defensive and sustain effects.
+
+**Heroes**
+**Akainu**
+- Meigo: now properly deals physical damage (reduced by armor instead of magic resistance).
+
+**Haku**
+- Demonic Mirror (F): right-clicking an enemy no longer hijacks the order into a nearby mirror or conflicts with the W dash; casting onto unpathable terrain steps back to the nearest valid point (or refunds mana); casting F onto an existing mirror reuses it without spending a charge or mana; reaching level 12/18 resets the ability cooldown when a new charge becomes available.
+
+**Orihime Inoue**
+- G: damage no longer suffers an extra penalty against heroes or gets blocked by magic immunity.
+
+**Uchiha Madara**
+- Fixed bone Susanoo bonus damage and attack animation triggering.
+
+**Items**
+**Mare Storm Ring**
+- Splash damage now triggers from both basic attacks and abilities.
