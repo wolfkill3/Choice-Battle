@@ -8132,12 +8132,30 @@ set it=null
 endfunction
 // все юниты всех слотов: перебор по игрокам (даммиков с Aloc он не отдаёт — 29 окт) + список хэндлов; исключение — по OwnerOf (учитывает -take)
 
+function TSE_ResAuraClear takes unit u returns nothing
+local integer uid
+local effect re
+if u==null then
+return
+endif
+set uid=GetHandleId(u)
+set re=LoadEffectHandle(TSE_HT,uid,212)
+if re!=null then
+call SetSpecialEffectAlpha(re,0)
+call SetSpecialEffectScale(re,0.)
+call DestroyEffect(re)
+call RemoveSavedHandle(TSE_HT,uid,212)
+set re=null
+endif
+endfunction
+
 function TSE_ResRefresh takes nothing returns nothing
 local unit trfu=GetEnumUnit()
 if not TSE_PlayerResistant(OwnerOf(trfu)) or TSE_PlayerExempt(OwnerOf(trfu)) or IsUnitType(trfu,UNIT_TYPE_DEAD) or (TSE_Area and not IsUnitInRangeXY(trfu,TSE_AX,TSE_AY,TSE_AR)) then
 if LoadInteger(HH,GetHandleId(trfu),StringHash("HitSoft"))==0 then
 call UnitRemoveAbility(trfu,'BTRs')
 endif
+call TSE_ResAuraClear(trfu)
 call GroupRemoveUnit(TSE_RG,trfu)
 endif
 set trfu=null
@@ -8157,6 +8175,8 @@ endfunction
 
 function TSE_ResUnit takes unit tru returns nothing
 local buff trb
+local effect rfx=null
+local integer ruid=0
 if LoadReal(HH,GetHandleId(tru),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) then
 return
 endif
@@ -8166,9 +8186,18 @@ endif
 call GroupAddUnit(TSE_RG,tru)
 call TSE_Slow(tru)
 call TSE_WatchCooldowns(tru)
+if IsUnitType(tru,UNIT_TYPE_HERO) and not IsUnitIllusion(tru) then
+set ruid=GetHandleId(tru)
+if LoadEffectHandle(TSE_HT,ruid,212)==null then
+set rfx=AddSpecialEffectTarget("Others\\TimeResistAura.mdx",tru,"origin")
+call SaveEffectHandle(TSE_HT,ruid,212,rfx)
+set rfx=null
+endif
+endif
 endfunction
 function TSE_ResClear takes nothing returns nothing
 call UnitRemoveAbility(GetEnumUnit(),'BTRs')
+call TSE_ResAuraClear(GetEnumUnit())
 endfunction
 function TSE_HoldCooldowns takes nothing returns nothing
 local integer ci
@@ -8327,22 +8356,23 @@ call SaveBoolean(TSE_HT,uid,210,true)
 if GetUnitBuff(u,'BTRs')==null then
 set sb=CreateBuff('BTRs')
 if sb!=null then
-call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.15)
-call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.15)
-call SetBuffRemainingDuration(sb,0.75)
+call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.25)
+call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.25)
+call SetBuffRemainingDuration(sb,1.0)
 call SetBuffDispellable(sb,false)
 call UnitAddBuff(u,sb)
 set sb=null
 endif
 endif
 set fx=AddSpecialEffect("Hit\\TimeIceFacingShatter.mdx",GetUnitX(u),GetUnitY(u))
-call SetSpecialEffectScale(fx,0.75)
+call SetSpecialEffectScale(fx,0.65)
 call SetSpecialEffectZ(fx,55.)
+call SetSpecialEffectAlpha(fx,180)
 call DestroyEffect(fx)
 set fx=null
 endif
 if LoadEffectHandle(TSE_HT,uid,211)==null then
-set fx=AddSpecialEffectTarget("Hit\\TimeBlueAura.mdx",u,"origin")
+set fx=AddSpecialEffectTarget("Others\\TimeExemptAura.mdx",u,"origin")
 call SaveEffectHandle(TSE_HT,uid,211,fx)
 set fx=null
 endif
