@@ -313642,6 +313642,10 @@ function Sak_WTick takes nothing returns nothing
     set skDist=skDist+28.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,45.)
+    if ModuloInteger(R2I(skDist),140)<28 then
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,45.,skAng*bj_RADTODEG,0.28)
+        call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,42.,skAng*bj_RADTODEG,0.35)
+    endif
     if skDist>=500. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
         call Sak_KillEff(skEff)
         set skEff=null
@@ -313698,8 +313702,9 @@ function Sak_WRecastTick takes nothing returns nothing
     set skDist=skDist+42.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(R2I(skDist),170)<42 then
-        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.28)
+    if ModuloInteger(R2I(skDist),126)<42 then
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.32)
+        call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,52.,skAng*bj_RADTODEG,0.38)
     endif
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,100.,null)
@@ -313831,8 +313836,9 @@ function Sak_RTick takes nothing returns nothing
     set skDist=skDist+31.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(R2I(skDist),170)<42 then
-        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.28)
+    if ModuloInteger(R2I(skDist),126)<42 then
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.32)
+        call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,52.,skAng*bj_RADTODEG,0.38)
     endif
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,110.,null)
@@ -315759,8 +315765,8 @@ function SakuyaCast takes nothing returns nothing
         endif
         call Sak_LaunchQ(skU,skX,skY,skAng,skLv,1.0)
         call Sak_Fx("dash sfx.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.75)
-        call Sak_Fx("Akame\\LXY_tx-shqy10-E_new.mdx",skX,skY,58.,skAng*bj_RADTODEG,0.38)
-        call Sak_Fx("Gojo\\FSAeff (49).MDX",skX,skY,58.,skAng*bj_RADTODEG,0.42)
+        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skX,skY,58.,skAng*bj_RADTODEG,0.45)
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,58.,skAng*bj_RADTODEG,0.55)
         call Sak_FxTimed("CirclePulse_Blue.mdx",skX,skY,15.,0.,0.45,0.35)
         call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkQ1')
         if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
