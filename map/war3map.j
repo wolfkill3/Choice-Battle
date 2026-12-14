@@ -314855,8 +314855,6 @@ function Sak_T2Tick takes nothing returns nothing
     endif
     set skTx=GetUnitX(skTar)
     set skTy=GetUnitY(skTar)
-    call Sak_FxTimed("Others\\clockwisetimer.mdx",skTx,skTy,15.,0.,1.15,0.70)
-    call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,20.,0.,1.10,0.60)
     call SaveInteger(HH,skTid,5,skMax)
     if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
         set skI=0
@@ -314871,7 +314869,7 @@ function Sak_T2Tick takes nothing returns nothing
                 set skCurZ=50.+skDist3D*Sin(skElev)
                 call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
                 call SetSpecialEffectZ(skEff,skCurZ)
-                call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
+                call SetSpecialEffectOrientationEx(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.,3)
             endif
             set skEff=null
             set skI=skI+1
@@ -314898,7 +314896,7 @@ function Sak_T2Tick takes nothing returns nothing
                 set skCurZ=50.+skDist3D*Sin(skElev)
                 call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
                 call SetSpecialEffectZ(skEff,skCurZ)
-                call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
+                call SetSpecialEffectOrientationEx(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.,3)
                 set skAlive=skAlive+1
             endif
         endif
@@ -314968,7 +314966,7 @@ function Sak_LaunchT2 takes unit skU,unit skTar,real skOff,real skMult,real skSt
         exitwhen skI>=8
         set skAng=skOff+I2R(skI)*0.785398+GetRandomReal(-0.28,0.28)
         set skDist3D=GetRandomReal(200.,290.)
-        set skElev=GetRandomReal(0.05,1.05)
+        set skElev=GetRandomReal(0.05,0.65)
         call SaveReal(HH,skTid,20+skI,skAng)
         call SaveReal(HH,skTid,30+skI,skDist3D)
         call SaveReal(HH,skTid,40+skI,skElev)
@@ -314976,7 +314974,7 @@ function Sak_LaunchT2 takes unit skU,unit skTar,real skOff,real skMult,real skSt
         set skCurZ=50.+skDist3D*Sin(skElev)
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
         call SetSpecialEffectZ(skEff,skCurZ)
-        call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
+        call SetSpecialEffectOrientationEx(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.,3)
         call SaveEffectHandle(HH,skTid,10+skI,skEff)
         set skEff=null
         set skI=skI+1
