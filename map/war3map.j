@@ -65278,7 +65278,8 @@ call CBS_RngSet('GyW1',600.,0.,0)
 call CBS_RngSet('GyR1',0.,550.,2)
 call CBS_RngSet('GyT1',1000.,0.,0)
 call CBS_RngSet('SkD1',0.,800.,2)
-call CBS_RngSet('SkG1',700.,0.,0)
+call CBS_RngSet('SkG1',600.,0.,0)
+call CBS_RngLv('SkG1',5,900.,0.)
 call CBS_RngSet('SkQ1',850.,65.,1)
 call CBS_RngSet('SkW1',500.,0.,0)
 call CBS_RngSet('SkE1',750.,0.,0)
@@ -314665,6 +314666,13 @@ function Sak_HeroTick takes nothing returns nothing
     if GetUnitAbilityLevel(skU,'SkG1')>0 and GetUnitAbilityLevel(skU,'SkG1')<skGlv then
         call SetUnitAbilityLevel(skU,'SkG1',skGlv)
     endif
+    if GetUnitAbilityLevel(skU,'SkG1')>=5 and not LoadBoolean(HH,skUid,StringHash("SakG5Icon")) then
+        call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG5.blp")
+        call SaveBoolean(HH,skUid,StringHash("SakG5Icon"),true)
+    elseif GetUnitAbilityLevel(skU,'SkG1')>0 and GetUnitAbilityLevel(skU,'SkG1')<5 and LoadBoolean(HH,skUid,StringHash("SakG5Icon")) then
+        call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG.blp")
+        call SaveBoolean(HH,skUid,StringHash("SakG5Icon"),false)
+    endif
     // Fragile Time: -40% max HP
     set skCurMax=GetUnitMaxLife(skU)
     if not LoadBoolean(HH,skUid,StringHash("SakHpInit")) then
@@ -315334,6 +315342,7 @@ function Sak_GTick takes nothing returns nothing
     local integer skTk=LoadInteger(HH,skTid,3)+1
     local real skSpd=LoadReal(HH,skTid,4)
     local real skDec=LoadReal(HH,skTid,5)
+    local real skDd=LoadReal(HH,skTid,12)
     local integer skLv=LoadInteger(HH,skTid,6)
     local integer skLeft=LoadInteger(HH,skTid,7)
     local real skDmg=LoadReal(HH,skTid,8)
@@ -315378,9 +315387,16 @@ function Sak_GTick takes nothing returns nothing
         call SetUnitX(skU,skUx)
         call SetUnitY(skU,skUy)
         if skTk==3 or skTk==6 or skTk==9 or skTk==12 or skTk==15 or skTk==18 or skTk==21 then
-            call Sak_FxTimed("Others\\black-red-dash.MDX",skUx,skUy,45.,skAng*bj_RADTODEG,0.95,0.35)
-            call Sak_Fx("bof\\Scarlet-21.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.65)
-            call Sak_Fx("bof\\Scarlet-54.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.95)
+            if skLv>=5 then
+                call Sak_FxTimed("Others\\black-red-dash.MDX",skUx,skUy,45.,skAng*bj_RADTODEG,1.20,0.40)
+                call Sak_Fx("bof\\Scarlet-21.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.85)
+                call Sak_Fx("bof\\Scarlet-54.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,1.20)
+                call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.65)
+            else
+                call Sak_FxTimed("Others\\black-red-dash.MDX",skUx,skUy,45.,skAng*bj_RADTODEG,0.95,0.35)
+                call Sak_Fx("bof\\Scarlet-21.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.65)
+                call Sak_Fx("bof\\Scarlet-54.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.95)
+            endif
         endif
         call Sak_EraseProjs(skU,skUx,skUy,200.)
         set skGrp=CreateGroup()
@@ -315410,7 +315426,7 @@ function Sak_GTick takes nothing returns nothing
         call DestroyGroup(skGrp)
         set skGrp=null
         set skSpd=skSpd-skDec
-        set skDec=skDec-0.12
+        set skDec=skDec-skDd
         call SaveReal(HH,skTid,4,skSpd)
         call SaveReal(HH,skTid,5,skDec)
     endif
@@ -315449,9 +315465,18 @@ function Sak_GTick takes nothing returns nothing
         call SaveReal(HH,skTid,9,skAcc)
         // Flurry start: battle cry + rapid multi-slash SFX + sustained 0.85s scarlet slash vortex
         call Sak_PlaySnd(5377)
-        call Sak_FxTimed("bof\\Scarlet-73.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.65,0.85)
-        call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,16.,0.,2.15,0.85)
-        call Sak_Fx("bof\\Scarlet-43.mdx",skUx,skUy,45.,0.,1.75)
+        if skLv>=5 then
+            call Sak_FxTimed("Others\\SakuyaClock.mdx",skUx,skUy,14.,0.,2.05,0.90)
+            call Sak_FxTimed("bof\\Scarlet-73.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,2.10,0.90)
+            call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,16.,0.,2.70,0.90)
+            call Sak_Fx("bof\\Scarlet-43.mdx",skUx,skUy,45.,0.,2.15)
+            call Sak_Fx("bof\\Scarlet-37.mdx",skUx,skUy,50.,0.,1.65)
+            call Sak_Fx("bof\\Scarlet-70.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,1.45)
+        else
+            call Sak_FxTimed("bof\\Scarlet-73.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.65,0.85)
+            call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,16.,0.,2.15,0.85)
+            call Sak_Fx("bof\\Scarlet-43.mdx",skUx,skUy,45.,0.,1.75)
+        endif
     endif
     if skTk>=21 then
         set skAcc=skAcc+0.02
@@ -315464,23 +315489,48 @@ function Sak_GTick takes nothing returns nothing
             set skFy=skUy+100.*Sin(skAng)
             call SetUnitAnimationByIndex(skU,2)
             call Sak_AddTimer(skU,0.15)
-            call Sak_Fx("bof\\Scarlet-67.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.35)
-            call Sak_Fx("war3mapimported\\az-slash-red.mdx",skFx,skFy,58.,GetRandomReal(0.,360.),0.26)
-            if ModuloInteger(skLeft,2)==0 then
-                call Sak_Fx("by_wood_effect_order_dange_zhanji_qiuxingzhanji_1_3_2.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.05)
-            endif
-            if ModuloInteger(skLeft,3)==0 then
-                call Sak_Fx("bof\\Scarlet-59.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.25)
-            elseif ModuloInteger(skLeft,3)==1 then
-                call Sak_Fx("Sabrac\\hit-blood-special.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),1.15)
+            if skLv>=5 then
+                call Sak_Fx("bof\\Scarlet-67.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.65)
+                call Sak_Fx("war3mapimported\\az-slash-red.mdx",skFx,skFy,58.,GetRandomReal(0.,360.),0.34)
+                if ModuloInteger(skLeft,2)==0 then
+                    call Sak_Fx("by_wood_effect_order_dange_zhanji_qiuxingzhanji_1_3_2.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.30)
+                    call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),0.85)
+                endif
+                if ModuloInteger(skLeft,3)==0 then
+                    call Sak_Fx("bof\\Scarlet-59.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.55)
+                    call Sak_Fx("bof\\Scarlet-10.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.30)
+                elseif ModuloInteger(skLeft,3)==1 then
+                    call Sak_Fx("Sabrac\\hit-blood-special.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),1.40)
+                else
+                    call Sak_Fx("bof\\Scarlet-53.mdx",skFx,skFy,50.,GetRandomReal(0.,360.),1.25)
+                endif
+                if skLeft==0 then
+                    call Sak_Fx("bof\\Scarlet-48.mdx",skUx,skUy,50.,0.,0.58)
+                    call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skUx,skUy,45.,0.,2.15)
+                    call Sak_Fx("bof\\Scarlet-10.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.65)
+                    call Sak_Fx("bof\\Scarlet-78.mdx",skUx,skUy,55.,0.,1.55)
+                    call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skUx,skUy,55.,0.,1.80)
+                    call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,18.,0.,2.75,0.65)
+                endif
             else
-                call Sak_Fx("bof\\Scarlet-53.mdx",skFx,skFy,50.,GetRandomReal(0.,360.),0.95)
-            endif
-            if skLeft==0 then
-                call Sak_Fx("bof\\Scarlet-48.mdx",skUx,skUy,50.,0.,0.42)
-                call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skUx,skUy,45.,0.,1.65)
-                call Sak_Fx("bof\\Scarlet-10.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.25)
-                call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,18.,0.,2.15,0.55)
+                call Sak_Fx("bof\\Scarlet-67.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.35)
+                call Sak_Fx("war3mapimported\\az-slash-red.mdx",skFx,skFy,58.,GetRandomReal(0.,360.),0.26)
+                if ModuloInteger(skLeft,2)==0 then
+                    call Sak_Fx("by_wood_effect_order_dange_zhanji_qiuxingzhanji_1_3_2.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.05)
+                endif
+                if ModuloInteger(skLeft,3)==0 then
+                    call Sak_Fx("bof\\Scarlet-59.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.25)
+                elseif ModuloInteger(skLeft,3)==1 then
+                    call Sak_Fx("Sabrac\\hit-blood-special.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),1.15)
+                else
+                    call Sak_Fx("bof\\Scarlet-53.mdx",skFx,skFy,50.,GetRandomReal(0.,360.),0.95)
+                endif
+                if skLeft==0 then
+                    call Sak_Fx("bof\\Scarlet-48.mdx",skUx,skUy,50.,0.,0.42)
+                    call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skUx,skUy,45.,0.,1.65)
+                    call Sak_Fx("bof\\Scarlet-10.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.25)
+                    call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,18.,0.,2.15,0.55)
+                endif
             endif
             // Erase enemy projectiles & skill dummies in 200 AoE
             call Sak_EraseProjs(skU,skUx,skUy,200.)
@@ -315505,6 +315555,7 @@ function Sak_GTick takes nothing returns nothing
                     set skFinal=skDmg
                     if skLv>=5 and GetWidgetLife(skE)<GetUnitMaxLife(skE)*0.25 then
                         set skFinal=skFinal*1.30
+                        call Sak_Fx("Sabrac\\hit-blood-special.mdx",GetUnitX(skE),GetUnitY(skE),60.,GetRandomReal(0.,360.),1.35)
                     endif
                     call myCustomDamage(skU,skE,skFinal,false,false,null,null,null)
                     call Sak_Fx("bof\\Scarlet-26.mdx",GetUnitX(skE),GetUnitY(skE),65.,0.,1.00)
@@ -315556,8 +315607,15 @@ function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothi
     call Sak_Fx("bof\\Scarlet-74.mdx",skX,skY,80.,skAng*bj_RADTODEG,1.15)
     call Sak_Fx("bof\\Saber-15.mdx",skX,skY,65.,skAng*bj_RADTODEG,1.10)
     call Sak_Fx("bof\\chongfeng2.mdx",skX,skY,50.,skAng*bj_RADTODEG,1.10)
-    call Sak_Fx("bof\\Scarlet-43.mdx",skX,skY,35.,skAng*bj_RADTODEG,1.35)
-    call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skX,skY,35.,0.,1.05)
+    if skLv>=5 then
+        call Sak_FxTimed("Others\\SakuyaClock.mdx",skX,skY,14.,0.,1.35,0.45)
+        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skX,skY,55.,skAng*bj_RADTODEG,1.20)
+        call Sak_Fx("bof\\Scarlet-43.mdx",skX,skY,35.,skAng*bj_RADTODEG,1.65)
+        call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skX,skY,35.,0.,1.35)
+    else
+        call Sak_Fx("bof\\Scarlet-43.mdx",skX,skY,35.,skAng*bj_RADTODEG,1.35)
+        call Sak_Fx("war3mapimported\\Abyssal_Impact_Base.mdx",skX,skY,35.,0.,1.05)
+    endif
     call SetUnitFacingInstant(skU,skAng*bj_RADTODEG)
     call SetUnitTimeScale(skU,1.5)
     call SetUnitAnimationByIndex(skU,2)
@@ -315568,8 +315626,15 @@ function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothi
     call SaveUnitHandle(HH,skTid,1,skU)
     call SaveReal(HH,skTid,2,skAng)
     call SaveInteger(HH,skTid,3,0)
-    call SaveReal(HH,skTid,4,100.)
-    call SaveReal(HH,skTid,5,6.)
+    if skLv>=5 then
+        call SaveReal(HH,skTid,4,90.)
+        call SaveReal(HH,skTid,5,5.4)
+        call SaveReal(HH,skTid,12,0.108)
+    else
+        call SaveReal(HH,skTid,4,60.)
+        call SaveReal(HH,skTid,5,3.6)
+        call SaveReal(HH,skTid,12,0.072)
+    endif
     call SaveInteger(HH,skTid,6,skLv)
     call SaveInteger(HH,skTid,7,0)
     call SaveReal(HH,skTid,8,skDmg)
@@ -334698,12 +334763,12 @@ call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)
 call LANG_A('SkG1',0,2,"Inscribe Red Soul, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,3,"Inscribe Red Soul, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,4,"Soul Sculpture, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 18 + 12% AD|nDash range: 7"+"00|nCooldown: 12 sec.|r")
-call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 26 + 12% AD|nDash range: "+"700|nCooldown: 11 sec.|r")
-call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 34 + 12% AD|nDash range: "+"700|nCooldown: 10 sec.|r")
-call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 42 + 12% AD|nDash range: "+"700|nCooldown: 9 sec.|r")
-call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. Targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDama"+"ge per slash: 50 + 12% AD|nDash range: 700|nCooldown: 8 sec.|r")
-call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. At level 5, targets below 25% HP take +30% "+"damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 700|nCooldown: 12\\11\\10\\9\\8 sec.|r")
+call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 18 + 12% AD|nDash range: 6"+"00|nCooldown: 12 sec.|r")
+call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 26 + 12% AD|nDash range: "+"600|nCooldown: 11 sec.|r")
+call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 34 + 12% AD|nDash range: "+"600|nCooldown: 10 sec.|r")
+call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 42 + 12% AD|nDash range: "+"600|nCooldown: 9 sec.|r")
+call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. Targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDama"+"ge per slash: 50 + 12% AD|nDash range: 900|nCooldown: 8 sec.|r")
+call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. At level 5, targets below 25% HP take +30% "+"damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 12\\11\\10\\9\\8 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
