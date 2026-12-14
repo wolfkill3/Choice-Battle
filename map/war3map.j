@@ -25342,6 +25342,15 @@ function MissleMoveMoria2 takes nothing returns nothing
     local real x1=GetUnitX(c)
     local real y1=GetUnitY(c)
     local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set c=null
+    return
+endif
     if SR(x,y,x1,y1)>150 then
         call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
         call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -25622,6 +25631,14 @@ local real y=GetUnitY(l__d)
 local real x1=LoadReal(h,id,3)
 local real y1=LoadReal(h,id,4)
 local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if SR(x,y,x1,y1)>30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -25781,10 +25798,6 @@ function WaveUnregister takes handle waveFront,boolean waveDestroyVisuals return
     set waveAudio=null
 endfunction
 
-function WaveCancelled takes handle waveFront returns boolean
-    return LoadBoolean(HH,GetHandleId(waveFront),StringHash("CancelWave"))
-endfunction
-
 function WaveKeepCasterState takes unit waveFront,unit waveCaster,boolean wavePaused,boolean waveInvulnerable,real waveHeight,real waveTimeScale returns nothing
     local integer waveKey=GetHandleId(waveFront)
     call SaveUnitHandle(HH,waveKey,StringHash("WaveReleaseCaster"),waveCaster)
@@ -25843,7 +25856,9 @@ function WaveCancelCleanup takes nothing returns nothing
         else
             call WaveReleaseCaster(waveFront)
             call WaveUnregister(waveFront,true)
-            call RemoveUnit(waveFront)
+            if waveFront!=null and GetUnitTypeId(waveFront)!=0 then
+                call RemoveUnit(waveFront)
+            endif
         endif
         if not waveSharesMotion then
             call FlushChildHashtable(waveData,GetHandleId(waveMotion))
@@ -25863,6 +25878,32 @@ function WaveCancelCleanup takes nothing returns nothing
     set waveModel=null
     set waveWarning=null
     set waveData=null
+endfunction
+
+function WaveCancelled takes handle waveFront returns boolean
+    local integer waveKey=0
+    local unit waveUnit=null
+    local timer waveCleanup=null
+    if waveFront==null then
+        return true
+    endif
+    set waveKey=GetHandleId(waveFront)
+    if LoadBoolean(HH,waveKey,StringHash("CancelWave")) then
+        return true
+    endif
+    set waveUnit=LoadUnitHandle(HH,waveKey,StringHash("WaveUnit"))
+    if waveUnit!=null and LoadTimerHandle(HH,waveKey,StringHash("WaveMotion"))!=null and (GetUnitTypeId(waveUnit)==0 or not UnitIsAlive(waveUnit)) then
+        call SaveBoolean(HH,waveKey,StringHash("CancelWave"),true)
+        set waveCleanup=CreateTimer()
+        call SaveUnitHandle(h,GetHandleId(waveCleanup),0,waveUnit)
+        call SaveEffectHandle(h,GetHandleId(waveCleanup),1,LoadEffectHandle(HH,waveKey,StringHash("WaveEffect")))
+        call TimerStart(waveCleanup,0.,false,function WaveCancelCleanup)
+        set waveCleanup=null
+        set waveUnit=null
+        return true
+    endif
+    set waveUnit=null
+    return false
 endfunction
 
 // Mark immediately; remove objects after the current event, including a reentrant damage event.
@@ -26111,6 +26152,15 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -32830,6 +32880,16 @@ local real rd=SR(x,y,x1,y1)
 local real cof=rd/dist
 local real hei=0
 local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+20 and IsUnitAlive(GenkiDama)==true and LoadInteger(HH,GetHandleId(GenkiDama),0)==0  then
     set hei=mh*(1-cof)+50
     call SetUnitFlyHeight(l__d,hei,0)
@@ -72915,6 +72975,20 @@ local integer l__idg=GetHandleId(g)
 local integer l__ide
 local player p=OwnerOf(u)
 local real dmg=0.
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if GetUnitAbilityLevel(u,'B01A')>0 then
 set dmg=GetHeroAgi(u,true)*(0.75+0.25*GetUnitAbilityLevel(u,'A07Q'))
 elseif GetUnitAbilityLevel(u,'BA1A')>0 then
@@ -82320,6 +82394,20 @@ local integer idg2=GetHandleId(g)
 local player p=OwnerOf(u)
 local real dmg=(GetHeroAgi(u,true)+GetHeroStr(u,true)+GetHeroInt(u,true))*2
 local real dist = LoadReal(HH,id,7)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist<=2000 then
 call SaveReal(HH,id,7,dist+65)
 set x1=x1+65*Cos(a)
@@ -83107,6 +83195,16 @@ local real dmg=(GetHeroAgi(u,true)+GetHeroStr(u,true)+GetHeroInt(u,true))*2
 local real Range=LoadReal(h,id,9)
 local real speed=LoadReal(h,id,11)
 local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<2000 and UnitIsAlive(l__d)then
 set x1=x1+speed*Cos(a)
 set y1=y1+speed*Sin(a)
@@ -83266,6 +83364,20 @@ local real dmg=GetHeroAgi(u,true)*6
 local group g=LoadGroupHandle(HH,id,3)
 local integer idg2=GetHandleId(g)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist<1500 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e062',x,y,a*bj_RADTODEG)
@@ -85359,6 +85471,16 @@ local real y=GetUnitY(l__d)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    return
+endif
 if(SR_Storm_Ring(x,y,x1,y1)>47.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+49*Cos(a))
@@ -85568,6 +85690,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\BloodEX.mdx",x1,y1))
@@ -85942,6 +86079,26 @@ local real l__s=LoadReal(HH,id,4)
 local real dmg=1.5*GetHeroStr(u,true)
 local integer count=LoadInteger(HH,id,6)
 local boolean b=false
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    if g2!=null then
+        call DestroyGroup(g2)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set c1=null
+    set p=null
+    set g=null
+    set g2=null
+    return
+endif
 if GetUnitAbilityLevel(u,'LamS')>0 then
 set dmg=1.45*dmg
 endif
@@ -87652,6 +87809,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\BloodEX.mdx",x1,y1))
@@ -87972,6 +88144,20 @@ local real a=LoadReal(h,id,5)
 local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
 local real dmg
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if LoadBoolean(h,id,7)==false then
 set dmg=(75+GetHeroInt(u,true))*GetUnitAbilityLevel(u,'A01F')
 else
@@ -88269,6 +88455,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\TealSlam.mdx",x1,y1))
@@ -89611,6 +89812,20 @@ local integer l__idg=GetHandleId(g)
 local integer l__ide
 local player p=OwnerOf(u)
 local real dmg=GetHeroStr(u,true)*GetUnitAbilityLevel(u,'A06V')+100*GetUnitAbilityLevel(u,'A06V')
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2000 then
 call SetUnitX(l__d,x1+60*Cos(a))
 call SetUnitY(l__d,y1+60*Sin(a))
@@ -89686,6 +89901,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if(SR(x,y,x1,y1)>26.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+30*Cos(a))
@@ -89869,6 +90095,22 @@ local real y1=GetUnitY(u)
 local real dmg=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call SetUnitTimeScale(u,1)
+    call SetUnitInvulnerable(u,false)
+    call MapPauseUnit(u,false)
+    call FlushChildHashtable(h,GetHandleId(g))
+    call DestroyGroup(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set g=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitInvulnerable(u,true)
 call SetUnitFacing(u,a*bj_RADTODEG)
@@ -90263,6 +90505,15 @@ local real he=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real speed=LoadReal(h,id,1)-GetUnitFlyHeight(l__d)*0.02
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -90425,6 +90676,21 @@ local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*12
 local real dist=SR_Uri(x,y,x1,y1)
 local unit l__n
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    set l__n=null
+    return
+endif
 if(dist>26.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+42*Cos(a))
@@ -90506,6 +90772,20 @@ local integer l__idg=GetHandleId(g)
 local integer l__ide
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,13)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR_Hurricane_Arrow(x,y,x1,y1)<=3250 then
 call SetUnitX(l__d,x1+65*Cos(a))
 call SetUnitY(l__d,y1+65*Sin(a))
@@ -90693,6 +90973,18 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set l__dm=null
+    set p=null
+    return
+endif
 if(SR_Storm_Rocket(x,y,x1,y1)>46.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+37*Cos(a))
@@ -90909,6 +91201,21 @@ local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,13)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set c=null
+    set p=null
+    return
+endif
 if(SR(x,y,x1,y1)>26.00)then
 set a=Atan2(y1-y,x1-x)-30*bj_DEGTORAD
 call SetUnitX(l__d,x+37*Cos(a))
@@ -90986,6 +91293,31 @@ local real dmg=(1+GetUnitAbilityLevel(u,'A08A'))*GetHeroInt(u,true)
 local unit l__dm
 local group g=CreateGroup()
 local unit e
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d2!=null and GetUnitTypeId(d2)!=0 then
+        call RemoveUnit(d2)
+    endif
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d2=null
+    set d1=null
+    set c=null
+    set p=null
+    set l__dm=null
+    set g=null
+    set e=null
+    return
+endif
 if(SR(x3,y3,x1,y1)>26.00)then
 set a=Atan2(y1-y,x1-x)-30*bj_DEGTORAD
 call SetUnitX(l__d,x+37*Cos(a))
@@ -91187,6 +91519,16 @@ local real a=Atan2(y2-y1,x2-x1)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=(GetHeroAgi(u,true)+50)*(GetUnitAbilityLevel(u,'A06A'))+100
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>38.00 then
 set x1=x1+62*Cos(a)
 set y1=y1+62*Sin(a)
@@ -92298,6 +92640,22 @@ local player p=OwnerOf(u)
 local integer l__ide
 local integer l__idg=GetHandleId(g)
 local real dmg=LoadReal(h,id,13)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set g=null
+    set l__dm=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>46.00 then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+37*Cos(a))
@@ -93590,6 +93948,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if(SRS(x,y,x1,y1)>46.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+46*Cos(a))
@@ -93645,6 +94014,20 @@ local integer l__idg=GetHandleId(g)
 local integer l__ide
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*(GetUnitAbilityLevel(u,'A08Z')+3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SRS(x,y,x1,y1)<=LoadReal(h,id,15)then
 call SetUnitX(l__d,x1+60*Cos(a))
 call SetUnitY(l__d,y1+60*Sin(a))
@@ -93805,6 +94188,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(2+GetUnitAbilityLevel(u,'A09G'))+100
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<70 then
 if GetUnitTypeId(u)=='H00L' then
 call SetUnitAnimationByIndex(u,3)
@@ -94766,6 +95164,21 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 if dist>1000 then
 call SlashRaven(CreateUnit(p,'e1VS',x1+100*Cos(a)+GetRandomReal(-400,400)*Cos(GetRandomReal(0,359)*bj_DEGTORAD),y1+100*Sin(a)+GetRandomReal(-400,400)*Sin(GetRandomReal(0,359)*bj_DEGTORAD),0),40,a,2000)
@@ -95199,6 +95612,21 @@ local real y=GetUnitY(l__d)+60*Sin(a)
 local real dmg=(GetHeroInt(u,true))*(I2R(LoadInteger(h,id,5))+1)+50*I2R(LoadInteger(h,id,5))
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist<1500 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x,y, false)
 if ModuloReal(dist,120)<60 then
@@ -96531,6 +96959,22 @@ local real y=GetUnitY(l__d)+45*Sin(a)
 local real dmg=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call SetUnitTimeScale(u,1)
+    call SetUnitInvulnerable(u,false)
+    call MapPauseUnit(u,false)
+    call FlushChildHashtable(h,GetHandleId(g))
+    call DestroyGroup(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set g=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e013',x,y,GetRandomReal(0,359))
@@ -96772,6 +97216,15 @@ local unit l__d=LoadUnitHandle(h,id,1)
 local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real f=GetUnitFacing(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    return
+endif
 if GetUnitAbilityLevel(u,'B022')>0 then
 call SetUnitX(l__d,x+50*Cos(f*bj_DEGTORAD))
 call SetUnitY(l__d,y+50*Sin(f*bj_DEGTORAD))
@@ -98374,6 +98827,16 @@ local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -98535,6 +98998,15 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -98642,6 +99114,16 @@ local real a=Atan2(y2-y1,x2-x1)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(GetUnitAbilityLevel(u,'A0C6')+1)+75
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set x1=x1+47*Cos(a)
 set y1=y1+47*Sin(a)
@@ -101149,6 +101631,16 @@ local real f=GetUnitFacing(u)
 local real dmg=GetHeroAgi(u,true)*0.075
 local real time=LoadReal(h,id,6)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if time>0 then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitFacing(l__d,f)
@@ -101220,6 +101712,20 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if SR(x,y,x1,y1)<=Range then
 set x1=x1+speed*Cos(a)
 set y1=y1+speed*Sin(a)
@@ -101694,6 +102200,16 @@ local real y1=LoadReal(h,id,7)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+5 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -101912,6 +102428,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>70 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -102813,6 +103340,16 @@ local real y1=LoadReal(h,id,7)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=10*GetHeroAgi(u,true)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+5 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -104423,6 +104960,22 @@ local real dmg=GetHeroInt(u,true)*(2+GetUnitAbilityLevel(u,'A0GS'))
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
 local unit c=LoadUnitHandle(h,id,11)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    set c=null
+    return
+endif
 if speed>0 then
         if IsTerrainPathable(x,y, PATHING_TYPE_FLYABILITY)==false then
                 call SetUnitXY_1(l__d,x,y, false)
@@ -105276,6 +105829,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call SaveReal(h,id,9,Range-speed)
@@ -107926,6 +108494,24 @@ local real dmg=GetHeroInt(u,true)*0.09
 local real dist=LoadReal(h,id,4)
 // урон раз в 5 тиков (0.35 с) x5 — тот же урон в секунду, но обработчик урона в 5 раз реже (раньше 14 раз в секунду на цель)
 local boolean hit=ModuloInteger(R2I(dist/20.+0.5),5)==0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    if g2!=null then
+        call DestroyGroup(g2)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set g2=null
+    set p=null
+    return
+endif
 if dist<=3000 then
 call SaveReal(h,id,4,dist+20)
 if IsTerrainPathable(x1+20*Cos(a),y1+20*Sin(a),PATHING_TYPE_FLYABILITY)==false then
@@ -108033,6 +108619,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>60 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -108519,6 +109116,19 @@ local integer idu=PId(p)
 local integer ip=GetHandleId(Hero[PId(p)])
 local group g=LoadGroupHandle(h,ip,SH_jg)
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if rd>speed+30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.06)
@@ -110043,6 +110653,21 @@ local real hei=0
 local integer i=0
 local real time=LoadReal(h,id,11)
 local integer act=LoadInteger(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if time<0.6 or act==0 then
+        call SetUnitTimeScale(u,1)
+        call SetUnitInvulnerable(u,false)
+        call MapPauseUnit(u,false)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set p=null
+    set l__d=null
+    set t=null
+    set u=null
+    return
+endif
 if time<0.6 then
     if time==0.03 then
         call SetUnitAnimationOffsetPercent(u,0.61)
@@ -110183,6 +110808,23 @@ local real rd=SR(x,y,x1,y1)
 local integer i=0
 local real time=LoadReal(h,id,11)
 local integer act=LoadInteger(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if time<1.2 or act==1 then
+        call SetUnitTimeScale(u,1)
+        call SetUnitInvulnerable(u,false)
+        call MapPauseUnit(u,false)
+    endif
+    call FlushChildHashtable(HH,GetHandleId(GenkiDama))
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set p=null
+    set l__d=null
+    set t=null
+    set u=null
+    set c=null
+    return
+endif
 if time<1.2 then
     if time==0 then
         call UnitAddAbility(u,'A5AU') 
@@ -111136,6 +111778,76 @@ local group g=LoadGroupHandle(h,id,3)
 local group g2=CreateGroup()
 local integer ef=LoadInteger(h,id,11)
 local integer i=-40
+local unit beamDec=LoadUnitHandle(h,id,13)
+local group beamTrail=LoadGroupHandle(h,id,14)
+local unit beamPart=null
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) or beamDec==null or GetUnitTypeId(beamDec)==0 or not UnitIsAlive(beamDec) then
+    if l__d!=null and GetUnitTypeId(l__d)!=0 then
+        call KillUnit(l__d)
+        call RemoveUnit(l__d)
+    endif
+    if beamDec!=null then
+        call RemoveSavedHandle(HH,GetHandleId(beamDec),StringHash("BeamHead"))
+        if GetUnitTypeId(beamDec)!=0 then
+            call KillUnit(beamDec)
+            call RemoveUnit(beamDec)
+        endif
+    endif
+    if beamTrail!=null then
+        loop
+            set beamPart=FirstOfGroup(beamTrail)
+            exitwhen beamPart==null
+            call GroupRemoveUnit(beamTrail,beamPart)
+            call RemoveSavedHandle(HH,GetHandleId(beamPart),StringHash("BeamHead"))
+            if GetUnitTypeId(beamPart)!=0 then
+                call KillUnit(beamPart)
+                call RemoveUnit(beamPart)
+            endif
+        endloop
+        call DestroyGroup(beamTrail)
+    endif
+    call SetUnitInvulnerable(u,false)
+    call MapPauseUnit(u,false)
+    call SetUnitTimeScale(u,1)
+    call EnableUnitAbility2(u,'GKW1',false,true)
+    call EnableUnitAbility2(u,'GKW5',false,true)
+    call EnableUnitAbility2(u,'GKE2',false,true)
+    call EnableUnitAbility2(u,'GKE3',false,true)
+    call EnableUnitAbility2(u,'GKE4',false,true)
+    call EnableUnitAbility2(u,'GKE5',false,true)
+    call EnableUnitAbility2(u,'GKE6',false,true)
+    call EnableUnitAbility2(u,'GKR1',false,true)
+    call EnableUnitAbility2(u,'GKT1',false,true)
+    call EnableUnitAbility2(u,'GKF1',false,true)
+    call EnableUnitAbility2(u,'GKG1',false,true)
+    call EnableUnitAbility2(u,'GKG6',false,true)
+    call EnableUnitAbility2(u,'GKG7',false,true)
+    call UnitEnableInventoryCustom(u,true,false)
+    call SetAbilityStringField(GetUnitAbility(u,'GKR1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNInstant_transmission.blp")
+    call SetAbilityRealLevelField(GetUnitAbility(u,'GKR1'),ABILITY_RLF_CAST_RANGE,GetUnitAbilityLevel(u,'GKR1')-1,99999)
+    call RemoveSavedHandle(HH,PH(p),WarpKamehamehaTargetHash)
+    call SaveBoolean(HH,PH(p),WarpKamehamehaHash,false)
+    call SetUnitVertexColor(u,255,255,255,255)
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call DestroyGroup(g2)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set beamPart=null
+    set beamTrail=null
+    set beamDec=null
+    set g=null
+    set g2=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
+set beamDec=null
 call SetUnitFacing(u, a*bj_RADTODEG)
 if LoadReal(HH,PH(p),VariationQHash)==4 then
 set dmg=dmg+1*GetHeroStr(u,true)
@@ -111153,6 +111865,10 @@ if ef==1 then
 set n=CreateUnit(p,'e0C2',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',0.9)
 call SetUnitTimeScale(n,2)
+call SaveUnitHandle(HH,GetHandleId(n),StringHash("BeamHead"),l__d)
+if beamTrail!=null then
+    call GroupAddUnit(beamTrail,n)
+endif
 endif
 loop
 exitwhen i>=SR(x,y,x1,y1)
@@ -111278,12 +111994,26 @@ endif
 call RemoveSavedHandle(HH,PH(p),WarpKamehamehaTargetHash)
 call SaveBoolean(HH,PH(p),WarpKamehamehaHash,false)
 call SetUnitVertexColor(u,255,255,255,255)
+if LoadUnitHandle(h,id,13)!=null then
+    call RemoveSavedHandle(HH,GetHandleId(LoadUnitHandle(h,id,13)),StringHash("BeamHead"))
+endif
+if beamTrail!=null then
+    loop
+        set beamPart=FirstOfGroup(beamTrail)
+        exitwhen beamPart==null
+        call GroupRemoveUnit(beamTrail,beamPart)
+        call RemoveSavedHandle(HH,GetHandleId(beamPart),StringHash("BeamHead"))
+    endloop
+    call DestroyGroup(beamTrail)
+endif
 call FlushChildHashtable(h,GetHandleId(g))
 call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 endif
+set beamPart=null
+set beamTrail=null
 set g=null
 set g2=null
 set u=null
@@ -111481,6 +112211,8 @@ if time==2.4 then
         call SetUnitVertexColor(n,255,0,0,255)
     endif
     call SaveUnitHandle(h,id,1,CreateUnit(OwnerOf(u),'e1C1',x+5*Cos(a),y+5*Sin(a),a*bj_RADTODEG))
+    call SaveUnitHandle(HH,GetHandleId(LoadUnitHandle(h,id,13)),StringHash("BeamHead"),LoadUnitHandle(h,id,1))
+    call SaveGroupHandle(h,id,14,CreateGroup())
     call SetUnitScale(LoadUnitHandle(h,id,1), 3, 3, 3)
     if LoadReal(HH,PH(OwnerOf(u)),VariationQHash)==4 then
         call SetUnitModel(LoadUnitHandle(h,id,1),"RED_Skillx10.mdl")
@@ -111518,6 +112250,72 @@ local group g=LoadGroupHandle(h,id,3)
 local group g2=CreateGroup()
 local integer ef=LoadInteger(h,id,11)
 local integer i=0
+local unit beamDec=LoadUnitHandle(h,id,13)
+local group beamTrail=LoadGroupHandle(h,id,14)
+local unit beamPart=null
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) or beamDec==null or GetUnitTypeId(beamDec)==0 or not UnitIsAlive(beamDec) then
+    if l__d!=null and GetUnitTypeId(l__d)!=0 then
+        call KillUnit(l__d)
+        call RemoveUnit(l__d)
+    endif
+    if beamDec!=null then
+        call RemoveSavedHandle(HH,GetHandleId(beamDec),StringHash("BeamHead"))
+        if GetUnitTypeId(beamDec)!=0 then
+            call KillUnit(beamDec)
+            call RemoveUnit(beamDec)
+        endif
+    endif
+    if beamTrail!=null then
+        loop
+            set beamPart=FirstOfGroup(beamTrail)
+            exitwhen beamPart==null
+            call GroupRemoveUnit(beamTrail,beamPart)
+            call RemoveSavedHandle(HH,GetHandleId(beamPart),StringHash("BeamHead"))
+            if GetUnitTypeId(beamPart)!=0 then
+                call KillUnit(beamPart)
+                call RemoveUnit(beamPart)
+            endif
+        endloop
+        call DestroyGroup(beamTrail)
+    endif
+    call SetUnitInvulnerable(u,false)
+    call MapPauseUnit(u,false)
+    call SetUnitTimeScale(u,1)
+    call EnableUnitAbility2(u,'GKW1',false,true)
+    call EnableUnitAbility2(u,'GKW5',false,true)
+    call EnableUnitAbility2(u,'GKE2',false,true)
+    call EnableUnitAbility2(u,'GKE3',false,true)
+    call EnableUnitAbility2(u,'GKE4',false,true)
+    call EnableUnitAbility2(u,'GKE5',false,true)
+    call EnableUnitAbility2(u,'GKE6',false,true)
+    call EnableUnitAbility2(u,'GKR1',false,true)
+    call EnableUnitAbility2(u,'GKT1',false,true)
+    call EnableUnitAbility2(u,'GKF1',false,true)
+    call EnableUnitAbility2(u,'GKG1',false,true)
+    call EnableUnitAbility2(u,'GKG6',false,true)
+    call EnableUnitAbility2(u,'GKG7',false,true)
+    call UnitEnableInventoryCustom(u,true,false)
+    call SetUnitVertexColor(u,255,255,255,255)
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call DestroyGroup(g2)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set beamPart=null
+    set beamTrail=null
+    set beamDec=null
+    set g=null
+    set g2=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
+set beamDec=null
 call SetUnitFacing(u, a*bj_RADTODEG)
 if dist>=0 then
 call SetUnitInvulnerable(u,true)
@@ -111528,6 +112326,10 @@ if ef==1 then
 set n=CreateUnit(p,'e0C2',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',0.9)
 call SetUnitTimeScale(n,2)
+call SaveUnitHandle(HH,GetHandleId(n),StringHash("BeamHead"),l__d)
+if beamTrail!=null then
+    call GroupAddUnit(beamTrail,n)
+endif
 endif
 loop
 exitwhen i>=SR(x,y,x1,y1)
@@ -111597,12 +112399,26 @@ call EnableUnitAbility2(u,'GKG6',false,true)
 call EnableUnitAbility2(u,'GKG7',false,true)
 call UnitEnableInventoryCustom(u,true,false )
 call SetUnitVertexColor(u,255,255,255,255)
+if LoadUnitHandle(h,id,13)!=null then
+    call RemoveSavedHandle(HH,GetHandleId(LoadUnitHandle(h,id,13)),StringHash("BeamHead"))
+endif
+if beamTrail!=null then
+    loop
+        set beamPart=FirstOfGroup(beamTrail)
+        exitwhen beamPart==null
+        call GroupRemoveUnit(beamTrail,beamPart)
+        call RemoveSavedHandle(HH,GetHandleId(beamPart),StringHash("BeamHead"))
+    endloop
+    call DestroyGroup(beamTrail)
+endif
 call FlushChildHashtable(h,GetHandleId(g))
 call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 endif
+set beamPart=null
+set beamTrail=null
 set g=null
 set g2=null
 set u=null
@@ -111660,6 +112476,8 @@ if time==0.8 then
     call UnitApplyTimedLife(n,'BTLF',0.9)
     call SetUnitTimeScale(n,2)
     call SaveUnitHandle(h,id,1,CreateUnit(OwnerOf(u),'e1C1',x+35*Cos(a),y+35*Sin(a),a*bj_RADTODEG))
+    call SaveUnitHandle(HH,GetHandleId(LoadUnitHandle(h,id,13)),StringHash("BeamHead"),LoadUnitHandle(h,id,1))
+    call SaveGroupHandle(h,id,14,CreateGroup())
     call UnitRemoveAbility(u,'B00A')
     call SetUnitAcquireRange(u,600)
     call UnitRemoveAbility(u,'A1FU')
@@ -116063,6 +116881,15 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=Range and UnitIsAlive(l__d)then
 set x1=x1+speed*Cos(a)
 set y1=y1+speed*Sin(a)
@@ -116964,6 +117791,16 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -117596,6 +118433,15 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real sc=LoadReal(h,id,9)
 local real hei=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 set hei=mh
 if mh>20 and udg_B==true and DU2==true then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
@@ -117688,6 +118534,15 @@ local integer idu=PId(p)
 local real cof=rd/dist
 local real sc=LoadReal(h,id,9)
 local real hei=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and udg_B==true and DU2==true then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -117889,6 +118744,20 @@ local real a=LoadReal(h,id,5)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=GetHeroStr(u,true)*(GetUnitAbilityLevel(u,'A0JH')+3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=1750 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call GroupEnumUnitsInRange(G,x1,y1,150,Base)
 loop
@@ -118715,6 +119584,15 @@ local real y=GetUnitY(l__d)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set c=null
+    return
+endif
 if SR(x,y,x1,y1)>30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -119660,6 +120538,16 @@ local real y1=LoadReal(h,id,7)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+5 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -120335,6 +121223,16 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,8)
 local real dmg=GetHeroInt(u,true)*4
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<2100 and UnitIsAlive(l__d)then
 set x1=x1+50*Cos(a)
 set y1=y1+50*Sin(a)
@@ -120505,6 +121403,15 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -120813,6 +121720,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+30 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -120850,6 +121768,15 @@ local unit target=LoadUnitHandle(HH,id,2)
 local unit Dummy=LoadUnitHandle(HH,id,21)
 local real facing=GetUnitFacing(target)
 local real time=LoadReal(HH,id,5)
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set target=null
+    set Dummy=null
+    return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 
@@ -120924,6 +121851,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+40 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -121452,6 +122390,15 @@ local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -121911,6 +122858,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>40 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -122142,6 +123100,21 @@ local real y=GetUnitY(l__d)+55*Sin(a)
 local real dmg=(GetHeroInt(u,true))*(GetUnitAbilityLevel(u,'A0KT')+1)+(GetUnitAbilityLevel(u,'A0KT')*50)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist<1500 then
 call SetUnitXY_1(l__d,x,y, false)
 call UnitApplyTimedLife(CreateUnit(p,0x65304741,x,y,a*bj_RADTODEG),'BTLF',1)
@@ -122301,6 +123274,25 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*(4+GetUnitAbilityLevel(u,'A0L6'))
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2000 then
 set x1=x1+59*Cos(a)
 set y1=y1+59*Sin(a)
@@ -122393,6 +123385,16 @@ local real f
 local real x1
 local real y1
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if GetUnitAbilityLevel(u,'MgT1')>0 and m>mm*0.02 and UnitIsAlive(u) then
     set x1=GetUnitX(l__d)
     set y1=GetUnitY(l__d)
@@ -122497,6 +123499,16 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,8)
 local real dmg=100+GetHeroInt(u,true)*(1+GetUnitAbilityLevel(u,'A0L0'))
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<2000 and UnitIsAlive(l__d)then
 set x1=x1+46*Cos(a)
 set y1=y1+46*Sin(a)
@@ -122679,6 +123691,15 @@ local real rd=SR(x,y,x1,y1)
 local real he=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -122911,6 +123932,15 @@ local real y=GetUnitY(l__d)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set c=null
+    return
+endif
 // цель пропала или умерла — копия больше не летит к (0,0)
 if c!=null and UnitIsAlive(c) and SR(x,y,x1,y1)>100 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
@@ -124434,6 +125464,16 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\BloodEX.mdx",x1,y1))
@@ -124805,6 +125845,20 @@ local real dist=LoadReal(h,id,6)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=GetHeroStr(u,true)*0.018*(GetUnitAbilityLevel(u,'A0LQ')+5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist<=2500 then
 set x1=x1+35*Cos(a)
 set y1=y1+35*Sin(a)
@@ -125287,6 +126341,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+10 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -125804,6 +126869,25 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroStr(u,true)*(1+GetUnitAbilityLevel(u,'A014'))+100
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2000 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 set x1=x1+62*Cos(a)
 set y1=y1+62*Sin(a)
@@ -125896,6 +126980,21 @@ local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
 local real dmg=(3+GetUnitAbilityLevel(u,'A09D'))*GetHeroStr(u,true)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set c=null
+    set p=null
+    return
+endif
 if(SR(x,y,x1,y1)>51.00)then
 set a=Atan2(y1-y,x1-x)-15*bj_DEGTORAD
 set x=x+50*Cos(a)
@@ -125995,6 +127094,19 @@ local real dmg=LoadReal(h,id,8)
 local group g=CreateGroup()
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -126518,6 +127630,17 @@ local real a=Atan2(y1-y,x1-x)+a2
 local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
 local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if(SR(x,y,x1,y1)>50.00 and GetWidgetLife(c)>0.5)then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
@@ -127391,6 +128514,16 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,8)
 local real dmg=GetHeroInt(u,true)*(3+GetUnitAbilityLevel(u,'A14B'))
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<2500 and UnitIsAlive(l__d)then
 set x1=x1+55*Cos(a)
 set y1=y1+55*Sin(a)
@@ -127477,6 +128610,15 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local integer idun=GetHandleId(Hero[idu])
 local integer l__s=LoadInteger(h,idun,SH_number)+1
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -128068,6 +129210,15 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -128217,6 +129368,16 @@ local real r
 local integer b=0
 local integer lvl=GetUnitAbilityLevel(u,'A0MK')
 local real dmg=150+GetHeroInt(u,true)*(lvl+2)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>26.00 then
 call SetUnitX(l__d,x+25*Cos(a))
 call SetUnitY(l__d,y+25*Sin(a))
@@ -128594,6 +129755,21 @@ local real y2=LoadReal(h,id,11)
 local real dmg=(3+GetUnitAbilityLevel(u,'A0MY'))*GetHeroInt(u,true)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if SR(x,y,x1,y1)>40 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
@@ -128742,6 +129918,21 @@ local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*(2+GetUnitAbilityLevel(u,'A0MV'))
 local real sc=0
 local real dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=1200 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 set x1=x1+150*Cos(a)
 set y1=y1+150*Sin(a)
@@ -129637,6 +130828,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if SR(x,y,x1,y1)<=Range and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -129949,6 +131155,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>60 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -130213,6 +131430,19 @@ call MapPauseUnit(u,false)
 call SaveUnitHandle(h,id,1,CreateUnit(OwnerOf(u),'e0LC',x1+55*Cos(a),y1+55*Sin(a),a*bj_RADTODEG))
 endif
 else
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call FlushChildHashtable(h,GetHandleId(g))
+    call DestroyGroup(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set g=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>0 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e0L5',x,y,a*bj_RADTODEG)
@@ -130316,6 +131546,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 call DestroyEffect(AddSpecialEffect("Abilities\\Weapons\\PhoenixMissile\\Phoenix_Missile.mdl",x1,y1))
@@ -131921,6 +133166,21 @@ local real y=GetUnitY(l__d)+60*Sin(a)
 local real dmg=LoadReal(h,id,11)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,0x65304E52,x,y,a*bj_RADTODEG)
@@ -132861,6 +134121,20 @@ local real a=LoadReal(h,id,5)
 local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,10)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=1450 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call SetUnitX(l__d,x1+38*Cos(a))
 call SetUnitY(l__d,y1+38*Sin(a))
@@ -133081,6 +134355,21 @@ local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
 local real dmg=12*GetHeroAgi(u,true)
 local unit c=LoadUnitHandle(h,id,6)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    set c=null
+    return
+endif
 if SR(x,y,x1,y1)<=3250 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 set x1=x1+70*Cos(a)
 set y1=y1+70*Sin(a)
@@ -133724,6 +135013,20 @@ local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
 local real time2=LoadReal(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if SR(x,y,x1,y1)<=Range and time2<1.5 then
 call SaveReal(h,id,12,time2+0.01)
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
@@ -134081,6 +135384,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(0.75+GetUnitAbilityLevel(u,'A0PJ')*.5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=1500 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 set x1=x1+52*Cos(a)
 set y1=y1+52*Sin(a)
@@ -135066,6 +136384,16 @@ local real y1=GetUnitY(l__d)
 local real a=Atan2(y2-y1,x2-x1)
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(3+GetUnitAbilityLevel(u,0x41305053))
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set x1=x1+47*Cos(a)
 set y1=y1+47*Sin(a)
@@ -136318,6 +137646,20 @@ local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
 local real ml=0
 local real dmg=(GetHeroAgi(u,true)+75)*GetUnitAbilityLevel(u,'A0PU')
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2250 then
     call SetUnitX(l__d,x1+50*Cos(a))
     call SetUnitY(l__d,y1+50*Sin(a))
@@ -136463,6 +137805,19 @@ local integer idu=PId(p)
 local integer idun=GetHandleId(Hero[idu])
 local group g=LoadGroupHandle(h,idun,SH_kunai3)
 local integer l__s=LoadInteger(h,idun,SH_number)+1
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if rd>70 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -136768,6 +138123,20 @@ local integer l__idg=GetHandleId(g)
 local integer l__ide
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(2+GetUnitAbilityLevel(u,'A020'))
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=1800 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call SetUnitX(l__d,x1+50*Cos(a))
 call SetUnitY(l__d,y1+50*Sin(a))
@@ -138139,6 +139508,16 @@ local real a=Atan2(y2-y1,x2-x1)
 local real l__s=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*(GetUnitAbilityLevel(u,'A0QD')+2)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set n=CreateUnit(p,'e0OT',x1,y1,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',1)
@@ -138515,6 +139894,16 @@ local real r=0
 local real di=0
 local integer i=0
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<2000 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false then
 call SetUnitX(l__d,x+75*Cos(a))
 call SetUnitY(l__d,y+75*Sin(a))
@@ -138594,6 +139983,20 @@ local real y1
 local real dmg=(75+GetHeroInt(u,true))*GetUnitAbilityLevel(u,'A0Q8')
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 set idg=GetHandleId(g)
 if speed>20 then
 call SetUnitXY_1(l__d,x,y, false)
@@ -139338,6 +140741,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>1050 and UnitIsAlive(l__d) then
 set x=x+4*speed*Cos(a)
 set y=y+4*speed*Sin(a)
@@ -139523,6 +140937,28 @@ local real a2
 local player p=OwnerOf(u)
 local real dmg=(GetHeroAgi(u,true)+50)*(GetUnitAbilityLevel(u,'A0RA')+2)
 local integer l__idg=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if d2!=null and GetUnitTypeId(d2)!=0 then
+        call RemoveUnit(d2)
+    endif
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set d2=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set x1=x1+47*Cos(a)
 set y1=y1+47*Sin(a)
@@ -141126,6 +142562,17 @@ local real a=Atan2(y1-y,x1-x)
 local real f=GetUnitFacing(u)
 local real speed=LoadReal(h,id,5)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,5,speed+0.8)
@@ -141198,6 +142645,19 @@ local integer Dp1=LoadInteger(h,id,9)
 local unit n1
 local unit n2
 local unit n3
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set n1=null
+    set n2=null
+    set n3=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -141788,6 +143248,20 @@ local real dmg=GetHeroAgi(u,true)*0.0875+dmg2*0.01
 local real lvl=3.0
 local boolean b=LoadBoolean(h,id,8)
 local real time=LoadReal(h,id,7)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>34 then
 call SetUnitX(l__d,x1+31*Cos(a))
 call SetUnitY(l__d,y1+31*Sin(a))
@@ -142100,6 +143574,16 @@ function LightningShinsoCast2 takes nothing returns nothing
         local real Range=LoadReal(h,id,9)
         local real speed=LoadReal(h,id,11)
         local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
         if Range<4000 and UnitIsAlive(l__d)then
                 set x1=x1+speed*Cos(a)
                 set y1=y1+speed*Sin(a)
@@ -142510,6 +143994,16 @@ function LanzoDelRampagoCast2 takes nothing returns nothing
         local real Range=LoadReal(h,id,9)
         local real speed=LoadReal(h,id,11)
         local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
         if Range<4000 and UnitIsAlive(l__d)then
                 set x1=x1+speed*Cos(a)
                 set y1=y1+speed*Sin(a)
@@ -154417,6 +155911,21 @@ local real s1=LoadReal(h,id,13)
 local real s2=LoadReal(h,id,10)
 local real s3=LoadReal(h,id,14)
 local real s4=LoadReal(h,id,15)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,s2,s2,s2)
@@ -155011,6 +156520,17 @@ local real a=Atan2(y1-y,x1-x)
 local real f=GetUnitFacing(u)
 local real speed=LoadReal(h,id,5)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,5,speed+0.8)
@@ -155512,6 +157032,16 @@ local real y1=LoadReal(h,id,7)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>speed+5 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -156718,6 +158248,16 @@ local real a=Atan2(y2-y1,x2-x1)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=GetUnitState(u,UNIT_STATE_MAX_LIFE)*(0.05+0.03*GetUnitAbilityLevel(u,'A0T0'))+75
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>66.00 then
 set x1=x1+50*Cos(a+0.35)
 set y1=y1+50*Sin(a+0.35)
@@ -157972,6 +159512,21 @@ local real dmg=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local integer idg2=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e0K9',x,y,GetRandomReal(0,359))
@@ -159444,6 +160999,21 @@ local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
 // копия — через тик (0.06 с)
 local integer tk=LoadInteger(h,id,11)+1
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 call SaveInteger(h,id,11,tk)
 if SR(x,y,x1,y1)<=Range then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
@@ -159738,6 +161308,15 @@ local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real speed=LoadReal(h,id,1)-.032*GetUnitFlyHeight(l__d)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>20 then
 call SetUnitX(l__d,x+1.25*speed*Cos(a))
 call SetUnitY(l__d,y+1.25*speed*Sin(a))
@@ -161597,6 +163176,22 @@ local real y=GetUnitY(l__d)+60*Sin(a)
 local real dmg=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call SetUnitTimeScale(u,1)
+    call SetUnitInvulnerable(u,false)
+    call MapPauseUnit(u,false)
+    call FlushChildHashtable(h,GetHandleId(g))
+    call DestroyGroup(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set g=null
+    set u=null
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e0K9',x,y,GetRandomReal(0,359))
@@ -162066,6 +163661,15 @@ local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+40 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.06)
@@ -164418,6 +166022,20 @@ local integer lvl=2+GetUnitAbilityLevel(u,'A10M')
 local boolean b=LoadBoolean(h,id,8)
 local real time=LoadReal(h,id,7)
 local real tim=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>80 then
         call SetUnitX(l__d,x1+110*Cos(a))
         call SetUnitY(l__d,y1+110*Sin(a))
@@ -166794,6 +168412,16 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real cof=rd/dist
 local integer idc=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set u=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -166945,6 +168573,17 @@ local real mdist=LoadReal(h,id,6)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local integer idc=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>40 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -167090,6 +168729,16 @@ local real a=Atan2(y2-y1,x2-x1)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=LoadReal(h,id,15)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set x1=x1+47*Cos(a)
 set y1=y1+47*Sin(a)
@@ -167454,6 +169103,21 @@ local integer lvl=R2I(GetHeroStr(u,true)/(14+2*GetHeroLevel(u)))
 local boolean b=LoadBoolean(h,id,8)
 local real time=LoadReal(h,id,7)
 local real tim=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set g=null
+    set p=null
+    return
+endif
 if time<lvl then
 call SaveReal(h,id,9,tim+0.03)
 call SetUnitXY_1(l__d,x,y, false)
@@ -167845,6 +169509,20 @@ local real a=LoadReal(h,id,5)
 local real a2
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*GetUnitAbilityLevel(u,'A11N')*0.08
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=GetHeroAgi(u,true)*10+1000 then
 call SetUnitX(l__d,x1+15*Cos(a))
 call SetUnitY(l__d,y1+15*Sin(a))
@@ -167939,6 +169617,25 @@ local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*GetUnitAbilityLevel(u,'A1D0')+75*GetUnitAbilityLevel(u,'A1D0')
 local real dmg2=(0.5+0.5*GetUnitAbilityLevel(u,'A1D0'))*GetHeroInt(u,true)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=ITACHI_FIREBALL_DISTANCE then
 set x1=x1+52*Cos(a)
 set y1=y1+52*Sin(a)
@@ -168130,6 +169827,16 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local integer i=0
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -168269,6 +169976,15 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local integer i=0
 local real cof=rd/dist
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>speed+20 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -168582,6 +170298,14 @@ local real y=GetUnitY(l__d)
 local real x1=LoadReal(h,id,3)
 local real y1=LoadReal(h,id,4)
 local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if SR(x,y,x1,y1)>30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -168754,6 +170478,16 @@ local integer i=0
 local real time=LoadReal(h,id,6)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*GetUnitAbilityLevel(u,'A03B')*0.05
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>50 then
 call SetUnitX(l__d,x1+60*Cos(a))
 call SetUnitY(l__d,y1+60*Sin(a))
@@ -168930,6 +170664,22 @@ local real dmg=LoadReal(h,id,4)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local real time=LoadReal(h,id,17)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 call SaveReal(h,id,17,time+0.02)
 if SR(x,y,x1,y1)>75 and UnitIsAlive(l__d) and time<3 then
 set x=x+25*Cos(a)
@@ -169436,6 +171186,15 @@ local integer m=LoadInteger(h,id,13)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real to=GetUnitFlyHeight(l__d)*0.01
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if to*2<speed then
 set speed=speed-to/2
 else
@@ -169581,6 +171340,25 @@ local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*GetUnitAbilityLevel(u,'A006')+75*GetUnitAbilityLevel(u,'A006')
 local real dmg2=(0.75+0.25*GetUnitAbilityLevel(u,'A006'))*GetHeroAgi(u,true)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2250 then
 set x1=x1+52*Cos(a)
 set y1=y1+52*Sin(a)
@@ -170766,6 +172544,16 @@ local real y1=GetUnitY(l__d)
 local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    return
+endif
 if Range>0 then
 call SaveReal(h,id,9,Range-speed)
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
@@ -171395,6 +173183,20 @@ local real dmg=LoadReal(h,id,4)+dist*(0.07*GetUnitAbilityLevel(u,'A132'))
 local group g=LoadGroupHandle(h,id,12)
 local integer idg2=GetHandleId(g)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist<3700 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
         call SetUnitXY_1(l__d,x,y, false)
         set n=CreateUnit(p,0x65305830,x,y,a*bj_RADTODEG)
@@ -171576,6 +173378,19 @@ local real y1=GetUnitY(c)
 local integer ip=PId(OwnerOf(l__d))
 local real a=Atan2(y1-y,x1-x)+angle
 local group g=LoadGroupHandle(h,GetHandleId(Hero[ip]),SH_kuchiyose)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set c=null
+    set g=null
+    return
+endif
 if SR(x,y,x1,y1)>30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -171624,6 +173439,15 @@ local real rd=SR(x,y,x1,y1)
 local real dmg=LoadReal(h,id,8)
 local player p=OwnerOf(l__d)
 local integer idu=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -172953,6 +174777,26 @@ local real dmg=GetHeroAgi(u,true)*(2+GetUnitAbilityLevel(u,'A24E'))
 local unit nje=null // свои вместо общих E / ide / idg: урон внутри перебора
 local integer njide=0
 local integer njidg=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    set nje=null
+    return
+endif
 if SR(x,y,x1,y1)<=1400 then
 set x1=x1+63*Cos(a)
 set y1=y1+63*Sin(a)
@@ -173052,6 +174896,25 @@ local real a=LoadReal(h,id,5)
 local player p=OwnerOf(u)
 local real l__s=GetRandomReal(0.5,1.5)
 local real dmg=GetHeroStr(u,true)*(2+GetUnitAbilityLevel(u,'A14E'))
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2250 and IsTerrainPathable(x1,y1,PATHING_TYPE_FLYABILITY)==false then
 set x1=x1+65*Cos(a)
 set y1=y1+65*Sin(a)
@@ -173914,6 +175777,21 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,0.10+s1,0.10+s1,0.10+s1)
@@ -174057,6 +175935,16 @@ local player p=OwnerOf(u)
 local boolean FujiShield=LoadBoolean(h,id,7)
 local real dmg=GetHeroInt(u,true)*10
 local real dmg2=GetHeroInt(u,true)*10
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>26.00 then
 set x1=x1+40*Cos(a)
 set y1=y1+40*Sin(a)
@@ -174153,6 +176041,20 @@ local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
 local real dmg2=0
 local real dmg=GetHeroInt(u,true)*(GetUnitAbilityLevel(u,'A15W')+1)+50*GetUnitAbilityLevel(u,'A15W')
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)<=2250 then
 call SetUnitX(l__d,x1+50*Cos(a))
 call SetUnitY(l__d,y1+50*Sin(a))
@@ -174833,6 +176735,16 @@ local real a2
 local real he=GetUnitFlyHeight(l__d)
 local player p=OwnerOf(u)
 local real dmg=GetHeroStr(u,true)*(GetUnitAbilityLevel(u,'A16L')+5)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x1,y1,x2,y2)>40.00 then
 set x1=x1+30*Cos(a)
 set y1=y1+30*Sin(a)
@@ -175724,6 +177636,16 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,8)
 local real dmg=GetHeroAgi(u,true)*(3+GetUnitAbilityLevel(u,'A17O'))
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<5000 and UnitIsAlive(l__d)then
 set x1=x1+47*Cos(a)
 set y1=y1+47*Sin(a)
@@ -176181,6 +178103,16 @@ local real f=GetUnitFacing(u)
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(3+GetUnitAbilityLevel(u,'A0Z3'))
 local real dist=SR(x,y,x1,y1)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if(dist>26.00)then
 set a=Atan2(y-y1,x-x1)
 call SetUnitX(l__d,x-30*Cos(a))
@@ -176348,6 +178280,21 @@ local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real dmg=LoadReal(h,id,6)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    set g=null
+    return
+endif
 if Range>0 then
 call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
 set n=CreateUnit(p,'e0Z4',x1,y1,a*bj_RADTODEG)
@@ -176411,6 +178358,16 @@ local real y=GetUnitY(l__d)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+angle
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set c=null
+    return
+endif
 if SR(x,y,x1,y1)>30 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -179909,6 +181866,20 @@ local real dist=LoadReal(h,id,2)
 local real dist2=LoadReal(h,id,6)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,8)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist<5500 and GetWidgetLife(l__d)>0 then
 set x=x+70*Cos(a)
 set y=y+70*Sin(a)
@@ -180580,6 +182551,21 @@ local integer cond=LoadInteger(h,id,5)
 local group g=LoadGroupHandle(h,id,9)
 local integer l__idg=GetHandleId(g)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set g=null
+    set p=null
+    return
+endif
 if GetHeroInt(u,true)*4+550>dist and rd>dist then
 call SaveReal(h,id,2,dist+75)
 if IsTerrainPathable(x+75*Cos(a),y+75*Sin(a),PATHING_TYPE_FLYABILITY)==false then
@@ -180856,6 +182842,20 @@ local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,9)
 local integer l__idg=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist<2500 and GetWidgetLife(l__d)>0 then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
@@ -181532,6 +183532,16 @@ local real y2=0
 local real a=LoadReal(HH,id,3)
 local real dist=LoadReal(HH,id,2)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<2500 and GetWidgetLife(l__d)>0 then
 set x=x+70*Cos(a)
 set y=y+70*Sin(a)
@@ -191933,6 +193943,18 @@ local real y1=GetUnitY(c)
 local real a=LoadReal(h,id,3)
 local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set d2=null
+    set p=null
+    return
+endif
 if dist>0 and GetWidgetLife(c)>0 and LoadBoolean(h,GetHandleId(u),SH_JeanneAlterEact)==false then
 call SetUnitXY_1(l__d,x1,y1, false)
 call SetUnitX(d2,x1)
@@ -192018,6 +194040,15 @@ local real x=GetUnitX(l__d)
 local real y=GetUnitY(l__d)
 local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(l__d)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist>0 then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,2,dist-speed)
@@ -192110,6 +194141,17 @@ local integer cf=LoadInteger(h,id,5)
 local real dist=LoadReal(h,id,2)
 local real time=LoadReal(h,id,4)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>50 and GetWidgetLife(c)>0 then
 set x=x+50*Cos(a+a3*cf)
 set y=y+50*Sin(a+a3*cf)
@@ -192331,6 +194373,14 @@ local real a=Atan2(y1-y,x1-x)
 local real sr=SR(x,y,x1,y1)
 local real fl=sr/LoadReal(h,id,7)
 local real dist=LoadReal(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if SR(x,y,x1,y1)>100 and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -193951,6 +196001,16 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local player p=OwnerOf(u)
 local real fl=LoadReal(h,id,1)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if fl<2 and GetUnitAbilityLevel(u,'A1DU')>0 and GetUnitAbilityLevel(u,'B06S')==0 then
 call SaveReal(h,id,1,fl+0.02)
 call SaveReal(h,GetHandleId(u),SH_QRng,fl+0.02)
@@ -194195,6 +196255,16 @@ local real a=LoadReal(h,id,3)
 local real dist=LoadReal(h,id,2)
 local real rd=LoadReal(h,id,4)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<ATALANTA_ARROW_MIN_DISTANCE+rd*2. and GetWidgetLife(l__d)>0 then
 set x=x+ATALANTA_ARROW_STEP*Cos(a)
 set y=y+ATALANTA_ARROW_STEP*Sin(a)
@@ -194335,6 +196405,16 @@ local player p=OwnerOf(u)
 local integer i=0
 local real is=0
 local real ig=30*bj_DEGTORAD
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if sr>80 and GetWidgetLife(l__d)>0 then
 set x=x+75*Cos(a)
 set y=y+75*Sin(a)
@@ -194576,6 +196656,20 @@ local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
 local integer l__ide
 local integer l__idg=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist<2500 and GetWidgetLife(l__d)>0 then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
@@ -194687,6 +196781,14 @@ local real a=Atan2(y1-y,x1-x)
 local real sr=SR(x,y,x1,y1)
 local real fl=sr/LoadReal(h,id,7)
 local real dist=LoadReal(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if SR(x,y,x1,y1)>100 and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -194995,6 +197097,14 @@ function aTAtalantaMissles2 takes nothing returns nothing
     local real sr=SR(x,y,x1,y1)
     local real fl=sr/LoadReal(h,id,7)
     local real dist=LoadReal(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
     if SR(x,y,x1,y1)>45 and l__d!=null then
     call SetUnitX(l__d,x+speed*Cos(a))
     call SetUnitY(l__d,y+speed*Sin(a))
@@ -195335,6 +197445,15 @@ local real sr=SR(x,y,x1,y1)
 local real fl=sr/LoadReal(h,id,7)
 local real dist=LoadReal(h,id,3)
 local player p=OwnerOf(l__d)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>30 and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -197557,6 +199676,17 @@ local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local integer ip=PId(p)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>70 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -197964,6 +200094,20 @@ local player p=OwnerOf(u)
 local real sc=0
 local real is=0
 local real ig=30*bj_DEGTORAD
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set u=null
+    set g=null
+    set p=null
+    return
+endif
 set x=x+r
 set y=y+r
 call SetUnitXY_1(l__d,x,y, false)
@@ -198690,6 +200834,20 @@ local group g=LoadGroupHandle(h,id,8)
 local integer ip=PId(p)
 local integer l__idg=GetHandleId(g)
 local integer idn=GetUnitTypeId(l__d)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist<3000 and GetWidgetLife(l__d)>0 then
 set x=x+(50-slow)*Cos(a)
 set y=y+(50-slow)*Sin(a)
@@ -198876,6 +201034,17 @@ local real x1=GetUnitX(l__d)
 local real y1=GetUnitY(l__d)
 local real a=Atan2(y-y1,x-x1)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>60 and GetWidgetLife(c)>0 then
 set x1=x1+(50)*Cos(a)
 set y1=y1+(50)*Sin(a)
@@ -199163,6 +201332,21 @@ local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
 local integer l__idg=GetHandleId(g)
 local integer l__ide=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call FlushChildHashtable(h,GetHandleId(g))
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>0 then
 call SetUnitXY_1(l__d,x,y, false)
 call SaveReal(h,id,10,s1+0.075)
@@ -199386,6 +201570,14 @@ local real x=GetUnitX(l__d)
 local real y=GetUnitY(l__d)
 local real a=LoadReal(h,id,7)
 local real dist=LoadReal(h,id,8)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if dist>100 and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -200353,6 +202545,17 @@ local real sr=LoadReal(HH,id,3)
 local player p=OwnerOf(u)
 local real dmg=GetHeroInt(u,true)*0.6
 local integer r=GetRandomInt(1,4)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    set p=null
+    return
+endif
 if sr>0 and UnitIsAlive(l__d)then
 set x=x+50*Cos(a)
 set y=y+50*Sin(a)
@@ -201341,6 +203544,17 @@ local real dist=LoadReal(h,id,4)
 local real fl=GetUnitFlyHeight(c)
 local real fl2=GetUnitFlyHeight(l__d)
 local real dmg=14*GetHeroAgi(u,true)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<900 then
 call MapPauseUnit(c,true)
 set x=x+40*Cos(a)
@@ -201688,6 +203902,14 @@ local real a=Atan2(y1-y,x1-x)
 local real sr=SR(x,y,x1,y1)
 local real fl=sr/LoadReal(h,id,7)
 local real dist=LoadReal(h,id,3)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    return
+endif
 if SR(x,y,x1,y1)>100 and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -202084,6 +204306,16 @@ local real dmg=GetHeroAgi(u,true)*(1.75+1.25*GetUnitAbilityLevel(u,'A1FC'))
 local real Range=LoadReal(h,id,9)
 local real speed=LoadReal(h,id,11)
 local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if Range<2500 and UnitIsAlive(l__d)then
 set x1=x1+speed*Cos(a)
 set y1=y1+speed*Sin(a)
@@ -202362,6 +204594,21 @@ local real a=LoadReal(h,id,5)
 local real dist=LoadReal(h,id,7)
 local player p=OwnerOf(u)
 local group g=CreateGroup()
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set u=null
+    set Elocal=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>speed and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -204546,6 +206793,19 @@ local real y1=GetUnitY(d1)
 local integer idd=GetHandleId(c)
 local real a=0
 local player p=OwnerOf(u)
+if d1==null or GetUnitTypeId(d1)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set d1=null
+    set d2=null
+    set d3=null
+    set p=null
+    return
+endif
 if UnitIsAlive(d1)or UnitIsAlive(d2)or UnitIsAlive(d3)then
 if SR(x,y,x1,y1)>90 and UnitIsAlive(d1)and UnitIsAlive(u)then
 set a=Atan2(y-y1,x-x1)-0.25
@@ -204776,6 +207036,17 @@ local real x1=GetUnitX(d1)
 local real y1=GetUnitY(d1)
 local real a=0
 local player p=OwnerOf(u)
+if d1==null or GetUnitTypeId(d1)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set d1=null
+    set d2=null
+    set p=null
+    return
+endif
 if UnitIsAlive(d1)or UnitIsAlive(d2)then
 if SR(x,y,x1,y1)>90 and UnitIsAlive(d1)and UnitIsAlive(u)then
 set a=Atan2(y-y1,x-x1)-0.25
@@ -206088,6 +208359,19 @@ local real dmg=LoadReal(h,id,9)*mod
 local integer idp=PId(p)
 local integer l__ide=0
 local integer l__idg=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist>speed and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -211982,6 +214266,16 @@ local real a=LoadReal(h,id,1)
 local real dist=LoadReal(h,id,2)
 local real he2=GetUnitFlyHeight(l__d)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<1000 then
 set x1=x1+70*Cos(a)
 set y1=y1+70*Sin(a)
@@ -212758,6 +215052,16 @@ local real y1=GetUnitY(u)
 local real a=LoadReal(h,id,3)
 local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<2500 and RectContainsUnit(WorldBoundsR(),l__d) and GetWidgetLife(l__d)>0 and udg_B and DU2 then
 set x=x+40*Cos(a)
 set y=y+40*Sin(a)
@@ -212949,6 +215253,16 @@ local real y1=GetUnitY(u)
 local real a=LoadReal(h,id,3)
 local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if dist<300+GetHeroInt(u,true)*4 and GetWidgetLife(l__d)>0 then
 if RectContainsUnit(WorldBoundsR(),l__d) then
 set x=x+55*Cos(a)
@@ -213805,6 +216119,16 @@ local real y=GetUnitY(l__d)
 local real a=LoadReal(h,id,5)
 local real dist=LoadReal(h,id,7)
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set u=null
+    set p=null
+    return
+endif
 if dist>speed and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -213983,6 +216307,17 @@ local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)+LoadReal(h,id,3)*bj_DEGTORAD
 local player p=OwnerOf(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set c=null
+    set l__d=null
+    set p=null
+    return
+endif
 if SR(x,y,x1,y1)>70 then
 set x=x+speed*Cos(a)
 set y=y+speed*Sin(a)
@@ -215537,6 +217872,19 @@ local integer idp=PId(p)
 local integer l__ide=0
 local integer l__idg=GetHandleId(g)
 local real time=LoadReal(h,id,10)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set g=null
+    set p=null
+    return
+endif
 if dist>speed and l__d!=null and IsTerrainPathable(GetUnitX(l__d),GetUnitY(l__d),PATHING_TYPE_FLYABILITY)==false  then
 call SaveReal(h,id,10,time+1)
 if ModuloReal(time,3)<1 then
@@ -217625,6 +219973,19 @@ local real dist=LoadReal(h,id,7)
 local real sc=LoadReal(h,id,9)
 local real dmg=GetHeroStr(u,true)*(0.2+GetUnitAbilityLevel(u,'Ao7A')*0.2)
 local group g=LoadGroupHandle(h,id,11)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set u=null
+    set g=null
+    return
+endif
 if dist>speed and l__d!=null then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -218048,6 +220409,20 @@ local integer act=LoadInteger(h,id,13)
 local real dist=LoadReal(h,id,2)
 local player p=OwnerOf(u)
 local real rad=LoadReal(h,id,5)-5
+if d1==null or GetUnitTypeId(d1)==0 or not UnitIsAlive(d1) then
+    if l__d!=null and GetUnitTypeId(l__d)!=0 then
+        call RemoveUnit(l__d)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d1=null
+    set p=null
+    return
+endif
 if dist<2.7 then
 call SaveReal(h,id,7,time)
 call SaveReal(h,id,12,time2)
@@ -218611,6 +220986,19 @@ local real mod=3-2.7*(dist/LoadReal(h,id,10))
 local real dmg=LoadReal(h,id,9)*mod
 local integer l__ide=0
 local integer l__idg=GetHandleId(g)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set g=null
+    return
+endif
 if dist>speed and l__d!=null and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SetUnitFacing(l__d,a*bj_RADTODEG)
@@ -226817,6 +229205,16 @@ local real y=GetUnitY(l__d)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real f=GetUnitFacing(u)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set c=null
+    return
+endif
 if(SR_Storm_Ring(x,y,x1,y1)>47.00)then
 set a=Atan2(y1-y,x1-x)
 call SetUnitX(l__d,x+69*Cos(a))
@@ -227555,6 +229953,15 @@ function VergilW_SD2 takes nothing returns nothing
     local unit dummy     = LoadUnitHandle(h, id, 0)
     local unit target    = LoadUnitHandle(h, id, 1)
     local real duration  = LoadReal(h, id, 2)-0.02
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(newTimer)
+    call TSE_DestroyTimer(newTimer)
+    call FlushChildHashtable(h,id)
+    set newTimer=null
+    set dummy=null
+    set target=null
+    return
+endif
 
     if duration>=0 and GetWidgetLife(target)>1 and target!=null then
         call SaveReal(h, id, 2, duration)
@@ -228538,6 +230945,15 @@ local player p=OwnerOf(l__d)
 local integer idu=PId(p)
 local real sc=LoadReal(h,id,9)
 local real hei=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 set hei=mh
 if mh>40 and udg_B==true and DU2==true then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
@@ -228635,6 +231051,15 @@ local integer idu=PId(p)
 local real cof=rd/dist
 local real sc=LoadReal(h,id,9)
 local real hei=0
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    return
+endif
 if rd>30+speed and udg_B==true and DU2==true then
 call SetUnitXY_1(l__d,x+speed*Cos(a),y+speed*Sin(a), false)
 call SaveReal(h,id,1,speed*1.02)
@@ -230592,6 +233017,16 @@ local real y1=GetUnitY(l__d)
 local real f=GetUnitFacing(l__d)
 local real a=LoadReal(h,id,2)
 local real Range=LoadReal(h,id,9)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set l__d=null
+    set p=null
+    set u=null
+    return
+endif
 if Range>0 then
     call SetUnitXY_1(l__d,x1+speed*Cos(a),y1+speed*Sin(a), false)
     call SaveReal(h,id,9,Range-speed)
@@ -247427,6 +249862,17 @@ endif
 endif
 
 if time>20 then
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call UnitSpeed(caster,1)
+    call RemoveUnit(Dummy1)
+    call PauseTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    call TSE_DestroyTimer(GetExpiredTimer())
+    set Dummy=null
+    set Dummy1=null
+    set caster=null
+    return
+endif
 call MoveUnit(Dummy,Dummy,50,facing)
 call SaveReal(HH,id,8,distance+50)
 
@@ -252789,6 +255235,15 @@ local real x1=LoadReal(HH,id,11)
 local real y1=LoadReal(HH,id,12)
 local real distance=SR(GetUnitX(Dummy),GetUnitY(Dummy),x1,y1)
 local real damage=LoadReal(HH,id,15)
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set Dummy=null
+    set casterOriginal=null
+    return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 set time1=time1+0.02
@@ -252845,6 +255300,15 @@ local real distance=LoadReal(HH,id,8)
 local real x1=GetUnitX(Dummy)
 local real y1=GetUnitY(Dummy)
 local real damage=LoadReal(HH,id,15)
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set Dummy=null
+    set casterOriginal=null
+    return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 if distance>=2200 then
@@ -252899,6 +255363,15 @@ local real x1=GetUnitX(Dummy)
 local real y1=GetUnitY(Dummy)
 local real damage=LoadReal(HH,id,15)
 local boolean Hado31=LoadBoolean(HH,id,16)
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set Dummy=null
+    set casterOriginal=null
+    return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 if distance>=2000 then
@@ -259332,6 +261805,24 @@ local group g=LoadGroupHandle(h,id,6)
 local real time=LoadReal(h,id,5)-1
 local real dmg=4*GetHeroStr(u,true)+150
 local group g2=CreateGroup()
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if g!=null then
+        call DestroyGroup(g)
+    endif
+    if g2!=null then
+        call DestroyGroup(g2)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set g=null
+    set g2=null
+    return
+endif
 if time>0 then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitFlyHeight(l__d,GetUnitFlyHeight(u),0)
@@ -259454,6 +261945,24 @@ local player p=OwnerOf(u)
 local real dmg=(4+GetUnitAbilityLevel(u,'A0CL'))*GetHeroStr(u,true)
 // следы (4 юнита на тик, живут 1 с) — через тик: было ~130 одновременно
 local integer tk=LoadInteger(h,id,20)+1
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    if d2!=null and GetUnitTypeId(d2)!=0 then
+        call RemoveUnit(d2)
+    endif
+    if d1!=null and GetUnitTypeId(d1)!=0 then
+        call RemoveUnit(d1)
+    endif
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set d2=null
+    set d1=null
+    set p=null
+    return
+endif
 call SaveInteger(h,id,20,tk)
 if SR(x3,y3,x1,y1)>26.00 and udg_B==true and DU2==true then
 set a=Atan2(y1-y,x1-x)-35*bj_DEGTORAD
@@ -259562,6 +262071,16 @@ local real a
 local player p=OwnerOf(u)
 // эффект попадания — раз в 3 тика (0.075 с), отталкивание каждый тик
 local integer tk=LoadInteger(h,id,20)+1
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 if GetUnitAbilityLevel(u,'B02E')>0 then
 call SaveInteger(h,id,20,tk)
 call SetUnitXY_1(l__d,x,y, false)
@@ -260029,6 +262548,13 @@ function IchigoShikaiQ1_Periodic takes nothing returns nothing
     local real angle    = LoadReal(h, id, 1)
     local real distance = LoadReal(h, id, 2)
     local real effect_period = LoadReal(h, id, 7)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(h,id)
+    set dummy=null
+    return
+endif
     if distance<1750 then
         call SaveReal(h, id, 2, distance+50)
         call SetUnitX(dummy, dummy_x+50*Cos(angle))
@@ -261031,6 +263557,14 @@ function IchigoBankaiQ3_Periodic takes nothing returns nothing
     local real angle    = LoadReal(h, id, 1)
     local real distance = LoadReal(h, id, 2)
     local real effect_period = LoadReal(h, id, 7)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(h,id)
+    set dummy=null
+    set caster=null
+    return
+endif
     if GetUnitFlyHeight(dummy)>2 then
         call SetUnitFlyHeight(dummy, GetUnitFlyHeight(dummy)-22.5, 0)
         call SetUnitX(dummy, GetUnitX(dummy)+30*Cos(angle))
@@ -261159,6 +263693,13 @@ function IchigoBankaiQ2_Periodic2 takes nothing returns nothing
     local real angle    = LoadReal(h, id, 1)
     local real distance = LoadReal(h, id, 2)
     local real effect_period = LoadReal(h, id, 7)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(h,id)
+    set dummy=null
+    return
+endif
     if distance<=1500 then
         call SaveReal(h, id, 2, distance+50)
         call SetUnitX(dummy, dummy_x+50*Cos(angle))
@@ -261371,6 +263912,13 @@ function IchigoBankaiQ1_Periodic takes nothing returns nothing
     local real angle    = LoadReal(h, id, 1)
     local real distance = LoadReal(h, id, 2)
     local real effect_period = LoadReal(h, id, 7)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(h,id)
+    set dummy=null
+    return
+endif
     if distance<1750 then
         call SaveReal(h, id, 2, distance+50)
         call SetUnitX(dummy, dummy_x+50*Cos(angle))
@@ -261584,6 +264132,13 @@ function IchigoBankaiE_SIPeriodic takes nothing returns nothing
         local unit dummy = LoadUnitHandle(h, id, 1)
         local real time  = LoadReal(h, id, 2)+0.02
         local real angle = GetUnitFacing(dummy)*bj_DEGTORAD
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(h,id)
+    set dummy=null
+    return
+endif
         call SaveReal(h, id, 2, time)
         if time<0.3 then
                 call SetUnitX(dummy, GetUnitX(dummy)+25*Cos(angle))
@@ -263738,6 +266293,15 @@ function KarnaQ1_Periodic2 takes nothing returns nothing
     local real    damage_factor = LoadReal(h, id, 1)
     local real    damage        = GetHeroAgi(caster, true)*GetUnitAbilityLevel(caster, 'KaA3')
     local integer eff_period    = LoadInteger(h, id, 6)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(newTimer)
+    call TSE_DestroyTimer(newTimer)
+    call FlushChildHashtable(h,id)
+    set newTimer=null
+    set caster=null
+    set dummy=null
+    return
+endif
     //set damage = damage + damage*0.3*(damage_factor-1.0)/8.3
     if distance>0 and LoadBoolean(HH,GetHandleId(caster),DASH_USER)==true then
         call SetUnitX(dummy, GetUnitX(dummy)+50*Cos(angle))
@@ -264128,6 +266692,15 @@ function KarnaQ1_LPeriodic2 takes nothing returns nothing
     local real    angle    = LoadReal(h, id, 2)
     local real    damage        = GetHeroAgi(caster, true)*(0.75+GetHeroLevel(caster)*0.05)
     local integer eff_period    = LoadInteger(h, id, 6)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(newTimer)
+    call TSE_DestroyTimer(newTimer)
+    call FlushChildHashtable(h,id)
+    set newTimer=null
+    set caster=null
+    set dummy=null
+    return
+endif
     //set damage = damage + damage*0.3*(damage_factor-1.0)/8.3
     if distance>0 then
 		call SetUnitOrientation(LoadUnitHandle(h, id, 105), angle * bj_RADTODEG, -0.0325*distance, 0)
@@ -265151,6 +267724,16 @@ function KarnaR_Periodic takes nothing returns nothing
 	local real Range=LoadReal(h,id,9)
 	local real speed=LoadReal(h,id,11)
 	local integer i=0
+if l__d==null or GetUnitTypeId(l__d)==0 then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(h,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    return
+endif
 	if Range<4000 and UnitIsAlive(l__d)then
 		set x1=x1+speed*Cos(a)
 		set y1=y1+speed*Sin(a)
@@ -266883,6 +269466,15 @@ function SinonPrefire_Periodic takes nothing returns nothing
     local integer color  = LoadInteger(h, id, 4)
     local real point_x   = GetUnitX(dummy) 
     local real point_y   = GetUnitY(dummy)
+if dummy==null or GetUnitTypeId(dummy)==0 or not UnitIsAlive(dummy) then
+    call PauseTimer(newTimer)
+    call TSE_DestroyTimer(newTimer)
+    call FlushChildHashtable(h,id)
+    set newTimer=null
+    set caster=null
+    set dummy=null
+    return
+endif
     if distance>0 then
         set n = CreateUnit(OwnerOf(caster), 'd143', point_x, point_y, Rad2Deg(angle))
         call SetUnitScale(n, 1.5, 1.5, 1.5)
@@ -273158,6 +275750,17 @@ function TobiramaTCast2 takes nothing returns nothing
     local real dist2=LoadReal(HH,id,100)
     local real AoE=LoadReal(HH,id,4)
     local real time=LoadReal(HH,id,8)
+if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call FlushChildHashtable(HH,id)
+    set t=null
+    set u=null
+    set l__d=null
+    set p=null
+    set ef=null
+    return
+endif
     if dist>50.00 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false and udg_B==true and DU2==true then
         set x=x+40*Cos(a)
         set y=y+40*Sin(a)
@@ -286156,6 +288759,14 @@ local real y0=GetUnitY(Dummy)
 local real dist=LoadReal(HH,id,8)
 local real dist_Base=LoadReal(HH,id,9)
 local integer Mei_T_Count=LoadInteger(HH,GetHandleId(caster),StringHash("MeiTcount"))
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set Dummy=null
+    return
+endif
 set time=time+0.03
 call SaveReal(HH,id,5,time)
 if dist<=0 or time>5 then
@@ -289462,6 +292073,18 @@ local real y1=GetUnitY(Dummy)
 local real time=LoadReal(HH,id,5)
 local real dist=LoadReal(HH,id,8)
 local real damage=LoadReal(HH,id,15)
+if Dummy==null or GetUnitTypeId(Dummy)==0 or not UnitIsAlive(Dummy) then
+    if gr!=null then
+        call DestroyGroup(gr)
+    endif
+    call PauseTimer(GetExpiredTimer())
+    call TSE_DestroyTimer(GetExpiredTimer())
+    call FlushChildHashtable(HH,id)
+    set caster=null
+    set Dummy=null
+    set gr=null
+    return
+endif
 if dist>1700 then
 call RemoveUnit(Dummy)
 call DestroyGroup(gr)
@@ -312571,9 +315194,11 @@ function Sak_EraseProjs takes unit skU,real skUx,real skUy,real skRad returns no
     local projectile skP=null
     local unit skSrc=null
     local unit skE=null
+    local unit skBeam=null
     local integer skEid=0
     local integer skUt=0
     local effect skEff=null
+    local boolean skIsBeam=false
     // 1. Native WC3 projectiles
     set skHl=HandleListCreate()
     call HandleListEnumProjectilesInRange(skHl,skUx,skUy,skRad,null)
@@ -312605,16 +315230,28 @@ function Sak_EraseProjs takes unit skU,real skUx,real skUy,real skRad returns no
             set skUt=GetUnitTypeId(skE)
             if skUt!='SkCl' and skUt!='SkKn' then
                 set skEid=GetHandleId(skE)
-                if LoadBoolean(HH,skEid,StringHash("SakGrSeen")) then
-                    if SR(LoadReal(HH,skEid,StringHash("SakGrX")),LoadReal(HH,skEid,StringHash("SakGrY")),GetUnitX(skE),GetUnitY(skE))>=4.0 then
-                        set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",GetUnitX(skE),GetUnitY(skE))
-                        call SetSpecialEffectScale(skEff,0.45)
-                        call DestroyEffect(skEff)
-                        set skEff=null
+                set skIsBeam=(skUt=='e1CB' or skUt=='e1C1' or skUt=='e0C2')
+                if skIsBeam or (LoadBoolean(HH,skEid,StringHash("SakGrSeen")) and SR(LoadReal(HH,skEid,StringHash("SakGrX")),LoadReal(HH,skEid,StringHash("SakGrY")),GetUnitX(skE),GetUnitY(skE))>=4.0) then
+                    set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",GetUnitX(skE),GetUnitY(skE))
+                    call SetSpecialEffectScale(skEff,0.45)
+                    call DestroyEffect(skEff)
+                    set skEff=null
+                    set skBeam=LoadUnitHandle(HH,skEid,StringHash("BeamHead"))
+                    if skBeam!=null then
+                        call RemoveSavedHandle(HH,skEid,StringHash("BeamHead"))
+                        if GetUnitTypeId(skBeam)!=0 then
+                            call KillUnit(skBeam)
+                            call RemoveUnit(skBeam)
+                        endif
+                    endif
+                    set skBeam=null
+                    if LoadTimerHandle(HH,skEid,StringHash("WaveMotion"))!=null then
+                        call WaveCancel(skE)
+                    else
                         call KillUnit(skE)
                         call RemoveUnit(skE)
                     endif
-                else
+                elseif not LoadBoolean(HH,skEid,StringHash("SakGrSeen")) then
                     call SaveBoolean(HH,skEid,StringHash("SakGrSeen"),true)
                     call SaveReal(HH,skEid,StringHash("SakGrX"),GetUnitX(skE))
                     call SaveReal(HH,skEid,StringHash("SakGrY"),GetUnitY(skE))
@@ -312691,6 +315328,17 @@ function Sak_GTick takes nothing returns nothing
             exitwhen skE==null
             call GroupRemoveUnit(skGrp,skE)
             if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
+                if Bof_Rev(skU,skE) then
+                    call DestroyGroup(skGrp)
+                    set skGrp=null
+                    call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
+                    call Sak_GFinish(skTid,skT,skU)
+                    set skT=null
+                    set skU=null
+                    set skGg=null
+                    set skE=null
+                    return
+                endif
                 call SetUnitXY_1(skE,GetUnitX(skE)+skSpd*Cos(skAng),GetUnitY(skE)+skSpd*Sin(skAng),true)
                 if skGg!=null then
                     call Sak_GGrab(skGg,skE)
@@ -312774,6 +315422,17 @@ function Sak_GTick takes nothing returns nothing
                 exitwhen skE==null
                 call GroupRemoveUnit(skGrp,skE)
                 if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
+                    if Bof_Rev(skU,skE) then
+                        call DestroyGroup(skGrp)
+                        set skGrp=null
+                        call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
+                        call Sak_GFinish(skTid,skT,skU)
+                        set skT=null
+                        set skU=null
+                        set skGg=null
+                        set skE=null
+                        return
+                    endif
                     set skFinal=skDmg
                     if skLv>=5 and GetWidgetLife(skE)<GetUnitMaxLife(skE)*0.25 then
                         set skFinal=skFinal*1.30
