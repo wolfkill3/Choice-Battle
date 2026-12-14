@@ -115,7 +115,7 @@ real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
 constant integer BOT_PoolCount=39
-constant integer HERO_ROSTER_LAST=145
+constant integer HERO_ROSTER_LAST=146
 integer array BOT_Pool
 integer array BOT_Buy
 integer array BOT_Spell
@@ -14591,7 +14591,6 @@ call SND_Add(5355,2,"Sound\\Sakuya\\Sakuya_W_Scatter.mp3",564)
 call SND_Add(5357,2,"Sound\\Sakuya\\Sakuya_D_Pickup.mp3",602)
 call SND_Add(5359,2,"Sound\\Sakuya\\Sakuya_E_Blink.mp3",453)
 call SND_Add(5361,2,"Sound\\Sakuya\\Sakuya_R_Recall.mp3",1106)
-call SND_Add(5363,2,"Sound\\Sakuya\\Sakuya_Clock_Tick.mp3",4000)
 call SND_Add(5365,2,"Sound\\Sakuya\\Sakuya_F_Toggle.mp3",1737)
 call SND_Add(5367,2,"Sound\\Sakuya\\Sakuya_D_Toggle.mp3",1109)
 call SND_Add(5369,2,"Sound\\Sakuya\\Sakuya_G_Slash.mp3",937)
@@ -33932,7 +33931,7 @@ endif
 endfunction
 // Случайный индекс таверны: в Single Draft — из ещё свободных вариантов игрока, иначе (и если все заняты) — любой
 function HeroBanProtected takes integer rosterType returns boolean
-    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai'
+    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai' or rosterType=='HSak'
 endfunction
 function RosterRandomAvailable takes integer rosterPlayer,boolean rosterBan returns integer
     local integer rosterSlot=1
@@ -314695,10 +314694,6 @@ function Sak_HeroTick takes nothing returns nothing
             call Sak_EndTimeStop(skU)
         else
             call SaveReal(HH,skUid,StringHash("SakTsLeft"),skLeft)
-            if skNow>=LoadReal(HH,skUid,StringHash("SakTsTickSndAt")) then
-                call SaveReal(HH,skUid,StringHash("SakTsTickSndAt"),skNow+3.95)
-                call Sak_PlaySnd(5363)
-            endif
             if skNow>=LoadReal(HH,skUid,StringHash("SakTsPulseAt")) then
                 call SaveReal(HH,skUid,StringHash("SakTsPulseAt"),skNow+1.80)
                 call Sak_FxTimed("CirclePulse_White.mdx",LoadReal(HH,skUid,StringHash("SakTsX")),LoadReal(HH,skUid,StringHash("SakTsY")),20.,0.,4.20,0.55)
@@ -315967,8 +315962,6 @@ function SakuyaCast takes nothing returns nothing
         else
             call Sak_PlaySnd(5345)
             call Sak_PlaySnd(5351)
-            call Sak_PlaySnd(5363)
-            call SaveReal(HH,skUid,StringHash("SakTsTickSndAt"),skNow+3.95)
             call SaveReal(HH,skUid,StringHash("SakTsPulseAt"),skNow+1.80)
             call Sak_SpawnTsDome(skU,skX,skY)
             call Sak_Fx("1 (153).mdx",skX,skY,60.,0.,2.00)
