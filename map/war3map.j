@@ -471,6 +471,30 @@ constant integer SH_goldensword = StringHash("goldensword")
 constant integer SH_yamatotime = StringHash("yamatotime")
 constant integer SH_yamatoEffect2 = StringHash("yamatoEffect2")
 constant integer SH_yamatoEffect3 = StringHash("yamatoEffect3")
+constant integer SH_DMG_AAOnlyItemProcSuppress = StringHash("AAOnlyItemProcSuppress")
+constant integer SH_DMG_DMShield = StringHash("DMShield")
+constant integer SH_DMG_DM_Skull_3 = StringHash("DM_Skull_3")
+constant integer SH_DMG_GuyF = StringHash("GuyF")
+constant integer SH_DMG_GuyGate = StringHash("GuyGate")
+constant integer SH_DMG_GuyNun = StringHash("GuyNun")
+constant integer SH_DMG_GuySpin = StringHash("GuySpin")
+constant integer SH_DMG_HakuCloneMirror = StringHash("HakuCloneMirror")
+constant integer SH_DMG_HakuFMirrorExpiry = StringHash("HakuFMirrorExpiry")
+constant integer SH_DMG_HdShieldFlash = StringHash("HdShieldFlash")
+constant integer SH_DMG_HdShieldHP = StringHash("HdShieldHP")
+constant integer SH_DMG_HdShieldUntil = StringHash("HdShieldUntil")
+constant integer SH_DMG_HdWorldUntil = StringHash("HdWorldUntil")
+constant integer SH_DMG_HitCage = StringHash("HitCage")
+constant integer SH_DMG_HitCageD = StringHash("HitCageD")
+constant integer SH_DMG_HitCbt = StringHash("HitCbt")
+constant integer SH_DMG_HitEGuard = StringHash("HitEGuard")
+constant integer SH_DMG_HitTGuard = StringHash("HitTGuard")
+constant integer SH_DMG_HitTOwnDamage = StringHash("HitTOwnDamage")
+constant integer SH_DMG_HomuraSaveUntil = StringHash("HomuraSaveUntil")
+constant integer SH_DMG_HomuraShieldUntil = StringHash("HomuraShieldUntil")
+constant integer SH_DMG_ISH_QTimer = StringHash("ISH_QTimer")
+constant integer SH_DMG_MayuriPoisonTick = StringHash("MayuriPoisonTick")
+constant integer SH_DMG_OrihimeGPenetration = StringHash("OrihimeGPenetration")
 constant integer SH_firewalk = StringHash("firewalk")
 constant integer SH_distfirewalk = StringHash("distfirewalk")
 constant integer SH_firewalkcond = StringHash("firewalkcond")
@@ -3421,6 +3445,9 @@ set tsp=null
 if TSE_Src!=null and p==OwnerOf(TSE_Src) then
 return true
 endif
+if ((TSE_Src!=null and GetUnitTypeId(TSE_Src)=='HSak') or (TSE_SrcN>0 and TSE_SrcL[0]!=null and GetUnitTypeId(TSE_SrcL[0])=='HSak')) and Hero[PId(p)]!=null and GetUnitTypeId(Hero[PId(p)])=='HRem' then
+return true
+endif
 // 30 окт: класс «остановитель времени» (способность TSkr) — тоже исключение
 return LoadReal(HH,GetHandleId(Hero[PId(p)]),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) or LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(p)])) or GetUnitAbilityLevel(Hero[PId(p)],'TSkr')>0 or GetUnitAbilityLevel(Hero[PId(p)],'BfTS')>0
 endfunction
@@ -5030,21 +5057,60 @@ call SaveReal(HH,HLid,0,dmg*(1.-RMinBJ(.95,LoadReal(HH,bid,DmgRedHash))))
 set buf=null
 endfunction
 
+// кэш предметов юнита для системы урона: DMG_IHT[handle юнита][0]=true (проиндексирован), [тип предмета]=true
+function DmgItemsRefreshSkip takes unit diw, item dis returns nothing
+    local integer dii=0
+    local integer dimax=0
+    local integer did=0
+    local item dit=null
+    if diw==null then
+        return
+    endif
+    set did=GetHandleId(diw)
+    set dimax=UnitInventorySize(diw)
+    call FlushChildHashtable(DMG_IHT,did)
+    call SaveBoolean(DMG_IHT,did,0,true)
+    loop
+        exitwhen dii>=dimax
+        set dit=UnitItemInSlot(diw,dii)
+        if dit!=null and dit!=dis then
+            call SaveBoolean(DMG_IHT,did,GetItemTypeId(dit),true)
+        endif
+        set dii=dii+1
+    endloop
+    set dit=null
+endfunction
+function DmgItemsRefresh takes unit diw returns nothing
+    call DmgItemsRefreshSkip(diw,null)
+endfunction
+function DmgItemsEnsure takes unit diw returns nothing
+    if diw!=null and not LoadBoolean(DMG_IHT,GetHandleId(diw),0) then
+        call DmgItemsRefreshSkip(diw,null)
+    endif
+endfunction
+function DmgItemsOnPickup takes nothing returns nothing
+    call DmgItemsRefreshSkip(GetTriggerUnit(),null)
+endfunction
+function DmgItemsOnDrop takes nothing returns nothing
+    call DmgItemsRefreshSkip(GetTriggerUnit(),GetManipulatedItem())
+endfunction
+
 function HitTImmediateDamage takes unit finalTarget,unit finalSource returns boolean
-return finalSource!=null and LoadUnitHandle(HH,GetHandleId(finalTarget),StringHash("HitTGuard"))==finalSource and LoadBoolean(HH,GetHandleId(finalTarget),StringHash("HitTOwnDamage"))
+return finalSource!=null and LoadUnitHandle(HH,GetHandleId(finalTarget),SH_DMG_HitTGuard)==finalSource and LoadBoolean(HH,GetHandleId(finalTarget),SH_DMG_HitTOwnDamage)
 endfunction
 function myCustomDamage takes unit whichUnit, unit target, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns nothing
     local real currentDmg = amount
     local real classic_res = 0.0
     local real minusres
     local integer idTar=GetHandleId(target)
-    local unit htdgu=LoadUnitHandle(HH,idTar,StringHash("HitTGuard"))
-    if htdgu!=null and (whichUnit!=htdgu or not LoadBoolean(HH,idTar,StringHash("HitTOwnDamage"))) then
+    local integer idSrc=GetHandleId(whichUnit)
+    local unit htdgu=LoadUnitHandle(HH,idTar,SH_DMG_HitTGuard)
+    if htdgu!=null and (whichUnit!=htdgu or not LoadBoolean(HH,idTar,SH_DMG_HitTOwnDamage)) then
         set htdgu=null
         return
     endif
     set htdgu=null
-    if amount>0. and LoadBoolean(HH,idTar,StringHash("HitEGuard")) and GetUnitAbilityLevel(whichUnit,'A1WT')==0 then
+    if amount>0. and LoadBoolean(HH,idTar,SH_DMG_HitEGuard) and GetUnitAbilityLevel(whichUnit,'A1WT')==0 then
         return
     endif
     if GetUnitAbilityLevel(target,'GDSV') == 1 then
@@ -5063,9 +5129,13 @@ function myCustomDamage takes unit whichUnit, unit target, real amount, boolean 
     if GetUnitState(target,UNIT_STATE_LIFE)==GetUnitState(target,UNIT_STATE_MAX_LIFE) and IsUnitType(target,UNIT_TYPE_HERO) then
         call SetUnitState(target,UNIT_STATE_LIFE,GetUnitState(target,UNIT_STATE_LIFE)-1)
     endif
-    if attackType != ATTACK_TYPE_HERO and damageType!=DAMAGE_TYPE_UNIVERSAL and LoadUnitHandle(HH,GetHandleId(whichUnit),StringHash("OrihimeGPenetration"))!=target and (IsItemInInventory(whichUnit, 'IASS') > 0 or IsItemInInventory(whichUnit, 'IASA') > 0 or IsItemInInventory(whichUnit, 'IASI') > 0) then
-        set attackType=ATTACK_TYPE_HERO
-        set damageType=DAMAGE_TYPE_NORMAL
+    if attackType != ATTACK_TYPE_HERO and damageType!=DAMAGE_TYPE_UNIVERSAL then
+        call DmgItemsEnsure(whichUnit)
+        call DmgItemsEnsure(target)
+        if LoadUnitHandle(HH,idSrc,SH_DMG_OrihimeGPenetration)!=target and (LoadBoolean(DMG_IHT,idSrc,'IASS') or LoadBoolean(DMG_IHT,idSrc,'IASA') or LoadBoolean(DMG_IHT,idSrc,'IASI')) then
+            set attackType=ATTACK_TYPE_HERO
+            set damageType=DAMAGE_TYPE_NORMAL
+        endif
     endif
     if attackType != ATTACK_TYPE_HERO and damageType!=DAMAGE_TYPE_UNIVERSAL then
     //~ Увеличение НЕ хаос урона
@@ -5091,7 +5161,7 @@ function myCustomDamage takes unit whichUnit, unit target, real amount, boolean 
         if GetUnitAbilityLevel(whichUnit,'A171') > 0 then
             set currentDmg = currentDmg * 1.10
         endif  
-        if (IsItemInInventory(target, 'IASS') > 0 or IsItemInInventory(target, 'IASA') > 0 or IsItemInInventory(target, 'IASI') > 0) then
+        if (LoadBoolean(DMG_IHT,idTar,'IASS') or LoadBoolean(DMG_IHT,idTar,'IASA') or LoadBoolean(DMG_IHT,idTar,'IASI')) then
             set currentDmg = currentDmg * 1.05
         endif  
 		//if GetUnitAbilityLevel(whichUnit,'A176') > 0 then
@@ -5198,18 +5268,18 @@ function myCustomDamage takes unit whichUnit, unit target, real amount, boolean 
         endif
                     
         // Комплект акацки
-        if IsItemInInventory(target, 'I040') > 0 or GetUnitAbilityLevel(target,'KIL4') > 0 then
+        if LoadBoolean(DMG_IHT,idTar,'I040') or GetUnitAbilityLevel(target,'KIL4') > 0 then
             set currentDmg = currentDmg * (1-0.15*minusres)
         endif
                     
         // Хломида акацки
-        if IsItemInInventory(target, 'I03X') > 0 or GetUnitAbilityLevel(target,'KIK8') > 0 then
+        if LoadBoolean(DMG_IHT,idTar,'I03X') or GetUnitAbilityLevel(target,'KIK8') > 0 then
             set currentDmg = currentDmg * (1-0.1*minusres)
         endif
                     
         //Гримуар прелати
                     
-        if IsItemInInventory(target, 'I06Z') > 0 or IsItemInInventory(target, 'I06X') > 0 or IsItemInInventory(target, 'I06W') > 0 or GetUnitAbilityLevel(target,'KI0E') > 0 then
+        if LoadBoolean(DMG_IHT,idTar,'I06Z') or LoadBoolean(DMG_IHT,idTar,'I06X') or LoadBoolean(DMG_IHT,idTar,'I06W') or GetUnitAbilityLevel(target,'KI0E') > 0 then
             set currentDmg = currentDmg * (1-0.15*minusres)
         endif
                     
@@ -5229,7 +5299,7 @@ function myCustomDamage takes unit whichUnit, unit target, real amount, boolean 
         //endif     
     //~ конец модификации уменьшения урона
     endif
-    if not attack and LoadReal(HH,GetHandleId(target),StringHash("HdWorldUntil"))>TimerGetElapsed(ShnClock) then
+    if not attack and LoadReal(HH,idTar,SH_DMG_HdWorldUntil)>TimerGetElapsed(ShnClock) then
         set currentDmg=currentDmg+amount*0.25
     endif
     call UnitDamageTarget(whichUnit,target,currentDmg,attack,ranged,attackType,damageType,weaponType)
@@ -5287,6 +5357,7 @@ function myCustomDamage2 takes unit target, real amount returns real
         local real classic_res = 0.0
     local real minusres
     local integer idTar=GetHandleId(target)
+    call DmgItemsEnsure(target)
     if GetUnitAbilityLevel(target,'GDSV') == 1 then
         set minusres=0.6
     else
@@ -5296,7 +5367,7 @@ function myCustomDamage2 takes unit target, real amount returns real
             set minusres=1
         endif
     endif
-    if GetUnitAbilityLevel(target,'SNT1') == 1 then  // Хрупкость Синон
+    if GetUnitAbilityLevel(target,'SNX1') == 1 then  // Хрупкость Синон
         set minusres = minusres - 0.15
     endif
     //~ конец модификации увеличения урона
@@ -5309,7 +5380,7 @@ function myCustomDamage2 takes unit target, real amount returns real
         if GetUnitAbilityLevel(target,'B072') > 0 then
             set currentDmg = currentDmg * 1.15
         endif
-        if (IsItemInInventory(target, 'IASS') > 0 or IsItemInInventory(target, 'IASA') > 0 or IsItemInInventory(target, 'IASI') > 0) then
+        if (LoadBoolean(DMG_IHT,idTar,'IASS') or LoadBoolean(DMG_IHT,idTar,'IASA') or LoadBoolean(DMG_IHT,idTar,'IASI')) then
             set currentDmg = currentDmg * 1.05
         endif  
                 // T Gin уменьшение маг реза -> увеличение урона по нему
@@ -5358,18 +5429,18 @@ function myCustomDamage2 takes unit target, real amount returns real
                                 call RemoveSavedInteger(HH,idTar,SH_AlbedoF_Mod)
             endif
             // Комплект акацки
-            if IsItemInInventory(target, 'I040') > 0 or GetUnitAbilityLevel(target,'KIL4') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I040') or GetUnitAbilityLevel(target,'KIL4') > 0 then
                 set currentDmg = currentDmg * (1-0.15*minusres)
             endif
                         
             // Хломида акацки
-            if IsItemInInventory(target, 'I03X') > 0 or GetUnitAbilityLevel(target,'KIK8') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I03X') or GetUnitAbilityLevel(target,'KIK8') > 0 then
                 set currentDmg = currentDmg * (1-0.1*minusres)
             endif
                         
             //Гримуар прелати
                         
-            if IsItemInInventory(target, 'I06Z') > 0 or IsItemInInventory(target, 'I06X') > 0 or IsItemInInventory(target, 'I06W') > 0 or GetUnitAbilityLevel(target,'KI0E') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I06Z') or LoadBoolean(DMG_IHT,idTar,'I06X') or LoadBoolean(DMG_IHT,idTar,'I06W') or GetUnitAbilityLevel(target,'KI0E') > 0 then
                 set currentDmg = currentDmg * (1-0.15*minusres)
             endif
                         
@@ -5389,7 +5460,7 @@ function myCustomDamage2 takes unit target, real amount returns real
                     set currentDmg=0
             endif
         //endif
-    if LoadReal(HH,GetHandleId(target),StringHash("HdWorldUntil"))>TimerGetElapsed(ShnClock) then
+    if LoadReal(HH,idTar,SH_DMG_HdWorldUntil)>TimerGetElapsed(ShnClock) then
         set currentDmg=currentDmg+amount*0.25
     endif
     return currentDmg
@@ -5452,7 +5523,7 @@ function myCustomDamage2_dec takes unit target, real amount returns real
             set minusres=1
         endif
     endif
-    if GetUnitAbilityLevel(target,'SNT1') == 1 then  // Хрупкость Синон
+    if GetUnitAbilityLevel(target,'SNX1') == 1 then  // Хрупкость Синон
         set minusres = minusres - 0.15
     endif
     //~ конец модификации увеличения урона
@@ -5517,18 +5588,18 @@ function myCustomDamage2_dec takes unit target, real amount returns real
                                 call RemoveSavedInteger(HH,idTar,SH_AlbedoF_Mod)
             endif
             // Комплект акацки
-            if IsItemInInventory(target, 'I040') > 0 or GetUnitAbilityLevel(target,'KIL4') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I040') or GetUnitAbilityLevel(target,'KIL4') > 0 then
                 set currentDmg = currentDmg * (1-0.15*minusres)
             endif
                         
             // Хломида акацки
-            if IsItemInInventory(target, 'I03X') > 0 or GetUnitAbilityLevel(target,'KIK8') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I03X') or GetUnitAbilityLevel(target,'KIK8') > 0 then
                 set currentDmg = currentDmg * (1-0.1*minusres)
             endif
                         
             //Гримуар прелати
                         
-            if IsItemInInventory(target, 'I06Z') > 0 or IsItemInInventory(target, 'I06X') > 0 or IsItemInInventory(target, 'I06W') > 0 or GetUnitAbilityLevel(target,'KI0E') > 0 then
+            if LoadBoolean(DMG_IHT,idTar,'I06Z') or LoadBoolean(DMG_IHT,idTar,'I06X') or LoadBoolean(DMG_IHT,idTar,'I06W') or GetUnitAbilityLevel(target,'KI0E') > 0 then
                 set currentDmg = currentDmg * (1-0.15*minusres)
             endif
             
@@ -8061,12 +8132,30 @@ set it=null
 endfunction
 // все юниты всех слотов: перебор по игрокам (даммиков с Aloc он не отдаёт — 29 окт) + список хэндлов; исключение — по OwnerOf (учитывает -take)
 
+function TSE_ResAuraClear takes unit u returns nothing
+local integer uid
+local effect re
+if u==null then
+return
+endif
+set uid=GetHandleId(u)
+set re=LoadEffectHandle(TSE_HT,uid,212)
+if re!=null then
+call SetSpecialEffectAlpha(re,0)
+call SetSpecialEffectScale(re,0.)
+call DestroyEffect(re)
+call RemoveSavedHandle(TSE_HT,uid,212)
+set re=null
+endif
+endfunction
+
 function TSE_ResRefresh takes nothing returns nothing
 local unit trfu=GetEnumUnit()
 if not TSE_PlayerResistant(OwnerOf(trfu)) or TSE_PlayerExempt(OwnerOf(trfu)) or IsUnitType(trfu,UNIT_TYPE_DEAD) or (TSE_Area and not IsUnitInRangeXY(trfu,TSE_AX,TSE_AY,TSE_AR)) then
 if LoadInteger(HH,GetHandleId(trfu),StringHash("HitSoft"))==0 then
 call UnitRemoveAbility(trfu,'BTRs')
 endif
+call TSE_ResAuraClear(trfu)
 call GroupRemoveUnit(TSE_RG,trfu)
 endif
 set trfu=null
@@ -8086,6 +8175,8 @@ endfunction
 
 function TSE_ResUnit takes unit tru returns nothing
 local buff trb
+local effect rfx=null
+local integer ruid=0
 if LoadReal(HH,GetHandleId(tru),StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) then
 return
 endif
@@ -8095,9 +8186,18 @@ endif
 call GroupAddUnit(TSE_RG,tru)
 call TSE_Slow(tru)
 call TSE_WatchCooldowns(tru)
+if IsUnitType(tru,UNIT_TYPE_HERO) and not IsUnitIllusion(tru) then
+set ruid=GetHandleId(tru)
+if LoadEffectHandle(TSE_HT,ruid,212)==null then
+set rfx=AddSpecialEffectTarget("Others\\TimeResistAura.mdx",tru,"origin")
+call SaveEffectHandle(TSE_HT,ruid,212,rfx)
+set rfx=null
+endif
+endif
 endfunction
 function TSE_ResClear takes nothing returns nothing
 call UnitRemoveAbility(GetEnumUnit(),'BTRs')
+call TSE_ResAuraClear(GetEnumUnit())
 endfunction
 function TSE_HoldCooldowns takes nothing returns nothing
 local integer ci
@@ -8201,6 +8301,95 @@ call SaveUnitHandle(TSE_HT,GetHandleId(st),160,su)
 call TSE_TimerStart(st,sd,false,function TSE_SoftEnd)
 call TSE_MarkRoundTimer(st)
 set st=null
+endfunction
+
+function TSE_ExemptClearHero takes unit u returns nothing
+local integer uid
+local effect ae
+if u==null then
+return
+endif
+set uid=GetHandleId(u)
+set ae=LoadEffectHandle(TSE_HT,uid,211)
+if ae!=null then
+call SetSpecialEffectAlpha(ae,0)
+call SetSpecialEffectScale(ae,0.)
+call DestroyEffect(ae)
+call RemoveSavedHandle(TSE_HT,uid,211)
+set ae=null
+endif
+if LoadBoolean(TSE_HT,uid,210) then
+if LoadInteger(HH,uid,StringHash("HitSoft"))==0 then
+call UnitRemoveAbility(u,'BTRs')
+endif
+call RemoveSavedBoolean(TSE_HT,uid,210)
+endif
+endfunction
+
+function TSE_ExemptClear takes nothing returns nothing
+local integer i=0
+loop
+exitwhen i>=16
+if Hero[i]!=null then
+call TSE_ExemptClearHero(Hero[i])
+endif
+set i=i+1
+endloop
+endfunction
+
+function TSE_ExemptScan takes nothing returns nothing
+local integer i=0
+local unit u
+local integer uid
+local boolean inZ
+local buff sb
+local effect fx
+loop
+exitwhen i>=16
+set u=Hero[i]
+if u!=null and not IsUnitType(u,UNIT_TYPE_DEAD) and TSE_PlayerExempt(OwnerOf(u)) and not TSE_HasSrc(u) then
+set uid=GetHandleId(u)
+set inZ=not TSE_Area or IsUnitInRangeXY(u,TSE_AX,TSE_AY,TSE_AR)
+if inZ then
+if not LoadBoolean(TSE_HT,uid,210) then
+call SaveBoolean(TSE_HT,uid,210,true)
+if GetUnitBuff(u,'BTRs')==null then
+set sb=CreateBuff('BTRs')
+if sb!=null then
+call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,0.25)
+call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.25)
+call SetBuffRemainingDuration(sb,1.0)
+call SetBuffDispellable(sb,false)
+call UnitAddBuff(u,sb)
+set sb=null
+endif
+endif
+set fx=AddSpecialEffect("Hit\\TimeIceFacingShatter.mdx",GetUnitX(u),GetUnitY(u))
+call SetSpecialEffectScale(fx,0.65)
+call SetSpecialEffectZ(fx,55.)
+call SetSpecialEffectAlpha(fx,180)
+call DestroyEffect(fx)
+set fx=null
+endif
+if LoadEffectHandle(TSE_HT,uid,211)==null then
+set fx=AddSpecialEffectTarget("Others\\TimeExemptAura.mdx",u,"origin")
+call SaveEffectHandle(TSE_HT,uid,211,fx)
+set fx=null
+endif
+else
+set fx=LoadEffectHandle(TSE_HT,uid,211)
+if fx!=null then
+call SetSpecialEffectAlpha(fx,0)
+call SetSpecialEffectScale(fx,0.)
+call DestroyEffect(fx)
+call RemoveSavedHandle(TSE_HT,uid,211)
+set fx=null
+endif
+endif
+endif
+set i=i+1
+endloop
+set u=null
 endfunction
 
 function TSE_ScanUnits takes nothing returns nothing
@@ -8453,6 +8642,8 @@ endfunction
 
 function TSE_HoldDmg takes unit u,unit c,real tsd returns nothing
 local integer id=GetHandleId(u)
+local real sakCur=0.
+local real sakCap=0.
 if u==null or tsd<=0. then
 return
 endif
@@ -8460,7 +8651,14 @@ endif
 if c==null or not (LoadBoolean(TSE_HT,-1,GetUnitTypeId(Hero[PId(OwnerOf(c))])) or GetUnitAbilityLevel(Hero[PId(OwnerOf(c))],'TSkr')>0) then
 set tsd=tsd*0.5
 endif
-call SaveReal(TSE_DH,id,0,LoadReal(TSE_DH,id,0)+tsd)
+set sakCur=LoadReal(TSE_DH,id,0)+tsd
+if TSE_Src!=null and GetUnitTypeId(TSE_Src)=='HSak' then
+set sakCap=0.50*GetUnitState(u,UNIT_STATE_MAX_LIFE)
+if sakCur>sakCap then
+set sakCur=sakCap
+endif
+endif
+call SaveReal(TSE_DH,id,0,sakCur)
 call SaveUnitHandle(TSE_DH,id,1,c)
 call GroupAddUnit(TSE_HG,u)
 endfunction
@@ -8488,7 +8686,9 @@ if c==null or GetUnitTypeId(c)==0 then
 set c=u
 endif
 call SaveInteger(HH,id,StringHash("TSEReverseIgnore"),LoadInteger(HH,id,StringHash("TSEReverseIgnore"))+1)
-call UnitDamageTarget(c,u,tsd-(l-1.),true,false,ATTACK_TYPE_CHAOS,DAMAGE_TYPE_UNIVERSAL,null)
+call SaveInteger(HH,GetHandleId(c),StringHash("AAOnlyItemProcSuppress"),LoadInteger(HH,GetHandleId(c),StringHash("AAOnlyItemProcSuppress"))+1)
+call UnitDamageTarget(c,u,tsd-(l-1.),false,false,ATTACK_TYPE_CHAOS,DAMAGE_TYPE_UNIVERSAL,null)
+call SaveInteger(HH,GetHandleId(c),StringHash("AAOnlyItemProcSuppress"),IMaxBJ(0,LoadInteger(HH,GetHandleId(c),StringHash("AAOnlyItemProcSuppress"))-1))
 call SaveInteger(HH,id,StringHash("TSEReverseIgnore"),IMaxBJ(0,LoadInteger(HH,id,StringHash("TSEReverseIgnore"))-1))
 endif
 endif
@@ -8565,6 +8765,7 @@ function TSE_TickF takes nothing returns nothing
 set TSE_TickN=TSE_TickN+1
 call ForGroup(TSE_RG,function TSE_ResRefresh)
 call TSE_ScanUnits()
+call TSE_ExemptScan()
 // Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
 //call TSE_ScanProjectiles()
 call TSE_ScanEffects()
@@ -8723,6 +8924,7 @@ endloop
 call HandleListClear(TSE_Buf)
 call ForGroup(TSE_RG,function TSE_ResClear)
 call GroupClear(TSE_RG)
+call TSE_ExemptClear()
 call TSE_HoldCooldowns()
 call HandleListClear(TSE_Eff)
 call HandleListClear(TSE_Prj)
@@ -8909,6 +9111,7 @@ if not area then
 call TSE_Filter()
 endif
 call TSE_ScanUnits()
+call TSE_ExemptScan()
 call TSE_HoldCooldowns()
 call TSE_ScanEffects()
 // Disabled: UjAPI SetProjectileSpeed(1.) -> restore on native CMissile causes multiplayer desync
@@ -14378,18 +14581,23 @@ call SND_Add(5335,2,"Guy\\GuyG4-2.mp3",12700)
 call SND_Add(5337,2,"Guy\\GuyG4-3.mp3",12700)
 call SND_Add(5339,2,"Guy\\GuyG4-4.mp3",12700)
 call SND_Add(5341,2,"Guy\\GuyG4-5.mp3",12700)
-call SND_Add(5343,2,"Voice\\SakuyaSummon.mp3",2950)
-call SND_Add(5345,2,"Sound\\Sakuya\\Sakuya_T_ZaWarudo.mp3",1390)
-call SND_Add(5347,2,"Sound\\Sakuya\\Sakuya_R_PrivateSquare.mp3",3000)
-call SND_Add(5349,2,"Sound\\Sakuya\\Sakuya_T2_Cast.mp3",2950)
-call SND_Add(5351,2,"Sound\\Sakuya\\Sakuya_T_TimeStop_SFX.mp3",3790)
-call SND_Add(5353,2,"Sound\\Sakuya\\Sakuya_Q_Throw.mp3",2480)
-call SND_Add(5355,2,"Sound\\Sakuya\\Sakuya_W_Scatter.mp3",1010)
-call SND_Add(5357,2,"Sound\\Sakuya\\Sakuya_D_Pickup.mp3",1930)
-call SND_Add(5359,2,"Sound\\Sakuya\\Sakuya_E_Blink.mp3",890)
-call SND_Add(5361,2,"Sound\\Sakuya\\Sakuya_R_Recall.mp3",2660)
-call SND_Add(5363,2,"Sound\\Sakuya\\Sakuya_Clock_Tick.mp3",3710)
-call SND_Add(5365,2,"Sound\\Sakuya\\Sakuya_F_Toggle.mp3",1500)
+call SND_Add(5343,2,"Voice\\SakuyaSummon.mp3",2266)
+call SND_Add(5345,2,"Sound\\Sakuya\\Sakuya_T_ZaWarudo.mp3",3397)
+call SND_Add(5347,2,"Sound\\Sakuya\\Sakuya_R_PrivateSquare.mp3",989)
+call SND_Add(5349,2,"Sound\\Sakuya\\Sakuya_T2_Cast.mp3",1319)
+call SND_Add(5351,2,"Sound\\Sakuya\\Sakuya_T_TimeStop_SFX.mp3",3603)
+call SND_Add(5353,2,"Sound\\Sakuya\\Sakuya_Q_Throw.mp3",443)
+call SND_Add(5355,2,"Sound\\Sakuya\\Sakuya_W_Scatter.mp3",564)
+call SND_Add(5357,2,"Sound\\Sakuya\\Sakuya_D_Pickup.mp3",602)
+call SND_Add(5359,2,"Sound\\Sakuya\\Sakuya_E_Blink.mp3",453)
+call SND_Add(5361,2,"Sound\\Sakuya\\Sakuya_R_Recall.mp3",1106)
+call SND_Add(5363,2,"Sound\\Sakuya\\Sakuya_Clock_Tick.mp3",2569)
+call SND_Add(5365,2,"Sound\\Sakuya\\Sakuya_F_Toggle.mp3",1737)
+call SND_Add(5367,2,"Sound\\Sakuya\\Sakuya_D_Toggle.mp3",1109)
+call SND_Add(5369,2,"Sound\\Sakuya\\Sakuya_G_Slash.mp3",1998)
+call SND_Add(5371,2,"Sound\\Sakuya\\Sakuya_W_Recast.mp3",789)
+call SND_Add(5373,2,"Sound\\Sakuya\\Sakuya_Paradox_Save.mp3",2938)
+call SND_Add(5375,2,"Sound\\Sakuya\\Sakuya_Graze.mp3",557)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
@@ -30195,7 +30403,7 @@ set udg_RH[142]='HHit'
 set udg_RH[143]='HHom'
 set udg_RH[144]='HIor'
 set udg_RH[145]='HGai'
-//set udg_RH[146]='HSak' // временно недоступна для выбора
+set udg_RH[146]='HSak'
 //Hit — на тест (30 окт)
 //Hit1end
 loop
@@ -33778,11 +33986,6 @@ function OnButtonPickHeroId takes nothing returns nothing
         endif
         if (pick==3 or cmb) and PId(p)<10 and TavernPlayerPickAllow[PId(p)] and HeroBanProtected(udg_RH[TavernHeroId[PId(p)]]) then
             call DisplayTextToPlayer(p,0,0,GetUnitBaseStringFieldById(udg_RH[TavernHeroId[PId(p)]],UNIT_SF_NAME)+Lng(" — этого героя нельзя забанить"," — this hero cannot be banned"))
-            set p=null
-            return
-        endif
-        if TavernPlayerPickAllow[PId(p)]==true and PId(p)<10 and RH_Force[TavernHeroId[PId(p)]]=='HSak' then
-            call DisplayTextToPlayer(p,0,0,Lng("Sakuya Izayoi — временно недоступна для выбора","Sakuya Izayoi — temporarily unavailable for selection"))
             set p=null
             return
         endif
@@ -40829,7 +41032,7 @@ if udg_test==false then
     set GrX=0
     loop 
     exitwhen x>=220
-    if RH_Force[x]!=0 and GetUnitBaseIntegerFieldById(RH_Force[x],UNIT_IF_PRIMARY_ATTRIBUTE)==3 and x!=200 and RH_Force[x]!='HSak' then //and x!=208 
+    if RH_Force[x]!=0 and GetUnitBaseIntegerFieldById(RH_Force[x],UNIT_IF_PRIMARY_ATTRIBUTE)==3 and x!=200 then //and x!=208 
     set HeroTavernIcon=CreateFrameByType( "SIMPLEBUTTON", "TavernBarHero", TavernHeroGrid, "", x )
     call ClearFrameAllPoints( HeroTavernIcon )
     call SetFrameTexture( HeroTavernIcon, GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ICON_NORMAL), 0, true )
@@ -41868,7 +42071,7 @@ if udg_test==false then
     set GrX=0
     loop 
     exitwhen x>=220
-    if RH_Force[x]!=0 and StringContains(GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ABILITY_LIST),"AT12",false)==true and x!=200 and RH_Force[x]!='HSak' then //and x!=208   //Nami and x!=200
+    if RH_Force[x]!=0 and StringContains(GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ABILITY_LIST),"AT12",false)==true and x!=200 then //and x!=208   //Nami and x!=200
     set HeroTavernIcon=CreateFrameByType( "SIMPLEBUTTON", "TavernBarHeroTitle", TavernHeroGrid, "", x )
     call ClearFrameAllPoints( HeroTavernIcon )
     call SetFrameTexture( HeroTavernIcon, GetUnitBaseStringFieldById(RH_Force[x],UNIT_SF_ICON_NORMAL), 0, true )
@@ -46498,6 +46701,7 @@ if GetItemTypeId(it)=='I05Z' and UnitHasItemOfTypeBJCustom(u,'I03F') then
         call SetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD)+4750)
 endif
 
+call DmgItemsRefresh(u)
 set u=null
 set it=null
 endfunction
@@ -47015,6 +47219,7 @@ call RemoveItem(UnitItemInSlot(u,drop[x]))
 endif
 set x=x+1
 endloop
+call DmgItemsRefresh(u)
 return true
 endfunction
 function UIS_Check takes unit u returns integer
@@ -64574,6 +64779,9 @@ return 900.
 elseif id=='A0IQ' then // Vegeta R: Final Explosion
 return VEGETA_FINAL_EXPLOSION_RADIUS
 endif
+if id=='SkT1' then // Sakuya T1: Sakuya's World
+return 1200.
+endif
 return 0.
 endfunction
 function CBS_RangeReadTip takes string description,integer rank,integer levels returns nothing
@@ -65009,12 +65217,13 @@ call CBS_RngSet('GyQ1',1000.,0.,0)
 call CBS_RngSet('GyW1',600.,0.,0)
 call CBS_RngSet('GyR1',0.,550.,2)
 call CBS_RngSet('GyT1',1000.,0.,0)
-call CBS_RngSet('SkD1',0.,350.,2)
+call CBS_RngSet('SkD1',0.,800.,2)
+call CBS_RngSet('SkG1',700.,0.,0)
 call CBS_RngSet('SkQ1',850.,120.,1)
-call CBS_RngSet('SkW1',0.,500.,2)
+call CBS_RngSet('SkW1',500.,0.,0)
 call CBS_RngSet('SkE1',750.,0.,0)
 call CBS_RngSet('SkR1',0.,750.,2)
-call CBS_RngSet('SkT1',0.,1200.,2)
+call CBS_RngSet('SkT1',0.,1500.,2)
 call CBS_RngSet('SkT2',900.,0.,0)
 call CBS_RngLv('A02X',3,0.,0.)
 call CBS_RngLv('A02Q',1,800.,0.)
@@ -73203,6 +73412,7 @@ function AlbedoEPass_Periodic takes nothing returns nothing
         if UnitIsAlive(target) then
             //call BJDebugMsg("Item returned: " + I2S(LoadInteger(HH, id, StringHash("BrokenItemId"))) + ", slot: " + I2S(LoadInteger(h, id, StringHash("BrokenItemSlot"))))
             call RemoveItem(UnitItemInSlot(target, LoadInteger(HH, id, SH_BrokenItemSlot)))
+            call DmgItemsRefresh(target)
             if GetUnitAbilityLevel(target,'cbc5')>0 then
                 call EnableUnitAbility2(target,'AInv',false,true)
             endif
@@ -73249,6 +73459,7 @@ local unit dn=null // свой временный юнит вместо обще
                     if GetItemTypeId(UnitItemInSlot(Hero[PId(OwnerOf(newTarget))], random_slot)) != 0 and AlbedoBreakCond(Hero[PId(OwnerOf(newTarget))] , random_slot) then
                         set item_id=GetItemTypeId(UnitItemInSlot(Hero[PId(OwnerOf(newTarget))], random_slot))
                         call RemoveItem(UnitItemInSlot(Hero[PId(OwnerOf(newTarget))], random_slot))
+                        call DmgItemsRefresh(Hero[PId(OwnerOf(newTarget))])
                         set max_iteration=0
                     endif
                 endloop
@@ -73279,6 +73490,7 @@ local unit dn=null // свой временный юнит вместо обще
                     if GetItemTypeId(UnitItemInSlot(newTarget, random_slot)) != 0 and AlbedoBreakCond(newTarget , random_slot) then
                         set item_id=GetItemTypeId(UnitItemInSlot(newTarget, random_slot))
                         call RemoveItem(UnitItemInSlot(newTarget, random_slot))
+                        call DmgItemsRefresh(newTarget)
                         set max_iteration=0
                     endif
                 endloop
@@ -77055,22 +77267,6 @@ function BabiluExec takes unit bs,unit bu returns nothing
     call TSE_TimerStart(bt,0.,false,function BabiluExecTick)
     set bt=null
 endfunction
-// кэш предметов юнита для обработчика урона: DMG_IHT[handle юнита][тип предмета]=true
-function DmgItemsRefresh takes unit diw returns nothing
-    local integer dii=0
-    local integer did=GetHandleId(diw)
-    local item dit
-    call FlushChildHashtable(DMG_IHT,did)
-    loop
-        exitwhen dii>5
-        set dit=UnitItemInSlot(diw,dii)
-        if dit!=null then
-            call SaveBoolean(DMG_IHT,did,GetItemTypeId(dit),true)
-        endif
-        set dii=dii+1
-    endloop
-    set dit=null
-endfunction
 // Хит (30 окт): R — по цели в тюрьме бьёт только Хит, его урон копится (HitREnd); D — время боя Хита с героями
 function HitImpactSound takes integer hisk returns nothing
 local string hisp="Sound\\Hit\\HitF2-sfx-1.mp3"
@@ -77088,23 +77284,23 @@ set hiss=null
 endfunction
 function HitDmgHook takes unit u,unit c,real nb,boolean hpa returns real
 local integer uid=GetHandleId(u)
-local unit hc=LoadUnitHandle(HH,uid,StringHash("HitCage"))
+local unit hc=LoadUnitHandle(HH,uid,SH_DMG_HitCage)
 local real now=TimerGetElapsed(ShnClock)
 if nb>0. and c!=null and GetUnitTypeId(c)=='HHit' and IsUnitEnemy(u,OwnerOf(c)) then
-call SaveReal(HH,GetHandleId(c),StringHash("HitCbt"),now)
+call SaveReal(HH,GetHandleId(c),SH_DMG_HitCbt,now)
 endif
 if hc!=null then
 if c==hc then
-call SaveReal(HH,uid,StringHash("HitCageD"),LoadReal(HH,uid,StringHash("HitCageD"))+nb)
+call SaveReal(HH,uid,SH_DMG_HitCageD,LoadReal(HH,uid,SH_DMG_HitCageD)+nb)
 endif
 set hc=null
 return 0.
 endif
 if c!=null and GetUnitTypeId(c)=='HHit' and (IsUnitType(u,UNIT_TYPE_HERO) or (GetUnitTypeId(u)=='ogru' and hpa)) and IsUnitEnemy(u,OwnerOf(c)) then
-call SaveReal(HH,GetHandleId(c),StringHash("HitCbt"),now)
+call SaveReal(HH,GetHandleId(c),SH_DMG_HitCbt,now)
 endif
 if c!=null and GetUnitTypeId(u)=='HHit' and IsUnitType(c,UNIT_TYPE_HERO) and IsUnitEnemy(c,OwnerOf(u)) then
-call SaveReal(HH,uid,StringHash("HitCbt"),now)
+call SaveReal(HH,uid,SH_DMG_HitCbt,now)
 endif
 return nb
 endfunction
@@ -77157,7 +77353,7 @@ endfunction
 function Mayuri_EMarkStop takes timer markTimer returns nothing
 local integer markId=GetHandleId(markTimer)
 local unit markTarget=LoadUnitHandle(h,markId,0)
-local buff markBuff
+local buff markBuff=null
 if LoadTimerHandle(HH,GetHandleId(markTarget),StringHash("MayuriEMark"))==markTimer then
 call RemoveSavedHandle(HH,GetHandleId(markTarget),StringHash("MayuriEMark"))
 set markBuff=GetUnitBuff(markTarget,'MaEm')
@@ -77166,25 +77362,26 @@ call RemoveBuff(markBuff)
 endif
 endif
 call FlushChildHashtable(h,markId)
+call PauseTimer(markTimer)
 call TSE_DestroyTimer(markTimer)
 set markBuff=null
 set markTarget=null
 endfunction
 function Mayuri_EActivate takes nothing returns nothing
-local timer markTimer=GetExpiredTimer()
-local integer markId=GetHandleId(markTimer)
-local unit markTarget=LoadUnitHandle(h,markId,0)
-local unit markSource=LoadUnitHandle(h,markId,1)
-local boolean markValid=LoadTimerHandle(HH,GetHandleId(markTarget),StringHash("MayuriEMark"))==markTimer and GetUnitBuff(markTarget,'MaEm')!=null and UnitIsAlive(markTarget) and GetUnitTypeId(markSource)!=0 and udg_B and DU2
-call Mayuri_EMarkStop(markTimer)
-if markValid then
-// Defer to after all spell-effect handlers; this toxin does not extend its own initial silence.
-call SetControlToUnit(markSource,markTarget,2.,"silence")
+local timer actTimer=GetExpiredTimer()
+local integer actId=GetHandleId(actTimer)
+local unit markTarget=LoadUnitHandle(h,actId,0)
+local unit markSource=LoadUnitHandle(h,actId,1)
+call FlushChildHashtable(h,actId)
+call PauseTimer(actTimer)
+call DestroyTimer(actTimer)
+if markTarget!=null and UnitIsAlive(markTarget) and markSource!=null and GetUnitTypeId(markSource)!=0 and udg_B and DU2 then
+call SetControlToUnit(markSource,markTarget,2.,"silenceTE")
 call Mayuri_EBuff(markTarget,'MaEc',5.)
 endif
 set markTarget=null
 set markSource=null
-set markTimer=null
+set actTimer=null
 endfunction
 function Mayuri_EMarkTick takes nothing returns nothing
 local timer markTimer=GetExpiredTimer()
@@ -77236,14 +77433,21 @@ local integer needleId=GetHandleId(needleTimer)
 local unit needleCaster=LoadUnitHandle(h,needleId,0)
 local unit needleTarget=LoadUnitHandle(h,needleId,1)
 local integer needleRank=LoadInteger(h,needleId,2)
-local real needleDX=GetUnitX(needleTarget)-GetUnitX(needleCaster)
-local real needleDY=GetUnitY(needleTarget)-GetUnitY(needleCaster)
+local real needleDX=0.
+local real needleDY=0.
+if needleTarget!=null and needleCaster!=null then
+set needleDX=GetUnitX(needleTarget)-GetUnitX(needleCaster)
+set needleDY=GetUnitY(needleTarget)-GetUnitY(needleCaster)
+endif
+if needleCaster!=null then
 call RemoveSavedHandle(HH,GetHandleId(needleCaster),StringHash("MayuriEDash"))
 if LoadBoolean(h,needleId,6) then
-call MapPauseUnit(needleCaster,LoadBoolean(h,needleId,4))
+call MapPauseUnit(needleCaster,false)
 call SetUnitInvulnerable(needleCaster,LoadBoolean(h,needleId,5))
 endif
+endif
 call FlushChildHashtable(h,needleId)
+call PauseTimer(needleTimer)
 call TSE_DestroyTimer(needleTimer)
 if needleHit and Mayuri_ETarget(needleCaster,needleTarget) and needleDX*needleDX+needleDY*needleDY<=32400 and not ReverseIntercept(needleCaster,needleTarget) then
 call Mayuri_EStabFx(needleCaster,needleTarget)
@@ -77261,16 +77465,21 @@ local integer needleId=GetHandleId(needleTimer)
 local unit needleCaster=LoadUnitHandle(h,needleId,0)
 local unit needleTarget=LoadUnitHandle(h,needleId,1)
 local real needleTravel=LoadReal(h,needleId,3)
-local real needleDX=GetUnitX(needleTarget)-GetUnitX(needleCaster)
-local real needleDY=GetUnitY(needleTarget)-GetUnitY(needleCaster)
-local real needleDistance=SquareRoot(needleDX*needleDX+needleDY*needleDY)
-local real needleStep
-local real needleX
-local real needleY
-local effect dashFx
+local integer needleTicks=LoadInteger(h,needleId,7)+1
+local real needleDX=0.
+local real needleDY=0.
+local real needleDistance=0.
+local real needleStep=0.
+local real needleX=0.
+local real needleY=0.
+local effect dashFx=null
+call SaveInteger(h,needleId,7,needleTicks)
 if not UnitIsAlive(needleCaster) or not Mayuri_ETarget(needleCaster,needleTarget) or not udg_B or not DU2 or IsUnitStunned(needleCaster) or GetUnitAbilityLevel(needleCaster,'cbc3')>0 or GetUnitAbilityLevel(needleCaster,'cbc5')>0 or GetUnitAbilityLevel(needleCaster,'A0CT')==0 then
 call Mayuri_EDashEnd(needleTimer,false)
 else
+set needleDX=GetUnitX(needleTarget)-GetUnitX(needleCaster)
+set needleDY=GetUnitY(needleTarget)-GetUnitY(needleCaster)
+set needleDistance=SquareRoot(needleDX*needleDX+needleDY*needleDY)
 if not LoadBoolean(h,needleId,6) then
 call SaveBoolean(h,needleId,6,true)
 if needleDistance>90. then
@@ -77287,19 +77496,22 @@ call MapPauseUnit(needleCaster,true)
 call SetUnitInvulnerable(needleCaster,true)
 call SetUnitFacingInstant(needleCaster,Atan2(needleDY,needleDX)*bj_RADTODEG)
 endif
-if needleDistance<=90 or needleTravel>=400 then
+if needleDistance<=100. or needleTravel>=550. or needleTicks>=12 then
 call Mayuri_EDashEnd(needleTimer,true)
 else
-set needleStep=RMinBJ(75.,RMinBJ(400.-needleTravel,needleDistance-90.))
+set needleStep=RMinBJ(75.,RMinBJ(550.-needleTravel,needleDistance-90.))
+if needleStep<1. then
+call Mayuri_EDashEnd(needleTimer,true)
+else
 set needleX=GetUnitX(needleCaster)+needleStep*needleDX/needleDistance
 set needleY=GetUnitY(needleCaster)+needleStep*needleDY/needleDistance
-if IsTerrainPathable(needleX,needleY,PATHING_TYPE_WALKABILITY) or RAbsBJ(GetTerrainHeightAt(needleX,needleY)-GetTerrainHeightAt(GetUnitX(needleCaster),GetUnitY(needleCaster)))>80 then
+if not RectContainsCoords(bj_mapInitialPlayableArea,needleX,needleY) or IsTerrainPathable(needleX,needleY,PATHING_TYPE_FLYABILITY) then
 call Mayuri_EDashEnd(needleTimer,false)
 else
 call SetUnitFacingInstant(needleCaster,Atan2(needleDY,needleDX)*bj_RADTODEG)
-call SetUnitX(needleCaster,needleX)
-call SetUnitY(needleCaster,needleY)
+call SetUnitXY_1(needleCaster,needleX,needleY,true)
 call SaveReal(h,needleId,3,needleTravel+needleStep)
+endif
 endif
 endif
 endif
@@ -77331,12 +77543,26 @@ endfunction
 function Mayuri_EEvent takes nothing returns nothing
 local unit markedCaster=GetTriggerUnit()
 local timer markTimer=LoadTimerHandle(HH,GetHandleId(markedCaster),StringHash("MayuriEMark"))
-local integer markId=GetHandleId(markTimer)
+local integer markId=0
+local unit markSource=null
+local timer actTimer=null
+local integer actId=0
+if markTimer!=null then
+set markId=GetHandleId(markTimer)
+endif
 call Mayuri_ECast()
 if markTimer!=null and GetUnitBuff(markedCaster,'MaEm')!=null and not LoadBoolean(h,markId,2) then
+set markSource=LoadUnitHandle(h,markId,1)
 call SaveBoolean(h,markId,2,true)
-call TSE_TimerStart(markTimer,0.,false,function Mayuri_EActivate)
+call Mayuri_EMarkStop(markTimer)
+set actTimer=CreateTimer()
+set actId=GetHandleId(actTimer)
+call SaveUnitHandle(h,actId,0,markedCaster)
+call SaveUnitHandle(h,actId,1,markSource)
+call TimerStart(actTimer,0.,false,function Mayuri_EActivate)
 endif
+set actTimer=null
+set markSource=null
 set markTimer=null
 set markedCaster=null
 endfunction
@@ -77347,86 +77573,91 @@ call TriggerAddAction(needleTrigger,function Mayuri_EEvent)
 set needleTrigger=null
 endfunction
 function Trig_Text_Damage_Actions takes nothing returns nothing
-local unit hakuCloneMirror
-local real hakuCloneRange
-local real hakuCloneDistance
+local unit hakuCloneMirror=null
+local real hakuCloneRange=0.
+local real hakuCloneDistance=0.
 local real b=GetEventDamage()
-local timer t
-local timer tres
-local timer tlambo
-local timer tyam
+local timer t=null
+local timer tres=null
+local timer tlambo=null
+local timer tyam=null
 local unit c=GetEventDamageSource()
 local unit u=GetTriggerUnit()
-local real l=GetWidgetLife(u)
-local real m=GetUnitState(u,UNIT_STATE_MANA)
-local real x=GetUnitX(u)
-local real y=GetUnitY(u)
-local real x1=GetUnitX(c)
-local real y1=GetUnitY(c)
-local boolean CurrentEventAttack= (GetEventIsAttack() or BitwiseAND( GetEventDamageFlags(), 0x100 ) > 0)
-local unit n3
-local real x3
-local real y3
-local real dmg
+local real l=0.
+local real m=0.
+local real x=0.
+local real y=0.
+local real x1=0.
+local real y1=0.
+local boolean CurrentEventAttack=false
+local unit n3=null
+local real x3=0.
+local real y3=0.
+local real dmg=0.
 local real hdAbsorb=0.
 local string dmgtext=""
-local integer idt
-local real a=Atan2(y-y1,x-x1)
-local real a2=Atan2(y1-y,x1-x)
-local integer lvl
-local player sourcePlayer = OwnerOf(c)
-local player damagedPlayer = OwnerOf(u)
-local integer idc=PId(sourcePlayer)
-local integer idu=PId(damagedPlayer)
+local integer idt=0
+local real a=0.
+local real a2=0.
+local integer lvl=0
+local player sourcePlayer=null
+local player damagedPlayer=null
+local integer idc=0
+local integer idu=0
 local integer pb=SH_pblock
 local integer uid=GetHandleId(u)
 local integer cid=GetHandleId(c)
-local boolean ogPenetrating=LoadUnitHandle(HH,cid,StringHash("OrihimeGPenetration"))==u
-local real f=GetUnitFacing(c)
-local real critcoef
-local real r
-local integer FI
-local real mm=GetUnitState(u,UNIT_STATE_MAX_MANA)
-local real ll=GetUnitState(u,UNIT_STATE_MAX_LIFE)
-local real nb
-local real nb2
+local boolean ogPenetrating=LoadUnitHandle(HH,cid,SH_DMG_OrihimeGPenetration)==u
+local real f=0.
+local real critcoef=1.
+local real r=0.
+local integer FI=0
+local real mm=0.
+local real ll=0.
+local real nb=0.
+local real nb2=0.
 local integer cond=0
 local integer i=0
 local integer numb=0
-local real basedmg=0
-local real newdmg=0
-local timer cjlocgn_00000000
-local integer cjlocgn_00000001
+local real basedmg=0.
+local real newdmg=0.
+local timer cjlocgn_00000000=null
+local integer cjlocgn_00000001=0
 //madara choice random int
-local real randomint0=0
+local real randomint0=0.
 //end madara choice random int
 // black goku var
-local real bgreal=0
-local real tdamage=0
-local real ragebase=0
+local real bgreal=0.
+local real tdamage=0.
+local real ragebase=0.
 local integer ragecount=0
-local item it
+local item it=null
 // свои временные юниты и группа вместо общих n / E / G: обработчик срабатывает посреди способностей,
 // которые сами используют n / E / G (цикл по G с уроном внутри), и не должен их портить
 local unit hn=null
 local unit hE=null
 local group hG=null
-local attacktype atkType = GetEventAttackType()
-local integer suid = GetUnitTypeId(c)
-local integer duid = GetUnitTypeId(u)
-local boolean isTargetEnemy = IsUnitEnemy(u,sourcePlayer)
+local attacktype atkType=null
+local integer suid=0
+local integer duid=0
+local boolean isTargetEnemy=false
 // Хирако T (21 окт): урон запутанного по врагу Хирако — кто запутал, сколько, игроки
 local unit shnBy=null
-local real shnT=0
-local integer shnP
-local integer shnH
-local unit htdgu=LoadUnitHandle(HH,uid,StringHash("HitTGuard"))
+local real shnT=0.
+local integer shnP=0
+local integer shnH=0
+local unit htdgu=null
 
 if ogPenetrating then
-call RemoveSavedHandle(HH,cid,StringHash("OrihimeGPenetration"))
+call RemoveSavedHandle(HH,cid,SH_DMG_OrihimeGPenetration)
 endif
-// предметы цели и источника — один раз (кэш по юниту, см. DmgItemsRefresh)
-if b>0. and htdgu!=null and (c!=htdgu or not LoadBoolean(HH,uid,StringHash("HitTOwnDamage"))) then
+if b<=0. then
+set c=null
+set u=null
+return
+endif
+set htdgu=LoadUnitHandle(HH,uid,SH_DMG_HitTGuard)
+if htdgu!=null and (c!=htdgu or not LoadBoolean(HH,uid,SH_DMG_HitTOwnDamage)) then
 call SetEventDamage(0.)
 set htdgu=null
 set c=null
@@ -77434,50 +77665,74 @@ set u=null
 return
 endif
 set htdgu=null
-if not ogPenetrating and b>0. and LoadReal(HH,uid,StringHash("HomuraSaveUntil"))>TimerGetElapsed(ShnClock) then
+if not ogPenetrating and LoadReal(HH,uid,SH_DMG_HomuraSaveUntil)>TimerGetElapsed(ShnClock) then
 call SetEventDamage(0.)
 set c=null
 set u=null
 return
 endif
-if not ogPenetrating and b>0. and LoadReal(HH,uid,StringHash("HdShieldUntil"))>TimerGetElapsed(ShnClock) then
-set hdAbsorb=RMinBJ(b,LoadReal(HH,uid,StringHash("HdShieldHP")))
-call SaveReal(HH,uid,StringHash("HdShieldHP"),LoadReal(HH,uid,StringHash("HdShieldHP"))-hdAbsorb)
-if hdAbsorb>0. and LoadReal(HH,uid,StringHash("HdShieldFlash"))<=TimerGetElapsed(ShnClock) then
-    call SaveReal(HH,uid,StringHash("HdShieldFlash"),TimerGetElapsed(ShnClock)+0.20)
+if not ogPenetrating and LoadReal(HH,uid,SH_DMG_HdShieldUntil)>TimerGetElapsed(ShnClock) then
+set hdAbsorb=RMinBJ(b,LoadReal(HH,uid,SH_DMG_HdShieldHP))
+call SaveReal(HH,uid,SH_DMG_HdShieldHP,LoadReal(HH,uid,SH_DMG_HdShieldHP)-hdAbsorb)
+if hdAbsorb>0. and LoadReal(HH,uid,SH_DMG_HdShieldFlash)<=TimerGetElapsed(ShnClock) then
+    call SaveReal(HH,uid,SH_DMG_HdShieldFlash,TimerGetElapsed(ShnClock)+0.20)
     call HomuraWitchFx("WitchAegis",u,GetUnitX(u),GetUnitY(u),GetUnitZ(u)+15.,GetUnitFacing(u)+90.,1.33,0.18)
 endif
 set b=b-hdAbsorb
 call SetEventDamage(b)
-endif
-if not ogPenetrating and b>0. and isTargetEnemy and (duid=='HHom' or duid=='HHDv') and LoadReal(HH,uid,StringHash("HomuraShieldUntil"))>TimerGetElapsed(ShnClock) then
-    call HomuraShieldFinish(u,true)
-    call SetEventDamage(0.)
+if b<=0. then
     set c=null
     set u=null
     return
 endif
-if b>0. and LoadBoolean(HH,uid,StringHash("HitEGuard")) and GetUnitAbilityLevel(c,'A1WT')==0 then
+endif
+set sourcePlayer=OwnerOf(c)
+set duid=GetUnitTypeId(u)
+set isTargetEnemy=IsUnitEnemy(u,sourcePlayer)
+if not ogPenetrating and isTargetEnemy and (duid=='HHom' or duid=='HHDv') and LoadReal(HH,uid,SH_DMG_HomuraShieldUntil)>TimerGetElapsed(ShnClock) then
+    call HomuraShieldFinish(u,true)
+    call SetEventDamage(0.)
+    set sourcePlayer=null
+    set c=null
+    set u=null
+    return
+endif
+if LoadBoolean(HH,uid,SH_DMG_HitEGuard) and GetUnitAbilityLevel(c,'A1WT')==0 then
 call SetEventDamage(0.)
+set sourcePlayer=null
 set c=null
 set u=null
 return
 endif
-call DmgItemsRefresh(u)
+// кэш предметов цели и источника — лениво (обновляется по событиям инвентаря)
+call DmgItemsEnsure(u)
 if c!=null and c!=u then
-    call DmgItemsRefresh(c)
+    call DmgItemsEnsure(c)
 endif
-
-set b = GetEventDamage()
-//local boolean fullrage=false
-//
+set damagedPlayer=OwnerOf(u)
+set idc=PId(sourcePlayer)
+set idu=PId(damagedPlayer)
+set suid=GetUnitTypeId(c)
+set CurrentEventAttack=(GetEventIsAttack() or BitwiseAND(GetEventDamageFlags(),0x100)>0)
+set atkType=GetEventAttackType()
+set l=GetWidgetLife(u)
+set m=GetUnitState(u,UNIT_STATE_MANA)
+set mm=GetUnitState(u,UNIT_STATE_MAX_MANA)
+set ll=GetUnitState(u,UNIT_STATE_MAX_LIFE)
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+set x1=GetUnitX(c)
+set y1=GetUnitY(c)
+set a=Atan2(y-y1,x-x1)
+set a2=Atan2(y1-y,x1-x)
+set f=GetUnitFacing(c)
 set nb=b
 if nb>0. and duid=='HGai' then
-    if LoadBoolean(HH,uid,StringHash("GuySpin")) then
+    if LoadBoolean(HH,uid,SH_DMG_GuySpin) then
         set nb=nb*0.4
     endif
-    if LoadInteger(HH,uid,StringHash("GuyGate"))>=4 then
-        set nb=nb*(1.+0.05*(LoadInteger(HH,uid,StringHash("GuyGate"))-3))
+    if LoadInteger(HH,uid,SH_DMG_GuyGate)>=4 then
+        set nb=nb*(1.+0.05*(LoadInteger(HH,uid,SH_DMG_GuyGate)-3))
     endif
     set b=nb
 endif
@@ -77499,7 +77754,6 @@ if GetUnitAbilityLevel(u,'BfDr')>0 and nb>0 then
     set b=LoadReal(HH,GetHandleId(bufh),0)
     call FlushChildHashtable(HH,GetHandleId(bufh))
     call HandleListClear(bufh)
-    call SetEventDamage(b)
     set nb=b
 endif
 if GetUnitAbilityLevel(c,'BfUp')>0 and nb>0 then
@@ -77509,60 +77763,49 @@ if GetUnitAbilityLevel(c,'BfUp')>0 and nb>0 then
     set b=LoadReal(HH,GetHandleId(bufh),0)
     call FlushChildHashtable(HH,GetHandleId(bufh))
     call HandleListClear(bufh)
-    call SetEventDamage(b)
     set nb=b
 endif
 if suid=='H00Q' and SquareRootUnit(c,Hero[idc])>2500 and nb>0 then 
     set b = nb*0.6
-    call SetEventDamage(b)
     set nb=b            
 endif
 if nb>0 and CambioXSummonSrc(c) then
     set b = nb*0.7
-    call SetEventDamage(b)
     set nb=b
 endif
 if GetUnitAbilityLevel(c,'BAr2')>0 and nb>0 then 
     set b = nb*0.85
-    call SetEventDamage(b)
     set nb=b               
 endif
 if GetUnitAbilityLevel(c,'B01K')>0 and nb>0 and (CurrentEventAttack or atkType==ATTACK_TYPE_HERO) then
     set b = nb*0.8
-    call SetEventDamage(b)
     set nb=b
 endif
 if GetUnitAbilityLevel(c,'BAr1')>0 and nb>0 then 
     set b = nb*1.15
-    call SetEventDamage(b)
     set nb=b                    
 endif
 if GetUnitAbilityLevel(c,'BHXW')>0 and nb>0 then 
     set b = nb*1.15
-    call SetEventDamage(b)
     set nb=b                      
 endif
 if GetUnitAbilityLevel(u,'BHXR')>0 and nb>0 then 
     set b = nb*1.15
-    call SetEventDamage(b)
     set nb=b                       
 endif
 if GetUnitAbilityLevel(c,'GrEa')>0 and nb>0 then
     set b = nb*1.15
-    call SetEventDamage(b)
     set nb=b
 endif
 if GetUnitAbilityLevel(c,'KkR3')>0 and nb>0 then //курапика цепи уменьшение наносимого урона цели
 //call SetUnitState(GetTriggerUnit(),UNIT_STATE_LIFE,GetWidgetLife(GetTriggerUnit())+nb*0.4)
 //    set b = nb*.6
     set b = nb*.7 // 23 окт: -30% (было -40%)
-    call SetEventDamage(b)
     set nb=b                  
 endif
 
 if GetUnitAbilityLevel(c,'KkR4')>0 and nb>0 then //курапика увеличение урона союзника курапики
     set b = nb*1.2
-    call SetEventDamage(b)
     set nb=b      
 endif
 if CurrentEventAttack then
@@ -77627,9 +77870,9 @@ if CurrentEventAttack then
         //call Esc_Attack_Act()
     endif
     //Escanor1end
-    if (LoadReal(HH,GetHandleId(c),SH_yamato)==1 or GetRandomInt(0,100)<15) and (LoadBoolean(DMG_IHT,cid,'I02V') or GetUnitAbilityLevel(c,'KIG4')>0) and IsUnitType(c, UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
+    if nb>0 and (LoadReal(HH,cid,SH_yamato)==1 or GetRandomInt(0,100)<15) and (LoadBoolean(DMG_IHT,cid,'I02V') or GetUnitAbilityLevel(c,'KIG4')>0) and IsUnitType(c, UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
         call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",u,"chest"))
-        call SaveReal(HH,GetHandleId(c),SH_yamato,0)
+        call SaveReal(HH,cid,SH_yamato,0)
         set critcoef=critcoef+2
         set n3=CreateUnit(PlayerV(14),suid,x+100,y+100,GetUnitFacing(u))
         call SetUnitFacing(n3,Atan2(GetUnitY(n3)-y,GetUnitX(n3)-x)*bj_RADTODEG)
@@ -77804,9 +78047,9 @@ if not ReverseBlocked(u) and ((GetUnitAbilityLevel(u,'A14J')>0  and (nb>200 or C
     //call SetEventDamage(0.05)
     set nb=0
 endif
-if not ReverseBlocked(u) and (nb>100 and LoadBoolean(HH,GetHandleId(u),SH_MadaraG)==true) then
-    call SaveBoolean(HH,GetHandleId(u),SH_MadaraG,false)
-    call SaveReal(HH,GetHandleId(u),SH_MadaraGfacing,a2*bj_RADTODEG)
+if not ReverseBlocked(u) and (nb>100 and LoadBoolean(HH,uid,SH_MadaraG)==true) then
+    call SaveBoolean(HH,uid,SH_MadaraG,false)
+    call SaveReal(HH,uid,SH_MadaraGfacing,a2*bj_RADTODEG)
     call SetUnitFacingInstant(u,a2*bj_RADTODEG)
     //call SetEventDamage(0.05)
     set nb=0
@@ -77822,8 +78065,8 @@ endif
 if not ReverseBlocked(u) and (GetUnitAbilityLevel( u ,'BASF')>0 and nb>100) then
     //call SetEventDamage(0.05)
     set nb=0
-    call SaveBoolean(HH,GetHandleId( u ),SH_AizenFB,true)
-    call SaveReal(HH,GetHandleId( u ),SH_AizenFR,Angle2(GetUnitX( u ),GetUnitY( u ),GetUnitX( c ),GetUnitY( c )))
+    call SaveBoolean(HH,uid,SH_AizenFB,true)
+    call SaveReal(HH,uid,SH_AizenFR,Angle2(GetUnitX( u ),GetUnitY( u ),GetUnitX( c ),GetUnitY( c )))
 endif
         ///KurapikaE
 if not ReverseBlocked(u) and (GetUnitAbilityLevel(u,'B054')>0 and m>mm*0.06 and b>(GetHeroAgi(u,true)+GetHeroStr(u,true)+GetHeroStr(u,true))*0.5 and nb>0) then
@@ -77839,7 +78082,7 @@ endif
 if not ReverseBlocked(u) and (nb>500 and GetUnitAbilityLevel( u ,'BSaR')>0) then
     //call SetEventDamage(0.05)
     set nb=0
-    call SaveBoolean(HH,GetHandleId(u),SH_SabracEReverse,true)
+    call SaveBoolean(HH,uid,SH_SabracEReverse,true)
 endif
 if GetUnitAbilityLevel( u ,'SiTS')>0 and nb<GetHeroAgi(u,true)*2 and nb>0 then
     set nb=0
@@ -77915,7 +78158,7 @@ endif
 if nb>0 and GetUnitAbilityLevel(u,'LCF1')>0 and GetUnitAbilityLevel(c,'A1WR')==0 then       // Tekkai Lucci new
     if LoadBoolean(HH, uid, SH_LucciTekkai) then
         call SetEventDamage(0)
-        if UnitHasItemOfTypeBJCustom(c,'I13R')==false then
+        if LoadBoolean(DMG_IHT,cid,'I13R')==false then
             if IsUnitInvulnerable(c)==true then
                 call SetUnitInvulnerable(c,false)
                 call UnitAddAbility(u,'A1WR')
@@ -77936,10 +78179,10 @@ if nb>0 and GetUnitAbilityLevel(u,'LCF1')>0 and GetUnitAbilityLevel(c,'A1WR')==0
     endif
 endif
 if (duid=='HASC' or duid=='HAST') and nb>0 then
-    call SaveReal(HH,GetHandleId( u ),SH_AizenTR,LoadReal(HH,GetHandleId( u ),SH_AizenTR)-nb)
+    call SaveReal(HH,uid,SH_AizenTR,LoadReal(HH,uid,SH_AizenTR)-nb)
 
-    if LoadReal(HH,GetHandleId( u ),SH_AizenTR)<=0 or nb>=GetUnitState( u ,UNIT_STATE_LIFE)then
-        call SaveUnitHandle(HH,GetHandleId( u ),SH_AizenTKillU,c)
+    if LoadReal(HH,uid,SH_AizenTR)<=0 or nb>=GetUnitState( u ,UNIT_STATE_LIFE)then
+        call SaveUnitHandle(HH,uid,SH_AizenTKillU,c)
         //call SetEventDamage(0.05)
         set nb=0
     endif
@@ -78036,12 +78279,12 @@ if cond==0 then
 
 
         if nb>0 and GetUnitAbilityLevel(u, 'B022')>0 then               // == Urahara E Shield
-            call SaveReal(HH, GetHandleId(u), Shield_UraharaE, LoadReal(HH, GetHandleId(u), Shield_UraharaE)-nb)
+            call SaveReal(HH, uid, Shield_UraharaE, LoadReal(HH, uid, Shield_UraharaE)-nb)
             //call SetEventDamage(0.05)
-            if LoadReal(HH, GetHandleId(u), Shield_UraharaE)<=0 then
-                call SaveReal(HH, GetHandleId(u), Shield_UraharaE, 0.0)
+            if LoadReal(HH, uid, Shield_UraharaE)<=0 then
+                call SaveReal(HH, uid, Shield_UraharaE, 0.0)
                 call UnitRemoveAbility(u,'B022')
-                call RemoveSavedReal(HH, GetHandleId(u), Shield_UraharaE)
+                call RemoveSavedReal(HH, uid, Shield_UraharaE)
             endif
             set nb=0
         endif
@@ -78056,20 +78299,20 @@ if cond==0 then
                 if HomuraVowDamageSave(u,nb,isTargetEnemy) then
                     set nb=0.
                 else
-                  call SaveUnitHandle(HH,GetHandleId( u ),SH_SabracTKillU,Hero[idc])
+                  call SaveUnitHandle(HH,uid,SH_SabracTKillU,Hero[idc])
                   //call SetEventDamage(0.05)
                   set nb=0
                 endif
             endif
 
-            if GetUnitAbilityLevel( u ,'A18L')==0  and LoadBoolean(HH,GetHandleId( u ),SH_SabracFdie)==false and nb>=GetUnitState(u,UNIT_STATE_LIFE)and LoadUnitHandle(HH,GetHandleId(u),SH_SabracZoneU)!=null and SR(GetUnitX( u ),GetUnitY( u ),GetUnitX(LoadUnitHandle(HH,GetHandleId( u ),SH_SabracZoneU)),GetUnitY(LoadUnitHandle(HH,GetHandleId( u ),SH_SabracZoneU)))<1500 then
+            if GetUnitAbilityLevel( u ,'A18L')==0  and LoadBoolean(HH,uid,SH_SabracFdie)==false and nb>=GetUnitState(u,UNIT_STATE_LIFE)and LoadUnitHandle(HH,uid,SH_SabracZoneU)!=null and SR(GetUnitX( u ),GetUnitY( u ),GetUnitX(LoadUnitHandle(HH,uid,SH_SabracZoneU)),GetUnitY(LoadUnitHandle(HH,uid,SH_SabracZoneU)))<1500 then
                 if HomuraVowDamageSave(u,nb,isTargetEnemy) then
                     set nb=0.
                 else
                     //call SetEventDamage(0.05)
                     call SetUnitTargetable(u, false)
-                    call SaveUnitHandle(HH,GetHandleId( u ),SH_SabracFKillU,Hero[idc])
-                    call SaveBoolean(HH,GetHandleId( u ),SH_SabracFdie,true)
+                    call SaveUnitHandle(HH,uid,SH_SabracFKillU,Hero[idc])
+                    call SaveBoolean(HH,uid,SH_SabracFdie,true)
                     call UnitRemoveAbility(u,'IHYs')
                     call UnitRemoveAbility(u, 'IHYb')
                     call UnitRemoveAbility(u, 'IOb3')
@@ -78083,7 +78326,7 @@ if cond==0 then
 
 
             if GetUnitAbilityLevel(u,'BSaE')>0 and nb>0 then
-            if LoadUnitHandle(HH,GetHandleId( u ),SH_SabracZoneU)!=null and SR(GetUnitX( u ),GetUnitY( u ),GetUnitX(LoadUnitHandle(HH,GetHandleId( u ),SH_SabracZoneU)),GetUnitY(LoadUnitHandle(HH,GetHandleId( u ),SH_SabracZoneU)))<1500 then
+            if LoadUnitHandle(HH,uid,SH_SabracZoneU)!=null and SR(GetUnitX( u ),GetUnitY( u ),GetUnitX(LoadUnitHandle(HH,uid,SH_SabracZoneU)),GetUnitY(LoadUnitHandle(HH,uid,SH_SabracZoneU)))<1500 then
             //call SetEventDamage(0.05)
             set nb=0
             else
@@ -78132,7 +78375,7 @@ if cond==0 then
         // реверс абилка как у курапики 
 
         // сусано после применения Т щит
-        if nb>0 and (LoadBoolean(HH,GetHandleId(u),SH_MadaraSusT)==true or LoadBoolean(HH,GetHandleId(u),SH_MadaraSusT2)==true) then
+        if nb>0 and (LoadBoolean(HH,uid,SH_MadaraSusT)==true or LoadBoolean(HH,uid,SH_MadaraSusT2)==true) then
             //call SetEventDamage(0.05)
             set nb=0
         endif
@@ -78189,8 +78432,8 @@ if cond==0 then
             //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 
             call SaveReal(HH,uid,SH_DanzoFHP, LoadReal(HH,uid,SH_DanzoFHPNew)  )
-            call HealTextTag(u,u,(LoadReal(HH,GetHandleId(u),SH_DanzoFHPNew)-GetUnitState(u,UNIT_STATE_LIFE))*myCustomHeal2(u,1),"HealthRes")
-            call SetUnitState( u ,UNIT_STATE_LIFE,LoadReal(HH,GetHandleId( u ),SH_DanzoFHPNew))
+            call HealTextTag(u,u,(LoadReal(HH,uid,SH_DanzoFHPNew)-GetUnitState(u,UNIT_STATE_LIFE))*myCustomHeal2(u,1),"HealthRes")
+            call SetUnitState( u ,UNIT_STATE_LIFE,LoadReal(HH,uid,SH_DanzoFHPNew))
 
             if GetUnitState(u,UNIT_STATE_MANA)>GetUnitState(u,UNIT_STATE_MAX_MANA)*0.07 then
             call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-GetUnitState(u,UNIT_STATE_MAX_MANA)*0.07)
@@ -78275,7 +78518,7 @@ if cond==0 then
         //========= Gaara T Choice Start
         //==============================================================================
 
-        if LoadBoolean(HH,GetHandleId( u ),SH_GaaraTshield )==true and nb>0 then // GaaraTShield
+        if LoadBoolean(HH,uid,SH_GaaraTshield )==true and nb>0 then // GaaraTShield
             call newBlockDamage( u )
             set nb=0
         endif
@@ -78301,22 +78544,22 @@ if cond==0 then
             call UnitRemoveAbility(u,'B06Y')
             set nb=0
         endif
-        if nb>0 and LoadReal(h,GetHandleId(u),SH_ShieldBelfF)>0 then
-            call SaveReal(h,GetHandleId(u),SH_ShieldBelfF,LoadReal(h,GetHandleId(u),SH_ShieldBelfF)-nb)
+        if nb>0 and LoadReal(h,uid,SH_ShieldBelfF)>0 then
+            call SaveReal(h,uid,SH_ShieldBelfF,LoadReal(h,uid,SH_ShieldBelfF)-nb)
             //call SetEventDamage(0.05)
             set nb=0
         else
-            call RemoveSavedReal(h,GetHandleId(u),SH_ShieldBelfF)
+            call RemoveSavedReal(h,uid,SH_ShieldBelfF)
         endif
-        if nb>0 and LoadReal(h,GetHandleId(u),SH_YujiE_Shield)>0 then
-            call SaveReal(h,GetHandleId(u),SH_YujiE_Shield,LoadReal(h,GetHandleId(u),SH_YujiE_Shield)-nb)
+        if nb>0 and LoadReal(h,uid,SH_YujiE_Shield)>0 then
+            call SaveReal(h,uid,SH_YujiE_Shield,LoadReal(h,uid,SH_YujiE_Shield)-nb)
             //call SetEventDamage(0.05)
             set nb=0
         else
-            call RemoveSavedReal(h,GetHandleId(u),SH_YujiE_Shield)
+            call RemoveSavedReal(h,uid,SH_YujiE_Shield)
         endif
         if nb>0 and GetUnitAbilityLevel(u, 'KrF1')>0 then                               // Kirito Battle Healing (пассивка F): 10% полученного урона
-            call SaveReal(h,GetHandleId(u), SH_KiritoD_BattleHealing, LoadReal(h,GetHandleId(u),SH_KiritoD_BattleHealing)+nb*0.1)
+            call SaveReal(h,uid, SH_KiritoD_BattleHealing, LoadReal(h,uid,SH_KiritoD_BattleHealing)+nb*0.1)
         endif
                 
         if nb>0 and GetUnitAbilityLevel(u,'Ao6X')>0 then
@@ -78371,17 +78614,17 @@ if cond==0 then
                 set i=i+1
             endloop
             set i=0
-            call myCustomDamage(c,hn,b,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
+            call myCustomDamage(c,hn,b,false,false,null,null,null)
             //call SetEventDamage(0.05)
             set nb=0
         endif
         if b>GetWidgetLife(u) and nb>0. and GetUnitAbilityLevel(u,'A1A3')>0 and LoadInteger(HH,uid,SH_d)<10 and HomuraVowDamageSave(u,nb,isTargetEnemy) then
             set nb=0.
-        elseif b>GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.01 and nb>0 and GetUnitAbilityLevel(u,'A1A3')>0 and LoadInteger(HH,GetHandleId(u),SH_d)<10 then
+        elseif b>GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.01 and nb>0 and GetUnitAbilityLevel(u,'A1A3')>0 and LoadInteger(HH,uid,SH_d)<10 then
             if b<GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.03 then
-            call SaveInteger(HH,GetHandleId(u),SH_d,LoadInteger(HH,GetHandleId(u),SH_d)+1)
+            call SaveInteger(HH,uid,SH_d,LoadInteger(HH,uid,SH_d)+1)
             else
-            call SaveInteger(HH,GetHandleId(u),SH_d,LoadInteger(HH,GetHandleId(u),SH_d)+R2I(b/(GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.03)))
+            call SaveInteger(HH,uid,SH_d,LoadInteger(HH,uid,SH_d)+R2I(b/(GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.03)))
             endif
             if b>GetWidgetLife(u)then
                 //call SetEventDamage(0.05)
@@ -78392,9 +78635,9 @@ if cond==0 then
             call SaveReal(HH,idu,TIME_HASH,0) // RyoheiT?
         endif
 //Suigintou1start
-if nb>0. and LoadReal(HH,uid,StringHash("DMShield"))>0. then
-set r=RMinBJ(nb,LoadReal(HH,uid,StringHash("DMShield")))
-call SaveReal(HH,uid,StringHash("DMShield"),LoadReal(HH,uid,StringHash("DMShield"))-r)
+if nb>0. and LoadReal(HH,uid,SH_DMG_DMShield)>0. then
+set r=RMinBJ(nb,LoadReal(HH,uid,SH_DMG_DMShield))
+call SaveReal(HH,uid,SH_DMG_DMShield,LoadReal(HH,uid,SH_DMG_DMShield)-r)
 call ShieldIndicatorFunction(c,u,r)
 set nb=nb-r
 endif
@@ -78597,7 +78840,7 @@ endif
             set hn=CreateUnit(damagedPlayer,'e09P',x,y,A*bj_RADTODEG)
             call UnitApplyTimedLife(hn,'BTLF',0.4)
             call SetUnitTimeScale(hn,2)
-            if GetUnitAbilityLevel(c,'SHD1')>0 or GetUnitAbilityLevel(u,'SHD2')>0 then
+            if nb>0 and (GetUnitAbilityLevel(c,'SHD1')>0 or GetUnitAbilityLevel(u,'SHD2')>0) then
                 call SaveReal(HH,uid,'Arvd',nb*0.5)
             else
                 call SaveReal(HH,uid,'Arvd',nb2*0.5)
@@ -78615,7 +78858,7 @@ endif
 		endif
 
      //DeadMaster6Start
-            if GetUnitAbilityLevel( u ,'DMQ3')>0 or GetUnitAbilityLevel( u ,'DMQ4')>0 and nb>0 then
+            if nb>0 and (GetUnitAbilityLevel( u ,'DMQ3')>0 or GetUnitAbilityLevel( u ,'DMQ4')>0) then
 
             if GetUnitAbilityLevel( u ,'DMQ3')>0 and GetUnitAbilityLevel( u ,'DMQ4')>0 then
             
@@ -78631,7 +78874,7 @@ endif
 
 
             endif
-if nb>0. and GetUnitTypeId(u)=='HDMa' and LoadBoolean(HH,uid,StringHash("DM_Skull_3")) then
+if nb>0. and GetUnitTypeId(u)=='HDMa' and LoadBoolean(HH,uid,SH_DMG_DM_Skull_3) then
 if GetUnitAbilityLevel(u,'DMQ3')>0 and GetUnitAbilityLevel(u,'DMQ4')>0 then
 call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+nb*0.125)
 set nb=nb*0.875
@@ -78811,7 +79054,7 @@ endif
                 set cjlocgn_00000000=null
             endif
         endif
-        if not ogPenetrating and (UnitHasItemOfTypeBJCustom(u,'I13R')and nb>500) and CurrentEventAttack==false and GetUnitAbilityLevel(u,'BorB')==0 and IsUnitType(u,UNIT_TYPE_SUMMONED)==false and (u==Hero[idu] or u==udg_DM[idu+1]) then
+        if not ogPenetrating and (LoadBoolean(DMG_IHT,uid,'I13R')and nb>500) and CurrentEventAttack==false and GetUnitAbilityLevel(u,'BorB')==0 and IsUnitType(u,UNIT_TYPE_SUMMONED)==false and (u==Hero[idu] or u==udg_DM[idu+1]) then
             if duid=='H00Q' then
                 if UnitHasItemOfTypeBJCustom(Hero[idu],'I13R') then
                     set cjlocgn_00000000=CreateTimer()
@@ -78950,9 +79193,9 @@ endif
             endif
         endif
         if duid=='Hbel' and nb>0 then
-            if LoadBoolean(h,GetHandleId(u),SH_BelfegorRPassiveCD)==false and GetUnitAbilityLevel(u,'BelR')!=0 and GetWidgetLife(u)<=(GetWidgetMaxLife(u)*0.35)+nb then
-                call SaveBoolean(h,GetHandleId(u),SH_BelfegorRPassive,true)
-                call SaveBoolean(h,GetHandleId(u),SH_BelfegorRPassiveCD,true)
+            if LoadBoolean(h,uid,SH_BelfegorRPassiveCD)==false and GetUnitAbilityLevel(u,'BelR')!=0 and GetWidgetLife(u)<=(GetWidgetMaxLife(u)*0.35)+nb then
+                call SaveBoolean(h,uid,SH_BelfegorRPassive,true)
+                call SaveBoolean(h,uid,SH_BelfegorRPassiveCD,true)
                 call CreateModeIndicatorForm(u, "ReplaceableTextures\\CommandButtons\\BTNBelfPassive1.blp", 0.5+GetUnitAbilityLevel(u,'BelR')*0.5)
                 call CreateModeIndicatorForm(u, "ReplaceableTextures\\CommandButtons\\BTNBelfPassive2.blp", 65-GetUnitAbilityLevel(u,'BelR')*5)
                 set soundplay=SndN(292) // Sound\war3mapImported\Belf_Rpass.mp3
@@ -78992,7 +79235,7 @@ endif
         if GetUnitAbilityLevel(u,'LamF')>0 and udg_B==true and GetUnitAbilityLevel(u,'B00Y')==0 and LoadBoolean(h,uid,pb)==false and nb>50 then
             if GetRandomIntMem(0,100)<=30 then
                 //call SetEventDamage(nb*0.8)
-                call SaveReal(HH,GetHandleId(u),SH_LamboQReal,LoadReal(HH,GetHandleId(u),SH_LamboQReal)+nb*0.2)
+                call SaveReal(HH,uid,SH_LamboQReal,LoadReal(HH,uid,SH_LamboQReal)+nb*0.2)
                 set dmg=b*0.4
                 if GetUnitAbilityLevel(u,'LamS')>0 then
                     set dmg=1.30*dmg
@@ -79546,7 +79789,7 @@ endif
 
             set nb=nb*0.7
         endif
-        if GetUnitAbilityLevel(u,'B06L')>0 or GetUnitAbilityLevel(u,'B16L')>0 and nb>0 then
+        if nb>0 and (GetUnitAbilityLevel(u,'B06L')>0 or GetUnitAbilityLevel(u,'B16L')>0) then
 
             //call SetEventDamage(nb*0.7)
 
@@ -79572,7 +79815,7 @@ endif
             set nb=nb*0.3
         endif
         // Барраган, старение: враг под гниением Senescencia наносит на 10% меньше урона
-        if nb>0 and c!=null and LoadInteger(HH,GetHandleId(c),'BrgA')>0 then
+        if nb>0 and c!=null and LoadInteger(HH,cid,'BrgA')>0 then
             set nb=nb*0.90
         endif
         if GetUnitAbilityLevel(u,'LamS')>0 and nb>0 then        
@@ -79583,7 +79826,7 @@ endif
         endif
                         
         //сусано R уменьшает входящий урон на 3-15% от макс маны (как Е вивера)
-        if LoadBoolean(HH,GetHandleId(u),SH_MadaraSusR)==true and nb>0 and mm>0 then
+        if LoadBoolean(HH,uid,SH_MadaraSusR)==true and nb>0 and mm>0 then
         
         
             if nb<mm*0.03*GetUnitAbilityLevel(u,'AMUR') then
@@ -79592,7 +79835,7 @@ endif
             else
         
             //call SetEventDamage(nb-mm*0.03*GetUnitAbilityLevel(u,'AMUR'))
-            set nb=nb-mm*0.03*GetUnitAbilityLevel(u,'AMUR')
+            set nb=RMaxBJ(0.,nb-mm*0.03*GetUnitAbilityLevel(u,'AMUR'))
             endif
         
 
@@ -79602,7 +79845,7 @@ endif
         
         endif
         // кости 20% резист
-        if (LoadBoolean(HH,GetHandleId(u),SH_MadaraSusR)==true or LoadUnitHandle(HH,GetHandleId(u),SH_MadaraBone)!=null) and nb>0 then // Laxus F - Резисты 
+        if (LoadBoolean(HH,uid,SH_MadaraSusR)==true or LoadUnitHandle(HH,uid,SH_MadaraBone)!=null) and nb>0 then // Laxus F - Резисты 
 
             //call SetEventDamage(nb*0.8)
 
@@ -79610,7 +79853,7 @@ endif
         endif
         //риннеган мана трансфер 40% входящего в ману
         
-        if nb>0 and LoadBoolean(HH,GetHandleId(u),SH_MadaraF)==true then 
+        if nb>0 and LoadBoolean(HH,uid,SH_MadaraF)==true then 
             
         call SetUnitState(u,UNIT_STATE_MANA,m+nb*0.4)
         
@@ -79646,7 +79889,7 @@ endif
             set newdmg=GetRandomReal(0.05,0.5)
             //call SetEventDamage(nb-b*newdmg)
 
-            set nb=nb-b*newdmg
+            set nb=RMaxBJ(0.,nb-b*newdmg)
         endif
         if GetUnitAbilityLevel(u,'AKF1')>0 and nb>0 and (CurrentEventAttack or atkType==ATTACK_TYPE_HERO) and GetHeroLevel(u)>=12 then
             set nb=nb*0.6
@@ -79740,7 +79983,7 @@ endif
             set cjlocgn_00000000=null
         endif
         if GetUnitAbilityLevel(u,'A12J')>0 then
-            set ide=GetHandleId(u)
+            set ide=uid
             call SaveReal(h,ide,SH_dmg2,LoadReal(h,ide,SH_dmg2)+b)
         endif
         if duid=='H066' and nb>0 then
@@ -79749,7 +79992,7 @@ endif
         if(CurrentEventAttack)and GetUnitAbilityLevel(c,'A1CY')>0 and GetUnitAbilityLevel(c,'A00D')==0 and GetUnitAbilityLevel(c,'A1D1')==0 then
         endif
     endif
-    if GetUnitAbilityLevel(c,'SHD1')>0 or GetUnitAbilityLevel(u,'SHD2')>0 then
+    if nb>0 and (GetUnitAbilityLevel(c,'SHD1')>0 or GetUnitAbilityLevel(u,'SHD2')>0) then
         if nb>nb2 then
             // call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)-(nb2*(1+(.25*GetUnitAbilityLevel(c,'SHD1'))+(.25*GetUnitAbilityLevel(u,'SHD2')))-nb))
             set nb=nb2
@@ -79760,7 +80003,7 @@ endif
         //     call BJDebugMsg("nb "+R2S(nb)+"  nb2 "+R2S(nb2))
         endif
     endif
-    if not ogPenetrating and (UnitHasItemOfTypeBJCustom(u,'I13R')and nb>500) and CurrentEventAttack==false and GetUnitAbilityLevel(u,'BorB')>0 and IsUnitType(u,UNIT_TYPE_SUMMONED)==false and u==Hero[idu] then
+    if not ogPenetrating and (LoadBoolean(DMG_IHT,uid,'I13R')and nb>500) and CurrentEventAttack==false and GetUnitAbilityLevel(u,'BorB')>0 and IsUnitType(u,UNIT_TYPE_SUMMONED)==false and u==Hero[idu] then
         set cjlocgn_00000000=CreateTimer()
         set t=CreateTimer()
         if IsAbilityEnabled(GetUnitAbility(u,'AInv'))==true then
@@ -79823,10 +80066,10 @@ endif
             call Essence(c,u,1)
         endif
         // Сюсуй и Фэнг (21 окт): прок от урона атаки, а не от замаха (было EVENT_PLAYER_UNIT_ATTACKED — срабатывало на замах, промах и отменённую атаку)
-        if nb>0 and (UnitHasItemOfTypeBJ(c,'I01Q') or GetUnitAbilityLevel(c,'KI16')>0) and (GetRandomReal(0,100)<=20 or GetUnitAbilityLevel(c,'A06K')>0) and GetUnitAbilityLevel(c,'SSCD')==0 and GetUnitTypeId(u)!='H007' and GetUnitAbilityLevel(u,'GIE1')==0 and IsUnitType(c,UNIT_TYPE_HERO) and IsUnitIllusion(c)==false then
+        if nb>0 and (LoadBoolean(DMG_IHT,cid,'I01Q') or GetUnitAbilityLevel(c,'KI16')>0) and (GetRandomReal(0,100)<=20 or GetUnitAbilityLevel(c,'A06K')>0) and GetUnitAbilityLevel(c,'SSCD')==0 and GetUnitTypeId(u)!='H007' and GetUnitAbilityLevel(u,'GIE1')==0 and IsUnitType(c,UNIT_TYPE_HERO) and IsUnitIllusion(c)==false then
             call Shusui_Cast(c,1)
         endif
-        if nb>0 and (UnitHasItemOfTypeBJ(c,'I01U') or GetUnitAbilityLevel(c,'KI20')>0) and GetUnitTypeId(c)!='H059' and GetUnitTypeId(c)!='H06S' and GetUnitTypeId(c)!='H070' and (c==Hero[PId(OwnerOf(c))] or GetUnitAbilityLevel(c,'A14Y')>0) and (GetRandomIntMem(0,100)<=25 or GetUnitAbilityLevel(c,'A06K')>0) and IsUnitType(c,UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and udg_B==true and Condition_Base(OwnerOf(c),u) then
+        if nb>0 and (LoadBoolean(DMG_IHT,cid,'I01U') or GetUnitAbilityLevel(c,'KI20')>0) and GetUnitTypeId(c)!='H059' and GetUnitTypeId(c)!='H06S' and GetUnitTypeId(c)!='H070' and (c==Hero[PId(OwnerOf(c))] or GetUnitAbilityLevel(c,'A14Y')>0) and (GetRandomIntMem(0,100)<=25 or GetUnitAbilityLevel(c,'A06K')>0) and IsUnitType(c,UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and udg_B==true and Condition_Base(OwnerOf(c),u) then
             call PoisonDamage5(c,u,2.5*GetHeroInt(c,true),6,"Abilities\\Weapons\\PoisonSting\\PoisonStingTarget.mdl","chest")
             call SlowUnit(c,u,0.5,0.5,1,1,false)
         endif
@@ -79860,7 +80103,40 @@ endif
                 call UnitRemoveAbility(c,'B05R')
             endif
         endif
-        if (LoadBoolean(DMG_IHT,cid,'I03N') or GetUnitAbilityLevel(c,'KIJ6')>0) and (suid!='H059' and suid!='H06S' and suid!='H070') and(c==Hero[idc]or GetUnitAbilityLevel(c,'A14Y')>0)and nb>0 and udg_B==true and DU2==true then
+        if (LoadBoolean(DMG_IHT,cid,'I031') or GetUnitAbilityLevel(c,'KIG8')>0) and LoadInteger(HH,cid,SH_DMG_AAOnlyItemProcSuppress)==0 and nb>0 and IsUnitType(c,UNIT_TYPE_SUMMONED)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
+            set cjlocgn_00000000=CreateTimer() // Patriot: successful auto-attack only
+            if suid=='H00Q' then
+                call SetHeroAgi(Hero[idc],GetHeroAgi(Hero[idc],false)+3,true)
+                call SetHeroStr(Hero[idc],GetHeroStr(Hero[idc],false)+3,true)
+                call SetHeroInt(Hero[idc],GetHeroInt(Hero[idc],false)+3,true)
+                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),1,Hero[idc])
+            else
+                call SetHeroAgi(c,GetHeroAgi(c,false)+3,true)
+                call SetHeroStr(c,GetHeroStr(c,false)+3,true)
+                call SetHeroInt(c,GetHeroInt(c,false)+3,true)
+                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),1,c)
+            endif
+            if duid=='H00Q' then
+                call SetHeroAgi(Hero[idu],GetHeroAgi(Hero[idu],false)-3,true)
+                call SetHeroStr(Hero[idu],GetHeroStr(Hero[idu],false)-3,true)
+                call SetHeroInt(Hero[idu],GetHeroInt(Hero[idu],false)-3,true)
+                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,Hero[idu])
+            else
+                call SetHeroAgi(u,GetHeroAgi(u,false)-3,true)
+                call SetHeroStr(u,GetHeroStr(u,false)-3,true)
+                call SetHeroInt(u,GetHeroInt(u,false)-3,true)
+                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,u)
+            endif
+            call TSE_TimerStart(cjlocgn_00000000,10,false,function PatriotAction)
+            set cjlocgn_00000000=null
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I03O') or GetUnitAbilityLevel(c,'KIJ8')>0) and LoadInteger(HH,cid,SH_DMG_AAOnlyItemProcSuppress)==0 and suid!='H04E' and (c==Hero[idc] or GetUnitAbilityLevel(c,'A14Y')>0) and nb>0 and udg_B==true and DU2==true then
+            call DamageIndicatorFunction(c,u,GetUnitTotalDamage(c)*0.20+150)
+            call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\jiejinmao.mdx",c,"Right Hand"))
+            call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",u,"origin"))
+            set nb=nb+(GetUnitTotalDamage(c)*0.20+150)
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I03N') or GetUnitAbilityLevel(c,'KIJ6')>0) and LoadInteger(HH,cid,SH_DMG_AAOnlyItemProcSuppress)==0 and (suid!='H059' and suid!='H06S' and suid!='H070') and(c==Hero[idc]or GetUnitAbilityLevel(c,'A14Y')>0)and nb>0 and udg_B==true and DU2==true then
             call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl",u,"origin"))
             call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl",u,"chest"))
             if GetUnitState(u,UNIT_STATE_MANA)>0 then
@@ -79966,35 +80242,35 @@ endif
 
 
 
-    if nb>0 and  LoadBoolean(HH,GetHandleId( u ),SH_BGRageBool)==false and duid=='HBGN' and LoadBoolean(HH,GetHandleId( u ),SH_BGG)==false then
-        set bgreal=LoadReal(HH,GetHandleId( u ),BGRageHash)
+    if nb>0 and  LoadBoolean(HH,uid,SH_BGRageBool)==false and duid=='HBGN' and LoadBoolean(HH,uid,SH_BGG)==false then
+        set bgreal=LoadReal(HH,uid,BGRageHash)
         set tdamage=bgreal-nb
-        set ragebase=LoadReal(HH,GetHandleId( u ),BGRageBHash)
-        set ragecount=LoadInteger(HH,GetHandleId( u ),BGRageIHash)
+        set ragebase=LoadReal(HH,uid,BGRageBHash)
+        set ragecount=LoadInteger(HH,uid,BGRageIHash)
         if tdamage<=0 then
             set ragecount=ragecount+1
             call DestroyEffect(AddSpecialEffectTarget("BlackGoku\\byakuya-7.mdl", u ,"origin"))
             call SetUnitState( u ,UNIT_STATE_LIFE,GetUnitState( u ,UNIT_STATE_LIFE)+GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05)
-            call SaveInteger(HH,GetHandleId( u ),BGRageIHash,  ragecount )
-            call SaveReal(HH,GetHandleId( u ),BGRageHash,  ragebase  )
+            call SaveInteger(HH,uid,BGRageIHash,  ragecount )
+            call SaveReal(HH,uid,BGRageHash,  ragebase  )
             set tdamage=ragebase
         else
-            call SaveReal(HH,GetHandleId( u ),BGRageHash,tdamage)
+            call SaveReal(HH,uid,BGRageHash,tdamage)
         endif
-        if LoadInteger(HH,GetHandleId( u ),BGRageIHash)==4 then
+        if LoadInteger(HH,uid,BGRageIHash)==4 then
             set tdamage=0
-            call SaveBoolean(HH,GetHandleId( u ),SH_BGRageBool,true)
+            call SaveBoolean(HH,uid,SH_BGRageBool,true)
             call SndPlayLocalizedPair(793,796)
         endif
     endif
 
-    if nb>0 and  LoadBoolean(HH,GetHandleId( c ),SH_BGRageBool)==false and suid=='HBGN' and LoadBoolean(HH,GetHandleId( c ),SH_BGG)==false then
+    if nb>0 and  LoadBoolean(HH,cid,SH_BGRageBool)==false and suid=='HBGN' and LoadBoolean(HH,cid,SH_BGG)==false then
 
 
-        set bgreal=LoadReal(HH,GetHandleId( c ),BGRageHash)
+        set bgreal=LoadReal(HH,cid,BGRageHash)
         set tdamage=bgreal-nb
-        set ragebase=LoadReal(HH,GetHandleId( c ),BGRageBHash)
-        set ragecount=LoadInteger(HH,GetHandleId( c ),BGRageIHash)
+        set ragebase=LoadReal(HH,cid,BGRageBHash)
+        set ragecount=LoadInteger(HH,cid,BGRageIHash)
 
 
         if tdamage<=0 then
@@ -80004,16 +80280,16 @@ endif
             call HealTextTag(c,c,  GetUnitState( c ,UNIT_STATE_MAX_LIFE)*0.05*myCustomHeal2(c,1),"HealthRes")
             call SetUnitState( c ,UNIT_STATE_LIFE,GetUnitState( c ,UNIT_STATE_LIFE)+GetUnitState( c ,UNIT_STATE_MAX_LIFE)*0.05)
             set ragecount=ragecount+1
-            call SaveInteger(HH,GetHandleId( c ),BGRageIHash,  ragecount )
-            call SaveReal(HH,GetHandleId( c ),BGRageHash,  ragebase  )
+            call SaveInteger(HH,cid,BGRageIHash,  ragecount )
+            call SaveReal(HH,cid,BGRageHash,  ragebase  )
             set tdamage=ragebase
         else
-            call SaveReal(HH,GetHandleId( c ),BGRageHash,tdamage)
+            call SaveReal(HH,cid,BGRageHash,tdamage)
         endif
 
-        if LoadInteger(HH,GetHandleId( c ),BGRageIHash)==4 then
+        if LoadInteger(HH,cid,BGRageIHash)==4 then
             set tdamage=0
-            call SaveBoolean(HH,GetHandleId( c ),SH_BGRageBool,true)
+            call SaveBoolean(HH,cid,SH_BGRageBool,true)
             call SndPlayLocalizedPair(793,796)
         endif
     endif
@@ -80120,10 +80396,10 @@ endif
             endif
         endif
     endif
-    if nb>0 and (suid == 'HMad' or GetUnitTypeId(Hero[i])=='HMaG') and c == Hero[PId(sourcePlayer)] and LoadBoolean(HH,GetHandleId(c),'mdf+')==false and IsUnitAlive(c) then
-        call SaveReal(HH,GetHandleId( c ),MadokaDHash,LoadReal(HH,GetHandleId( c ),MadokaDHash)+nb)
-        if LoadReal(HH,GetHandleId( c ),MadokaDHash)>= LoadReal(HH,GetHandleId( c ),MadokaTDHash) and LoadInteger(HH,GetHandleId( c ),MadokaMHash)==2 then
-            call SaveInteger(HH,GetHandleId( c ),MadokaMHash,3)
+    if nb>0 and (suid == 'HMad' or GetUnitTypeId(Hero[i])=='HMaG') and c == Hero[PId(sourcePlayer)] and LoadBoolean(HH,cid,'mdf+')==false and IsUnitAlive(c) then
+        call SaveReal(HH,cid,MadokaDHash,LoadReal(HH,cid,MadokaDHash)+nb)
+        if LoadReal(HH,cid,MadokaDHash)>= LoadReal(HH,cid,MadokaTDHash) and LoadInteger(HH,cid,MadokaMHash)==2 then
+            call SaveInteger(HH,cid,MadokaMHash,3)
         endif
     endif
 
@@ -80132,9 +80408,9 @@ endif
     endif
     if GetUnitAbilityLevel(c,'A14Y')>0 then
         if suid=='H15O' then
-            set n0=LoadUnitHandle(HH,cid,StringHash("HakuCloneMirror"))
-            call RemoveSavedHandle(HH,cid,StringHash("HakuCloneMirror"))
-            if UnitIsAlive(n0) and LoadTimerHandle(HH,GetHandleId(n0),StringHash("HakuFMirrorExpiry"))!=null then
+            set n0=LoadUnitHandle(HH,cid,SH_DMG_HakuCloneMirror)
+            call RemoveSavedHandle(HH,cid,SH_DMG_HakuCloneMirror)
+            if UnitIsAlive(n0) and LoadTimerHandle(HH,GetHandleId(n0),SH_DMG_HakuFMirrorExpiry)!=null then
                 call Haku_FMirrorLinger(n0,2.)
             endif
             set n0=null
@@ -80246,7 +80522,40 @@ endif
     //     //set nb=nb+0.5*GetHeroInt(Hero[idc],true)+0.25*GetHeroInt(Hero[idc],true)*GetUnitAbilityLevel(Hero[idc],'MrF1')*myCustomDamage2(u,1)
     // endif
 
-    if CurrentEventAttack==false then
+    if CurrentEventAttack==false and GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetUnitAbilityLevel(c,'STR1')==0 and GetUnitAbilityLevel(c,'B064')>0 and nb>100 and c!=UltimateDamage then
+        call GroupEnumUnitsInRange(strm,x,y,600,Base)
+        call GroupRemoveUnit(strm,u)
+        call GroupRemoveUnit(strm,c)
+        loop
+        set strmu=FirstOfGroup(strm)
+        exitwhen strmu==null
+        if Condition_Base(sourcePlayer,strmu) and GetUnitAbilityLevel(strmu,'STR2')==0  then
+            call UnitAddAbility(strmu,'STR2')
+            call UnitRemoveAbilityTimed(strmu,'STR2',.03)
+            call UnitAddAbility(strmu,'A3WR')
+            if LoadBoolean(DMG_IHT,cid,'I05N') or GetUnitAbilityLevel(c, 'KIT6')>0 then  
+            call myCustomDamage(c,strmu,b*0.4,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            elseif LoadBoolean(DMG_IHT,cid,'I05M') or GetUnitAbilityLevel(c, 'KIT4')>0 then
+            call myCustomDamage(c,strmu,b*0.35,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            elseif LoadBoolean(DMG_IHT,cid,'I05L') or GetUnitAbilityLevel(c, 'KIT2')>0 then
+            call myCustomDamage(c,strmu,b*0.3,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            elseif LoadBoolean(DMG_IHT,cid,'I05K') or GetUnitAbilityLevel(c, 'KIT0')>0 then
+            call myCustomDamage(c,strmu,b*0.25,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            elseif LoadBoolean(DMG_IHT,cid,'I05J') or GetUnitAbilityLevel(c, 'KIS8')>0 then
+            call myCustomDamage(c,strmu,b*0.2,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            elseif LoadBoolean(DMG_IHT,cid,'I05I') or GetUnitAbilityLevel(c, 'KIS6')>0 then
+            call myCustomDamage(c,strmu,b*0.15,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
+            endif
+            call UnitRemoveAbility(strmu,'A3WR')
+            call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Other\\ImmolationRed\\ImmolationRedDamage.mdl",strmu,"head"))
+        endif
+        call GroupRemoveUnit(strm,strmu)
+        endloop
+        call UnitAddAbilityTimed3(c,'STR1',0.02)
+        call UnitRemoveAbilityTimed(c,'STR1',2.02)
+    endif
+
+    if CurrentEventAttack then
         if nb>0 and GetUnitAbilityLevel(c,'B03J')>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
             if GetUnitAbilityLevel(u,'B03I')==0 then
                 //call SetEventDamage(nb+GetHeroInt(c,true)*2*myCustomDamage2(u,1))
@@ -80309,46 +80618,12 @@ endif
             call UnitRemoveAbility(c,'A155')
         endif
 
-        if (LoadBoolean(DMG_IHT,cid,'I031') or GetUnitAbilityLevel(c,'KIG8')>0) and nb>0 and IsUnitType(c,UNIT_TYPE_SUMMONED)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
-            set cjlocgn_00000000=CreateTimer() //patriot
-            if suid=='H00Q' then
-                call SetHeroAgi(Hero[idc],GetHeroAgi(Hero[idc],false)+3,true)
-                call SetHeroStr(Hero[idc],GetHeroStr(Hero[idc],false)+3,true)
-                call SetHeroInt(Hero[idc],GetHeroInt(Hero[idc],false)+3,true)
-                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),1,Hero[idc])
-            else
-                call SetHeroAgi(c,GetHeroAgi(c,false)+3,true)
-                call SetHeroStr(c,GetHeroStr(c,false)+3,true)
-                call SetHeroInt(c,GetHeroInt(c,false)+3,true)
-                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),1,c)
-            endif
-            if duid=='H00Q' then
-                call SetHeroAgi(Hero[idu],GetHeroAgi(Hero[idu],false)-3,true)
-                call SetHeroStr(Hero[idu],GetHeroStr(Hero[idu],false)-3,true)
-                call SetHeroInt(Hero[idu],GetHeroInt(Hero[idu],false)-3,true)
-                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,Hero[idu])
-            else
-                call SetHeroAgi(u,GetHeroAgi(u,false)-3,true)
-                call SetHeroStr(u,GetHeroStr(u,false)-3,true)
-                call SetHeroInt(u,GetHeroInt(u,false)-3,true)
-                call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,u)
-            endif
-            call TSE_TimerStart(cjlocgn_00000000,10,false,function PatriotAction)
-            set cjlocgn_00000000=null
-        endif
         if (LoadBoolean(DMG_IHT,cid,'I04F') or GetUnitAbilityLevel(c,'KIN6')>0) and nb>0 and IsUnitType(c,UNIT_TYPE_SUMMONED)==false and c==Hero[idc] then
             set cjlocgn_00000000=CreateTimer()
             call SetUnitArmour(u,GetUnitArmour(u)-3)
             call SaveUnitHandle(HH,GetHandleId(cjlocgn_00000000),0,u)
             call TSE_TimerStart(cjlocgn_00000000,10,false,function ExcAction)
             set cjlocgn_00000000=null
-        endif
-        if (LoadBoolean(DMG_IHT,cid,'I03O') or GetUnitAbilityLevel(c,'KIJ8')>0) and suid!='H04E' and(c==Hero[idc]or GetUnitAbilityLevel(c,'A14Y')>0)and nb>0 and udg_B==true and DU2==true then
-            call DamageIndicatorFunction(c, u, GetUnitTotalDamage(c)*0.20+150)
-            //call SetEventDamage(nb+(GetUnitTotalDamage(c)*0.20+150))
-            call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\jiejinmao.mdx",c,"Right Hand"))
-            call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",u,"origin"))
-            set nb=nb+(GetUnitTotalDamage(c)*0.20+150)
         endif
         if nb>0 and GetUnitAbilityLevel(c,'YuQ1')>0 and udg_B==true and c==Hero[idc] then // old Yuji W
             //call SetUnitOwner(UltimateDamage,Player(idc),false)
@@ -80477,42 +80752,7 @@ endif
             call myCustomDamage(Hero[idc],u,GetHeroStr(Hero[idc],true)*1.5,false,false,null,null,null)
         endif
 
-        if GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetUnitAbilityLevel(c,'STR1')==0 and GetUnitAbilityLevel(c,'B064')>0 and nb>100 and c!=UltimateDamage then
-            call GroupEnumUnitsInRange(strm,x,y,600,Base)
-            call GroupRemoveUnit(strm,u)
-            call GroupRemoveUnit(strm,c)
-            loop
-            set strmu=FirstOfGroup(strm)
-            exitwhen strmu==null
-            if Condition_Base(sourcePlayer,strmu) and GetUnitAbilityLevel(strmu,'STR2')==0  then
-                call UnitAddAbility(strmu,'STR2')
-                call UnitRemoveAbilityTimed(strmu,'STR2',.03)
-                call UnitAddAbility(strmu,'A3WR')
-                if LoadBoolean(DMG_IHT,cid,'I05N') or GetUnitAbilityLevel(c, 'KIT6')>0 then  
-                call myCustomDamage(c,strmu,b*0.4,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                elseif LoadBoolean(DMG_IHT,cid,'I05M') or GetUnitAbilityLevel(c, 'KIT4')>0 then
-                call myCustomDamage(c,strmu,b*0.35,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                elseif LoadBoolean(DMG_IHT,cid,'I05L') or GetUnitAbilityLevel(c, 'KIT2')>0 then
-                call myCustomDamage(c,strmu,b*0.3,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                elseif LoadBoolean(DMG_IHT,cid,'I05K') or GetUnitAbilityLevel(c, 'KIT0')>0 then
-                call myCustomDamage(c,strmu,b*0.25,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                elseif LoadBoolean(DMG_IHT,cid,'I05J') or GetUnitAbilityLevel(c, 'KIS8')>0 then
-                call myCustomDamage(c,strmu,b*0.2,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                elseif LoadBoolean(DMG_IHT,cid,'I05I') or GetUnitAbilityLevel(c, 'KIS6')>0 then
-                call myCustomDamage(c,strmu,b*0.15,false,false,null,DAMAGE_TYPE_UNIVERSAL,null)
-                endif
-                call UnitRemoveAbility(strmu,'A3WR')
-                call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Other\\ImmolationRed\\ImmolationRedDamage.mdl",strmu,"head"))
-            endif
-            call GroupRemoveUnit(strm,strmu)
-            endloop
-            call UnitAddAbilityTimed3(c,'STR1',0.02)
-            call UnitRemoveAbilityTimed(c,'STR1',2.02)
-        endif
-
-    else
-
-        if GetUnitAbilityLevel(c,'A0WG')>0 or GetUnitAbilityLevel(c,'A1WG')>0 and nb>0 then
+        if nb>0 and (GetUnitAbilityLevel(c,'A0WG')>0 or GetUnitAbilityLevel(c,'A1WG')>0) then
             set cjlocgn_00000000=CreateTimer()
             call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,Hero[idc])
             call TSE_TimerStart(cjlocgn_00000000,12-GetUnitAbilityLevel(c,'A0WF'),false,function AuroraGuard)
@@ -80676,56 +80916,56 @@ endif
             //call SetEventDamage(nb+2*GetHeroInt(c,true)*myCustomDamage2(u,1))
             set nb=nb+2*GetHeroInt(c,true)*myCustomDamage2(u,1)
             call DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Other\\Doom\\DoomDeath.mdl",x,y))
-            call SetUnitAnimation(LoadUnitHandle(h,GetHandleId(c),SH_immolation),"attack")
+            call SetUnitAnimation(LoadUnitHandle(h,cid,SH_immolation),"attack")
         endif
 
         if GetUnitAbilityLevel(c,'A3WR')==0  and c!=UltimateDamage and nb>0 then
             
             
-            if LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano)!=null or LoadBoolean(HH,GetHandleId(c),SH_MadaraSusT2)!=null then
-                if LoadBoolean(HH,GetHandleId(c),SH_MadaraSusT2)  then
+            if LoadUnitHandle(HH,cid,SH_MadaraSusano)!=null or LoadBoolean(HH,cid,SH_MadaraSusT2) then
+                if LoadBoolean(HH,cid,SH_MadaraSusT2)  then
                     //call SetEventDamage(nb+2*GetHeroInt(c,true)*myCustomDamage2(u,1))
                     set nb=nb+2*GetHeroInt(c,true)*myCustomDamage2(u,1)
                 endif  
-                if LoadBoolean(HH,GetHandleId(c),SH_MadaraSusT)  then
+                if LoadBoolean(HH,cid,SH_MadaraSusT)  then
                     //call SetEventDamage(nb+1.5*GetHeroInt(c,true)*myCustomDamage2(u,1))
                     set nb=nb+1.5*GetHeroInt(c,true)*myCustomDamage2(u,1)
                     set randomint0=GetRandomInt(1,3)
             
                     if randomint0==1 then
-                    call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),1)
+                    call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),1)
                     else
                         if randomint0==2 then
-                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),3)
+                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),3)
                         else
-                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),4)
+                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),4)
                         endif
                     endif 
             
                 endif
-                if LoadBoolean(HH,GetHandleId(c),SH_MadaraSusR) then
+                if LoadBoolean(HH,cid,SH_MadaraSusR) then
                     //call SetEventDamage(nb+1*GetHeroInt(c,true)*myCustomDamage2(u,1))
                     set nb=nb+1*GetHeroInt(c,true)*myCustomDamage2(u,1)
                     set randomint0=GetRandomInt(1,3)
                     if randomint0==1 then
-                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),1)
+                        call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),1)
                     else
                         if randomint0==2 then
-                            call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),3)
+                            call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),3)
                         else
-                            call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraSusano),4)
+                            call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraSusano),4)
                         endif
                     endif
                 endif
-            elseif LoadUnitHandle(HH,GetHandleId(c),SH_MadaraBone)!=null and GetHeroLevel(c)>=6 then
+            elseif LoadUnitHandle(HH,cid,SH_MadaraBone)!=null and GetHeroLevel(c)>=6 then
                 //call SetEventDamage(nb+0.25*GetHeroInt(c,true)*myCustomDamage2(u,1))
                 set nb=nb+0.25*GetHeroInt(c,true)*myCustomDamage2(u,1)
                 set randomint0=GetRandomInt(1,2)
         
                 if randomint0==1 then
-                call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraBone),1)
+                call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraBone),1)
                 else
-                call SetUnitAnimationByIndex(LoadUnitHandle(HH,GetHandleId(c),SH_MadaraBone),2)
+                call SetUnitAnimationByIndex(LoadUnitHandle(HH,cid,SH_MadaraBone),2)
                 endif 
                 endif
                     
@@ -80768,10 +81008,10 @@ endif
             //call SetEventDamage(nb+GetHeroAgi(c,true)*0.8*myCustomDamage2(u,1))
             set nb=nb+GetHeroAgi(c,true)*0.8*myCustomDamage2(u,1)
             call DestroyEffect(AddSpecialEffect("Abilities\\Spells\\Other\\Doom\\DoomDeath.mdl",x,y))
-            call SetUnitAnimation(LoadUnitHandle(h,GetHandleId(c),SusanoCnst),"attack")
+            call SetUnitAnimation(LoadUnitHandle(h,cid,SusanoCnst),"attack")
         endif
     
-        if (LoadBoolean(DMG_IHT,cid,'I03B') or LoadBoolean(DMG_IHT,cid,'I03F') or GetUnitAbilityLevel(c,'KII6')>0 or GetUnitAbilityLevel(c,'KIJ4')>0) and GetUnitAbilityLevel(c,'A3WR')==0 and (c==Hero[idc] or c==udg_DM[idc+1]) and c!=UltimateDamage then
+        if nb>0 and (LoadBoolean(DMG_IHT,cid,'I03B') or LoadBoolean(DMG_IHT,cid,'I03F') or GetUnitAbilityLevel(c,'KII6')>0 or GetUnitAbilityLevel(c,'KIJ4')>0) and GetUnitAbilityLevel(c,'A3WR')==0 and (c==Hero[idc] or c==udg_DM[idc+1]) and c!=UltimateDamage then
             call DestroyEffect(AddSpecialEffect("war3mapImported\\Cleave.mdx",GetUnitX(u),GetUnitY(u)))      
             //call SetEventDamage(nb+55)
             set nb=nb+55
@@ -80814,7 +81054,7 @@ endif
             set nb=nb+(0.2+0.1*GetUnitAbilityLevel(c,'A0B3'))*GetHeroInt(c,true)*myCustomDamage2(u,1)
         endif
     
-        if (suid=='H01E' or suid=='H01G')then
+        if nb>0 and (suid=='H01E' or suid=='H01G') then
             set r=GetRandomReal(0,7)
             set x1=x+100*Cos(r)
             set y1=y+100*Sin(r)
@@ -80825,7 +81065,7 @@ endif
         endif
 
 
-        if CurrentEventAttack and nb>0 and GetUnitAbilityLevel(c,'B04L')>0 and LoadTimerHandle(HH,cid,StringHash("ISH_QTimer"))==null then
+        if CurrentEventAttack and nb>0 and GetUnitAbilityLevel(c,'B04L')>0 and LoadTimerHandle(HH,cid,SH_DMG_ISH_QTimer)==null then
             set r=GetRandomReal(0,6.28)
             set newdmg=SR(GetUnitX(u),GetUnitY(u),GetUnitX(c),GetUnitY(c))
             set x1=GetUnitX(u)+newdmg*Cos(r)
@@ -80928,7 +81168,7 @@ endif
                 set hakuCloneMirror=Haku_FMakeMirror(c,x1,y1,Atan2(y-y1,x-x1)*bj_RADTODEG)
                 call Haku_FMirrorLinger(hakuCloneMirror,3.)
                 set n3=CopyHero2(c,x1,y1,Atan2(y-y1,x-x1)*bj_RADTODEG)
-                call SaveUnitHandle(HH,GetHandleId(n3),StringHash("HakuCloneMirror"),hakuCloneMirror)
+                call SaveUnitHandle(HH,GetHandleId(n3),SH_DMG_HakuCloneMirror,hakuCloneMirror)
                 set hakuCloneMirror=null
                 call IssueTargetOrder(n3,"attack",u)
                 call UnitApplyTimedLife(n3,'BTLF',1)
@@ -80938,7 +81178,7 @@ endif
             endif
         endif
 
-        if GetUnitAbilityLevel(c,'A0CT')>0 and nb>0 and udg_B and DU2 and not LoadBoolean(HH,cid,StringHash("MayuriPoisonTick")) then
+        if GetUnitAbilityLevel(c,'A0CT')>0 and nb>0 and udg_B and DU2 and not LoadBoolean(HH,cid,SH_DMG_MayuriPoisonTick) then
             call Mayuri_EPoison(c,u)
             call SlowUnit(c,u,GetUnitAbilityLevel(c,'A0CT')*0.1,GetUnitAbilityLevel(c,'A0CT')*0.1,6,1,false)
         endif
@@ -80954,7 +81194,7 @@ endif
             endif
         endif
 
-        if GetUnitAbilityLevel(c,'B02L')>0 and SquareRootPoint(GetUnitX(u),GetUnitY(u),LoadReal(h,cid,SH_Room_X),LoadReal(h,cid,SH_Room_Y))<=1000 and LoadBoolean(h, cid, SH_RoomBoolean) then
+        if nb>0 and GetUnitAbilityLevel(c,'B02L')>0 and SquareRootPoint(GetUnitX(u),GetUnitY(u),LoadReal(h,cid,SH_Room_X),LoadReal(h,cid,SH_Room_Y))<=1000 and LoadBoolean(h, cid, SH_RoomBoolean) then
             set r=GetRandomReal(0,7)
             set x1=x+100*Cos(r)
             set y1=y+100*Sin(r)
@@ -80978,7 +81218,7 @@ endif
         call KiyoRage(u,4+2*GetUnitAbilityLevel(c,'Ao7D'))
         call PoisonDamage3(c,u,(0.4+0.2*GetUnitAbilityLevel(c,'Ao7D'))*GetHeroStr(c,true),8+4*GetUnitAbilityLevel(c,'Ao7D'),"war3mapImported\\BluefireBolt.mdx","origin")
     endif
-    if (LoadBoolean(DMG_IHT,cid,'IGDi') or GetUnitAbilityLevel(c,'KI96')>0) and IsUnitIllusion(u)==false and nb>GetWidgetMaxLife(u)*0.07 and IsUnitType(u, UNIT_TYPE_HERO)==true and nb>0 and LoadInteger(HH,GetHandleId(c), SH_GaeDeargP_CD)==1 then
+    if (LoadBoolean(DMG_IHT,cid,'IGDi') or GetUnitAbilityLevel(c,'KI96')>0) and IsUnitIllusion(u)==false and nb>GetWidgetMaxLife(u)*0.07 and IsUnitType(u, UNIT_TYPE_HERO)==true and nb>0 and LoadInteger(HH,cid, SH_GaeDeargP_CD)==1 then
         set hn=CreateUnit(sourcePlayer,'dH63', GetUnitX(u), GetUnitY(u), GetRandomInt(0, 360))
         call SetUnitScale(hn, 1.1, 1.1, 1.1)
         call SetUnitTimeScale(hn, 0.85)
@@ -80989,7 +81229,7 @@ endif
         call SetUnitFlyHeight(hn, 50, 0)
         call MyRemoveUnit(hn, 1.2)
         call SetWidgetMana(u, GetWidgetMana(u)-GetWidgetMaxMana(u)*0.07)
-        call SaveInteger(HH, GetHandleId(c), SH_GaeDeargP_CD, 0)
+        call SaveInteger(HH, cid, SH_GaeDeargP_CD, 0)
         call GaeDearg_Passive(c)
     endif
     if nb>30 and (LoadBoolean(DMG_IHT,cid,'IOS1') or LoadBoolean(DMG_IHT,cid,'IBBi') or GetUnitAbilityLevel(c,'KIBK')>0 or GetUnitAbilityLevel(c, 'KI0I')>0) and LoadBoolean(DMG_IHT,cid,'I1S4')==false and GetUnitAbilityLevel(c, 'KI0Q')==0 and GetUnitAbilityLevel(c, 'MuCD')==0 then
@@ -81041,7 +81281,7 @@ endif
         call RemoveEffect(AddSpecialEffectTarget("Abilities\\Spells\\Items\\HealingSalve\\HealingSalveTarget.mdl", c, "origin"), 1.0, true, CreateTimer())
         call DestroyEffect(AddSpecialEffect("war3mapImported\\BlinkCaster.mdx",GetUnitX(c),GetUnitY(c)))
     endif
-    if nb>6 and (LoadBoolean(DMG_IHT,cid,'ISlA') or GetUnitAbilityLevel(c, 'KI1G')>0) or (LoadBoolean(DMG_IHT,cid,'IPlA') or GetUnitAbilityLevel(c, 'KI1K')>0) then
+    if nb>6 and ((LoadBoolean(DMG_IHT,cid,'ISlA') or GetUnitAbilityLevel(c, 'KI1G')>0) or (LoadBoolean(DMG_IHT,cid,'IPlA') or GetUnitAbilityLevel(c, 'KI1K')>0)) then
         call HealTextTag(c,c,nb*0.10*myCustomMana2(c,1),"ManaRes")
         call SetWidgetMana(c, GetWidgetMana(c)+ nb*0.10)
     endif
@@ -81049,8 +81289,8 @@ endif
         call HealTextTag(c,c,nb*0.075*myCustomHeal2(c,1),"HealthRes")
         call SetWidgetLife(c, GetWidgetLife(c)+ nb*0.075)
     endif
-    if CurrentEventAttack and nb>0 and LoadReal(HH,GetHandleId(c),SH_yamato)==1 then
-        call SaveReal(HH,GetHandleId(c),SH_yamato,0) //Yamato
+    if CurrentEventAttack and nb>0 and LoadReal(HH,cid,SH_yamato)==1 then
+        call SaveReal(HH,cid,SH_yamato,0) //Yamato
         call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",u,"chest"))
     endif
     if nb>60 and (LoadBoolean(DMG_IHT,cid,'ISTi') or GetUnitAbilityLevel(c, 'KI0S')>0) and GetUnitAbilityLevel(c, 'ISTp')==0 and IsUnitIllusion(c)==false then
@@ -81145,7 +81385,7 @@ endif
                 if HomuraVowDamageSave(u,nb,isTargetEnemy) then
                     set nb=0.
                 else
-                    set ide=GetHandleId(u)
+                    set ide=uid
                     call SetUnitX(u,LoadReal(HH,ide,SH_xc))
                     call SetUnitY(u,LoadReal(HH,ide,SH_yc))
                     set cjlocgn_00000000=CreateTimer()
@@ -81224,12 +81464,12 @@ endif
         //     endif
         // endif
         if duid == 'HRen' and GetHeroLevel(u) >= 25 and nb>0 and ( GetWidgetLife(u)-nb <= GetWidgetMaxLife(u)*0.20 or b*1.25 > GetWidgetLife(u) ) then
-            if LoadReal(HH, GetHandleId(u), RengokuF_CD) == 0 then
+            if LoadReal(HH, uid, RengokuF_CD) == 0 then
                 if HomuraVowDamageSave(u,nb,isTargetEnemy) then
                     set nb=0.
                 else
                     call RengokuF_Pass_Act(u , CreateTimer())
-                    call SaveReal(HH, GetHandleId(u), RengokuF_CD, 200)
+                    call SaveReal(HH, uid, RengokuF_CD, 200)
                     //call SetEventDamage(0.05)
                     set nb=0
                 endif
@@ -81281,7 +81521,7 @@ endif
                 set nb=(GetUnitState(u,UNIT_STATE_LIFE)-ll*0.25)+10
             endif
         endif
-        if (LoadBoolean(DMG_IHT,uid,'I05B') or GetUnitAbilityLevel(c,'KIR2')>0)and nb>0.05*ll then
+        if (LoadBoolean(DMG_IHT,uid,'I05B') or GetUnitAbilityLevel(u,'KIR2')>0) and nb>0.05*ll then
 			if IsUnitInvulnerable(c)==true then
 				call SetUnitInvulnerable(c,false)
 				call SetControlToUnit(u,c,0.5,"silenceTE") //"stunbkb"
@@ -81291,7 +81531,7 @@ endif
 			endif
 		endif
 	endif
-    if GetUnitAbilityLevel(c,'B15A')>0 then
+    if nb>0 and GetUnitAbilityLevel(c,'B15A')>0 then
         call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-nb*0.25)
     endif
     if critcoef>1 then
@@ -81375,9 +81615,9 @@ if nb>0 then
         call SetEventDamage(0.)
         set nb=0.
     endif
-    if CurrentEventAttack and nb>0. and suid=='HGai' and isTargetEnemy and LoadBoolean(HH,cid,StringHash("GuyNun")) then
-        call SaveUnitHandle(HH,StringHash("GuyF"),1,c)
-        call SaveUnitHandle(HH,StringHash("GuyF"),2,u)
+    if CurrentEventAttack and nb>0. and suid=='HGai' and isTargetEnemy and LoadBoolean(HH,cid,SH_DMG_GuyNun) then
+        call SaveUnitHandle(HH,SH_DMG_GuyF,1,c)
+        call SaveUnitHandle(HH,SH_DMG_GuyF,2,u)
         call ExecuteFunc("Guy_F_Hook")
     endif
     // 3.8.2: Ключ Баб-Илу — добивание вражеского героя ниже 3% HP (урон любого юнита владельца ключа)
@@ -81394,13 +81634,13 @@ if LoadReal(HH,uid,'MrDd')>0 then //udg_DM[idu+1],LoadReal(HH,uid,'MrDd')
     call SetWidgetLife(udg_DM[idu+1], GetWidgetLife(udg_DM[idu+1])-LoadReal(HH,uid,'MrDd'))
     call RemoveSavedReal(HH,uid,'MrDd')
 endif
-if GetUnitAbilityLevel(u,'B06T')>0 and c!=UltimateDamage and GetUnitAbilityLevel(c,'A1WR')==0 and nb>0 and u==Hero[idu]and b>60 and GetUnitAbilityLevel(c,'A0WR')==0 and UnitHasItemOfTypeBJCustom(c,'I13R')==false then
+if GetUnitAbilityLevel(u,'B06T')>0 and c!=UltimateDamage and GetUnitAbilityLevel(c,'A1WR')==0 and nb>0 and u==Hero[idu]and b>60 and GetUnitAbilityLevel(c,'A0WR')==0 and LoadBoolean(DMG_IHT,cid,'I13R')==false then
     call SaveReal(HH,uid,'ASrs',nb)
     call SaveReal(HH,uid,'tlrs',LoadReal(HH,uid,'tlrs')+nb)
 endif
 //if (LoadBoolean(DMG_IHT,uid,'I04T') or GetUnitAbilityLevel(u,'KIP8')>0) and u==Hero[idu] and c!=UltimateDamage and GetUnitAbilityLevel(c,'A1WR')==0 and GetUnitAbilityLevel(c,'A0WR')==0 and nb>0 and UnitHasItemOfTypeBJCustom(c,'I13R')==false then
 // 23 окт: зеркало Ята отражает и с Доппельмана Мории (H00Q), клоны Наруто / Тобирамы — нет
-if (LoadBoolean(DMG_IHT,uid,'I04T') or GetUnitAbilityLevel(u,'KIP8')>0) and (u==Hero[idu] or GetUnitTypeId(u)=='H00Q') and c!=UltimateDamage and GetUnitAbilityLevel(c,'A1WR')==0 and GetUnitAbilityLevel(c,'A0WR')==0 and nb>0 and UnitHasItemOfTypeBJCustom(c,'I13R')==false then
+if (LoadBoolean(DMG_IHT,uid,'I04T') or GetUnitAbilityLevel(u,'KIP8')>0) and (u==Hero[idu] or GetUnitTypeId(u)=='H00Q') and c!=UltimateDamage and GetUnitAbilityLevel(c,'A1WR')==0 and GetUnitAbilityLevel(c,'A0WR')==0 and nb>0 and LoadBoolean(DMG_IHT,cid,'I13R')==false then
     if GetUnitAbilityLevel(u,'YatB')==0 then
         // call SaveReal(HH,uid,'YTrs',nb*0.25)
         call SaveReal(HH,uid,'tlrs',LoadReal(HH,uid,'tlrs')+nb*0.25)
@@ -81535,10 +81775,19 @@ set hE=null
 set it=null
 endfunction
 function InitTrig_Text_Damage takes nothing returns nothing
+local trigger tPick=CreateTrigger()
+local trigger tDrop=CreateTrigger()
 set gg_trg_Text_Damage=CreateTrigger()
 call TriggerRegisterAnyUnitEventBJ(gg_trg_Text_Damage,EVENT_PLAYER_UNIT_DAMAGED)
 call TriggerAddCondition(gg_trg_Text_Damage,Condition(function Trig_Text_Damage_Conditions))
 call TriggerAddAction(gg_trg_Text_Damage,function Trig_Text_Damage_Actions)
+call TriggerRegisterAnyUnitEventBJ(tPick,EVENT_PLAYER_UNIT_PICKUP_ITEM)
+call TriggerAddAction(tPick,function DmgItemsOnPickup)
+call TriggerRegisterAnyUnitEventBJ(tDrop,EVENT_PLAYER_UNIT_DROP_ITEM)
+call TriggerRegisterAnyUnitEventBJ(tDrop,EVENT_PLAYER_UNIT_PAWN_ITEM)
+call TriggerAddAction(tDrop,function DmgItemsOnDrop)
+set tPick=null
+set tDrop=null
 endfunction
 // function Trig_Text_PreDamage_Conditions takes nothing returns boolean
 // return GetEventPreDamage()>=1.00 and GetUnitState(GetTriggerUnit(),UNIT_STATE_LIFE)>0.5 and GetUnitAbilityLevel(GetTriggerUnit(),'A0WR')==0 and GetUnitAbilityLevel(GetTriggerUnit(),'Aloc')==0 and(IsUnitType(GetTriggerUnit(),UNIT_TYPE_HERO) or GetUnitTypeId(GetTriggerUnit())=='ogru' or GetUnitTypeId(GetTriggerUnit())=='h02Q'  or GetUnitTypeId(GetTriggerUnit())=='h00Q'  or GetUnitTypeId(GetTriggerUnit())=='h00R' or GetUnitTypeId(GetTriggerUnit())=='h00S' or GetUnitTypeId(GetTriggerUnit())=='h00T' or GetUnitTypeId(GetTriggerUnit())=='h00U' or GetUnitTypeId(GetTriggerUnit())=='hkni' or GetUnitTypeId(GetTriggerUnit())=='uabo')and IsUnitIllusion(GetTriggerUnit())==false and IsUnitInvulnerable(GetTriggerUnit())==false 
@@ -81765,7 +82014,9 @@ if Condition_Base(p,E) then
 	endif
 
     if dmg>0 and miss==false then
+        call SaveInteger(HH,GetHandleId(u),StringHash("AAOnlyItemProcSuppress"),LoadInteger(HH,GetHandleId(u),StringHash("AAOnlyItemProcSuppress"))+1)
         call myCustomDamage(u,E,dmg,true,false,ATTACK_TYPE_HERO,DAMAGE_TYPE_NORMAL,null)
+        call SaveInteger(HH,GetHandleId(u),StringHash("AAOnlyItemProcSuppress"),IMaxBJ(0,LoadInteger(HH,GetHandleId(u),StringHash("AAOnlyItemProcSuppress"))-1))
         if UnitHasItemOfTypeBJ(E,'I05O')or UnitHasItemOfTypeBJ(E,'I05P')or UnitHasItemOfTypeBJ(E,'I05Q')or UnitHasItemOfTypeBJ(E,'I05R')or UnitHasItemOfTypeBJ(E,'I05S')or UnitHasItemOfTypeBJ(E,'I05T') or GetUnitAbilityLevel(E, 'KIT8')>0 or GetUnitAbilityLevel(E, 'KIU0')>0 or GetUnitAbilityLevel(E, 'KIU2')>0 or GetUnitAbilityLevel(E, 'KIU4')>0 or GetUnitAbilityLevel(E, 'KIU6')>0 or GetUnitAbilityLevel(E, 'KIU8')>0 then
             call RainMare_Actions(u,E)
         endif
@@ -83345,6 +83596,7 @@ local integer i=0
 local integer count=0
 if udg_kill[PId(TrigP())]<15 then
 call RemoveItem(it)
+call DmgItemsRefresh(u)
 call SetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD)+1500)
 call DisplayTextToPlayer(PlayerV(id),0,0,Lng("Недостаточно убийств","Not enough kills"))
 set soundplay=SndN(816) // UareNotPrepared.mp3
@@ -83360,6 +83612,7 @@ set i=i+1
 endloop
 if count>1 then
 call RemoveItem(it)
+call DmgItemsRefresh(u)
 call SetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(PlayerV(id),PLAYER_STATE_RESOURCE_GOLD)+1500)
 call DisplayTextToPlayer(PlayerV(id),0,0,Lng("Нельзя иметь больше одного такого предмета!","You can't have more than one of these items!"))
 endif
@@ -102973,24 +103226,24 @@ local timer panelTimer=GetExpiredTimer()
 local integer panelId=GetHandleId(panelTimer)
 local unit caster=Hero[LoadInteger(h,panelId,0)]
 local real cooldown=0.
-local integer capacity
-local string value
+local integer capacity=0
+local string value=""
 if GetUnitTypeId(caster)=='H02D' then
     if IsUnitSelected(caster,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),OwnerOf(caster)) then
         if GetHeroLevel(caster)<6 then
-            set value=Lng("F доступна с 6 уровня","F unlocks at level 6")
+            set value=Lng("|c0080D8FFЗеркала (F)|r: с 6 ур.","|c0080D8FFMirrors (F)|r: unlocks at lv 6")
         else
             set capacity=Haku_FRank(caster)
             set cooldown=Haku_FCooldown(caster)
-            set value="F: "+I2S(Haku_FChargesLeft(caster))+"/"+I2S(capacity)
+            set value=Lng("|c0080D8FFЗеркала (F)|r: ","|c0080D8FFMirrors (F)|r: ")+I2S(Haku_FChargesLeft(caster))+"/"+I2S(capacity)
             if cooldown>0. then
                 set value=value+"  ("+I2S(R2I(cooldown+.99))+Lng(" сек."," sec.")+")"
             endif
         endif
         call SetFrameText(GetFrameByName("CustomLeaderboardText",0),value)
+        call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
         call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+.016)
         call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
-        call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
     endif
 endif
 set caster=null
@@ -103172,6 +103425,7 @@ set rainTimer=null
 endfunction
 function Haku_FRefresh takes unit mirrorCaster returns nothing
 local integer shunshinRank=IMinBJ(5,1+(GetHeroLevel(mirrorCaster)-1)/5)
+local ability mirrorAbility=null
 if GetUnitAbilityLevel(mirrorCaster,'A0GH')>0 and GetUnitAbilityLevel(mirrorCaster,'A0GH')!=shunshinRank then
 call SetUnitAbilityLevel(mirrorCaster,'A0GH',shunshinRank)
 endif
@@ -103181,8 +103435,13 @@ call SetUnitAbilityLevel(mirrorCaster,'HaF0',Haku_FRank(mirrorCaster))
 endif
 if LoadTimerHandle(HH,GetHandleId(mirrorCaster),StringHash("HakuFMirror"))==null then
 // Availability below level six is handled by the standard h046 unit requirement.
-call ShowAbility(GetUnitAbility(mirrorCaster,'HaF0'),true)
-call SetAbilityOrderEnabled(GetUnitAbility(mirrorCaster,'HaF0'),true)
+set mirrorAbility=GetUnitAbility(mirrorCaster,'HaF0')
+call ShowAbility(mirrorAbility,true)
+call SetAbilityOrderEnabled(mirrorAbility,true)
+if mirrorAbility!=null and Haku_FChargesLeft(mirrorCaster)>0 then
+call SetAbilityRemainingCooldown(mirrorAbility,0.)
+endif
+set mirrorAbility=null
 endif
 endif
 endfunction
@@ -103481,52 +103740,18 @@ call Haku_FJump(mirrorId,mirrorX,mirrorY,false,existingMirror)
 call TSE_TimerStart(mirrorTimer,.02,true,function Haku_FTick)
 set mirrorTimer=null
 endfunction
-function Haku_FCast takes nothing returns nothing
-local unit mirrorCaster=GetTriggerUnit()
-local integer mirrorSpell=GetSpellAbilityId()
-local timer mirrorTimer=LoadTimerHandle(HH,GetHandleId(mirrorCaster),StringHash("HakuFMirror"))
-local integer mirrorId=GetHandleId(mirrorTimer)
-local real mirrorX=GetSpellTargetX()
-local real mirrorY=GetSpellTargetY()
-local real mirrorAngle=Atan2(mirrorY-GetUnitY(mirrorCaster),mirrorX-GetUnitX(mirrorCaster))
-local real mirrorDistance=SquareRoot((mirrorX-GetUnitX(mirrorCaster))*(mirrorX-GetUnitX(mirrorCaster))+(mirrorY-GetUnitY(mirrorCaster))*(mirrorY-GetUnitY(mirrorCaster)))
-if mirrorSpell=='HaF2' and mirrorTimer!=null and LoadInteger(h,mirrorId,1)==1 and UnitIsAlive(LoadUnitHandle(h,mirrorId,17)) then
-call Haku_FExit(mirrorId,mirrorAngle)
-elseif mirrorSpell=='HaF0' and mirrorTimer==null and GetHeroLevel(mirrorCaster)>=6 and UnitIsAlive(mirrorCaster) and Haku_FChargesLeft(mirrorCaster)>0 then
-if mirrorDistance>500 then
-set mirrorX=GetUnitX(mirrorCaster)+500*Cos(mirrorAngle)
-set mirrorY=GetUnitY(mirrorCaster)+500*Sin(mirrorAngle)
-endif
-if Haku_FDestination(mirrorX,mirrorY) then
-call Haku_FBegin(mirrorCaster,mirrorX,mirrorY,null)
-endif
-endif
-set mirrorCaster=null
-set mirrorTimer=null
-endfunction
-function Haku_FClickPoint takes unit caster,real x,real y,unit clicked returns nothing
-local timer active=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))
-local integer id=GetHandleId(active)
-local real distance
-local real angle
-local real candidateDistance
+function Haku_FFindNearestMirror takes unit caster,real x,real y,unit exclude returns unit
+local real candidateDistance=0.
 local real nearestDistance=150.
-local unit current=LoadUnitHandle(h,id,17)
-local unit candidate
+local unit candidate=null
 local unit nearest=null
-local group mirrors
-if GetUnitTypeId(caster)=='H02D' and GetHeroLevel(caster)>=6 and udg_B and DU2 and UnitIsAlive(caster) and not IsUnitPaused(caster) and not IsUnitStunned(caster) and (active==null or (LoadInteger(h,id,1)==1 and UnitIsAlive(current))) then
-if clicked!=null then
-set x=GetUnitX(clicked)
-set y=GetUnitY(clicked)
-endif
-set mirrors=CreateGroup()
+local group mirrors=CreateGroup()
 call GroupEnumUnitsInRange(mirrors,x,y,150.,null)
 loop
 set candidate=FirstOfGroup(mirrors)
 exitwhen candidate==null
 call GroupRemoveUnit(mirrors,candidate)
-if candidate!=current and GetUnitTypeId(candidate)=='hAFm' and UnitIsAlive(candidate) and LoadUnitHandle(HH,GetHandleId(candidate),StringHash("HakuFMirrorCaster"))==caster and SR(GetUnitX(caster),GetUnitY(caster),GetUnitX(candidate),GetUnitY(candidate))<=500. then
+if candidate!=exclude and GetUnitTypeId(candidate)=='hAFm' and UnitIsAlive(candidate) and LoadUnitHandle(HH,GetHandleId(candidate),StringHash("HakuFMirrorCaster"))==caster and SR(GetUnitX(caster),GetUnitY(caster),GetUnitX(candidate),GetUnitY(candidate))<=500. then
 set candidateDistance=SR(x,y,GetUnitX(candidate),GetUnitY(candidate))
 if candidateDistance<nearestDistance or (candidateDistance==nearestDistance and (nearest==null or GetHandleId(candidate)<GetHandleId(nearest))) then
 set nearest=candidate
@@ -103535,6 +103760,66 @@ endif
 endif
 endloop
 call DestroyGroup(mirrors)
+set mirrors=null
+set candidate=null
+return nearest
+endfunction
+function Haku_FCast takes nothing returns nothing
+local unit mirrorCaster=GetTriggerUnit()
+local integer mirrorSpell=GetSpellAbilityId()
+local timer mirrorTimer=LoadTimerHandle(HH,GetHandleId(mirrorCaster),StringHash("HakuFMirror"))
+local integer mirrorId=GetHandleId(mirrorTimer)
+local real mirrorX=GetSpellTargetX()
+local real mirrorY=GetSpellTargetY()
+local real mirrorAngle=Atan2(mirrorY-GetUnitY(mirrorCaster),mirrorX-GetUnitX(mirrorCaster))
+local real mirrorDistance=RMinBJ(500.,SR(GetUnitX(mirrorCaster),GetUnitY(mirrorCaster),mirrorX,mirrorY))
+local unit existingMirror=null
+local boolean mirrorStarted=false
+if mirrorSpell=='HaF2' and mirrorTimer!=null and LoadInteger(h,mirrorId,1)==1 and UnitIsAlive(LoadUnitHandle(h,mirrorId,17)) then
+call Haku_FExit(mirrorId,mirrorAngle)
+elseif mirrorSpell=='HaF0' and mirrorTimer==null and GetHeroLevel(mirrorCaster)>=6 and UnitIsAlive(mirrorCaster) then
+set existingMirror=Haku_FFindNearestMirror(mirrorCaster,mirrorX,mirrorY,null)
+if existingMirror!=null then
+call SetUnitState(mirrorCaster,UNIT_STATE_MANA,GetUnitState(mirrorCaster,UNIT_STATE_MANA)+I2R(GetAbilityBaseIntegerLevelFieldById('HaF0',ABILITY_ILF_MANA_COST,IMaxBJ(0,GetUnitAbilityLevel(mirrorCaster,'HaF0')-1))))
+call Haku_FBegin(mirrorCaster,GetUnitX(existingMirror),GetUnitY(existingMirror),existingMirror)
+elseif Haku_FChargesLeft(mirrorCaster)>0 then
+loop
+exitwhen mirrorDistance<72.
+set mirrorX=GetUnitX(mirrorCaster)+mirrorDistance*Cos(mirrorAngle)
+set mirrorY=GetUnitY(mirrorCaster)+mirrorDistance*Sin(mirrorAngle)
+if Haku_FDestination(mirrorX,mirrorY) then
+call Haku_FBegin(mirrorCaster,mirrorX,mirrorY,null)
+set mirrorStarted=true
+exitwhen true
+endif
+set mirrorDistance=mirrorDistance-32.
+endloop
+if not mirrorStarted then
+if Haku_FDestination(GetUnitX(mirrorCaster),GetUnitY(mirrorCaster)) then
+call Haku_FBegin(mirrorCaster,GetUnitX(mirrorCaster),GetUnitY(mirrorCaster),null)
+else
+call SetUnitState(mirrorCaster,UNIT_STATE_MANA,GetUnitState(mirrorCaster,UNIT_STATE_MANA)+I2R(GetAbilityBaseIntegerLevelFieldById('HaF0',ABILITY_ILF_MANA_COST,IMaxBJ(0,GetUnitAbilityLevel(mirrorCaster,'HaF0')-1))))
+endif
+endif
+endif
+set existingMirror=null
+endif
+set mirrorCaster=null
+set mirrorTimer=null
+endfunction
+function Haku_FClickPoint takes unit caster,real x,real y,unit clicked returns nothing
+local timer active=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))
+local integer id=GetHandleId(active)
+local real distance=0.
+local real angle=0.
+local unit current=LoadUnitHandle(h,id,17)
+local unit nearest=null
+if GetUnitTypeId(caster)=='H02D' and GetHeroLevel(caster)>=6 and udg_B and DU2 and UnitIsAlive(caster) and not IsUnitPaused(caster) and not IsUnitStunned(caster) and (active==null or (LoadInteger(h,id,1)==1 and UnitIsAlive(current))) then
+if clicked!=null then
+set x=GetUnitX(clicked)
+set y=GetUnitY(clicked)
+endif
+set nearest=Haku_FFindNearestMirror(caster,x,y,current)
 if nearest!=null then
 if active==null then
 call Haku_FBegin(caster,GetUnitX(nearest),GetUnitY(nearest),nearest)
@@ -103560,17 +103845,20 @@ set caster=null
 set active=null
 set clicked=null
 set current=null
-set candidate=null
 set nearest=null
-set mirrors=null
 endfunction
 function Haku_FOrder takes nothing returns nothing
 local unit caster=GetOrderedUnit()
 local integer orderId=GetIssuedOrderId()
 local unit clicked=null
-if GetUnitTypeId(caster)=='H02D' and LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))==null and (orderId==OrderId("smart") or orderId==OrderId("move")) then
+if GetUnitTypeId(caster)=='H02D' and LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))==null and GetUnitAbilityLevel(caster,'A0GI')==0 and (orderId==OrderId("smart") or orderId==OrderId("move")) then
 if GetTriggerEventId()==EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER then
 set clicked=GetOrderTargetUnit()
+if clicked!=null and GetUnitTypeId(clicked)!='hAFm' and IsUnitEnemy(clicked,OwnerOf(caster)) then
+set clicked=null
+set caster=null
+return
+endif
 endif
 call Haku_FClickPoint(caster,GetOrderPointX(),GetOrderPointY(),clicked)
 endif
@@ -150034,9 +150322,12 @@ call SaveInteger(HH,SH_ShnChanT,'SiT1',3)
 call SaveStr(HH,SH_ShnChanO,'SiW1',"channel")
 call SaveInteger(HH,SH_ShnChanT,'SiW1',1)
 call SaveStr(HH,SH_ShnChanO,'SiW2',"channel")
+call SaveStr(HH,SH_ShnChanO,'SkD1',"roar")
 call SaveStr(HH,SH_ShnChanO,'SkE1',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'SkE1',3)
 call SaveStr(HH,SH_ShnChanO,'SkF1',"berserk")
+call SaveStr(HH,SH_ShnChanO,'SkG1',"shockwave")
+call SaveInteger(HH,SH_ShnChanT,'SkG1',2)
 call SaveStr(HH,SH_ShnChanO,'SkQ1',"carrionswarm")
 call SaveInteger(HH,SH_ShnChanT,'SkQ1',2)
 call SaveStr(HH,SH_ShnChanO,'SkR1',"windwalk")
@@ -150044,6 +150335,7 @@ call SaveStr(HH,SH_ShnChanO,'SkT1',"tranquility")
 call SaveStr(HH,SH_ShnChanO,'SkT2',"shadowstrike")
 call SaveInteger(HH,SH_ShnChanT,'SkT2',1)
 call SaveStr(HH,SH_ShnChanO,'SkW1',"fanofknives")
+call SaveInteger(HH,SH_ShnChanT,'SkW1',2)
 call SaveStr(HH,SH_ShnChanO,'SnD1',"thunderclap")
 call SaveStr(HH,SH_ShnChanO,'SnE1',"berserk")
 call SaveStr(HH,SH_ShnChanO,'SnE2',"unimmolation")
@@ -152309,8 +152601,10 @@ call SaveStr(HH,SH_AbOrd,'SiR2',"heal")
 call SaveStr(HH,SH_AbOrd,'SiT1',"tornado")
 call SaveStr(HH,SH_AbOrd,'SiW1',"channel")
 call SaveStr(HH,SH_AbOrd,'SiW2',"channel")
+call SaveStr(HH,SH_AbOrd,'SkD1',"roar")
 call SaveStr(HH,SH_AbOrd,'SkE1',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'SkF1',"berserk")
+call SaveStr(HH,SH_AbOrd,'SkG1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'SkQ1',"carrionswarm")
 call SaveStr(HH,SH_AbOrd,'SkR1',"windwalk")
 call SaveStr(HH,SH_AbOrd,'SkT1',"tranquility")
@@ -216638,6 +216932,7 @@ if udg_B==false then
 endif
 if time > 10 then
     call RemoveItem(UnitItemInSlot(c, LoadInteger(HH, id, SH_StolenItemSlot)))
+    call DmgItemsRefresh(c)
     if UnitIsAlive(c) and LoadBoolean(HH,id,13)==true then
         if GetUnitAbilityLevel(c,'cbc5')>0 then
             call EnableUnitAbility2(c,'AInv',false,true)
@@ -216724,6 +217019,7 @@ if SR(x,y,x1,y1)<1400 and IsUnitHidden(c)==false then
                     call FKazumaList(u,item_id)
                     if UnitIsAlive(c)==true then
                         call RemoveItem(UnitItemInSlot(c, random_slot))
+                        call DmgItemsRefresh(c)
                         call SaveBoolean(HH,id,13,true)
                     else
                         call SaveBoolean(HH,id,13,false)
@@ -227109,7 +227405,9 @@ function AkainuFCast2 takes nothing returns nothing
     endif
 
     if damage>0 and miss==false then
-        call myCustomDamage(caster,target,damage,true,false,null,null,null)
+        call SaveInteger(HH,GetHandleId(caster),StringHash("AAOnlyItemProcSuppress"),LoadInteger(HH,GetHandleId(caster),StringHash("AAOnlyItemProcSuppress"))+1)
+        call myCustomDamage(caster,target,damage,true,false,ATTACK_TYPE_HERO,DAMAGE_TYPE_NORMAL,null)
+        call SaveInteger(HH,GetHandleId(caster),StringHash("AAOnlyItemProcSuppress"),IMaxBJ(0,LoadInteger(HH,GetHandleId(caster),StringHash("AAOnlyItemProcSuppress"))-1))
         if UnitHasItemOfTypeBJ(target,'I05O')or UnitHasItemOfTypeBJ(target,'I05P')or UnitHasItemOfTypeBJ(target,'I05Q')or UnitHasItemOfTypeBJ(target,'I05R')or UnitHasItemOfTypeBJ(target,'I05S')or UnitHasItemOfTypeBJ(target,'I05T') or GetUnitAbilityLevel(target, 'KIT8')>0 or GetUnitAbilityLevel(target, 'KIU0')>0 or GetUnitAbilityLevel(target, 'KIU2')>0 or GetUnitAbilityLevel(target, 'KIU4')>0 or GetUnitAbilityLevel(target, 'KIU6')>0 or GetUnitAbilityLevel(target, 'KIU8')>0 then
             call RainMare_Actions(caster,target)
         endif
@@ -263192,7 +263490,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
         endif
 
         // Хрупкость -15% маг реза
-        if GetUnitAbilityLevel(newTarget, 'SNT1')>0 then
+        if GetUnitAbilityLevel(newTarget, 'SNX1')>0 then
             set fragility = true
             call UnitAddAbility(newTarget, 'SNT2')
 			set soundplay=SndN(4165) // Sound\Music\mp3Music\SinonThit.mp3
@@ -263259,7 +263557,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
 	endif	
     if fragility then
         call UnitRemoveAbility(newTarget, 'SNT2')
-        call UnitRemoveAbility(newTarget, 'SNT1')
+        call UnitRemoveAbility(newTarget, 'SNX1')
         call UnitRemoveAbility(newTarget, 'B16W')
     endif
 	return miss
@@ -266924,9 +267222,9 @@ function SinonT_Periodic takes nothing returns nothing
                             call Push5(E,35,AU(E,caster),70,"")
                         endif
                     endif
-                    call UnitAddAbility(E, 'SNT1')
-                    call UnitMakeAbilityPermanent(E, true, 'SNT1')
-                    call UnitRemoveAbilityTimed_ExD(E, 'SNT1', 5.0)
+                    call UnitAddAbility(E, 'SNX1')
+                    call UnitMakeAbilityPermanent(E, true, 'SNX1')
+                    call UnitRemoveAbilityTimed_ExD(E, 'SNX1', 5.0)
                     call UnitRemoveAbilityTimed_ExD(E, 'B16W', 5.0)
                     call Push3(E, 40, angle, 200, "null")
 					call SaveUnitHandle(h,GetHandleId(bjLCG),ide,E)
@@ -267550,7 +267848,9 @@ function HomuraRocketTick takes nothing returns nothing
                         call ShinjiQPushEx(homuraBlastTarget,homuraPushAngle,27.5)
                     endif
                     if homuraAutoGrenade then
+                        call SaveInteger(HH,GetHandleId(homuraRocketSource),StringHash("AAOnlyItemProcSuppress"),LoadInteger(HH,GetHandleId(homuraRocketSource),StringHash("AAOnlyItemProcSuppress"))+1)
                         call myCustomDamage(homuraRocketSource,homuraBlastTarget,LoadReal(h,homuraRocketId,10),true,true,ATTACK_TYPE_HERO,DAMAGE_TYPE_NORMAL,null)
+                        call SaveInteger(HH,GetHandleId(homuraRocketSource),StringHash("AAOnlyItemProcSuppress"),IMaxBJ(0,LoadInteger(HH,GetHandleId(homuraRocketSource),StringHash("AAOnlyItemProcSuppress"))-1))
                     else
                         call myCustomDamage(homuraRocketSource,homuraBlastTarget,LoadReal(h,homuraRocketId,10),false,false,null,null,null)
                         if homuraFlashGrenade and UnitIsAlive(homuraBlastTarget) then
@@ -278445,6 +278745,7 @@ if GetLocalPlayer()==p then
 call Sh_Msg(Lng("|c00FFD700Продано: ","|c00FFD700Sold: ")+Sh_Name(soldId)+Lng(" за "," for ")+I2S(cost)+"|r")
 endif
 call RemoveItem(itm)
+call DmgItemsRefresh(hu)
 call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+cost)
 if soldId=='ISPB' or soldId=='IPRB' then
 call CheckUnitBonusRange(hu)
@@ -300550,7 +300851,7 @@ call OrihimeGFlashLayer(EffectID[0],ogDX,ogDY,GetUnitZ(ogVictim)+22.,1.15,2.2,16
 call OrihimeGFinish(ogTimer)
 set ogPriorDamageTarget=LoadUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 call SaveUnitHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"),ogVictim)
-call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
+call myCustomDamage(ogCaster,ogVictim,ogDamage,false,false,null,null,null)
 if ogPriorDamageTarget==null then
 call RemoveSavedHandle(HH,ogSourceId,StringHash("OrihimeGPenetration"))
 else
@@ -300885,6 +301186,36 @@ call TriggerRegisterEnterRectSimple(gg_trg_MoveHeroes,Rect(-3904.,7488.,-3136.,7
 call TriggerAddCondition(gg_trg_MoveHeroes,Condition(function Trig_MoveHeroes_Conditions))
 call TriggerAddAction(gg_trg_MoveHeroes,function Trig_MoveHeroes_Actions)
 endfunction
+function Sak_UpdateBoard takes unit skU returns nothing
+    local integer skUid=0
+    local real skVal=0.
+    local integer skGr=0
+    local string skTxt=""
+    if skU==null or GetUnitTypeId(skU)!='HSak' or IsUnitIllusion(skU) or not IsUnitSelected(skU,GetLocalPlayer()) or not IsPlayerAlly(GetLocalPlayer(),OwnerOf(skU)) then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skVal=LoadReal(HH,skUid,StringHash("SakTimer"))
+    set skTxt=Lng("|cFF00A5FFВремя|r: ","|cFF00A5FFTime|r: ")+R2SW(skVal,1,1)+" / 12.0"+Lng(" сек."," sec.")
+    if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+        set skTxt=skTxt+"|n"+Lng("|cFFFFCC00Остановка времени|r: ","|cFFFFCC00Time Stop|r: ")+R2SW(RMaxBJ(0.,LoadReal(HH,skUid,StringHash("SakTsLeft"))),1,1)+Lng(" сек."," sec.")
+    endif
+    if LoadBoolean(HH,skUid,StringHash("SakDOn")) then
+        set skTxt=skTxt+"|n|cFF80D4FF"+Lng("Личный квадрат","Private Square")+" (D)|r: ON"
+    endif
+    if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
+        set skTxt=skTxt+"|n|cFF80D4FFTime Paradox (F)|r: ON"
+    endif
+    set skGr=LoadInteger(HH,skUid,StringHash("SakGraze"))
+    if skGr>0 and LoadReal(HH,skUid,StringHash("SakGrazeUntil"))>TimerGetElapsed(ShnClock) then
+        set skTxt=skTxt+"|n|cFF55FF55Graze|r: "+I2S(skGr)+" / 5"
+    endif
+    call SetFrameText(GetFrameByName("CustomLeaderboardText",0),skTxt)
+    call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+.016)
+    call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+    call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
+endfunction
+
 function Guy_UpdateGateBoard takes unit guyBoardUnit returns nothing
 local integer guyBoardId
 local integer guyBoardGate
@@ -300930,6 +301261,7 @@ call ShowFrame( ClassBarFrame, true)
 if IsPlayerAlly(p,p2) and p2!=PlayerV(PLAYER_NEUTRAL_PASSIVE) then
 call ShowFrame(GetFrameByName( "CustomLeaderboard", 0 ),false)
 call Guy_UpdateGateBoard(u)
+call Sak_UpdateBoard(u)
 endif
 set i=0
 loop
@@ -310237,6 +310569,57 @@ function Sak_ClampY takes real skY returns real
     return skY
 endfunction
 
+function Sak_KillEff takes effect skEff returns nothing
+    if skEff!=null then
+        call SetSpecialEffectAlpha(skEff,0)
+        call SetSpecialEffectScale(skEff,0.)
+        call SetSpecialEffectZ(skEff,-1000.)
+        call DestroyEffect(skEff)
+    endif
+endfunction
+
+function Sak_Fx takes string skPath,real skX,real skY,real skZ,real skYaw,real skScale returns nothing
+    local effect skEff=AddSpecialEffect(skPath,skX,skY)
+    if skEff!=null then
+        call SetSpecialEffectScale(skEff,skScale)
+        call SetSpecialEffectZ(skEff,skZ)
+        call SetSpecialEffectYaw(skEff,skYaw)
+        call DestroyEffect(skEff)
+        set skEff=null
+    endif
+endfunction
+
+function Sak_FxTimedEnd takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local effect skEff=LoadEffectHandle(HH,skTid,1)
+    call Sak_KillEff(skEff)
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skEff=null
+    set skT=null
+endfunction
+
+function Sak_FxTimed takes string skPath,real skX,real skY,real skZ,real skYaw,real skScale,real skDur returns nothing
+    local effect skEff=AddSpecialEffect(skPath,skX,skY)
+    local timer skT=null
+    local integer skTid=0
+    if skEff==null then
+        return
+    endif
+    call SetSpecialEffectScale(skEff,skScale)
+    call SetSpecialEffectZ(skEff,skZ)
+    call SetSpecialEffectYaw(skEff,skYaw)
+    call TSE_EffFreeze(skEff)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveEffectHandle(HH,skTid,1,skEff)
+    call TimerStart(skT,skDur,false,function Sak_FxTimedEnd)
+    set skEff=null
+    set skT=null
+endfunction
+
 function Sak_AddTimer takes unit skU,real skAdd returns nothing
     local integer skUid=0
     local real skCur=0.
@@ -310244,6 +310627,9 @@ function Sak_AddTimer takes unit skU,real skAdd returns nothing
         return
     endif
     set skUid=GetHandleId(skU)
+    if skAdd>0. and (LoadBoolean(HH,skUid,StringHash("SakTsOn")) or LoadReal(HH,skUid,StringHash("SakTsNoRegenUntil"))>TimerGetElapsed(ShnClock)) then
+        return
+    endif
     set skCur=LoadReal(HH,skUid,StringHash("SakTimer"))+skAdd
     if skCur<0. then
         set skCur=0.
@@ -310251,18 +310637,80 @@ function Sak_AddTimer takes unit skU,real skAdd returns nothing
         set skCur=12.
     endif
     call SaveReal(HH,skUid,StringHash("SakTimer"),skCur)
+    call Sak_UpdateBoard(skU)
 endfunction
 
-function Sak_PickupKnife takes unit skU,unit skK returns nothing
+function Sak_ResetAbilTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local integer skAb=LoadInteger(HH,skTid,2)
+    if skU!=null and GetUnitAbilityLevel(skU,skAb)>0 then
+        call SetAbilityRemainingCooldown(GetUnitAbility(skU,skAb),0.)
+    endif
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skT=null
+    set skU=null
+endfunction
+
+function Sak_ResetAbilCd takes unit skU,integer skAb returns nothing
+    local timer skT=null
+    local integer skTid=0
+    if skU==null or GetUnitAbilityLevel(skU,skAb)==0 then
+        return
+    endif
+    call SetAbilityRemainingCooldown(GetUnitAbility(skU,skAb),0.)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call SaveInteger(HH,skTid,2,skAb)
+    call TimerStart(skT,0.,false,function Sak_ResetAbilTick)
+    set skT=null
+endfunction
+
+function Sak_ResetECd takes unit skU returns nothing
+    call Sak_ResetAbilCd(skU,'SkE1')
+endfunction
+
+function Sak_KnifeQRemove takes unit skU,unit skK returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local integer skI=0
+    local integer skJ=0
+    local unit skCur=null
+    if skU==null or skK==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakKnifeQ"))
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skCur=LoadUnitHandle(HH,skUid,3100+skI)
+        if skCur==skK then
+            set skJ=skI
+            loop
+                exitwhen skJ>=skCnt-1
+                call SaveUnitHandle(HH,skUid,3100+skJ,LoadUnitHandle(HH,skUid,3101+skJ))
+                set skJ=skJ+1
+            endloop
+            call RemoveSavedHandle(HH,skUid,3100+skCnt-1)
+            call SaveInteger(HH,skUid,StringHash("SakKnifeQ"),skCnt-1)
+            set skCur=null
+            return
+        endif
+        set skI=skI+1
+    endloop
+    set skCur=null
+endfunction
+
+function Sak_RemoveKnife takes unit skU,unit skK returns nothing
     local integer skKid=0
     local effect skEff=null
-    local effect skVfx=null
-    local group skGrp=null
-    local unit skE=null
-    local real skX=0.
-    local real skY=0.
-    local real skDmg=0.
-    if skU==null or skK==null then
+    local group skKg=null
+    if skK==null then
         return
     endif
     set skKid=GetHandleId(skK)
@@ -310270,19 +310718,39 @@ function Sak_PickupKnife takes unit skU,unit skK returns nothing
         return
     endif
     call SaveBoolean(HH,skKid,StringHash("SakKnifeDone"),true)
+    if skU!=null then
+        call Sak_KnifeQRemove(skU,skK)
+        set skKg=LoadGroupHandle(HH,GetHandleId(skU),StringHash("SakKnifeGrp"))
+        if skKg!=null then
+            call GroupRemoveUnit(skKg,skK)
+            set skKg=null
+        endif
+    endif
     set skEff=LoadEffectHandle(HH,skKid,StringHash("SakKnifeEff"))
     if skEff!=null then
-        call DestroyEffect(skEff)
+        call Sak_KillEff(skEff)
         set skEff=null
     endif
     call FlushChildHashtable(HH,skKid)
     call RemoveUnit(skK)
+endfunction
+
+function Sak_PickupKnife takes unit skU,unit skK returns nothing
+    local effect skVfx=null
+    local group skGrp=null
+    local unit skE=null
+    local real skX=0.
+    local real skY=0.
+    local real skDmg=0.
+    if skU==null or skK==null or LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
+        return
+    endif
+    call Sak_RemoveKnife(skU,skK)
     call Sak_PlaySnd(5357)
     call SetUnitAnimationByIndex(skU,18)
     call QueueUnitAnimation(skU,"stand")
-    if GetUnitAbilityLevel(skU,'SkE1')>0 then
-        call SetAbilityRemainingCooldown(GetUnitAbility(skU,'SkE1'),0.)
-    endif
+    call Sak_ResetECd(skU)
+    call Sak_AddTimer(skU,0.30)
     set skX=GetUnitX(skU)
     set skY=GetUnitY(skU)
     set skVfx=AddSpecialEffect("RoundSlashesBlue.mdx",skX,skY)
@@ -310304,6 +310772,8 @@ function Sak_PickupKnife takes unit skU,unit skK returns nothing
     call SetSpecialEffectYaw(skVfx,90.)
     call DestroyEffect(skVfx)
     set skVfx=null
+    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skX,skY,45.,GetRandomReal(0.,360.),0.75)
+    call Sak_FxTimed("CirclePulse_White.mdx",skX,skY,15.,0.,0.85,0.45)
     set skDmg=1.5*I2R(GetHeroAgi(skU,true))
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,350.,null)
@@ -310312,8 +310782,7 @@ function Sak_PickupKnife takes unit skU,unit skK returns nothing
         exitwhen skE==null
         call GroupRemoveUnit(skGrp,skE)
         if Condition_Base(OwnerOf(skU),skE) and UnitIsAlive(skE) then
-            call myCustomDamage(skU,skE,skDmg,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
-            call Sak_AddTimer(skU,0.25)
+            call myCustomDamage(skU,skE,skDmg,true,false,null,null,null)
             set skVfx=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skE,"chest")
             call DestroyEffect(skVfx)
         endif
@@ -310330,19 +310799,9 @@ function Sak_KnifeTick takes nothing returns nothing
     local unit skU=LoadUnitHandle(HH,skTid,1)
     local unit skK=LoadUnitHandle(HH,skTid,2)
     local real skLife=LoadReal(HH,skTid,3)
-    local integer skKid=0
-    local effect skEff=null
     if skK==null or skU==null or not UnitIsAlive(skU) or skLife<=0. or LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
         if skK!=null and not LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
-            set skKid=GetHandleId(skK)
-            call SaveBoolean(HH,skKid,StringHash("SakKnifeDone"),true)
-            set skEff=LoadEffectHandle(HH,skKid,StringHash("SakKnifeEff"))
-            if skEff!=null then
-                call DestroyEffect(skEff)
-                set skEff=null
-            endif
-            call FlushChildHashtable(HH,skKid)
-            call RemoveUnit(skK)
+            call Sak_RemoveKnife(skU,skK)
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
@@ -310371,19 +310830,41 @@ function Sak_SpawnKnife takes unit skU,real skX,real skY returns nothing
     local real skCx=0.
     local real skCy=0.
     local unit skK=null
+    local unit skOld=null
     local effect skEff=null
     local effect skSpk=null
     local timer skT=null
+    local group skKg=null
+    local integer skUid=0
     local integer skKid=0
     local integer skTid=0
+    local integer skCnt=0
     if skU==null then
         return
     endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakKnifeQ"))
+    if skCnt>=12 then
+        set skOld=LoadUnitHandle(HH,skUid,3100)
+        if skOld!=null then
+            call Sak_RemoveKnife(skU,skOld)
+            set skOld=null
+        endif
+        set skCnt=LoadInteger(HH,skUid,StringHash("SakKnifeQ"))
+    endif
     set skCx=Sak_ClampX(skX)
     set skCy=Sak_ClampY(skY)
-    set skK=CreateUnit(OwnerOf(skU),'dM03',skCx,skCy,GetRandomReal(0.,360.))
-    call UnitRemoveAbility(skK,'Aloc')
+    set skK=CreateUnit(OwnerOf(skU),'cdm1',skCx,skCy,GetRandomReal(0.,360.))
     call UnitAddAbility(skK,'Avul')
+    set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+    if skKg==null then
+        set skKg=CreateGroup()
+        call SaveGroupHandle(HH,skUid,StringHash("SakKnifeGrp"),skKg)
+    endif
+    call GroupAddUnit(skKg,skK)
+    set skKg=null
+    call SaveUnitHandle(HH,skUid,3100+skCnt,skK)
+    call SaveInteger(HH,skUid,StringHash("SakKnifeQ"),skCnt+1)
     set skSpk=AddSpecialEffect("TobiramaKunaiHit.mdl",skCx,skCy)
     call SetSpecialEffectScale(skSpk,0.65)
     call SetSpecialEffectZ(skSpk,20.)
@@ -310418,14 +310899,13 @@ function Sak_QTick takes nothing returns nothing
     local real skAng=LoadReal(HH,skTid,5)
     local real skDist=LoadReal(HH,skTid,6)
     local real skDmg=LoadReal(HH,skTid,7)
-    local integer skStep=LoadInteger(HH,skTid,8)
     local group skGrp=null
     local unit skE=null
     local unit skHit=null
     local effect skHv=null
     if skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
-            call DestroyEffect(skEff)
+            call Sak_KillEff(skEff)
             set skEff=null
         endif
         call FlushChildHashtable(HH,skTid)
@@ -310435,25 +310915,17 @@ function Sak_QTick takes nothing returns nothing
         set skU=null
         return
     endif
-    if TSE_TargetFrozen(skU) then
+    if TSE_TargetFrozen(skU) or LoadBoolean(HH,GetHandleId(skU),StringHash("SakTsOn")) then
         set skT=null
         set skU=null
         set skEff=null
         return
     endif
-    set skX=skX+30.*Cos(skAng)
-    set skY=skY+30.*Sin(skAng)
-    set skDist=skDist+30.
-    set skStep=skStep+1
+    set skX=skX+48.*Cos(skAng)
+    set skY=skY+48.*Sin(skAng)
+    set skDist=skDist+48.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,60.)
-    if ModuloInteger(skStep,2)==0 then
-        set skHv=AddSpecialEffect("TobiramaKunaiHit.mdl",skX,skY)
-        call SetSpecialEffectScale(skHv,0.45)
-        call SetSpecialEffectZ(skHv,60.)
-        call DestroyEffect(skHv)
-        set skHv=null
-    endif
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,120.,null)
     loop
@@ -310468,8 +310940,8 @@ function Sak_QTick takes nothing returns nothing
     set skGrp=null
     set skE=null
     if skHit!=null then
-        call myCustomDamage(skU,skHit,skDmg,false,true,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
-        call Sak_AddTimer(skU,0.25)
+        call myCustomDamage(skU,skHit,skDmg,false,false,null,null,null)
+        call Sak_AddTimer(skU,0.40)
         set skHv=AddSpecialEffect("Others\\tg_animeslashfinal_1.mdl",GetUnitX(skHit),GetUnitY(skHit))
         call SetSpecialEffectScale(skHv,0.75)
         call SetSpecialEffectZ(skHv,60.)
@@ -310478,7 +310950,8 @@ function Sak_QTick takes nothing returns nothing
         set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skHit,"chest")
         call DestroyEffect(skHv)
         set skHv=null
-        call DestroyEffect(skEff)
+        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
+        call Sak_KillEff(skEff)
         set skEff=null
         call Sak_SpawnKnife(skU,skX,skY)
         call FlushChildHashtable(HH,skTid)
@@ -310490,7 +310963,7 @@ function Sak_QTick takes nothing returns nothing
         return
     endif
     if skDist>=850. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
-        call DestroyEffect(skEff)
+        call Sak_KillEff(skEff)
         set skEff=null
         call Sak_SpawnKnife(skU,skX,skY)
         call FlushChildHashtable(HH,skTid)
@@ -310500,7 +310973,6 @@ function Sak_QTick takes nothing returns nothing
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
         call SaveReal(HH,skTid,6,skDist)
-        call SaveInteger(HH,skTid,8,skStep)
     endif
     set skT=null
     set skU=null
@@ -310516,11 +310988,65 @@ function Sak_WTick takes nothing returns nothing
     local real skY=LoadReal(HH,skTid,4)
     local real skAng=LoadReal(HH,skTid,5)
     local real skDist=LoadReal(HH,skTid,6)
-    local integer skStep=LoadInteger(HH,skTid,7)
-    local effect skTr=null
     if skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
-            call DestroyEffect(skEff)
+            call Sak_KillEff(skEff)
+            set skEff=null
+        endif
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call DestroyTimer(skT)
+        set skT=null
+        set skU=null
+        return
+    endif
+    if TSE_TargetFrozen(skU) or LoadBoolean(HH,GetHandleId(skU),StringHash("SakTsOn")) then
+        set skT=null
+        set skU=null
+        set skEff=null
+        return
+    endif
+    set skX=skX+28.*Cos(skAng)
+    set skY=skY+28.*Sin(skAng)
+    set skDist=skDist+28.
+    call SetSpecialEffectPosition(skEff,skX,skY)
+    call SetSpecialEffectZ(skEff,45.)
+    if skDist>=500. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
+        call Sak_KillEff(skEff)
+        set skEff=null
+        call Sak_SpawnKnife(skU,skX,skY)
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call DestroyTimer(skT)
+    else
+        call SaveReal(HH,skTid,3,skX)
+        call SaveReal(HH,skTid,4,skY)
+        call SaveReal(HH,skTid,6,skDist)
+    endif
+    set skT=null
+    set skU=null
+    set skEff=null
+endfunction
+
+function Sak_WRecastTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local effect skEff=LoadEffectHandle(HH,skTid,2)
+    local real skX=LoadReal(HH,skTid,3)
+    local real skY=LoadReal(HH,skTid,4)
+    local real skAng=LoadReal(HH,skTid,5)
+    local real skDist=LoadReal(HH,skTid,6)
+    local real skDmg=LoadReal(HH,skTid,7)
+    local group skGrp=null
+    local unit skE=null
+    local unit skHit=null
+    local effect skHv=null
+    local ability skEa=null
+    local real skEcd=0.
+    if skU==null or not UnitIsAlive(skU) then
+        if skEff!=null then
+            call Sak_KillEff(skEff)
             set skEff=null
         endif
         call FlushChildHashtable(HH,skTid)
@@ -310536,23 +311062,51 @@ function Sak_WTick takes nothing returns nothing
         set skEff=null
         return
     endif
-    set skX=skX+28.*Cos(skAng)
-    set skY=skY+28.*Sin(skAng)
-    set skDist=skDist+28.
-    set skStep=skStep+1
+    set skX=skX+42.*Cos(skAng)
+    set skY=skY+42.*Sin(skAng)
+    set skDist=skDist+42.
     call SetSpecialEffectPosition(skEff,skX,skY)
-    call SetSpecialEffectZ(skEff,45.)
-    if ModuloInteger(skStep,4)==0 then
-        set skTr=AddSpecialEffect("TobiramaKunaiHit.mdl",skX,skY)
-        call SetSpecialEffectScale(skTr,0.4)
-        call SetSpecialEffectZ(skTr,45.)
-        call DestroyEffect(skTr)
-        set skTr=null
-    endif
-    if skDist>=500. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
-        call DestroyEffect(skEff)
+    call SetSpecialEffectZ(skEff,55.)
+    set skGrp=CreateGroup()
+    call GroupEnumUnitsInRange(skGrp,skX,skY,100.,null)
+    loop
+        set skE=FirstOfGroup(skGrp)
+        exitwhen skE==null
+        call GroupRemoveUnit(skGrp,skE)
+        if skHit==null and Condition_Base(OwnerOf(skU),skE) and UnitIsAlive(skE) then
+            set skHit=skE
+        endif
+    endloop
+    call DestroyGroup(skGrp)
+    set skGrp=null
+    set skE=null
+    if skHit!=null then
+        call myCustomDamage(skU,skHit,skDmg,false,false,null,null,null)
+        set skEa=GetUnitAbility(skU,'SkE1')
+        if skEa!=null then
+            set skEcd=GetAbilityRemainingCooldown(skEa)
+            if skEcd>0. then
+                call SetAbilityRemainingCooldown(skEa,RMaxBJ(0.,skEcd-1.0))
+            endif
+            set skEa=null
+        endif
+        set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skHit,"chest")
+        call DestroyEffect(skHv)
+        set skHv=null
+        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
+        call Sak_KillEff(skEff)
         set skEff=null
-        call Sak_SpawnKnife(skU,skX,skY)
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call DestroyTimer(skT)
+        set skHit=null
+        set skT=null
+        set skU=null
+        return
+    endif
+    if skDist>=900. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
+        call Sak_KillEff(skEff)
+        set skEff=null
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
         call DestroyTimer(skT)
@@ -310560,11 +311114,43 @@ function Sak_WTick takes nothing returns nothing
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
         call SaveReal(HH,skTid,6,skDist)
-        call SaveInteger(HH,skTid,7,skStep)
     endif
     set skT=null
     set skU=null
     set skEff=null
+endfunction
+
+function Sak_LaunchWRecast takes unit skU,real skSx,real skSy,real skTx,real skTy,integer skLv,real skMult returns nothing
+    local real skAng=0.
+    local real skDmg=0.
+    local effect skEff=null
+    local timer skT=null
+    local integer skTid=0
+    if skU==null then
+        return
+    endif
+    if skTx==skSx and skTy==skSy then
+        set skAng=GetUnitFacing(skU)*bj_DEGTORAD
+    else
+        set skAng=Atan2(skTy-skSy,skTx-skSx)
+    endif
+    set skDmg=0.60*(40.+(1.0+0.5*I2R(skLv))*I2R(GetHeroAgi(skU,true)))*skMult
+    set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
+    call SetSpecialEffectZ(skEff,55.)
+    call SetSpecialEffectOrientation(skEff,skAng*bj_RADTODEG,0.,0.)
+    call TSE_EffFreeze(skEff)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call SaveEffectHandle(HH,skTid,2,skEff)
+    call SaveReal(HH,skTid,3,skSx)
+    call SaveReal(HH,skTid,4,skSy)
+    call SaveReal(HH,skTid,5,skAng)
+    call SaveReal(HH,skTid,6,0.)
+    call SaveReal(HH,skTid,7,skDmg)
+    call TSE_TimerStart(skT,0.02,true,function Sak_WRecastTick)
+    set skEff=null
+    set skT=null
 endfunction
 
 function Sak_RTick takes nothing returns nothing
@@ -310578,13 +311164,12 @@ function Sak_RTick takes nothing returns nothing
     local real skDist=LoadReal(HH,skTid,6)
     local real skDmg=LoadReal(HH,skTid,7)
     local group skHitG=LoadGroupHandle(HH,skTid,8)
-    local integer skStep=LoadInteger(HH,skTid,9)
     local group skGrp=null
     local unit skE=null
     local effect skHv=null
     if skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
-            call DestroyEffect(skEff)
+            call Sak_KillEff(skEff)
             set skEff=null
         endif
         if skHitG!=null then
@@ -310608,16 +311193,8 @@ function Sak_RTick takes nothing returns nothing
     set skX=skX+31.*Cos(skAng)
     set skY=skY+31.*Sin(skAng)
     set skDist=skDist+31.
-    set skStep=skStep+1
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(skStep,3)==0 then
-        set skHv=AddSpecialEffect("TobiramaKunaiHit.mdl",skX,skY)
-        call SetSpecialEffectScale(skHv,0.4)
-        call SetSpecialEffectZ(skHv,55.)
-        call DestroyEffect(skHv)
-        set skHv=null
-    endif
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,110.,null)
     loop
@@ -310628,7 +311205,7 @@ function Sak_RTick takes nothing returns nothing
             if skHitG!=null then
                 call GroupAddUnit(skHitG,skE)
             endif
-            call myCustomDamage(skU,skE,skDmg,false,true,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
+            call myCustomDamage(skU,skE,skDmg,false,false,null,null,null)
             call Sak_AddTimer(skU,0.25)
             set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skE,"chest")
             call DestroyEffect(skHv)
@@ -310640,7 +311217,7 @@ function Sak_RTick takes nothing returns nothing
     set skGrp=null
     set skE=null
     if skDist>=750. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
-        call DestroyEffect(skEff)
+        call Sak_KillEff(skEff)
         set skEff=null
         if skHitG!=null then
             call DestroyGroup(skHitG)
@@ -310653,7 +311230,6 @@ function Sak_RTick takes nothing returns nothing
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
         call SaveReal(HH,skTid,6,skDist)
-        call SaveInteger(HH,skTid,9,skStep)
     endif
     set skT=null
     set skU=null
@@ -310661,22 +311237,21 @@ function Sak_RTick takes nothing returns nothing
     set skHitG=null
 endfunction
 
-function Sak_LaunchRFan takes unit skU,real skSx,real skSy,real skBaseAng,integer skLv returns nothing
+function Sak_LaunchRFan takes unit skU,real skSx,real skSy,real skBaseAng,integer skLv,real skMult returns nothing
     local integer skI=0
     local real skAng=0.
-    local real skDmg=(1.5+0.5*I2R(skLv))*I2R(GetHeroAgi(skU,true))
+    local real skDmg=(1.5+0.5*I2R(skLv))*I2R(GetHeroAgi(skU,true))*skMult
     local effect skEff=null
     local timer skT=null
     local integer skTid=0
     local group skHitG=null
     set skI=0
     loop
-        exitwhen skI>=7
-        set skAng=skBaseAng+(-50.+I2R(skI)*16.6667)*bj_DEGTORAD
+        exitwhen skI>=5
+        set skAng=skBaseAng+(-40.+I2R(skI)*20.)*bj_DEGTORAD
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
-        call SetSpecialEffectScale(skEff,1.15)
         call SetSpecialEffectZ(skEff,55.)
-        call SetSpecialEffectYaw(skEff,skAng*bj_RADTODEG)
+        call SetSpecialEffectOrientation(skEff,skAng*bj_RADTODEG,0.,0.)
         call TSE_EffFreeze(skEff)
         set skHitG=CreateGroup()
         set skT=CreateTimer()
@@ -310698,21 +311273,650 @@ function Sak_LaunchRFan takes unit skU,real skSx,real skSy,real skBaseAng,intege
     endloop
 endfunction
 
+function Sak_ClearTsDome takes unit skU returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local integer skI=0
+    local effect skE=null
+    if skU==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakTsDomeCnt"))
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skE=LoadEffectHandle(HH,skUid,4500+skI)
+        if skE!=null then
+            call Sak_KillEff(skE)
+            set skE=null
+            call RemoveSavedHandle(HH,skUid,4500+skI)
+        endif
+        set skI=skI+1
+    endloop
+    call SaveInteger(HH,skUid,StringHash("SakTsDomeCnt"),0)
+endfunction
+
+function Sak_SpawnTsDome takes unit skU,real skX,real skY returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local integer skI=0
+    local real skAng=0.
+    local real skPx=0.
+    local real skPy=0.
+    local effect skE=null
+    if skU==null then
+        return
+    endif
+    call Sak_ClearTsDome(skU)
+    set skUid=GetHandleId(skU)
+    // 1. Translucent 1500-radius blue dome shell (Mdx_Effect_Shield_Blue.mdx, radius 151.6 -> scale 9.90)
+    set skE=AddSpecialEffect("Mdx_Effect_Shield_Blue.mdx",skX,skY)
+    call SetSpecialEffectScale(skE,9.90)
+    call SetSpecialEffectZ(skE,20.)
+    call SetSpecialEffectAlpha(skE,135)
+    call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+    set skCnt=skCnt+1
+    // 2. Razor-sharp 1500-radius glowing perimeter ring (CirclePulse_Blue.mdx, radius 100 -> scale 15.0)
+    set skE=AddSpecialEffect("CirclePulse_Blue.mdx",skX,skY)
+    call SetSpecialEffectScale(skE,15.0)
+    call SetSpecialEffectZ(skE,18.)
+    call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+    set skCnt=skCnt+1
+    // 3. Giant 1500-radius clockwork floor (Others\clockwisetimer.mdx, radius 140 -> scale 10.71)
+    set skE=AddSpecialEffect("Others\\clockwisetimer.mdx",skX,skY)
+    call SetSpecialEffectScale(skE,10.71)
+    call SetSpecialEffectZ(skE,12.)
+    call SetSpecialEffectAlpha(skE,180)
+    call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+    set skCnt=skCnt+1
+    // 4. Inner clockwork core under cast center
+    set skE=AddSpecialEffect("Others\\clockwisetimer.mdx",skX,skY)
+    call SetSpecialEffectScale(skE,3.20)
+    call SetSpecialEffectZ(skE,16.)
+    call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+    set skCnt=skCnt+1
+    // 5. 12 Clock-Hour boundary markers around exact 1500 perimeter (30 deg intervals)
+    set skI=0
+    loop
+        exitwhen skI>=12
+        set skAng=I2R(skI)*0.5235988
+        set skPx=Sak_ClampX(skX+1500.*Cos(skAng))
+        set skPy=Sak_ClampY(skY+1500.*Sin(skAng))
+        if ModuloInteger(skI,3)==0 then
+            // Cardinal hours (12, 3, 6, 9): mini clock + rune sphere
+            set skE=AddSpecialEffect("Others\\clockwisetimer.mdx",skPx,skPy)
+            call SetSpecialEffectScale(skE,1.35)
+            call SetSpecialEffectZ(skE,20.)
+            call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+            set skCnt=skCnt+1
+            set skE=AddSpecialEffect("war3mapimported\\RuneSphere.mdx",skPx,skPy)
+            call SetSpecialEffectScale(skE,1.30)
+            call SetSpecialEffectZ(skE,65.)
+            call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+            set skCnt=skCnt+1
+        else
+            // Intermediate hours: rune sphere + white ring marker
+            set skE=AddSpecialEffect("war3mapimported\\RuneSphere.mdx",skPx,skPy)
+            call SetSpecialEffectScale(skE,0.95)
+            call SetSpecialEffectZ(skE,50.)
+            call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+            set skCnt=skCnt+1
+            set skE=AddSpecialEffect("CirclePulse_White.mdx",skPx,skPy)
+            call SetSpecialEffectScale(skE,1.05)
+            call SetSpecialEffectZ(skE,16.)
+            call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+            set skCnt=skCnt+1
+        endif
+        set skI=skI+1
+    endloop
+    // 6. 24 perimeter temporal curtain sparks at 15 deg intervals
+    set skI=0
+    loop
+        exitwhen skI>=24
+        set skAng=I2R(skI)*0.2617994
+        set skPx=Sak_ClampX(skX+1500.*Cos(skAng))
+        set skPy=Sak_ClampY(skY+1500.*Sin(skAng))
+        set skE=AddSpecialEffect("blue--zhendi.mdx",skPx,skPy)
+        call SetSpecialEffectScale(skE,1.25)
+        call SetSpecialEffectZ(skE,22.)
+        call SaveEffectHandle(HH,skUid,4500+skCnt,skE)
+        set skCnt=skCnt+1
+        set skI=skI+1
+    endloop
+    call SaveInteger(HH,skUid,StringHash("SakTsDomeCnt"),skCnt)
+    set skE=null
+endfunction
+
 function Sak_EndTimeStop takes unit skU returns nothing
     local integer skUid=0
     if skU==null then
         return
     endif
+    call Sak_ClearTsDome(skU)
     set skUid=GetHandleId(skU)
     call SaveBoolean(HH,skUid,StringHash("SakTsOn"),false)
     call SaveReal(HH,skUid,StringHash("SakTsLeft"),0.)
-    call SetUnitMoveSpeed(skU,GetUnitDefaultMoveSpeed(skU))
+    call SaveReal(HH,skUid,StringHash("SakTsNoRegenUntil"),TimerGetElapsed(ShnClock)+2.0)
+    call SaveInteger(HH,skUid,StringHash("SakT2CastCnt"),0)
     if IsUnitAbilityVisible(skU,'SkT2') then
         call ShowUnitAbility(skU,'SkT2',false)
     endif
     if not IsUnitAbilityVisible(skU,'SkT1') then
         call ShowUnitAbility(skU,'SkT1',true)
     endif
+    call Sak_UpdateBoard(skU)
+endfunction
+
+function Sak_CloneTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local integer skUid=0
+    local integer skIdx=0
+    local integer skCnt=0
+    local integer skRead=0
+    local real skCx=0.
+    local real skCy=0.
+    local real skCf=0.
+    local integer skCa=0
+    local effect skClone=null
+    if skU==null or GetUnitTypeId(skU)==0 then
+        if skU!=null then
+            set skUid=GetHandleId(skU)
+            set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+            if skClone!=null then
+                call Sak_KillEff(skClone)
+                set skClone=null
+                call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+            endif
+        endif
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call DestroyTimer(skT)
+        set skT=null
+        set skU=null
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    if not UnitIsAlive(skU) or not udg_B then
+        set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+        if skClone!=null then
+            call Sak_KillEff(skClone)
+            set skClone=null
+            call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+        endif
+        call SaveInteger(HH,skUid,StringHash("SakHistCnt"),0)
+        call SaveInteger(HH,skUid,StringHash("SakHistIdx"),0)
+        call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),-1)
+        set skT=null
+        set skU=null
+        return
+    endif
+    set skIdx=LoadInteger(HH,skUid,StringHash("SakHistIdx"))
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakHistCnt"))
+    call SaveReal(HH,skUid,2000+skIdx,GetUnitX(skU))
+    call SaveReal(HH,skUid,2200+skIdx,GetUnitY(skU))
+    call SaveReal(HH,skUid,2400+skIdx,GetUnitFacing(skU))
+    call SaveInteger(HH,skUid,2600+skIdx,GetUnitCurrentAnimationId(skU))
+    set skIdx=ModuloInteger(skIdx+1,200)
+    call SaveInteger(HH,skUid,StringHash("SakHistIdx"),skIdx)
+    if skCnt<200 then
+        set skCnt=skCnt+1
+        call SaveInteger(HH,skUid,StringHash("SakHistCnt"),skCnt)
+        set skRead=0
+    else
+        set skRead=skIdx
+    endif
+    set skCx=LoadReal(HH,skUid,2000+skRead)
+    set skCy=LoadReal(HH,skUid,2200+skRead)
+    set skCf=LoadReal(HH,skUid,2400+skRead)
+    set skCa=LoadInteger(HH,skUid,2600+skRead)
+    call SaveReal(HH,skUid,StringHash("SakCloneX"),skCx)
+    call SaveReal(HH,skUid,StringHash("SakCloneY"),skCy)
+    call SaveReal(HH,skUid,StringHash("SakCloneF"),skCf)
+    set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+    if skClone==null then
+        set skClone=AddSpecialEffect("Sakuya\\sakuya.mdx",skCx,skCy)
+        call SetSpecialEffectScale(skClone,1.0)
+        call SetSpecialEffectAlpha(skClone,110)
+        call SaveEffectHandle(HH,skUid,StringHash("SakCloneEff"),skClone)
+        call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),-1)
+    endif
+    call SetSpecialEffectPosition(skClone,skCx,skCy)
+    call SetSpecialEffectZ(skClone,0.)
+    call SetSpecialEffectYaw(skClone,skCf)
+    if skCa>=0 and skCa!=LoadInteger(HH,skUid,StringHash("SakCloneAnim")) then
+        call SetSpecialEffectAnimationByIndex(skClone,skCa)
+        call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),skCa)
+    endif
+    set skClone=null
+    set skT=null
+    set skU=null
+endfunction
+
+function Sak_ClearDProjs takes unit skU returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local integer skI=0
+    local unit skDu=null
+    local integer skPid=0
+    if skU==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakDProjCnt"))
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skDu=LoadUnitHandle(HH,skUid,3200+skI)
+        if skDu!=null then
+            set skPid=GetHandleId(skDu)
+            if LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
+                if GetUnitTypeId(skDu)!=0 then
+                    call SetUnitTimeScale(skDu,1.0)
+                endif
+                call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
+            endif
+            call RemoveSavedHandle(HH,skUid,3200+skI)
+        endif
+        set skDu=null
+        set skI=skI+1
+    endloop
+    call SaveInteger(HH,skUid,StringHash("SakDProjCnt"),0)
+endfunction
+
+function Sak_ApplyGrazeBuff takes unit skU,integer skStacks returns nothing
+    local handlelist skHl=null
+    local integer skI=0
+    local integer skCnt=0
+    local buff skBuf=null
+    local boolean skFound=false
+    if skU==null or skStacks<=0 then
+        return
+    endif
+    set skHl=HandleListCreate()
+    call HandleListEnumUnitBuffs(skHl,skU,null)
+    set skCnt=HandleListGetBuffCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skBuf=HandleListGetBuffByIndex(skHl,skI)
+        if skBuf!=null and GetBuffTypeId(skBuf)=='BfHs' then
+            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.02*I2R(skStacks))
+            call SetBuffRemainingDuration(skBuf,3.0)
+            set skFound=true
+        endif
+        set skBuf=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    set skHl=null
+    if not skFound then
+        set skBuf=CreateBuff('BfHs')
+        if skBuf!=null then
+            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.02*I2R(skStacks))
+            call SetBuffOwner(skBuf,skU)
+            call SetBuffDispellable(skBuf,false)
+            call SetBuffRemainingDuration(skBuf,3.0)
+            call UnitAddBuff(skU,skBuf)
+            set skBuf=null
+        endif
+    endif
+endfunction
+
+function Sak_TriggerGraze takes unit skU,integer skUid,real skNow returns nothing
+    local integer skGr=0
+    local effect skEff=null
+    call Sak_AddTimer(skU,0.20)
+    if LoadReal(HH,skUid,StringHash("SakGrazeUntil"))>skNow then
+        set skGr=LoadInteger(HH,skUid,StringHash("SakGraze"))+1
+    else
+        set skGr=1
+    endif
+    if skGr>5 then
+        set skGr=5
+    endif
+    call SaveInteger(HH,skUid,StringHash("SakGraze"),skGr)
+    call SaveReal(HH,skUid,StringHash("SakGrazeUntil"),skNow+3.0)
+    call Sak_ApplyGrazeBuff(skU,skGr)
+    call Sak_PlaySnd(5375)
+    set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",GetUnitX(skU),GetUnitY(skU))
+    call SetSpecialEffectScale(skEff,0.35)
+    call DestroyEffect(skEff)
+    set skEff=null
+    call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skU),GetUnitY(skU),50.,0.,0.45)
+    call Sak_FxTimed("CirclePulse_White.mdx",GetUnitX(skU),GetUnitY(skU),20.,0.,0.45,0.30)
+    call Sak_UpdateBoard(skU)
+endfunction
+
+function Sak_FastTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local integer skUid=0
+    local real skX=0.
+    local real skY=0.
+    local real skNow=0.
+    local handlelist skHl=null
+    local integer skCnt=0
+    local integer skI=0
+    local projectile skP=null
+    local integer skPid=0
+    local unit skSrc=null
+    local integer skGr=0
+    local boolean skDOn=false
+    local integer skTick=0
+    local integer skDCnt=0
+    local integer skNewDCnt=0
+    local real skCurX=0.
+    local real skCurY=0.
+    local real skDx=0.
+    local real skDy=0.
+    local real skD2=0.
+    local real skGrRad=0.
+    local real skTr=0.
+    local real skFrac=0.
+    local integer skPkey=0
+    local integer skUt=0
+    local group skGrp=null
+    local unit skE=null
+    local real skSlow=0.
+    local buff skBuf=null
+    local integer skBt=0
+    local effect skDe=null
+    if skU==null or GetUnitTypeId(skU)==0 then
+        if skU!=null then
+            call Sak_ClearDProjs(skU)
+            set skDe=LoadEffectHandle(HH,GetHandleId(skU),StringHash("SakDEff"))
+            if skDe!=null then
+                call Sak_KillEff(skDe)
+                set skDe=null
+                call RemoveSavedHandle(HH,GetHandleId(skU),StringHash("SakDEff"))
+            endif
+            set skDe=LoadEffectHandle(HH,GetHandleId(skU),StringHash("SakDEff2"))
+            if skDe!=null then
+                call Sak_KillEff(skDe)
+                set skDe=null
+                call RemoveSavedHandle(HH,GetHandleId(skU),StringHash("SakDEff2"))
+            endif
+        endif
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call DestroyTimer(skT)
+        set skT=null
+        set skU=null
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    if not UnitIsAlive(skU) or not udg_B then
+        call Sak_ClearDProjs(skU)
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff"))
+        if skDe!=null then
+            call Sak_KillEff(skDe)
+            set skDe=null
+            call RemoveSavedHandle(HH,skUid,StringHash("SakDEff"))
+        endif
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff2"))
+        if skDe!=null then
+            call Sak_KillEff(skDe)
+            set skDe=null
+            call RemoveSavedHandle(HH,skUid,StringHash("SakDEff2"))
+        endif
+        set skT=null
+        set skU=null
+        return
+    endif
+    set skX=GetUnitX(skU)
+    set skY=GetUnitY(skU)
+    set skNow=TimerGetElapsed(ShnClock)
+    set skTick=LoadInteger(HH,skUid,StringHash("SakFastSeq"))+1
+    call SaveInteger(HH,skUid,StringHash("SakFastSeq"),skTick)
+    // Graze: enemy native projectiles (280 AoE) & moving Aloc skill projectiles (+200 over estimated AoE from scale) passing without hitting
+    set skHl=HandleListCreate()
+    call HandleListEnumProjectilesInRange(skHl,skX,skY,280.,null)
+    set skCnt=HandleListGetProjectileCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skP=HandleListGetProjectileByIndex(skHl,skI)
+        if skP!=null and IsProjectileAlive(skP) then
+            set skSrc=GetProjectileSource(skP)
+            if skSrc!=null and IsUnitEnemy(skSrc,OwnerOf(skU)) then
+                set skPid=GetHandleId(skP)
+                if not LoadBoolean(HH,skPid,StringHash("SakGrazed")) then
+                    set skCurX=GetProjectileX(skP)
+                    set skCurY=GetProjectileY(skP)
+                    if LoadBoolean(HH,skPid,StringHash("SakGrSeen")) then
+                        set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakGrX"))
+                        set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakGrY"))
+                        set skD2=skDx*skDx+skDy*skDy
+                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                        if skD2>=9.0 and (skDx*(skX-skCurX)+skDy*(skY-skCurY))<=0. and (skNow-LoadReal(HH,skUid,StringHash("SakLastDmgAt")))>0.25 then
+                            call SaveBoolean(HH,skPid,StringHash("SakGrazed"),true)
+                            call Sak_TriggerGraze(skU,skUid,skNow)
+                        endif
+                    else
+                        call SaveBoolean(HH,skPid,StringHash("SakGrSeen"),true)
+                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                    endif
+                endif
+            endif
+            set skSrc=null
+        endif
+        set skP=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    set skHl=HandleListCreate()
+    call HandleListEnumUnitsInRange(skHl,skX,skY,1600.,null)
+    set skCnt=HandleListGetUnitCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skE=HandleListGetUnitByIndex(skHl,skI)
+        if skE!=null and UnitIsAlive(skE) and GetUnitAbilityLevel(skE,'Aloc')>0 and not IsUnitType(skE,UNIT_TYPE_HERO) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) and IsUnitEnemy(skE,OwnerOf(skU)) then
+            set skUt=GetUnitTypeId(skE)
+            if skUt!='SkCl' and skUt!='SkKn' then
+                set skPid=GetHandleId(skE)
+                if not LoadBoolean(HH,skPid,StringHash("SakGrazed")) then
+                    set skCurX=GetUnitX(skE)
+                    set skCurY=GetUnitY(skE)
+                    if LoadBoolean(HH,skPid,StringHash("SakGrSeen")) then
+                        if LoadBoolean(HH,skPid,StringHash("SakGrBeam")) then
+                            set skTr=SR(LoadReal(HH,skPid,StringHash("SakGrOx")),LoadReal(HH,skPid,StringHash("SakGrOy")),skCurX,skCurY)
+                            set skFrac=RMinBJ(1.0,skTr/RMaxBJ(1.0,LoadReal(HH,skPid,StringHash("SakGrReach"))))
+                            set skGrRad=150.+(LoadReal(HH,skPid,StringHash("SakGrAoE"))-150.)*skFrac+200.
+                        else
+                            set skGrRad=LoadReal(HH,skPid,StringHash("SakGrAoE"))+200.
+                        endif
+                        set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakGrX"))
+                        set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakGrY"))
+                        set skD2=skDx*skDx+skDy*skDy
+                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                        if skD2>=9.0 and SR(skX,skY,skCurX,skCurY)<=skGrRad and (skDx*(skX-skCurX)+skDy*(skY-skCurY))<=0. and (skNow-LoadReal(HH,skUid,StringHash("SakLastDmgAt")))>0.25 then
+                            call SaveBoolean(HH,skPid,StringHash("SakGrazed"),true)
+                            call Sak_TriggerGraze(skU,skUid,skNow)
+                        endif
+                    else
+                        set skPkey=77000+GetPlayerId(OwnerOf(skE))
+                        set skGrRad=0.
+                        if (skNow-LoadReal(HH,skPkey,1))<=3.0 then
+                            set skGrRad=LoadReal(HH,skPkey,0)
+                            if LoadInteger(HH,skPkey,2)==1 and LoadReal(HH,skPkey,3)>0. and skGrRad>150. then
+                                call SaveBoolean(HH,skPid,StringHash("SakGrBeam"),true)
+                                call SaveReal(HH,skPid,StringHash("SakGrReach"),LoadReal(HH,skPkey,3))
+                                call SaveReal(HH,skPid,StringHash("SakGrOx"),LoadReal(HH,skPkey,4))
+                                call SaveReal(HH,skPid,StringHash("SakGrOy"),LoadReal(HH,skPkey,5))
+                            endif
+                        endif
+                        if skGrRad<=0. then
+                            set skGrRad=150.
+                        endif
+                        call SaveBoolean(HH,skPid,StringHash("SakGrSeen"),true)
+                        call SaveReal(HH,skPid,StringHash("SakGrAoE"),skGrRad)
+                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                    endif
+                endif
+            endif
+        endif
+        set skE=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    set skHl=null
+    // Private Square (D): active field when not in Time Stop
+    set skDOn=LoadBoolean(HH,skUid,StringHash("SakDOn")) and not LoadBoolean(HH,skUid,StringHash("SakTsOn"))
+    if skDOn then
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff"))
+        if skDe==null then
+            set skDe=AddSpecialEffect("Others\\AuraBlue.mdx",skX,skY)
+            call SetSpecialEffectScale(skDe,2.2)
+            call SetSpecialEffectZ(skDe,10.)
+            call SaveEffectHandle(HH,skUid,StringHash("SakDEff"),skDe)
+        else
+            call SetSpecialEffectPosition(skDe,skX,skY)
+        endif
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff2"))
+        if skDe==null then
+            set skDe=AddSpecialEffect("Others\\clockwisetimer.mdx",skX,skY)
+            call SetSpecialEffectScale(skDe,2.6)
+            call SetSpecialEffectZ(skDe,12.)
+            call SaveEffectHandle(HH,skUid,StringHash("SakDEff2"),skDe)
+        else
+            call SetSpecialEffectPosition(skDe,skX,skY)
+        endif
+        set skDe=null
+        // Slow immunity for Sakuya
+        set skHl=HandleListCreate()
+        call HandleListEnumUnitBuffs(skHl,skU,null)
+        set skCnt=HandleListGetBuffCount(skHl)
+        set skI=0
+        loop
+            exitwhen skI>=skCnt
+            set skBuf=HandleListGetBuffByIndex(skHl,skI)
+            if skBuf!=null then
+                set skBt=GetBuffTypeId(skBuf)
+                if skBt!='BfHs' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01 then
+                    call RemoveBuff(skBuf)
+                endif
+            endif
+            set skBuf=null
+            set skI=skI+1
+        endloop
+        call HandleListDestroy(skHl)
+        set skHl=null
+        // Slow enemies in 800 AoE (-50%, or -25% for time-immune)
+        set skGrp=CreateGroup()
+        call GroupEnumUnitsInRange(skGrp,skX,skY,800.,null)
+        loop
+            set skE=FirstOfGroup(skGrp)
+            exitwhen skE==null
+            call GroupRemoveUnit(skGrp,skE)
+            if Condition_Base(OwnerOf(skU),skE) and UnitIsAlive(skE) then
+                if GetUnitAbilityLevel(skE,'TSkr')>0 or GetUnitAbilityLevel(skE,'BfTS')>0 or GetUnitTypeId(skE)=='HRem' or LoadBoolean(TSE_HT,-1,GetUnitTypeId(skE)) then
+                    set skSlow=0.25
+                else
+                    set skSlow=0.50
+                endif
+                call CC_UnitEx(skU,skE,0.,0.15,"slow",false,"","",skSlow,skSlow)
+            endif
+        endloop
+        call DestroyGroup(skGrp)
+        set skGrp=null
+        set skE=null
+        // Slow enemy custom Aloc skill projectiles in 800 AoE by 50% (safe synced position pullback; no SetProjectileSpeed desync)
+        if not TSE_On then
+            set skDCnt=LoadInteger(HH,skUid,StringHash("SakDProjCnt"))
+            set skHl=HandleListCreate()
+            call HandleListEnumUnitsInRange(skHl,skX,skY,800.,null)
+            set skCnt=HandleListGetUnitCount(skHl)
+            set skI=0
+            loop
+                exitwhen skI>=skCnt
+                set skE=HandleListGetUnitByIndex(skHl,skI)
+                if skE!=null and UnitIsAlive(skE) and GetUnitAbilityLevel(skE,'Aloc')>0 and not IsUnitType(skE,UNIT_TYPE_HERO) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) and IsUnitEnemy(skE,OwnerOf(skU)) then
+                    set skUt=GetUnitTypeId(skE)
+                    if skUt!='SkCl' and skUt!='SkKn' then
+                        set skPid=GetHandleId(skE)
+                        set skCurX=GetUnitX(skE)
+                        set skCurY=GetUnitY(skE)
+                        if LoadInteger(HH,skPid,StringHash("SakDPrevTk"))==skTick-1 then
+                            set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakDPrevX"))
+                            set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakDPrevY"))
+                            set skD2=skDx*skDx+skDy*skDy
+                            if skD2>=9.0 and skD2<=90000.0 then
+                                set skCurX=Sak_ClampX(skCurX-skDx*0.50)
+                                set skCurY=Sak_ClampY(skCurY-skDy*0.50)
+                                call SetUnitX(skE,skCurX)
+                                call SetUnitY(skE,skCurY)
+                                if not LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
+                                    call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),true)
+                                    call SetUnitTimeScale(skE,0.5)
+                                    call SaveUnitHandle(HH,skUid,3200+skDCnt,skE)
+                                    set skDCnt=skDCnt+1
+                                endif
+                            endif
+                        endif
+                        call SaveReal(HH,skPid,StringHash("SakDPrevX"),skCurX)
+                        call SaveReal(HH,skPid,StringHash("SakDPrevY"),skCurY)
+                        call SaveInteger(HH,skPid,StringHash("SakDPrevTk"),skTick)
+                    endif
+                endif
+                set skE=null
+                set skI=skI+1
+            endloop
+            call HandleListDestroy(skHl)
+            set skHl=null
+            // Compact tracked list and restore timescale for any dummy that left 800 AoE
+            set skNewDCnt=0
+            set skI=0
+            loop
+                exitwhen skI>=skDCnt
+                set skE=LoadUnitHandle(HH,skUid,3200+skI)
+                call RemoveSavedHandle(HH,skUid,3200+skI)
+                if skE!=null then
+                    set skPid=GetHandleId(skE)
+                    if GetUnitTypeId(skE)!=0 and UnitIsAlive(skE) and LoadInteger(HH,skPid,StringHash("SakDPrevTk"))==skTick then
+                        call SaveUnitHandle(HH,skUid,3200+skNewDCnt,skE)
+                        set skNewDCnt=skNewDCnt+1
+                    else
+                        if LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
+                            if GetUnitTypeId(skE)!=0 then
+                                call SetUnitTimeScale(skE,1.0)
+                            endif
+                            call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
+                        endif
+                    endif
+                endif
+                set skE=null
+                set skI=skI+1
+            endloop
+            call SaveInteger(HH,skUid,StringHash("SakDProjCnt"),skNewDCnt)
+        else
+            call Sak_ClearDProjs(skU)
+        endif
+    else
+        call Sak_ClearDProjs(skU)
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff"))
+        if skDe!=null then
+            call Sak_KillEff(skDe)
+            set skDe=null
+            call RemoveSavedHandle(HH,skUid,StringHash("SakDEff"))
+        endif
+        set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff2"))
+        if skDe!=null then
+            call Sak_KillEff(skDe)
+            set skDe=null
+            call RemoveSavedHandle(HH,skUid,StringHash("SakDEff2"))
+        endif
+    endif
+    set skT=null
+    set skU=null
 endfunction
 
 function Sak_HeroTick takes nothing returns nothing
@@ -310720,29 +311924,33 @@ function Sak_HeroTick takes nothing returns nothing
     local integer skTid=GetHandleId(skT)
     local unit skU=LoadUnitHandle(HH,skTid,1)
     local integer skUid=0
-    local real skX=0.
-    local real skY=0.
     local real skLeft=0.
-    local real skTsX=0.
-    local real skTsY=0.
-    local integer skIdx=0
-    local integer skCnt=0
-    local integer skRead=0
-    local real skCx=0.
-    local real skCy=0.
-    local real skCf=0.
     local real skCurMax=0.
     local real skLastMax=0.
     local real skNewMax=0.
-    local effect skClone=null
+    local group skKg=null
+    local integer skHlv=0
+    local integer skGlv=0
+    local real skNow=0.
+    local boolean skInCbt=false
+    local handlelist skHl=null
+    local integer skCnt=0
+    local integer skI=0
+    local buff skBuf=null
+    local integer skBt=0
+    local real skRem=0.
     if skU==null or GetUnitTypeId(skU)==0 then
         if skU!=null then
             set skUid=GetHandleId(skU)
-            set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-            if skClone!=null then
-                call DestroyEffect(skClone)
-                set skClone=null
-                call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+            if IsUnitSelected(skU,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),OwnerOf(skU)) then
+                call SetFrameText(GetFrameByName("CustomLeaderboardText",0)," ")
+                call ShowFrame(GetFrameByName("CustomLeaderboard",0),false)
+            endif
+            set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+            if skKg!=null then
+                call DestroyGroup(skKg)
+                set skKg=null
+                call RemoveSavedHandle(HH,skUid,StringHash("SakKnifeGrp"))
             endif
         endif
         call FlushChildHashtable(HH,skTid)
@@ -310757,19 +311965,30 @@ function Sak_HeroTick takes nothing returns nothing
         if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
             call Sak_EndTimeStop(skU)
         endif
-        set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-        if skClone!=null then
-            call DestroyEffect(skClone)
-            set skClone=null
-            call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
-        endif
-        call SaveInteger(HH,skUid,StringHash("SakHistCnt"),0)
-        call SaveInteger(HH,skUid,StringHash("SakHistIdx"),0)
         call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+        call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+        call Sak_ClearDProjs(skU)
         set skT=null
         set skU=null
         return
     endif
+    // Auto-level G (SkG1) at hero levels 1/6/11/16/21
+    set skHlv=GetHeroLevel(skU)
+    if skHlv>=21 then
+        set skGlv=5
+    elseif skHlv>=16 then
+        set skGlv=4
+    elseif skHlv>=11 then
+        set skGlv=3
+    elseif skHlv>=6 then
+        set skGlv=2
+    else
+        set skGlv=1
+    endif
+    if GetUnitAbilityLevel(skU,'SkG1')>0 and GetUnitAbilityLevel(skU,'SkG1')<skGlv then
+        call SetUnitAbilityLevel(skU,'SkG1',skGlv)
+    endif
+    // Fragile Time: -30% max HP
     set skCurMax=GetUnitMaxLife(skU)
     if not LoadBoolean(HH,skUid,StringHash("SakHpInit")) then
         set skNewMax=RMaxBJ(100.,skCurMax*0.7)
@@ -310790,63 +312009,74 @@ function Sak_HeroTick takes nothing returns nothing
             call SaveReal(HH,skUid,StringHash("SakLastMaxHp"),skNewMax)
         endif
     endif
-    set skX=GetUnitX(skU)
-    set skY=GetUnitY(skU)
-    if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+    // Fragile Time: protective buffs expire 50% faster (-0.10s per 0.20s)
+    set skHl=HandleListCreate()
+    call HandleListEnumUnitBuffs(skHl,skU,null)
+    set skCnt=HandleListGetBuffCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skBuf=HandleListGetBuffByIndex(skHl,skI)
+        if skBuf!=null then
+            set skBt=GetBuffTypeId(skBuf)
+            if skBt!='BfHs' and skBt!='BfTS' and skBt!='Bsl3' and skBt!='Bwk1' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<=0.01 then
+                set skRem=GetBuffRemainingDuration(skBuf)
+                if skRem>0.15 and skRem<120.0 then
+                    call SetBuffRemainingDuration(skBuf,RMaxBJ(0.05,skRem-0.10))
+                endif
+            endif
+        endif
+        set skBuf=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    set skHl=null
+    set skNow=TimerGetElapsed(ShnClock)
+    if not udg_B then
+        if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+            call Sak_EndTimeStop(skU)
+        endif
+        call SaveReal(HH,skUid,StringHash("SakTimer"),0.)
+        call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+        call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+        call SaveReal(HH,skUid,StringHash("SakParadoxCdUntil"),0.)
+        call SaveInteger(HH,skUid,StringHash("SakGraze"),0)
+        call SaveReal(HH,skUid,StringHash("SakGrazeUntil"),0.)
+        call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
+        call SaveInteger(HH,skUid,StringHash("SakLastCast"),0)
+        call Sak_ClearDProjs(skU)
+        call Sak_UpdateBoard(skU)
+    elseif LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
         set skLeft=LoadReal(HH,skUid,StringHash("SakTsLeft"))-0.20
         if skLeft<=0. or not TSE_On then
             call Sak_EndTimeStop(skU)
         else
             call SaveReal(HH,skUid,StringHash("SakTsLeft"),skLeft)
-            set skTsX=LoadReal(HH,skUid,StringHash("SakTsX"))
-            set skTsY=LoadReal(HH,skUid,StringHash("SakTsY"))
-            if SR(skX,skY,skTsX,skTsY)<=1200. then
-                call SetUnitMoveSpeed(skU,GetUnitDefaultMoveSpeed(skU)*2.0)
-            else
-                call SetUnitMoveSpeed(skU,GetUnitDefaultMoveSpeed(skU))
-            endif
+            call Sak_UpdateBoard(skU)
         endif
     else
-        call Sak_AddTimer(skU,0.07)
-        if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
-            call Sak_AddTimer(skU,-0.16)
+        set skInCbt=(skNow-LoadReal(HH,skUid,StringHash("SakCombatAt")))<=5.0
+        if skInCbt then
+            call Sak_AddTimer(skU,0.12)
+        else
+            call Sak_AddTimer(skU,0.06)
+        endif
+        if LoadBoolean(HH,skUid,StringHash("SakParadox")) or LoadBoolean(HH,skUid,StringHash("SakDOn")) then
+            call Sak_AddTimer(skU,-0.10)
             if LoadReal(HH,skUid,StringHash("SakTimer"))<=0.01 then
-                call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
-                call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен (таймер исчерпан).","|cFF00A5FFTime Paradox|r turned off (timer depleted)."))
+                if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
+                    call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                    call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен (Время исчерпано).","|cFF00A5FFTime Paradox|r turned off (Time depleted)."))
+                endif
+                if LoadBoolean(HH,skUid,StringHash("SakDOn")) then
+                    call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+                    call Sak_ClearDProjs(skU)
+                    call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFЛичный квадрат (D)|r выключен (Время исчерпано).","|cFF00A5FFPrivate Square (D)|r turned off (Time depleted)."))
+                endif
+                call Sak_UpdateBoard(skU)
             endif
         endif
     endif
-    set skIdx=LoadInteger(HH,skUid,StringHash("SakHistIdx"))
-    set skCnt=LoadInteger(HH,skUid,StringHash("SakHistCnt"))
-    call SaveReal(HH,skUid,1000+skIdx,skX)
-    call SaveReal(HH,skUid,1100+skIdx,skY)
-    call SaveReal(HH,skUid,1200+skIdx,GetUnitFacing(skU))
-    set skIdx=ModuloInteger(skIdx+1,20)
-    call SaveInteger(HH,skUid,StringHash("SakHistIdx"),skIdx)
-    if skCnt<20 then
-        set skCnt=skCnt+1
-        call SaveInteger(HH,skUid,StringHash("SakHistCnt"),skCnt)
-        set skRead=0
-    else
-        set skRead=skIdx
-    endif
-    set skCx=LoadReal(HH,skUid,1000+skRead)
-    set skCy=LoadReal(HH,skUid,1100+skRead)
-    set skCf=LoadReal(HH,skUid,1200+skRead)
-    call SaveReal(HH,skUid,StringHash("SakCloneX"),skCx)
-    call SaveReal(HH,skUid,StringHash("SakCloneY"),skCy)
-    call SaveReal(HH,skUid,StringHash("SakCloneF"),skCf)
-    set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-    if skClone==null then
-        set skClone=AddSpecialEffect("Sakuya\\sakuya.mdx",skCx,skCy)
-        call SetSpecialEffectScale(skClone,1.0)
-        call SetSpecialEffectAlpha(skClone,110)
-        call SaveEffectHandle(HH,skUid,StringHash("SakCloneEff"),skClone)
-    endif
-    call SetSpecialEffectPosition(skClone,skCx,skCy)
-    call SetSpecialEffectZ(skClone,0.)
-    call SetSpecialEffectYaw(skClone,skCf)
-    set skClone=null
     set skT=null
     set skU=null
 endfunction
@@ -310867,17 +312097,24 @@ function Sak_EnsureHero takes unit skU returns nothing
     set skTid=GetHandleId(skT)
     call SaveUnitHandle(HH,skTid,1,skU)
     call TimerStart(skT,0.20,true,function Sak_HeroTick)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call TimerStart(skT,0.02,true,function Sak_CloneTick)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call TimerStart(skT,0.03,true,function Sak_FastTick)
     set skT=null
 endfunction
 
-function Sak_LaunchQ takes unit skU,real skSx,real skSy,real skAng,integer skLv returns nothing
+function Sak_LaunchQ takes unit skU,real skSx,real skSy,real skAng,integer skLv,real skMult returns nothing
     local effect skEff=null
     local timer skT=null
     local integer skTid=0
     set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
-    call SetSpecialEffectScale(skEff,1.15)
     call SetSpecialEffectZ(skEff,60.)
-    call SetSpecialEffectYaw(skEff,skAng*bj_RADTODEG)
+    call SetSpecialEffectOrientation(skEff,skAng*bj_RADTODEG,0.,0.)
     call TSE_EffFreeze(skEff)
     set skT=CreateTimer()
     set skTid=GetHandleId(skT)
@@ -310887,7 +312124,7 @@ function Sak_LaunchQ takes unit skU,real skSx,real skSy,real skAng,integer skLv 
     call SaveReal(HH,skTid,4,skSy)
     call SaveReal(HH,skTid,5,skAng)
     call SaveReal(HH,skTid,6,0.)
-    call SaveReal(HH,skTid,7,40.+(1.0+0.5*I2R(skLv))*I2R(GetHeroAgi(skU,true)))
+    call SaveReal(HH,skTid,7,(40.+(1.0+0.5*I2R(skLv))*I2R(GetHeroAgi(skU,true)))*skMult)
     call SaveInteger(HH,skTid,8,0)
     call TSE_TimerStart(skT,0.02,true,function Sak_QTick)
     set skEff=null
@@ -310910,9 +312147,8 @@ function Sak_LaunchW takes unit skU,real skSx,real skSy,real skAng returns nothi
         exitwhen skI>=4
         set skTx=skAng+I2R(skI)*1.570796
         set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skSx,skSy)
-        call SetSpecialEffectScale(skEff,1.1)
         call SetSpecialEffectZ(skEff,45.)
-        call SetSpecialEffectYaw(skEff,skTx*bj_RADTODEG)
+        call SetSpecialEffectOrientation(skEff,skTx*bj_RADTODEG,0.,0.)
         call TSE_EffFreeze(skEff)
         set skT=CreateTimer()
         set skTid=GetHandleId(skT)
@@ -310935,15 +312171,17 @@ function Sak_T2Tick takes nothing returns nothing
     local integer skTid=GetHandleId(skT)
     local unit skU=LoadUnitHandle(HH,skTid,1)
     local unit skTar=LoadUnitHandle(HH,skTid,2)
-    local real skOff=LoadReal(HH,skTid,3)
-    local integer skSurge=LoadInteger(HH,skTid,4)
     local integer skMax=LoadInteger(HH,skTid,5)-1
     local integer skUid=0
     local integer skI=0
+    local integer skAlive=0
     local real skTx=0.
     local real skTy=0.
     local real skAng=0.
-    local real skRad=0.
+    local real skDist3D=0.
+    local real skElev=0.
+    local real skRxy=0.
+    local real skCurZ=0.
     local effect skEff=null
     if skU!=null then
         set skUid=GetHandleId(skU)
@@ -310954,7 +312192,7 @@ function Sak_T2Tick takes nothing returns nothing
             exitwhen skI>=8
             set skEff=LoadEffectHandle(HH,skTid,10+skI)
             if skEff!=null then
-                call DestroyEffect(skEff)
+                call Sak_KillEff(skEff)
                 set skEff=null
             endif
             set skI=skI+1
@@ -310969,40 +312207,23 @@ function Sak_T2Tick takes nothing returns nothing
     endif
     set skTx=GetUnitX(skTar)
     set skTy=GetUnitY(skTar)
-    if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
-        call SaveInteger(HH,skTid,5,skMax)
-        set skI=0
-        loop
-            exitwhen skI>=8
-            set skAng=skOff+I2R(skI)*0.785398
-            set skEff=LoadEffectHandle(HH,skTid,10+skI)
-            if skEff!=null then
-                call SetSpecialEffectPosition(skEff,skTx+220.*Cos(skAng),skTy+220.*Sin(skAng))
-                call SetSpecialEffectZ(skEff,65.)
-                call SetSpecialEffectYaw(skEff,(skAng+bj_PI)*bj_RADTODEG)
-            endif
-            set skEff=null
-            set skI=skI+1
-        endloop
-        set skT=null
-        set skU=null
-        set skTar=null
-        return
-    endif
-    set skSurge=skSurge+1
-    call SaveInteger(HH,skTid,4,skSurge)
+    call Sak_FxTimed("Others\\clockwisetimer.mdx",skTx,skTy,15.,0.,1.15,0.70)
+    call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,20.,0.,1.10,0.60)
     call SaveInteger(HH,skTid,5,skMax)
-    if skSurge<7 then
-        set skRad=220.-30.*I2R(skSurge)
+    if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
         set skI=0
         loop
             exitwhen skI>=8
-            set skAng=skOff+I2R(skI)*0.785398
             set skEff=LoadEffectHandle(HH,skTid,10+skI)
             if skEff!=null then
-                call SetSpecialEffectPosition(skEff,skTx+skRad*Cos(skAng),skTy+skRad*Sin(skAng))
-                call SetSpecialEffectZ(skEff,65.)
-                call SetSpecialEffectYaw(skEff,(skAng+bj_PI)*bj_RADTODEG)
+                set skAng=LoadReal(HH,skTid,20+skI)
+                set skDist3D=LoadReal(HH,skTid,30+skI)
+                set skElev=LoadReal(HH,skTid,40+skI)
+                set skRxy=skDist3D*Cos(skElev)
+                set skCurZ=50.+skDist3D*Sin(skElev)
+                call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
+                call SetSpecialEffectZ(skEff,skCurZ)
+                call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
             endif
             set skEff=null
             set skI=skI+1
@@ -311017,22 +312238,46 @@ function Sak_T2Tick takes nothing returns nothing
         exitwhen skI>=8
         set skEff=LoadEffectHandle(HH,skTid,10+skI)
         if skEff!=null then
-            call DestroyEffect(skEff)
-            set skEff=null
+            set skAng=LoadReal(HH,skTid,20+skI)
+            set skDist3D=LoadReal(HH,skTid,30+skI)-36.
+            set skElev=LoadReal(HH,skTid,40+skI)
+            if skDist3D<=0. then
+                call Sak_KillEff(skEff)
+                call RemoveSavedHandle(HH,skTid,10+skI)
+            else
+                call SaveReal(HH,skTid,30+skI,skDist3D)
+                set skRxy=skDist3D*Cos(skElev)
+                set skCurZ=50.+skDist3D*Sin(skElev)
+                call SetSpecialEffectPosition(skEff,skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
+                call SetSpecialEffectZ(skEff,skCurZ)
+                call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
+                set skAlive=skAlive+1
+            endif
         endif
+        set skEff=null
         set skI=skI+1
     endloop
+    if skAlive>0 then
+        set skT=null
+        set skU=null
+        set skTar=null
+        return
+    endif
     if Condition_Base(OwnerOf(skU),skTar) and UnitIsAlive(skTar) then
-        call myCustomDamage(skU,skTar,3.0*I2R(GetHeroAgi(skU,true)),false,true,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
-        call SetControlToUnit(skTar,skU,1.5,"stun")
+        call myCustomDamage(skU,skTar,LoadReal(HH,skTid,6),false,false,null,null,null)
+        call SetControlToUnit(skU,skTar,LoadReal(HH,skTid,7),"stun")
+        call SaveInteger(HH,GetHandleId(skTar),4100+PId(OwnerOf(skU)),0)
         call Sak_AddTimer(skU,0.25)
         set skEff=AddSpecialEffect("RoundSlashesBlue.mdx",skTx,skTy)
         call SetSpecialEffectScale(skEff,1.0)
-        call SetSpecialEffectZ(skEff,55.)
+        call SetSpecialEffectZ(skEff,50.)
         call DestroyEffect(skEff)
         set skEff=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skTar,"chest")
         call DestroyEffect(skEff)
         set skEff=null
+        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skTx,skTy,55.,GetRandomReal(0.,360.),0.95)
+        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skTx,skTy,55.,GetRandomReal(0.,360.),0.85)
+        call Sak_Fx("BlackGoku\\Slash-Red.mdx",skTx,skTy,60.,GetRandomReal(0.,360.),0.85)
         call Sak_SpawnKnife(skU,Sak_ClampX(skTx+90.),Sak_ClampY(skTy))
         call Sak_SpawnKnife(skU,Sak_ClampX(skTx-90.),Sak_ClampY(skTy))
     endif
@@ -311044,13 +312289,17 @@ function Sak_T2Tick takes nothing returns nothing
     set skTar=null
 endfunction
 
-function Sak_LaunchT2 takes unit skU,unit skTar,real skOff returns nothing
+function Sak_LaunchT2 takes unit skU,unit skTar,real skOff,real skMult,real skStun returns nothing
     local timer skT=null
     local integer skTid=0
     local integer skI=0
     local real skTx=0.
     local real skTy=0.
     local real skAng=0.
+    local real skDist3D=0.
+    local real skElev=0.
+    local real skRxy=0.
+    local real skCurZ=0.
     local effect skEff=null
     if skU==null or skTar==null then
         return
@@ -311059,25 +312308,656 @@ function Sak_LaunchT2 takes unit skU,unit skTar,real skOff returns nothing
     set skTid=GetHandleId(skT)
     call SaveUnitHandle(HH,skTid,1,skU)
     call SaveUnitHandle(HH,skTid,2,skTar)
-    call SaveReal(HH,skTid,3,skOff)
-    call SaveInteger(HH,skTid,4,0)
     call SaveInteger(HH,skTid,5,400)
+    call SaveReal(HH,skTid,6,3.0*I2R(GetHeroAgi(skU,true))*skMult)
+    call SaveReal(HH,skTid,7,skStun)
     set skTx=GetUnitX(skTar)
     set skTy=GetUnitY(skTar)
+    call Sak_FxTimed("Others\\clockwisetimer.mdx",skTx,skTy,15.,0.,1.15,0.70)
+    call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,20.,0.,1.10,0.60)
     set skI=0
     loop
         exitwhen skI>=8
-        set skAng=skOff+I2R(skI)*0.785398
-        set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skTx+220.*Cos(skAng),skTy+220.*Sin(skAng))
-        call SetSpecialEffectScale(skEff,1.15)
-        call SetSpecialEffectZ(skEff,65.)
-        call SetSpecialEffectYaw(skEff,(skAng+bj_PI)*bj_RADTODEG)
+        set skAng=skOff+I2R(skI)*0.785398+GetRandomReal(-0.28,0.28)
+        set skDist3D=GetRandomReal(200.,290.)
+        set skElev=GetRandomReal(0.05,1.05)
+        call SaveReal(HH,skTid,20+skI,skAng)
+        call SaveReal(HH,skTid,30+skI,skDist3D)
+        call SaveReal(HH,skTid,40+skI,skElev)
+        set skRxy=skDist3D*Cos(skElev)
+        set skCurZ=50.+skDist3D*Sin(skElev)
+        set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",skTx+skRxy*Cos(skAng),skTy+skRxy*Sin(skAng))
+        call SetSpecialEffectZ(skEff,skCurZ)
+        call SetSpecialEffectOrientation(skEff,(skAng+bj_PI)*bj_RADTODEG,skElev*bj_RADTODEG,0.)
         call SaveEffectHandle(HH,skTid,10+skI,skEff)
         set skEff=null
         set skI=skI+1
     endloop
     call TimerStart(skT,0.04,true,function Sak_T2Tick)
     set skT=null
+endfunction
+
+function Sak_TsWalkTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local integer skUid=0
+    local real skX=0.
+    local real skY=0.
+    local real skMx=0.
+    local real skMy=0.
+    local real skTsX=0.
+    local real skTsY=0.
+    local real skSpd=0.
+    local real skA=0.
+    local real skNx=0.
+    local real skNy=0.
+    local string skOrdS=""
+    if skU!=null and UnitIsAlive(skU) then
+        set skUid=GetHandleId(skU)
+        if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+            set skX=GetUnitX(skU)
+            set skY=GetUnitY(skU)
+            set skMx=LoadReal(HH,skUid,StringHash("SakTsMx"))
+            set skMy=LoadReal(HH,skUid,StringHash("SakTsMy"))
+            set skTsX=LoadReal(HH,skUid,StringHash("SakTsX"))
+            set skTsY=LoadReal(HH,skUid,StringHash("SakTsY"))
+            set skSpd=GetUnitMoveSpeed(skU)*0.01
+            set skOrdS=OrderId2String(GetUnitCurrentOrder(skU))
+            if (skOrdS=="smart" or skOrdS=="move") and SR(skX,skY,skMx,skMy)>skSpd+10. and GetUnitAbilityLevel(skU,'CBC2')==0 and GetUnitAbilityLevel(skU,'CBC1')==0 and GetUnitAbilityLevel(skU,'cbc4')==0 and GetUnitAbilityLevel(skU,'cbc5')==0 and GetUnitAbilityLevel(skU,'cbc6')==0 and GetUnitAbilityLevel(skU,'cbc7')==0 and GetUnitAbilityLevel(skU,'cbc8')==0 and GetUnitAbilityLevel(skU,'cbc9')==0 and not IsUnitPaused(skU) then
+                if SR(skX,skY,skTsX,skTsY)<=1200. then
+                    set skA=Atan2(skMy-skY,skMx-skX)
+                    set skNx=Sak_ClampX(skX+skSpd*Cos(skA))
+                    set skNy=Sak_ClampY(skY+skSpd*Sin(skA))
+                    if not IsTerrainPathable(skNx,skNy,PATHING_TYPE_WALKABILITY) then
+                        call SetUnitXY_1(skU,skNx,skNy,false)
+                        call SetUnitFacingInstant(skU,skA*bj_RADTODEG)
+                    endif
+                endif
+                set skT=null
+                set skU=null
+                return
+            endif
+        endif
+        call SaveBoolean(HH,skUid,StringHash("SakTsWalk"),false)
+    endif
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skT=null
+    set skU=null
+endfunction
+
+function Sak_TsWalkOrder takes nothing returns nothing
+    local unit skU=GetTriggerUnit()
+    local integer skOrd=GetIssuedOrderId()
+    local integer skUid=0
+    local real skMx=0.
+    local real skMy=0.
+    local timer skT=null
+    local integer skTid=0
+    if skU==null or GetUnitTypeId(skU)!='HSak' then
+        set skU=null
+        return
+    endif
+    if skOrd!=OrderId("smart") and skOrd!=OrderId("move") then
+        set skU=null
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    if not LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+        set skU=null
+        return
+    endif
+    set skMx=GetOrderPointX()
+    set skMy=GetOrderPointY()
+    if (skMx==0. and skMy==0.) or SR(GetUnitX(skU),GetUnitY(skU),skMx,skMy)<=10. then
+        set skU=null
+        return
+    endif
+    call SaveReal(HH,skUid,StringHash("SakTsMx"),skMx)
+    call SaveReal(HH,skUid,StringHash("SakTsMy"),skMy)
+    if not LoadBoolean(HH,skUid,StringHash("SakTsWalk")) then
+        call SaveBoolean(HH,skUid,StringHash("SakTsWalk"),true)
+        set skT=CreateTimer()
+        set skTid=GetHandleId(skT)
+        call SaveUnitHandle(HH,skTid,1,skU)
+        call TimerStart(skT,0.01,true,function Sak_TsWalkTick)
+        set skT=null
+    endif
+    set skU=null
+endfunction
+
+function Sak_InvulnEnd takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    if skU!=null and GetUnitTypeId(skU)!=0 then
+        call UnitRemoveAbility(skU,'Avul')
+    endif
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skT=null
+    set skU=null
+endfunction
+
+function Sak_GrantInvuln takes unit skU,real skDur returns nothing
+    local timer skT=null
+    local integer skTid=0
+    if skU==null or skDur<=0. then
+        return
+    endif
+    call UnitAddAbility(skU,'Avul')
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call TimerStart(skT,skDur,false,function Sak_InvulnEnd)
+    set skT=null
+endfunction
+
+function Sak_OnDamage takes nothing returns nothing
+    local unit skTgt=GetTriggerUnit()
+    local unit skAtt=GetEventDamageSource()
+    local real skNow=TimerGetElapsed(ShnClock)
+    local integer skUid=0
+    local real skMinHp=0.
+    local real skCx=0.
+    local real skCy=0.
+    local real skAng=0.
+    local integer skLast=0
+    local integer skLv=0
+    local effect skEff=null
+    if skAtt!=null and GetUnitTypeId(skAtt)=='HSak' and skTgt!=skAtt then
+        call SaveReal(HH,GetHandleId(skAtt),StringHash("SakCombatAt"),skNow)
+        if GetEventIsAttack() then
+            call Sak_AddTimer(skAtt,0.15)
+        endif
+    endif
+    if skTgt!=null and GetUnitTypeId(skTgt)=='HSak' and not IsUnitIllusion(skTgt) then
+        set skUid=GetHandleId(skTgt)
+        call SaveReal(HH,skUid,StringHash("SakCombatAt"),skNow)
+        call SaveReal(HH,skUid,StringHash("SakLastDmgAt"),skNow)
+        if GetHeroLevel(skTgt)>=16 and GetEventDamage()>=GetWidgetLife(skTgt)-0.5 and skNow>=LoadReal(HH,skUid,StringHash("SakParadoxCdUntil")) then
+            call SaveReal(HH,skUid,StringHash("SakParadoxCdUntil"),skNow+60.0)
+            call SetEventDamage(0.)
+            set skMinHp=GetUnitMaxLife(skTgt)*0.15
+            if GetWidgetLife(skTgt)<skMinHp then
+                call SetWidgetLife(skTgt,skMinHp)
+            endif
+            call Sak_GrantInvuln(skTgt,1.0)
+            call Sak_PlaySnd(5373)
+            set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkCaster.mdl",GetUnitX(skTgt),GetUnitY(skTgt))
+            call DestroyEffect(skEff)
+            call Sak_FxTimed("Others\\clockwisetimer.mdx",GetUnitX(skTgt),GetUnitY(skTgt),18.,0.,2.0,0.90)
+            call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",GetUnitX(skTgt),GetUnitY(skTgt),60.,0.,1.35)
+            call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skTgt),GetUnitY(skTgt),55.,0.,1.20)
+            if LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
+                set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
+                set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
+                call SetUnitX(skTgt,skCx)
+                call SetUnitY(skTgt,skCy)
+                set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",skCx,skCy)
+                call DestroyEffect(skEff)
+                call Sak_Fx("Izayoi\\blue-blink.mdx",skCx,skCy,55.,0.,1.20)
+                call Sak_FxTimed("CirclePulse_Blue.mdx",skCx,skCy,20.,0.,1.20,0.60)
+            else
+                set skCx=GetUnitX(skTgt)
+                set skCy=GetUnitY(skTgt)
+            endif
+            set skEff=null
+            set skAng=GetUnitFacing(skTgt)*bj_DEGTORAD
+            set skLast=LoadInteger(HH,skUid,StringHash("SakLastCast"))
+            if skLast=='SkQ1' then
+                set skLv=GetUnitAbilityLevel(skTgt,'SkQ1')
+                if skLv>0 then
+                    call Sak_LaunchQ(skTgt,skCx,skCy,skAng,skLv,0.5)
+                endif
+            elseif skLast=='SkW1' then
+                call Sak_LaunchW(skTgt,skCx,skCy,skAng)
+            elseif skLast=='SkR1' then
+                set skLv=GetUnitAbilityLevel(skTgt,'SkR1')
+                if skLv>0 then
+                    call Sak_LaunchRFan(skTgt,skCx,skCy,skAng,skLv,0.5)
+                endif
+            endif
+            call DisplayTimedTextToPlayer(OwnerOf(skTgt),0.,0.,3.,Lng("|cFF80D4FFTime Paradox|r спас Сакую от смерти!","|cFF80D4FFTime Paradox|r saved Sakuya from death!"))
+        endif
+    endif
+    set skTgt=null
+    set skAtt=null
+endfunction
+
+function Sak_GPauseEnum takes nothing returns nothing
+    if UnitIsAlive(GetEnumUnit()) then
+        call MapPauseUnit(GetEnumUnit(),true)
+    endif
+endfunction
+
+function Sak_GFreeEnum takes nothing returns nothing
+    call MapPauseUnit(GetEnumUnit(),false)
+endfunction
+
+function Sak_GGrab takes group skGg,unit skE returns nothing
+    if not ReverseActiveId(GetHandleId(skE)) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
+        call GroupAddUnit(skGg,skE)
+        call MapPauseUnit(skE,true)
+    endif
+endfunction
+
+function Sak_GFinish takes integer skTid,timer skT,unit skU returns nothing
+    local group skGg=LoadGroupHandle(HH,skTid,11)
+    if skGg!=null then
+        call ForGroup(skGg,function Sak_GFreeEnum)
+        call DestroyGroup(skGg)
+    endif
+    if skU!=null and GetUnitTypeId(skU)!=0 then
+        call SetUnitInvulnerable(skU,false)
+        call MapPauseUnit(skU,false)
+        call SetUnitTimeScale(skU,1.)
+        call SetUnitAnimation(skU,"stand")
+        call Bof_Unstick(skU)
+    endif
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skGg=null
+endfunction
+
+function Sak_EraseProjs takes unit skU,real skUx,real skUy,real skRad returns nothing
+    local handlelist skHl=null
+    local integer skCnt=0
+    local integer skI=0
+    local projectile skP=null
+    local unit skSrc=null
+    local unit skE=null
+    local integer skEid=0
+    local integer skUt=0
+    local effect skEff=null
+    // 1. Native WC3 projectiles
+    set skHl=HandleListCreate()
+    call HandleListEnumProjectilesInRange(skHl,skUx,skUy,skRad,null)
+    set skCnt=HandleListGetProjectileCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skP=HandleListGetProjectileByIndex(skHl,skI)
+        if skP!=null and IsProjectileAlive(skP) then
+            set skSrc=GetProjectileSource(skP)
+            if skSrc!=null and IsUnitEnemy(skSrc,OwnerOf(skU)) then
+                call KillProjectile(skP)
+            endif
+            set skSrc=null
+        endif
+        set skP=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    // 2. Enemy moving Aloc skill-projectile dummies
+    set skHl=HandleListCreate()
+    call HandleListEnumUnitsInRange(skHl,skUx,skUy,skRad,null)
+    set skCnt=HandleListGetUnitCount(skHl)
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skE=HandleListGetUnitByIndex(skHl,skI)
+        if skE!=null and UnitIsAlive(skE) and GetUnitAbilityLevel(skE,'Aloc')>0 and not IsUnitType(skE,UNIT_TYPE_HERO) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) and IsUnitEnemy(skE,OwnerOf(skU)) then
+            set skUt=GetUnitTypeId(skE)
+            if skUt!='SkCl' and skUt!='SkKn' then
+                set skEid=GetHandleId(skE)
+                if LoadBoolean(HH,skEid,StringHash("SakGrSeen")) then
+                    if SR(LoadReal(HH,skEid,StringHash("SakGrX")),LoadReal(HH,skEid,StringHash("SakGrY")),GetUnitX(skE),GetUnitY(skE))>=4.0 then
+                        set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",GetUnitX(skE),GetUnitY(skE))
+                        call SetSpecialEffectScale(skEff,0.45)
+                        call DestroyEffect(skEff)
+                        set skEff=null
+                        call KillUnit(skE)
+                        call RemoveUnit(skE)
+                    endif
+                else
+                    call SaveBoolean(HH,skEid,StringHash("SakGrSeen"),true)
+                    call SaveReal(HH,skEid,StringHash("SakGrX"),GetUnitX(skE))
+                    call SaveReal(HH,skEid,StringHash("SakGrY"),GetUnitY(skE))
+                endif
+            endif
+        endif
+        set skE=null
+        set skI=skI+1
+    endloop
+    call HandleListDestroy(skHl)
+    set skHl=null
+endfunction
+
+function Sak_GTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skU=LoadUnitHandle(HH,skTid,1)
+    local real skAng=LoadReal(HH,skTid,2)
+    local integer skTk=LoadInteger(HH,skTid,3)+1
+    local real skSpd=LoadReal(HH,skTid,4)
+    local real skDec=LoadReal(HH,skTid,5)
+    local integer skLv=LoadInteger(HH,skTid,6)
+    local integer skLeft=LoadInteger(HH,skTid,7)
+    local real skDmg=LoadReal(HH,skTid,8)
+    local real skAcc=LoadReal(HH,skTid,9)
+    local real skStep=LoadReal(HH,skTid,10)
+    local group skGg=LoadGroupHandle(HH,skTid,11)
+    local group skGrp=null
+    local group skKg=null
+    local group skTmp=null
+    local unit skE=null
+    local unit skK=null
+    local integer skUid=0
+    local integer skBonus=0
+    local boolean skTs=false
+    local real skUx=0.
+    local real skUy=0.
+    local real skFx=0.
+    local real skFy=0.
+    local real skFinal=0.
+    local effect skEff=null
+    local handlelist skHl=null
+    local integer skCnt=0
+    local integer skI=0
+    local projectile skP=null
+    local unit skSrc=null
+    if skU==null or not UnitIsAlive(skU) or not udg_B or Bof_RevEnd(skU) then
+        call Sak_GFinish(skTid,skT,skU)
+        set skT=null
+        set skU=null
+        set skGg=null
+        return
+    endif
+    call SaveInteger(HH,skTid,3,skTk)
+    call SetUnitInvulnerable(skU,true)
+    call MapPauseUnit(skU,true)
+    if skGg!=null then
+        call ForGroup(skGg,function Sak_GPauseEnum)
+    endif
+    if skTk<=21 then
+        set skUx=Sak_ClampX(GetUnitX(skU)+Cos(skAng)*skSpd)
+        set skUy=Sak_ClampY(GetUnitY(skU)+Sin(skAng)*skSpd)
+        call SetUnitX(skU,skUx)
+        call SetUnitY(skU,skUy)
+        if skTk==4 or skTk==8 or skTk==12 or skTk==16 or skTk==20 then
+            call Sak_FxTimed("Others\\black-red-dash.MDX",skUx,skUy,45.,skAng*bj_RADTODEG,0.85,0.35)
+            call Sak_Fx("dash sfx.mdx",skUx,skUy,50.,skAng*bj_RADTODEG,0.90)
+        endif
+        call Sak_EraseProjs(skU,skUx,skUy,200.)
+        set skGrp=CreateGroup()
+        call GroupEnumUnitsInRange(skGrp,skUx,skUy,220.,null)
+        loop
+            set skE=FirstOfGroup(skGrp)
+            exitwhen skE==null
+            call GroupRemoveUnit(skGrp,skE)
+            if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
+                call SetUnitXY_1(skE,GetUnitX(skE)+skSpd*Cos(skAng),GetUnitY(skE)+skSpd*Sin(skAng),true)
+                if skGg!=null then
+                    call Sak_GGrab(skGg,skE)
+                endif
+            endif
+        endloop
+        call DestroyGroup(skGrp)
+        set skGrp=null
+        set skSpd=skSpd-skDec
+        set skDec=skDec-0.12
+        call SaveReal(HH,skTid,4,skSpd)
+        call SaveReal(HH,skTid,5,skDec)
+    endif
+    if skTk==21 then
+        set skUid=GetHandleId(skU)
+        set skTs=LoadBoolean(HH,skUid,StringHash("SakTsOn"))
+        set skUx=GetUnitX(skU)
+        set skUy=GetUnitY(skU)
+        set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+        if skKg!=null then
+            set skTmp=CreateGroup()
+            call GroupAddGroup(skKg,skTmp)
+            loop
+                set skK=FirstOfGroup(skTmp)
+                exitwhen skK==null or skBonus>=6
+                call GroupRemoveUnit(skTmp,skK)
+                if GetUnitTypeId(skK)!=0 and not LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
+                    if SR(skUx,skUy,GetUnitX(skK),GetUnitY(skK))<=300. then
+                        set skBonus=skBonus+1
+                        if not skTs then
+                            call Sak_RemoveKnife(skU,skK)
+                        endif
+                    endif
+                endif
+            endloop
+            call DestroyGroup(skTmp)
+            set skTmp=null
+            set skKg=null
+            set skK=null
+        endif
+        set skLeft=6+2*skLv+skBonus
+        set skStep=0.80/I2R(skLeft)
+        set skAcc=skStep
+        call SaveInteger(HH,skTid,7,skLeft)
+        call SaveReal(HH,skTid,10,skStep)
+        call SaveReal(HH,skTid,9,skAcc)
+    endif
+    if skTk>=21 then
+        set skAcc=skAcc+0.02
+        if skAcc>=skStep and skLeft>0 then
+            set skAcc=skAcc-skStep
+            set skLeft=skLeft-1
+            set skUx=GetUnitX(skU)
+            set skUy=GetUnitY(skU)
+            set skFx=skUx+100.*Cos(skAng)
+            set skFy=skUy+100.*Sin(skAng)
+            call SetUnitAnimationByIndex(skU,2)
+            call Sak_AddTimer(skU,0.15)
+            set skEff=AddSpecialEffect("Others\\tg_animeslashfinal_1.mdl",skFx,skFy)
+            call SetSpecialEffectScale(skEff,1.45)
+            call SetSpecialEffectZ(skEff,55.)
+            call SetSpecialEffectYaw(skEff,GetRandomReal(0.,360.))
+            call DestroyEffect(skEff)
+            set skEff=null
+            call Sak_Fx("BlackGoku\\Slash-Red.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),1.35)
+            if ModuloInteger(skLeft,2)==0 then
+                call Sak_Fx("bof\\Scarlet-59.mdx",skFx,skFy,60.,GetRandomReal(0.,360.),1.15)
+            else
+                call Sak_Fx("Zoro\\slash_red_glow1a.mdx",skFx,skFy,50.,GetRandomReal(0.,360.),0.65)
+            endif
+            if skLeft==0 then
+                call Sak_FxTimed("CirclePulse_Red.mdx",skUx,skUy,18.,0.,1.60,0.50)
+                call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skUx,skUy,25.,0.,1.10)
+            endif
+            // Erase enemy projectiles & skill dummies in 200 AoE
+            call Sak_EraseProjs(skU,skUx,skUy,200.)
+            set skGrp=CreateGroup()
+            call GroupEnumUnitsInRange(skGrp,skUx,skUy,450.,null)
+            loop
+                set skE=FirstOfGroup(skGrp)
+                exitwhen skE==null
+                call GroupRemoveUnit(skGrp,skE)
+                if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
+                    set skFinal=skDmg
+                    if skLv>=5 and GetWidgetLife(skE)<GetUnitMaxLife(skE)*0.25 then
+                        set skFinal=skFinal*1.30
+                    endif
+                    call myCustomDamage(skU,skE,skFinal,false,false,null,null,null)
+                    set skEff=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skE,"chest")
+                    call DestroyEffect(skEff)
+                    set skEff=null
+                    if skGg!=null then
+                        call Sak_GGrab(skGg,skE)
+                    endif
+                endif
+            endloop
+            call DestroyGroup(skGrp)
+            set skGrp=null
+            call SaveInteger(HH,skTid,7,skLeft)
+        endif
+        call SaveReal(HH,skTid,9,skAcc)
+        if skLeft<=0 and skTk>21 then
+            call Sak_GFinish(skTid,skT,skU)
+            set skT=null
+            set skU=null
+            set skGg=null
+            return
+        endif
+    endif
+    set skT=null
+    set skU=null
+    set skGg=null
+    set skE=null
+endfunction
+
+function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothing
+    local real skX=0.
+    local real skY=0.
+    local real skAng=0.
+    local real skDmg=0.
+    local integer skAd=0
+    local timer skT=null
+    local integer skTid=0
+    local effect skEff=null
+    if skU==null then
+        return
+    endif
+    set skX=GetUnitX(skU)
+    set skY=GetUnitY(skU)
+    set skAng=Atan2(skTy-skY,skTx-skX)
+    call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
+    set skAd=GetUnitBaseDamageByIndex(skU,0)+GetUnitBonusDamageByIndex(skU,0)
+    set skDmg=10.0+8.0*I2R(skLv)+0.12*I2R(skAd)
+    call Sak_PlaySnd(5369)
+    set skEff=AddSpecialEffect("Others\\tg_animeslashfinal_1.mdl",skX,skY)
+    call SetSpecialEffectScale(skEff,0.9)
+    call SetSpecialEffectZ(skEff,55.)
+    call SetSpecialEffectYaw(skEff,skAng*bj_RADTODEG)
+    call DestroyEffect(skEff)
+    set skEff=null
+    call Sak_Fx("BlackGoku\\Slash-Red.mdx",skX,skY,55.,skAng*bj_RADTODEG,1.10)
+    call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,25.,0.,0.90)
+    call Sak_FxTimed("CirclePulse_Red.mdx",skX,skY,15.,0.,1.00,0.50)
+    call SetUnitFacingInstant(skU,skAng*bj_RADTODEG)
+    call SetUnitTimeScale(skU,1.5)
+    call SetUnitAnimationByIndex(skU,2)
+    call SetUnitInvulnerable(skU,true)
+    call MapPauseUnit(skU,true)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skU)
+    call SaveReal(HH,skTid,2,skAng)
+    call SaveInteger(HH,skTid,3,0)
+    call SaveReal(HH,skTid,4,100.)
+    call SaveReal(HH,skTid,5,6.)
+    call SaveInteger(HH,skTid,6,skLv)
+    call SaveInteger(HH,skTid,7,0)
+    call SaveReal(HH,skTid,8,skDmg)
+    call SaveReal(HH,skTid,9,0.)
+    call SaveReal(HH,skTid,10,0.08)
+    call SaveGroupHandle(HH,skTid,11,CreateGroup())
+    call TimerStart(skT,0.02,true,function Sak_GTick)
+    set skT=null
+endfunction
+
+function Sak_GetSpellAoE takes unit skC,integer skAb,integer skLv returns real
+    local real skA=LoadReal(CBS_RangeHT,skAb,20+skLv)
+    local ability skAbl=null
+    if skA<=0. then
+        set skA=LoadReal(CBS_RangeHT,skAb,1)
+    endif
+    if skA<=0. and skC!=null then
+        set skAbl=GetUnitAbility(skC,skAb)
+        if skAbl!=null then
+            set skA=GetAbilityRealLevelField(skAbl,ABILITY_RLF_AREA_OF_EFFECT,IMaxBJ(0,skLv-1))
+            set skAbl=null
+        endif
+    endif
+    return skA
+endfunction
+
+function Sak_AoEGrazeCheck takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skC=LoadUnitHandle(HH,skTid,1)
+    local real skCx=LoadReal(HH,skTid,2)
+    local real skCy=LoadReal(HH,skTid,3)
+    local real skA=LoadReal(HH,skTid,4)
+    local group skGrp=null
+    local unit skE=null
+    local real skNow=TimerGetElapsed(ShnClock)
+    local integer skEid=0
+    if skC!=null and udg_B and skA>0. then
+        set skGrp=CreateGroup()
+        call GroupEnumUnitsInRange(skGrp,skCx,skCy,skA+200.,null)
+        loop
+            set skE=FirstOfGroup(skGrp)
+            exitwhen skE==null
+            call GroupRemoveUnit(skGrp,skE)
+            if GetUnitTypeId(skE)=='HSak' and UnitIsAlive(skE) and IsUnitEnemy(skE,OwnerOf(skC)) then
+                set skEid=GetHandleId(skE)
+                if (skNow-LoadReal(HH,skEid,StringHash("SakLastDmgAt")))>0.35 then
+                    call Sak_TriggerGraze(skE,skEid,skNow)
+                endif
+            endif
+        endloop
+        call DestroyGroup(skGrp)
+        set skGrp=null
+    endif
+    call FlushChildHashtable(HH,skTid)
+    call PauseTimer(skT)
+    call DestroyTimer(skT)
+    set skT=null
+    set skC=null
+    set skE=null
+endfunction
+
+function Sak_RecordEnemyCast takes unit skC,integer skAb returns nothing
+    local integer skLv=0
+    local real skA=0.
+    local real skR=0.
+    local integer skFl=0
+    local integer skPkey=0
+    local unit skTar=null
+    local real skCx=0.
+    local real skCy=0.
+    local timer skT=null
+    local integer skTid=0
+    if skC==null or not udg_B or GetUnitTypeId(skC)=='HSak' then
+        return
+    endif
+    set skLv=GetUnitAbilityLevel(skC,skAb)
+    set skA=Sak_GetSpellAoE(skC,skAb,skLv)
+    set skR=LoadReal(CBS_RangeHT,skAb,10+skLv)
+    if skR<=0. then
+        set skR=LoadReal(CBS_RangeHT,skAb,0)
+    endif
+    set skFl=LoadInteger(CBS_RangeHT,skAb,2)
+    set skPkey=77000+GetPlayerId(OwnerOf(skC))
+    call SaveReal(HH,skPkey,0,skA)
+    call SaveReal(HH,skPkey,1,TimerGetElapsed(ShnClock))
+    call SaveInteger(HH,skPkey,2,skFl)
+    call SaveReal(HH,skPkey,3,skR)
+    call SaveReal(HH,skPkey,4,GetUnitX(skC))
+    call SaveReal(HH,skPkey,5,GetUnitY(skC))
+    if skA>0. and skFl!=1 then
+        set skTar=GetSpellTargetUnit()
+        if skTar!=null then
+            set skCx=GetUnitX(skTar)
+            set skCy=GetUnitY(skTar)
+            set skTar=null
+        elseif GetSpellTargetX()!=0. or GetSpellTargetY()!=0. then
+            set skCx=GetSpellTargetX()
+            set skCy=GetSpellTargetY()
+        else
+            set skCx=GetUnitX(skC)
+            set skCy=GetUnitY(skC)
+        endif
+        set skT=CreateTimer()
+        set skTid=GetHandleId(skT)
+        call SaveUnitHandle(HH,skTid,1,skC)
+        call SaveReal(HH,skTid,2,skCx)
+        call SaveReal(HH,skTid,3,skCy)
+        call SaveReal(HH,skTid,4,skA)
+        call TimerStart(skT,0.35,false,function Sak_AoEGrazeCheck)
+        set skT=null
+    endif
 endfunction
 
 function SakuyaCast takes nothing returns nothing
@@ -311088,6 +312968,7 @@ function SakuyaCast takes nothing returns nothing
     local unit skBestU=null
     local unit skE=null
     local group skGrp=null
+    local group skKg=null
     local real skX=0.
     local real skY=0.
     local real skTx=0.
@@ -311109,7 +312990,12 @@ function SakuyaCast takes nothing returns nothing
     local real skAng2=0.
     local effect skClone=null
     local integer skUid=0
-    if skAb!='SkQ1' and skAb!='SkW1' and skAb!='SkE1' and skAb!='SkR1' and skAb!='SkT1' and skAb!='SkT2' and skAb!='SkF1' then
+    local real skNow=TimerGetElapsed(ShnClock)
+    local integer skRing=0
+    local real skStun=0.
+    local integer skQlv=0
+    if skAb!='SkQ1' and skAb!='SkW1' and skAb!='SkE1' and skAb!='SkR1' and skAb!='SkT1' and skAb!='SkT2' and skAb!='SkF1' and skAb!='SkD1' and skAb!='SkG1' then
+        call Sak_RecordEnemyCast(GetTriggerUnit(),skAb)
         return
     endif
     set skU=GetTriggerUnit()
@@ -311131,7 +313017,10 @@ function SakuyaCast takes nothing returns nothing
         else
             set skAng=Atan2(skTy-skY,skTx-skX)
         endif
-        call Sak_LaunchQ(skU,skX,skY,skAng,skLv)
+        call Sak_LaunchQ(skU,skX,skY,skAng,skLv,1.0)
+        call Sak_Fx("dash sfx.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.75)
+        call Sak_FxTimed("CirclePulse_Blue.mdx",skX,skY,15.,0.,0.35,0.35)
+        call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkQ1')
         if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
             set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
             set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
@@ -311140,16 +313029,67 @@ function SakuyaCast takes nothing returns nothing
             else
                 set skAng2=Atan2(skTy-skCy,skTx-skCx)
             endif
-            call Sak_LaunchQ(skU,skCx,skCy,skAng2,skLv)
+            call Sak_LaunchQ(skU,skCx,skCy,skAng2,skLv,0.5)
         endif
     elseif skAb=='SkW1' then
-        call Sak_PlaySnd(5355)
-        set skAng=GetUnitFacing(skU)*bj_DEGTORAD
-        call Sak_LaunchW(skU,skX,skY,skAng)
-        if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
-            set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
-            set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
-            call Sak_LaunchW(skU,skCx,skCy,LoadReal(HH,skUid,StringHash("SakCloneF"))*bj_DEGTORAD)
+        set skTx=GetSpellTargetX()
+        set skTy=GetSpellTargetY()
+        if skNow<LoadReal(HH,skUid,StringHash("SakWRecastUntil")) then
+            call Sak_PlaySnd(5371)
+            call Sak_FxTimed("Others\\clockwisetimer.mdx",skX,skY,18.,0.,0.95,0.55)
+            call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,50.,0.,0.75)
+            call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
+            set skQlv=GetUnitAbilityLevel(skU,'SkQ1')
+            if skQlv<1 then
+                set skQlv=1
+            endif
+            set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+            if skKg!=null then
+                set skGrp=CreateGroup()
+                call GroupAddGroup(skKg,skGrp)
+                loop
+                    set skE=FirstOfGroup(skGrp)
+                    exitwhen skE==null
+                    call GroupRemoveUnit(skGrp,skE)
+                    if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
+                        call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skE),GetUnitY(skE),45.,0.,0.45)
+                        call Sak_LaunchWRecast(skU,GetUnitX(skE),GetUnitY(skE),skTx,skTy,skQlv,1.0)
+                        call Sak_RemoveKnife(skU,skE)
+                    endif
+                endloop
+                call DestroyGroup(skGrp)
+                set skGrp=null
+                set skKg=null
+                set skE=null
+            endif
+            if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
+                set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
+                set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
+                set skI=0
+                loop
+                    exitwhen skI>=4
+                    call Sak_LaunchWRecast(skU,skCx+30.*Cos(I2R(skI)*1.570796),skCy+30.*Sin(I2R(skI)*1.570796),skTx,skTy,skQlv,0.5)
+                    set skI=skI+1
+                endloop
+            endif
+            call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkW1')
+        else
+            call Sak_PlaySnd(5355)
+            call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,20.,0.,0.55)
+            call Sak_FxTimed("CirclePulse_White.mdx",skX,skY,15.,0.,0.75,0.45)
+            if skTx==skX and skTy==skY then
+                set skAng=GetUnitFacing(skU)*bj_DEGTORAD
+            else
+                set skAng=Atan2(skTy-skY,skTx-skX)
+            endif
+            call Sak_LaunchW(skU,skX,skY,skAng)
+            if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
+                set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
+                set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
+                call Sak_LaunchW(skU,skCx,skCy,Atan2(skTy-skCy,skTx-skCx))
+            endif
+            call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),skNow+3.0)
+            call Sak_ResetAbilCd(skU,'SkW1')
         endif
     elseif skAb=='SkE1' then
         set skTar=GetSpellTargetUnit()
@@ -311160,24 +313100,38 @@ function SakuyaCast takes nothing returns nothing
             set skTx=GetSpellTargetX()
             set skTy=GetSpellTargetY()
             set skGrp=CreateGroup()
-            call GroupEnumUnitsInRange(skGrp,skTx,skTy,350.,null)
-            loop
-                set skE=FirstOfGroup(skGrp)
-                exitwhen skE==null
-                call GroupRemoveUnit(skGrp,skE)
-                set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
-                if LoadUnitHandle(HH,GetHandleId(skE),StringHash("SakKnifeOwn"))==skU and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
-                    if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=820. and skD<skBestKd then
-                        set skBestKd=skD
-                        set skBestK=skE
+            set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+            if skKg!=null then
+                call GroupAddGroup(skKg,skGrp)
+                loop
+                    set skE=FirstOfGroup(skGrp)
+                    exitwhen skE==null
+                    call GroupRemoveUnit(skGrp,skE)
+                    if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
+                        set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
+                        if skD<=350. and SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=850. and skD<skBestKd then
+                            set skBestKd=skD
+                            set skBestK=skE
+                        endif
                     endif
-                elseif skE!=skU and UnitIsAlive(skE) and GetUnitTypeId(skE)!='dM03' and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
-                    if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=820. and skD<skBestUd then
-                        set skBestUd=skD
-                        set skBestU=skE
+                endloop
+                set skKg=null
+            endif
+            if skBestK==null then
+                call GroupEnumUnitsInRange(skGrp,skTx,skTy,350.,null)
+                loop
+                    set skE=FirstOfGroup(skGrp)
+                    exitwhen skE==null
+                    call GroupRemoveUnit(skGrp,skE)
+                    if skE!=skU and UnitIsAlive(skE) and GetUnitTypeId(skE)!='cdm1' and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
+                        set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
+                        if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=850. and skD<skBestUd then
+                            set skBestUd=skD
+                            set skBestU=skE
+                        endif
                     endif
-                endif
-            endloop
+                endloop
+            endif
             call DestroyGroup(skGrp)
             set skGrp=null
             set skE=null
@@ -311195,6 +313149,8 @@ function SakuyaCast takes nothing returns nothing
             call DestroyEffect(skEff)
             set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkCaster.mdl",skX,skY)
             call DestroyEffect(skEff)
+            call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,0.,0.85)
+            call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,20.,0.,0.50)
             set skTx=Sak_ClampX(GetUnitX(skTar))
             set skTy=Sak_ClampY(GetUnitY(skTar))
             call SetUnitX(skU,skTx)
@@ -311206,18 +313162,32 @@ function SakuyaCast takes nothing returns nothing
             call SetSpecialEffectZ(skEff,80.)
             call DestroyEffect(skEff)
             set skEff=null
+            call Sak_Fx("Izayoi\\blue-blink.mdx",skTx,skTy,55.,0.,0.95)
+            call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,15.,0.,0.65,0.40)
             if LoadUnitHandle(HH,GetHandleId(skTar),StringHash("SakKnifeOwn"))==skU then
                 call Sak_PickupKnife(skU,skTar)
+            elseif Condition_Base(OwnerOf(skU),skTar) and UnitIsAlive(skTar) then
+                call myCustomDamage(skU,skTar,30.+0.5*I2R(GetHeroAgi(skU,true)),true,false,null,null,null)
+                call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skTx,skTy,55.,GetRandomReal(0.,360.),0.60)
             endif
         else
             call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Нет цели или кинжала рядом с точкой.","No target or knife near the point."))
-            call SetAbilityRemainingCooldown(GetUnitAbility(skU,'SkE1'),0.)
+            call Sak_ResetECd(skU)
             call SetWidgetMana(skU,GetWidgetMana(skU)+I2R(40+10*skLv))
         endif
         set skBestK=null
         set skBestU=null
         set skTar=null
     elseif skAb=='SkR1' then
+        if LoadReal(HH,skUid,StringHash("SakTimer"))<3.0 then
+            call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно Времени (мин. 3.0 сек.).","Not enough Time (min. 3.0s)."))
+            call Sak_ResetAbilCd(skU,'SkR1')
+            call SetWidgetMana(skU,GetWidgetMana(skU)+I2R(80+20*skLv))
+            set skU=null
+            return
+        endif
+        call Sak_AddTimer(skU,-3.0)
+        call Sak_GrantInvuln(skU,0.6)
         call Sak_PlaySnd(5347)
         call Sak_PlaySnd(5361)
         set skOldF=GetUnitFacing(skU)
@@ -311230,11 +313200,17 @@ function SakuyaCast takes nothing returns nothing
         endif
         set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkCaster.mdl",skX,skY)
         call DestroyEffect(skEff)
+        call Sak_FxTimed("Others\\clockwisetimer.mdx",skX,skY,18.,0.,1.10,0.65)
+        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skX,skY,55.,0.,0.75)
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,0.,1.00)
         call SetUnitX(skU,skCx)
         call SetUnitY(skU,skCy)
         set skEff=AddSpecialEffect("Abilities\\Spells\\NightElf\\Blink\\BlinkTarget.mdl",skCx,skCy)
         call DestroyEffect(skEff)
         set skEff=null
+        call Sak_FxTimed("Others\\clockwisetimer.mdx",skCx,skCy,18.,0.,1.10,0.65)
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skCx,skCy,55.,0.,1.00)
+        call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skCx,skCy,25.,0.,0.75)
         set skPct=0.05+0.05*I2R(skLv)
         call SetWidgetLife(skU,RMinBJ(GetUnitMaxLife(skU),GetWidgetLife(skU)+GetUnitMaxLife(skU)*skPct))
         call SetWidgetMana(skU,RMinBJ(GetUnitMaxMana(skU),GetWidgetMana(skU)+GetUnitMaxMana(skU)*skPct))
@@ -311243,17 +313219,19 @@ function SakuyaCast takes nothing returns nothing
         else
             set skAng=skOldF*bj_DEGTORAD
         endif
-        call Sak_LaunchRFan(skU,skCx,skCy,skAng,skLv)
+        call Sak_LaunchRFan(skU,skCx,skCy,skAng,skLv,1.0)
+        call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkR1')
         if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
             set skI=0
             loop
-                exitwhen skI>=20
-                call SaveReal(HH,skUid,1000+skI,skX)
-                call SaveReal(HH,skUid,1100+skI,skY)
-                call SaveReal(HH,skUid,1200+skI,skOldF)
+                exitwhen skI>=200
+                call SaveReal(HH,skUid,2000+skI,skX)
+                call SaveReal(HH,skUid,2200+skI,skY)
+                call SaveReal(HH,skUid,2400+skI,skOldF)
+                call SaveInteger(HH,skUid,2600+skI,0)
                 set skI=skI+1
             endloop
-            call SaveInteger(HH,skUid,StringHash("SakHistCnt"),20)
+            call SaveInteger(HH,skUid,StringHash("SakHistCnt"),200)
             call SaveInteger(HH,skUid,StringHash("SakHistIdx"),0)
             call SaveReal(HH,skUid,StringHash("SakCloneX"),skX)
             call SaveReal(HH,skUid,StringHash("SakCloneY"),skY)
@@ -311263,26 +313241,34 @@ function SakuyaCast takes nothing returns nothing
                 call SetSpecialEffectPosition(skClone,skX,skY)
                 call SetSpecialEffectZ(skClone,0.)
                 call SetSpecialEffectYaw(skClone,skOldF)
+                call SetSpecialEffectAnimationByIndex(skClone,0)
+                call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),0)
                 set skClone=null
             endif
-            call Sak_LaunchRFan(skU,skX,skY,skAng+bj_PI,skLv)
+            call Sak_LaunchRFan(skU,skX,skY,skAng+bj_PI,skLv,0.5)
         endif
     elseif skAb=='SkT1' then
         set skDur=LoadReal(HH,skUid,StringHash("SakTimer"))
-        if skDur<1.0 then
-            call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно секунд таймера (мин. 1 сек.).","Not enough timer seconds (min. 1s)."))
-            call SetAbilityRemainingCooldown(GetUnitAbility(skU,'SkT1'),0.)
+        if skDur<2.0 then
+            call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно Времени (мин. 2.0 сек.).","Not enough Time (min. 2.0s)."))
+            call Sak_ResetAbilCd(skU,'SkT1')
             call SetWidgetMana(skU,GetWidgetMana(skU)+250.)
         else
             call Sak_PlaySnd(5345)
             call Sak_PlaySnd(5351)
+            call Sak_SpawnTsDome(skU,skX,skY)
+            call Sak_FxTimed("Hit\\TimeIceField.mdx",skX,skY,20.,0.,2.80,0.90)
+            call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skX,skY,65.,0.,1.60)
+            call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,30.,0.,2.40)
             call SaveReal(HH,skUid,StringHash("SakTimer"),0.)
             call SaveBoolean(HH,skUid,StringHash("SakTsOn"),true)
+            call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+            call Sak_ClearDProjs(skU)
             call SaveReal(HH,skUid,StringHash("SakTsLeft"),skDur)
+            call SaveInteger(HH,skUid,StringHash("SakT2CastCnt"),0)
             call SaveReal(HH,skUid,StringHash("SakTsX"),skX)
             call SaveReal(HH,skUid,StringHash("SakTsY"),skY)
-            call TSE_StartArea(skU,skDur,skX,skY,1200.)
-            call SetUnitMoveSpeed(skU,GetUnitDefaultMoveSpeed(skU)*2.0)
+            call TSE_StartArea(skU,skDur,skX,skY,1500.)
             if GetUnitAbilityLevel(skU,'SkT2')==0 then
                 call UnitAddAbility(skU,'SkT2')
             endif
@@ -311292,32 +313278,86 @@ function SakuyaCast takes nothing returns nothing
             if not IsUnitAbilityVisible(skU,'SkT2') then
                 call ShowUnitAbility(skU,'SkT2',true)
             endif
+            call Sak_UpdateBoard(skU)
         endif
     elseif skAb=='SkT2' then
-        call Sak_PlaySnd(5349)
-        set skTar=GetSpellTargetUnit()
-        if skTar!=null then
-            call Sak_LaunchT2(skU,skTar,0.)
-            if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
-                call Sak_LaunchT2(skU,skTar,0.392699)
+        if LoadInteger(HH,skUid,StringHash("SakT2CastCnt"))>=3 then
+            call DisplayTimedWarningMessage(OwnerOf(skU),3.,Lng("Достигнут предел колец (3 за остановку времени).","Ring limit reached (3 per Time Stop)."))
+            call Sak_ResetAbilCd(skU,'SkT2')
+        else
+            call Sak_PlaySnd(5349)
+            set skTar=GetSpellTargetUnit()
+            if skTar!=null then
+                call SaveInteger(HH,skUid,StringHash("SakT2CastCnt"),LoadInteger(HH,skUid,StringHash("SakT2CastCnt"))+1)
+                set skRing=LoadInteger(HH,GetHandleId(skTar),4100+PId(OwnerOf(skU)))+1
+                if skRing>3 then
+                    set skRing=3
+                endif
+                call SaveInteger(HH,GetHandleId(skTar),4100+PId(OwnerOf(skU)),skRing)
+                set skStun=0.5*I2R(skRing)
+                call Sak_LaunchT2(skU,skTar,0.,1.0,skStun)
+                if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
+                    call Sak_LaunchT2(skU,skTar,0.392699,0.5,skStun)
+                endif
             endif
+            set skTar=null
         endif
-        set skTar=null
     elseif skAb=='SkF1' then
-        if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
-            call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
-            call Sak_PlaySnd(5365)
-            call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен.","|cFF00A5FFTime Paradox|r OFF."))
+        if GetHeroLevel(skU)<16 then
+            call DisplayTimedWarningMessage(OwnerOf(skU),3.,Lng("Time Paradox доступен с 16 уровня.","Time Paradox requires level 16."))
+            call Sak_ResetAbilCd(skU,'SkF1')
+        elseif LoadBoolean(HH,skUid,StringHash("SakParadox")) then
+            if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+                call DisplayTimedWarningMessage(OwnerOf(skU),3.,Lng("Нельзя выключить F во время остановки времени.","Cannot turn off F during Time Stop."))
+                call Sak_ResetAbilCd(skU,'SkF1')
+            else
+                call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                call Sak_PlaySnd(5365)
+                call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен.","|cFF00A5FFTime Paradox|r OFF."))
+                call Sak_UpdateBoard(skU)
+            endif
         else
             if LoadReal(HH,skUid,StringHash("SakTimer"))<0.5 and not LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
-                call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно секунд таймера (мин. 0.5 сек.).","Not enough timer seconds (min. 0.5s)."))
-                call SetAbilityRemainingCooldown(GetUnitAbility(skU,'SkF1'),0.)
+                call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно Времени (мин. 0.5 сек.).","Not enough Time (min. 0.5s)."))
+                call Sak_ResetAbilCd(skU,'SkF1')
             else
                 call SaveBoolean(HH,skUid,StringHash("SakParadox"),true)
+                if LoadBoolean(HH,skUid,StringHash("SakDOn")) then
+                    call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+                    call Sak_ClearDProjs(skU)
+                endif
                 call Sak_PlaySnd(5365)
+                call Sak_FxTimed("Others\\clockwisetimer.mdx",skX,skY,18.,0.,1.40,0.70)
+                call Sak_FxTimed("blue--zhendi.mdx",skX,skY,15.,0.,1.10,0.60)
+                call Sak_FxTimed("Hit\\TimeIce.mdx",skX,skY,40.,0.,0.75,0.60)
                 call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r включён.","|cFF00A5FFTime Paradox|r ON."))
+                call Sak_UpdateBoard(skU)
             endif
         endif
+    elseif skAb=='SkD1' then
+        if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
+            call DisplayTimedWarningMessage(OwnerOf(skU),3.,Lng("Личный квадрат недоступен во время остановки времени.","Private Square is disabled during Time Stop."))
+            call Sak_ResetAbilCd(skU,'SkD1')
+        elseif LoadBoolean(HH,skUid,StringHash("SakDOn")) then
+            call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
+            call Sak_ClearDProjs(skU)
+            call Sak_PlaySnd(5367)
+            call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFЛичный квадрат (D)|r выключен.","|cFF00A5FFPrivate Square (D)|r OFF."))
+            call Sak_UpdateBoard(skU)
+        else
+            if LoadReal(HH,skUid,StringHash("SakTimer"))<0.5 then
+                call DisplayTimedWarningMessage(OwnerOf(skU),4.,Lng("Недостаточно Времени (мин. 0.5 сек.).","Not enough Time (min. 0.5s)."))
+                call Sak_ResetAbilCd(skU,'SkD1')
+            else
+                call SaveBoolean(HH,skUid,StringHash("SakDOn"),true)
+                call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                call Sak_PlaySnd(5367)
+                call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFЛичный квадрат (D)|r включён.","|cFF00A5FFPrivate Square (D)|r ON."))
+                call Sak_UpdateBoard(skU)
+            endif
+        endif
+    elseif skAb=='SkG1' then
+        call Sak_CastG(skU,GetSpellTargetX(),GetSpellTargetY(),skLv)
     endif
     set skU=null
 endfunction
@@ -311333,13 +313373,21 @@ endfunction
 function SakuyaInit takes nothing returns nothing
     local trigger skTrg=CreateTrigger()
     local trigger skEnt=CreateTrigger()
+    local trigger skOrd=CreateTrigger()
+    local trigger skDmg=CreateTrigger()
     call TSE_AddExemptType('HSak')
     call TriggerRegisterAnyUnitEventBJ(skTrg,EVENT_PLAYER_UNIT_SPELL_EFFECT)
     call TriggerAddAction(skTrg,function SakuyaCast)
     call TriggerRegisterEnterRectSimple(skEnt,bj_mapInitialPlayableArea)
     call TriggerAddAction(skEnt,function SakuyaEnter)
+    call TriggerRegisterAnyUnitEventBJ(skOrd,EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER)
+    call TriggerAddAction(skOrd,function Sak_TsWalkOrder)
+    call TriggerRegisterAnyUnitEventBJ(skDmg,EVENT_PLAYER_UNIT_DAMAGED)
+    call TriggerAddAction(skDmg,function Sak_OnDamage)
     set skTrg=null
     set skEnt=null
+    set skOrd=null
+    set skDmg=null
 endfunction
 
 function Iori_OriginalCaster takes hashtable ioriTable,integer ioriKey,integer ioriSlot returns unit
@@ -328356,7 +330404,7 @@ call LANG_A('KaAG',3,0,"Vasavi Shakti is ready. There are two types of use avail
 call LANG_A('A2DC',1,0,"Gives 7 ammo at the start of the level. Used for R and T Sinon, health restoration from them is 60% effective. The last ammo is always overcharged.|nCritical damage can work simultaneously from different sources, but no more than 2, and one of the items has a double chance of crit.|nDouble chance pr"+"iority: Yamato -> Fully assembled jump swords -> Tempered Sword -> All other modifiers.|n|nPressing it reloads the clip, adding +3 ammo and speeding up Sinon.|n|n • |c00007cceSniper Backstab:|r Hitting in the back deals additional damage.|n|n|cFF00A5FFSupercharge: +20% of enemy's missing HP.|nHast"+"e: 35% for 5 sec.|nBackstab: +15%|nAoE: 350|r|n|cFF00A5FFCooldown: 25 seconds|r")
 call LANG_A('SNW2',1,0,"|cFF00A5FFCancels Sinon W.|r")
 call LANG_A('A222',0,0,"Speed boost from Sinon's magazine reload.")
-call LANG_A('SNT1',0,0,"Fragility on target. Display")
+call LANG_A('SNX1',0,0,"Fragility on target. Display")
 call LANG_A('SNT2',0,0,"Fragility on target. Damage")
 call LANG_A('IcT0',1,0,"|cFF00A5FFChoice of Ichigo Kurosaki's development path. Replaces the ultimate permanently.|r")
 call LANG_A('IcT0',3,0,"|cFF00A5FFChoice of Ichigo Kurosaki's development path. Replaces the ultimate permanently.|r")
@@ -329366,8 +331414,8 @@ call LANG_A('ToEc',1,3,"The fly fires two green Ceros side by side: a wide beam 
 call LANG_A('ToEc',1,4,"The fly fires two green Ceros side by side: a wide beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 9*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200, width 450|nStun: 2.5 sec.|nCooldown: 16 sec.|r")
 call LANG_A('ToEc',2,0,"Double Cero, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('ToEc',3,0,"The fly fires two green Ceros side by side: a wide beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200, width 450|nStun: 2.5 sec.|nCooldown: 16 sec.|r")
-call LANG_A('SnT1',1,0,"Bankai: a bud around Hirako releases a mist (W ends). The mask is not spent. Every second everyone in the mist except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd second, a \"!\" above them before that); on the first confusion the target drops its order a"+"nd uses a random ability at the nearest \"enemy\" (looks for a ready one for up to 2 sec., orders do not go through meanwhile). All damage of the confused to Hirako's enemies is dealt by Hirako himself. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FF|nMist AoE: 1400 (grows over 1 sec.)|n"+"Duration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round start)|r")
-call LANG_A('SnT1',3,0,"Bankai: a bud around Hirako releases a mist (W ends). The mask is not spent. Every second everyone in the mist except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd second, a \"!\" above them before that); on the first confusion the target drops its order a"+"nd uses a random ability at the nearest \"enemy\" (looks for a ready one for up to 2 sec., orders do not go through meanwhile). All damage of the confused to Hirako's enemies is dealt by Hirako himself. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FF|nMist AoE: 1400 (grows over 1 sec.)|n"+"Duration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round start)|r")
+call LANG_A('SnT1',1,0,"Bankai: a bud releases mist (W ends), mask is not spent. Every sec. everyone inside except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd sec., \"!\" before that). On first confusion, the target drops its order and casts a random skill at the nearest \"enem"+"y\" (searches up to 2 sec., orders blocked). Damage by confused units to Hirako's enemies is credited to Hirako. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FFMist AoE: 1400 (over 1 sec.)|nDuration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round s"+"tart)|r")
+call LANG_A('SnT1',3,0,"Bankai: a bud releases mist (W ends), mask is not spent. Every sec. everyone inside except Hirako is confused: enemies look like allies and vice versa (Hirako's allies from the 3rd sec., \"!\" before that). On first confusion, the target drops its order and casts a random skill at the nearest \"enem"+"y\" (searches up to 2 sec., orders blocked). Damage by confused units to Hirako's enemies is credited to Hirako. No effect under Imagine Breaker or Clear Sky.|n|n|cFF00A5FFMist AoE: 1400 (over 1 sec.)|nDuration: 6 sec.|nConfusion: 1.2 sec.|nCast time: +0.3 sec.|nCooldown: 60 sec. (10 sec. at round s"+"tart)|r")
 call LANG_A('SnTc',0,0,"Cancel Bankai (|cffffcc00T|r)")
 call LANG_A('SnTc',1,0,"|cFF00A5FFEnds the bankai early: the bud opens, the mist fades. Available 2 sec. after the start.|r")
 call LANG_A('SnD1',1,0,"Hirako spins Sakanade by its ring: a wave of scent around him. Nearby enemies take damage and are briefly inverted: their movement and turning go the opposite way.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 400|nInversion: 1.25 sec.|nCooldown: 20 sec.|r")
@@ -329839,35 +331887,70 @@ call LANG_A('GyW1',1,2,"Guy leaps onto the enemy and strikes six times from diff
 call LANG_A('GyW1',1,3,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
 call LANG_A('GyW1',1,4,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
 call LANG_A('GyW1',3,0,"Guy leaps onto the enemy and strikes six times from different sides, ending with a knockback kick. Guy is invulnerable during the combo and the target is held.|n|n|cFF00A5FFDamage: 50 + 2/3/4/5/6×STR|nRange: 600|nKnockback: 300|nCooldown: 20 sec.|r")
-call LANG_A('SkQ1',1,0,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 1.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 9 sec.|r")
-call LANG_A('SkQ1',1,1,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 2×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 8 sec.|r")
-call LANG_A('SkQ1',1,2,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 2.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 7 sec.|r")
-call LANG_A('SkQ1',1,3,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 3×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 6 sec.|r")
-call LANG_A('SkQ1',1,4,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 5 sec.|r")
-call LANG_A('SkQ1',3,0,"Throws a knife in a straight line; at max range or upon hitting an enemy, the knife drops to the ground (can be picked up). [In development]|n|n|cFF00A5FFDamage: 40 + 1.5/2/2.5/3/3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 850|nCooldown: 9/8/7/6/5 sec.|r")
-call LANG_A('SkW1',1,0,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 14 sec.|r")
-call LANG_A('SkW1',1,1,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 12.5 sec.|r")
-call LANG_A('SkW1',1,2,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 11 sec.|r")
-call LANG_A('SkW1',1,3,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 9.5 sec.|r")
-call LANG_A('SkW1',1,4,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 8 sec.|r")
-call LANG_A('SkW1',3,0,"Scatters 4 knives around herself (no damage). [In development]|n|n|cFF00A5FFRange: 500|nCooldown: 14/12.5/11/9.5/8 sec.|r")
-call LANG_A('SkE1',1,0,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 14 sec.|r")
-call LANG_A('SkE1',1,1,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 12 sec.|r")
-call LANG_A('SkE1',1,2,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 10 sec.|r")
-call LANG_A('SkE1',1,3,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 8 sec.|r")
-call LANG_A('SkE1',1,4,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 6 sec.|r")
-call LANG_A('SkE1',3,0,"Teleports to the target (ally, enemy, or knife). Picking up a knife resets this ability's cooldown. [In development]|n|n|cFF00A5FFRange: 750|nCooldown: 14/12/10/8/6 sec.|r")
-call LANG_A('SkR1',1,0,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 10"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 28 sec.|r")
-call LANG_A('SkR1',1,1,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 15"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 25 sec.|r")
-call LANG_A('SkR1',1,2,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 20"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 3×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 22 sec.|r")
-call LANG_A('SkR1',1,3,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 25"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 3.5×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 19 sec.|r")
-call LANG_A('SkR1',1,4,"Passive: Sakuya has a timer (max 12 sec.) that charges over time and when dealing damage; it is spent on certain abilities. An afterimage follows her 4 seconds behind.|nActive: recalls Sakuya to the afterimage's position, throwing a fan of knives (spawning a knife under hit targets) and restoring 30"+"% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 4×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 16 sec.|r")
-call LANG_A('SkR1',3,0,"Passive: 12 sec. timer and 4-sec. delayed afterimage. Active: recalls to afterimage, throws a fan of knives, and restores 10/15/20/25/30% max HP and MP. [In development]|n|n|cFF00A5FFFan Damage: 2/2.5/3/3.5/4×|r|c0055FF55AGI|r|n|cFF00A5FFRange: 750|nCooldown: 28/25/22/19/16 sec.|r")
-call LANG_A('SkT1',1,0,"Stops time in a wide radius, spending accumulated timer seconds 1:1 to sustain it; cannot be cancelled early. Inside the zone, Sakuya gains 2x movement speed (exceeding the speed limit) and T swaps to T2. Does not affect Remilia Scarlet or units with strong Time Stop resistance. [In development]|n|n"+"|cFF00A5FFAoE: 1200|nCooldown: 70 sec.|r")
-call LANG_A('SkT1',3,0,"Stops time in a wide radius, spending accumulated timer seconds 1:1; swaps T to T2 and grants 2x MS. Does not affect Remilia Scarlet or units with strong Time Stop resistance. [In development]|n|n|cFF00A5FFAoE: 1200|nCooldown: 70 sec.|r")
-call LANG_A('SkT2',1,0,"During Time Stop, scatters knives around the target every 2 sec.; when Time Stop ends, the knives fly into the target with a stun and drop knives on the ground. [In development]|n|n|cFF00A5FFDamage: 3×|r|c0055FF55AGI|r|n|cFF00A5FFStun: 1.5 sec.|nRange: 900|nCooldown: 2 sec.|r")
-call LANG_A('SkD1',1,0,"Passive: -30% max HP permanently; defensive effects (breakers, Medusa, Vongola Storm, etc.) expire 50% faster. Picking up a knife deals AoE damage around Sakuya. [In development]|n|n|cFF00A5FFPickup Damage: 1.5×|r|c0055FF55AGI|r|n|cFF00A5FFAoE: 350|r")
-call LANG_A('SkF1',1,0,"Toggleable ability (available from level 15, spends timer): Sakuya's afterimage begins copying knife throws from Q, W, R (on R, the clone swaps positions early without the 4 sec. delay), and T2. [In development]|n|n|cFF00A5FFCooldown: 1 sec.|r")
+call LANG_A('SkQ1',0,0,"Knife Throw, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',0,1,"Knife Throw, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',0,2,"Knife Throw, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',0,3,"Knife Throw, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',0,4,"Knife Throw, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',1,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 9 sec.|r")
+call LANG_A('SkQ1',1,1,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 8 sec.|r")
+call LANG_A('SkQ1',1,2,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 7 sec.|r")
+call LANG_A('SkQ1',1,3,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 6 sec.|r")
+call LANG_A('SkQ1',1,4,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 5 sec.|r")
+call LANG_A('SkQ1',2,0,"Knife Throw, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+call LANG_A('SkQ1',3,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5\\2\\2.5\\3\\3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 9\\8\\7\\6\\5 sec.|r")
+call LANG_A('SkW1',0,0,"Knife Scatter, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',0,1,"Knife Scatter, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',0,2,"Knife Scatter, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',0,3,"Knife Scatter, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',0,4,"Knife Scatter, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',1,0,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 14 sec.|r")
+call LANG_A('SkW1',1,1,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 12.5 sec.|r")
+call LANG_A('SkW1',1,2,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 11 sec.|r")
+call LANG_A('SkW1',1,3,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 9.5 sec.|r")
+call LANG_A('SkW1',1,4,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 8 sec.|r")
+call LANG_A('SkW1',2,0,"Knife Scatter, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('SkW1',3,0,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 14\\12.5\\11\\9.5\\8 sec.|r")
+call LANG_A('SkE1',0,0,"Spatial Blink, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',0,1,"Spatial Blink, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',0,2,"Spatial Blink, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',0,3,"Spatial Blink, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',0,4,"Spatial Blink, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',1,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 9 sec.|r")
+call LANG_A('SkE1',1,1,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 7 sec.|r")
+call LANG_A('SkE1',1,2,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 5 sec.|r")
+call LANG_A('SkE1',1,3,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 3 sec.|r")
+call LANG_A('SkE1',1,4,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 1 sec.|r")
+call LANG_A('SkE1',2,0,"Spatial Blink, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+call LANG_A('SkE1',3,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 9\\7\\5\\3\\1 sec.|r")
+call LANG_A('SkR1',0,0,"Private Square, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',0,1,"Private Square, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',0,2,"Private Square, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',0,3,"Private Square, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',0,4,"Private Square, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',1,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 10% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10%|nRange: 750|nCooldown: 28 sec.|r")
+call LANG_A('SkR1',1,1,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 15% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 15%|nRange: 750|nCooldown: 25 sec.|r")
+call LANG_A('SkR1',1,2,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 20% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 20%|nRange: 750|nCooldown: 22 sec.|r")
+call LANG_A('SkR1',1,3,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 25% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 25%|nRange: 750|nCooldown: 19 sec.|r")
+call LANG_A('SkR1',1,4,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 30% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 30%|nRange: 750|nCooldown: 16 sec.|r")
+call LANG_A('SkR1',2,0,"Private Square, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('SkR1',3,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring HP/MP, and throwing a 5-knife fan."+"|n|n|cFF00A5FF|nFan Damage: 2\\2.5\\3\\3.5\\4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10\\15\\20\\25\\30%|nRange: 750|nCooldown: 28\\25\\22\\19\\16 sec.|r")
+call LANG_A('SkT1',1,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
+call LANG_A('SkT1',2,0,"Sakuya's World, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
+call LANG_A('SkT1',3,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
+call LANG_A('SkT2',1,0,"During Time Stop, up to 3 times scatters a ring of knives around the target. When Time Stop ends, the knives fly into the target, stunning it (based on ring count) and dropping knives on the ground.|n|n|cFF00A5FF|nRing Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nStun: 0.5\\1\\1.5 sec.|nRange: 900|nCooldo"+"wn: 2 sec.|r")
+call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -30% max HP and protective buffs expi"+"re 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.2 sec. Time and up to 5 stacks of +2% movement speed for 3 sec.|n|n|cFF00A5"+"FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
+call LANG_A('SkF1',1,0,"Active (lvl 16+): toggleable mode (drains 0.5 sec. Time/sec, cannot turn off during T, incompatible with D). Sakuya's clone copies Q, W, R (instant swap without 4 sec. delay), and T2 for 50% damage.|n|nTime Paradox (Passive, lvl 16+, 60 sec. CD): on lethal damage, prevents death (min. 15% HP), grant"+"s 1 sec. invulnerability, swaps with clone, and fires a 50% damage echo of the last cast (Q/W/R).|n|n|cFF00A5FF|nCooldown: 1 sec.|r")
+call LANG_A('SkG1',0,0,"Inscribe Red Soul, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
+call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
+call LANG_A('SkG1',0,2,"Inscribe Red Soul, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
+call LANG_A('SkG1',0,3,"Inscribe Red Soul, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
+call LANG_A('SkG1',0,4,"Soul Sculpture, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
+call LANG_A('SkG1',1,0,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDam"+"age per slash: 18 + 12% AD|nDash range: 700|nCooldown: 12 sec.|r")
+call LANG_A('SkG1',1,1,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 26 + 12% AD|nDash range: 700|nCooldown: 11 sec.|r")
+call LANG_A('SkG1',1,2,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 34 + 12% AD|nDash range: 700|nCooldown: 10 sec.|r")
+call LANG_A('SkG1',1,3,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 42 + 12% AD|nDash range: 700|nCooldown: 9 sec.|r")
+call LANG_A('SkG1',1,4,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. Targets below 25%"+" HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 50 + 12% AD|nDash range: 700|nCooldown: 8 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
@@ -329883,6 +331966,8 @@ call LANG_It('I004',1,"Sage Robe")
 call LANG_It('I004',2,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I004',3,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I005',0,"Shoes of Agility")
+endfunction
+function LANG_Data89 takes nothing returns nothing
 call LANG_It('I005',1,"Shoes of Agility")
 call LANG_It('I006',0,"Boots of Agility")
 call LANG_It('I006',1,"Boots of Agility")
@@ -329918,8 +332003,6 @@ call LANG_It('I00D',2,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP re
 call LANG_It('I00D',3,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP recovery efficiency by 15%. |n|nAbility: \"Extreme Recovery\" - Instantly restores the target 20% of their Max HP. Using -itemsc, you can target allies.|n|nRange: 200|nCD: 30 sec.")
 call LANG_It('I00E',0,"Upgrade Item")
 call LANG_It('I00E',1,"Upgrade Item")
-endfunction
-function LANG_Data89 takes nothing returns nothing
 call LANG_It('I00E',2,"Upgrade Item")
 call LANG_It('I00E',3,"Upgrade Item")
 call LANG_It('I00F',0,"Vongola Mist Ring, Rank D")
@@ -330035,6 +332118,8 @@ call LANG_It('I016',1,"Vongola Thunder Ring, Rank A")
 call LANG_It('I016',2,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
 call LANG_It('I016',3,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
 call LANG_It('I017',0,"Vongola Thunder Ring")
+endfunction
+function LANG_Data90 takes nothing returns nothing
 call LANG_It('I017',1,"Vongola Thunder Ring")
 call LANG_It('I017',2,"Increase |c0077FFFFINT|r by 25, DEF by 10 and HP by 1100.")
 call LANG_It('I017',3,"Increase |c0077FFFFINT|r by 25, DEF by 10 and HP by 1100.")
@@ -330070,8 +332155,6 @@ call LANG_It('I01F',0,"Boots of Speed")
 call LANG_It('I01F',1,"Boots of Speed")
 call LANG_It('I01F',2,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
 call LANG_It('I01F',3,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
-endfunction
-function LANG_Data90 takes nothing returns nothing
 call LANG_It('I01G',0,"Boots of Speed (Recipe)")
 call LANG_It('I01G',1,"Boots of Speed (Recipe)")
 call LANG_It('I01G',2,"Speed up the movement of the hero by 100, DEF by 5 and |c00FFFF66AllStat|r by 15|n|nRequires: Walking Boots, Vongola Gloves, Recipe.")
@@ -330187,6 +332270,8 @@ call LANG_It('I028',1,"Gift :)")
 call LANG_It('I028',2,"A gift, a secret inside... :)")
 call LANG_It('I028',3,"A gift, a secret inside... :)")
 call LANG_It('I029',0,"Gift :)")
+endfunction
+function LANG_Data91 takes nothing returns nothing
 call LANG_It('I029',1,"Gift :)")
 call LANG_It('I029',2,"A gift, a secret inside... :)")
 call LANG_It('I029',3,"A gift, a secret inside... :)")
@@ -330222,8 +332307,6 @@ call LANG_It('I02H',0,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',1,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',2,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02H',3,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
-endfunction
-function LANG_Data91 takes nothing returns nothing
 call LANG_It('I02I',0,"Sealed Hell Ring: \"Soul Eater\"")
 call LANG_It('I02I',1,"Sealed Hell Ring: \"Soul Eater\"")
 call LANG_It('I02I',2,"Increases attack by 35, AS by 30%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
@@ -330339,6 +332422,8 @@ call LANG_It('I038',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125.
 call LANG_It('I039',0,"Lucky Box")
 call LANG_It('I039',1,"Lucky Box")
 call LANG_It('I039',2,"When opened, 1 random items drop.")
+endfunction
+function LANG_Data92 takes nothing returns nothing
 call LANG_It('I039',3,"When opened, 1 random items drop.")
 call LANG_It('I03A',0,"Alastor")
 call LANG_It('I03A',1,"Alastor")
@@ -330374,8 +332459,6 @@ call LANG_It('I03H',2,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03H',3,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03I',0,"Vongola Gloves Level 3")
 call LANG_It('I03I',1,"Vongola Gloves Level 3")
-endfunction
-function LANG_Data92 takes nothing returns nothing
 call LANG_It('I03I',2,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I03I',3,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I03J',0,"Vongola Gloves Level 4")
@@ -330491,6 +332574,8 @@ call LANG_It('IBS1',3,"Increases HP and MP by 2000, MP regeneration by 100%, MP 
 call LANG_It('I044',0,"Seal of the Elements")
 call LANG_It('I044',1,"Seal of the Elements")
 call LANG_It('I044',2,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage.|nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCool"+"down: 12 sec.")
+endfunction
+function LANG_Data93 takes nothing returns nothing
 call LANG_It('I044',3,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage. |nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCoo"+"ldown: 12 sec.")
 call LANG_It('I045',0,"Seal of the Elements (Recipe)")
 call LANG_It('I045',1,"Seal of the Elements (Recipe)")
@@ -330526,8 +332611,6 @@ call LANG_It('I04B',2,"Increases damage dealt by 40, reduces DEF of enemies with
 call LANG_It('I04B',3,"Increases damage dealt by 40, reduces DEF of enemies within 500 by 9, |c00FFFF66AllStat|r by 9.")
 call LANG_It('I04C',0,"Hell Ring: \"666\", Rank A")
 call LANG_It('I04C',1,"Hell Ring: \"666\", Rank A")
-endfunction
-function LANG_Data93 takes nothing returns nothing
 call LANG_It('I04C',2,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I04C',3,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I04D',0,"Sealed Hell Ring: \"666\"")
@@ -330643,6 +332726,8 @@ call LANG_It('I054',1,"Ice Boots")
 call LANG_It('I054',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
 call LANG_It('I054',3,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
 call LANG_It('I055',0,"Ice Boots (Recipe)")
+endfunction
+function LANG_Data94 takes nothing returns nothing
 call LANG_It('I055',1,"Ice Boots (Recipe)")
 call LANG_It('I055',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.|n"+"|nRequires: Boots of Speed, Medal of Courage, Ice Sphere, Recipe.")
 call LANG_It('I055',3,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.|n"+"|nRequires: Boots of Speed, Medal of Courage, Ice Sphere, Recipe.")
@@ -330678,8 +332763,6 @@ call LANG_It('I05D',0,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',1,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',2,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
 call LANG_It('I05D',3,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
-endfunction
-function LANG_Data94 takes nothing returns nothing
 call LANG_It('I05E',0,"Sun Mare Ring, Rank B")
 call LANG_It('I05E',1,"Sun Mare Ring, Rank B")
 call LANG_It('I05E',2,"Increase |c00FF5555STR|r by 20 HP regen: 12% of |c0077FFFFINT|r.")
@@ -330795,6 +332878,8 @@ call LANG_It('I065',3,"Increase |c00FF5555STR|r by 35, MS increase by 10%, reduc
 call LANG_It('I066',0,"Security Droid mk.III")
 call LANG_It('I066',1,"Security Droid mk.III")
 call LANG_It('I066',2,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
+endfunction
+function LANG_Data95 takes nothing returns nothing
 call LANG_It('I066',3,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 call LANG_It('I067',0,"Security Droid mk.III (Recipe)")
 call LANG_It('I067',1,"Security Droid mk.III (Recipe)")
@@ -330830,8 +332915,6 @@ call LANG_It('I06G',2,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06G',3,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06H',0,"Saiyan Armor")
 call LANG_It('I06H',1,"Saiyan Armor")
-endfunction
-function LANG_Data95 takes nothing returns nothing
 call LANG_It('I06H',2,"Increase DEF by 10")
 call LANG_It('I06H',3,"Increase DEF by 10")
 call LANG_It('I06I',0,"Scouter")
@@ -330947,6 +333030,8 @@ call LANG_It('ISDi',0,"Death Scythe")
 call LANG_It('ISDi',1,"Death Scythe")
 call LANG_It('ISDi',2,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 call LANG_It('ISDi',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
+endfunction
+function LANG_Data96 takes nothing returns nothing
 call LANG_It('I1S4',0,"Onizuka Set")
 call LANG_It('I1S4',1,"Onizuka Set")
 call LANG_It('I1S4',2,"Increase |c00FFFF66AllStat|r by 25, HP by 600, DMG by 80, AS by 50%, Regen MP by 50%.|nPassive: Dealing damage over 30 deals an additional 0.2*|c00FFFF66AllStat|r (Chaos Damage/Blockable) and slows Regen HP by 25% for 5 seconds. (does not work with Yukirin Clock), restores 0.5% Max HP/MP to the wear"+"er. CD: 1 sec.|nActive: Reduces passive cooldown to 0.2 for 5 seconds. CD: 20 sec")
@@ -330982,8 +333067,6 @@ call LANG_It('IBSR',3,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80
 call LANG_It('IAoF',0,"Heart of Fafnir")
 call LANG_It('IAoF',1,"Heart of Fafnir")
 call LANG_It('IAoF',2,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
-endfunction
-function LANG_Data96 takes nothing returns nothing
 call LANG_It('IAoF',3,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
 call LANG_It('IAFR',0,"Heart of Fafnir (Recipe)")
 call LANG_It('IAFR',1,"Heart of Fafnir (Recipe)")
@@ -331099,6 +333182,8 @@ call LANG_U('H00J',3,"Luffy - A carefree guy who loves to eat and dreams of beco
 call LANG_U('H00K',3,"Enel, the god of Skypiea, ate the fruit \"Goro Goro no Mi\" and became a \"lightning man\".|n|nRole: Caster, Assassin, Exhauster, Nuker|n|n")
 call LANG_U('H00L',3,"Rob Luchi is the strongest of the CP9, became an agent at the age of 12, ate the Neko Neko no Mi Devil Fruit.|n|nRole: Caster, Carry, Exhauster|n|n")
 call LANG_U('H00M',3,"\"Roronoa Zoro\" is a pirate hunter who has mastered the 3x \"Suntoryu\" sword style and dreams of becoming the strongest swordsman in the world.|n|nRole: Caster, Assassin, Durable, Swordsman|n|n")
+endfunction
+function LANG_Data97 takes nothing returns nothing
 call LANG_U('H00N',3,"Marman is an arcaboleno of fog, before receiving it he was the strongest psionicist and psychic.|n|nRole: Caster, Disabler, Exhauster|n|n")
 call LANG_U('H00O',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
 call LANG_U('H00P',3,"Gekko Moria, a former shichibukai, ate the fruit \"Kage Kage no Mi\" allowing him to control shadows.|n|nRole: Caster, Exhauster, Disabler|n|n")
@@ -331134,8 +333219,6 @@ call LANG_U('H01M',3,"Dante is a legendary demon hunter. The son of the demon Sp
 call LANG_U('H01N',3,"Dante is the main protagonist of the Devil May Cry series. The son of the demon Sparda and the earthly woman Eve. He has an older twin brother Virgil. Dante is none other than a demon hunter; he is chasing those who killed his mother and enslaved his brother.")
 call LANG_U('H01R',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
 call LANG_U('H01S',0,"Dante")
-endfunction
-function LANG_Data97 takes nothing returns nothing
 call LANG_U('H01S',2,"Dante")
 call LANG_U('H01S',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
 call LANG_U('H027',3,"Oma Shu is a 17-year-old Tokyo high school student who got the ability to control the voids of people and saved the whole world from the \"Apocalypse Virus\".|n|nRole: Caster, Carry, Support, Disabler|n|n")
@@ -331251,6 +333334,8 @@ call LANG_U('H05B',3,"Emiya Shiro is the master of the 4th war.")
 call LANG_U('H05C',3,"Saber Arturia is the heroic soul of King Arthur.|n|nRole: Carry, Swordsman|n|n")
 call LANG_U('H05D',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
 call LANG_U('H05E',3,"Saber Arturia is the heroic soul of King Arthur.")
+endfunction
+function LANG_Data98 takes nothing returns nothing
 call LANG_U('H05N',3,"Gajeel is an Iron Fairy Tail Dragon Slayer.|n|nRole: Caster, Carry, Durable|n|n")
 call LANG_U('H05O',3,"Laxus is Makarov's grandson. Thunder Dragon Slayer.")
 call LANG_U('H05Q',3,"Fujitora - Admiral of the Marines, replaces the departed Kuzan.|n|nRole: Caster, Disabler, Swordsman|n|n")
@@ -331286,8 +333371,6 @@ call LANG_U('H06V',3,"Gray is an Ice Creation Mage of the Fairy Tail Guild.|n|nR
 call LANG_U('H06W',3,"Shana is a supporter of the fire mist, whose task is to protect the world from collapse.|n|nRole: Caster, Carry, Disabler, Exhauster, Swordsman|n|n")
 call LANG_U('H06X',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
 call LANG_U('H06Y',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
-endfunction
-function LANG_Data98 takes nothing returns nothing
 call LANG_U('H06Z',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H16Z',3,"Scathach - Cu Chulainn's mentor, wields Gae Bolg masterfully.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H070',3,"Gilgamesh is a servant called in the fourth war.|n|nRole: Caster|n|n")
@@ -331400,9 +333483,11 @@ call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She cur
 call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
 call LANG_U('HGai',2,"Might Guy")
 call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
-call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time. [In development]|n|nRole: Assassin, Caster, Disabler, Escape|n")
+call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time.|n|nRole: Assassin, Caster, Disabler, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
 call LANG_B('BRRV',1,"Aura of rain.")
+endfunction
+function LANG_Data99 takes nothing returns nothing
 call LANG_B('BMUR',0,"Wood Dragon")
 call LANG_B('BMUR',1,"Warrior gradually loses chakra")
 call LANG_B('AlEp',1,"Hermes Trismegistus activated.")
@@ -331438,8 +333523,6 @@ call LANG_B('B014',1,"Strawberry yogurt.")
 call LANG_B('B017',0,"Poison (taking 1 damage)")
 call LANG_B('B017',1,"Poison (taking 1 damage)")
 call LANG_B('B019',0,"Poison (taking 2 damage)")
-endfunction
-function LANG_Data99 takes nothing returns nothing
 call LANG_B('B019',1,"Poison (taking 2 damage)")
 call LANG_B('B01E',1,"This warrior is slowed down by the flames of rain.")
 call LANG_B('B01G',1,"This warrior is protected from damage.")
@@ -331555,6 +333638,8 @@ call LANG_B('B07C',1,"Byakuran Wings")
 call LANG_B('B07D',0,"Prelati's Grimoire")
 call LANG_B('B07D',1,"Prelati's Grimoire")
 call LANG_B('B14R',0,"Boros Armor")
+endfunction
+function LANG_Data100 takes nothing returns nothing
 call LANG_B('B14R',1,"This unit cannot be targeted by spells.")
 call LANG_B('B14S',0,"Boros Armor")
 call LANG_B('B15D',1,"This warrior is not able to restore health.")
@@ -331590,8 +333675,6 @@ call LANG_B('BWE0',1,"This warrior deals bonus damage and stuns.")
 call LANG_B('Bgf1',1,"Fatigue.")
 call LANG_B('Bgf2',1,"Slow 90%.")
 call LANG_B('Bgf3',1,"Silence.")
-endfunction
-function LANG_Data100 takes nothing returns nothing
 call LANG_B('Bsl1',1,"This warrior is slowed.")
 call LANG_B('Bsl6',1,"This warrior is slowed.")
 call LANG_B('Bsl7',1,"This warrior is slowed.")
@@ -331700,9 +333783,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.9.4 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
@@ -335128,6 +337211,7 @@ set bgType=GetItemTypeId(bgItem)
 if bgItem!=null and not BOT_IsBoot(bgType) and not BOT_InRecipe(bgRoot,bgType,0) and GetItemRemainingCooldown(bgItem)<=0. then
 if not BOT_NeedItem(bgPlayer,bgType) and Sh_Cost(bgType)<=2500 then
 call RemoveItem(bgItem)
+call DmgItemsRefresh(bgUnit)
 call SetPlayerState(PlayerV(bgPlayer),PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(PlayerV(bgPlayer),PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell(bgType))
 set bgDone=true
 elseif Chest[bgPlayer]!=null and BOT_Space(Chest[bgPlayer],10)>0 then
@@ -335336,6 +337420,7 @@ exitwhen bgSlot>=10 or bgNeed<=0
 set bgItem=UnitItemInSlot(bgUnit,bgSlot)
 if GetItemTypeId(bgItem)==bgPart then
 call RemoveItem(bgItem)
+call DmgItemsRefresh(bgUnit)
 set bgNeed=bgNeed-1
 endif
 set bgSlot=bgSlot+1
@@ -335470,6 +337555,7 @@ endif
 if sale!=null then
     set value=Sh_Sell(GetItemTypeId(sale))
     call RemoveItem(sale)
+    call DmgItemsRefresh(botHero)
     call SetPlayerState(owner,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(owner,PLAYER_STATE_RESOURCE_GOLD)+value)
     call SaveInteger(BOT_DB,playerId,200+soldIndex,desired)
     call SaveBoolean(BOT_DB,playerId,232,true)
@@ -335533,6 +337619,7 @@ if bgGoal!=0 and BOT_Buy[bi]-bgStart==7 and LoadInteger(BOT_DB,bi,201)=='IBBi' t
     endif
     if bgItem!=null and GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell('IBBi')>=Sh_Cost(bgGoal) then
         call RemoveItem(bgItem)
+        call DmgItemsRefresh(u)
         call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell('IBBi'))
     elseif bgItem!=null then
         set bgItem=null
@@ -335549,6 +337636,7 @@ set bgItem=UnitItemInSlot(u,bgIndex)
 set bgType=GetItemTypeId(bgItem)
 if bgItem!=null and not BOT_NeedItem(bi,bgType) and not BOT_IsBoot(bgType) and Sh_Cost(bgType)<=2500 and GetItemRemainingCooldown(bgItem)<=0. then
 call RemoveItem(bgItem)
+call DmgItemsRefresh(u)
 call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell(bgType))
 endif
 set bgIndex=bgIndex-1
@@ -338472,6 +340560,7 @@ call RemoveItem(held)
 endif
 set slot=slot+1
 endloop
+call DmgItemsRefresh(holder)
 set held=null
 return refund
 endfunction
