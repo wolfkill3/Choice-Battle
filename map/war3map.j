@@ -9611,6 +9611,13 @@ function UnitRemoveAbilityTimed_ExD takes unit u,integer id,real time returns no
 endfunction
 
 
+function Sak_BuffDur takes unit u,real d returns real
+    if u!=null and GetUnitTypeId(u)=='HSak' then
+        return d*0.5
+    endif
+    return d
+endfunction
+
 function UnitRemoveAbilityTimedPause_ExD2 takes nothing returns nothing
         local timer t=GetExpiredTimer()
         local integer id=GetHandleId(t)
@@ -79145,14 +79152,14 @@ endif
                         call RemoveItem(it)
                         call DmgItemsRefresh(Hero[idu])
                         call UnitAddAbility(Hero[idu],'A0VV')
-                        call UnitRemoveAbilityTimedPause(Hero[idu],'A0VV',6)
+                        call UnitRemoveAbilityTimedPause(Hero[idu],'A0VV',Sak_BuffDur(Hero[idu],6))
                         call UnitAddAbility(Hero[idu],'A28W')
-                        call UnitRemoveAbilityTimedPause(Hero[idu],'A28W',6)
+                        call UnitRemoveAbilityTimedPause(Hero[idu],'A28W',Sak_BuffDur(Hero[idu],6))
                         call UnitRemoveBuffs(Hero[idu],false,true)
                         call UnitAddAbility(u,'A0VV')
-                        call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+                        call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
                         call UnitAddAbility(u,'A28W')
-                        call UnitRemoveAbilityTimedPause(u,'A28W',6)
+                        call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
                         call UnitRemoveBuffs(u,false,true)
                         call UnitRemoveAbility(Hero[idu],'A0J4')
                         set it=CreateItem('I13S',MathRealFloor(GetUnitX(Hero[idu])),MathRealFloor(GetUnitY(Hero[idu])))
@@ -79169,14 +79176,14 @@ endif
                         call RemoveItem(it)
                         call DmgItemsRefresh(Hero[idu])
                         call UnitAddAbility(Hero[idu],'A0VV')
-                        call UnitRemoveAbilityTimedPause(Hero[idu],'A0VV',6)
+                        call UnitRemoveAbilityTimedPause(Hero[idu],'A0VV',Sak_BuffDur(Hero[idu],6))
                         call UnitAddAbility(Hero[idu],'A28W')
-                        call UnitRemoveAbilityTimedPause(Hero[idu],'A28W',6)
+                        call UnitRemoveAbilityTimedPause(Hero[idu],'A28W',Sak_BuffDur(Hero[idu],6))
                         call UnitRemoveBuffs(Hero[idu],false,true)
                         call UnitAddAbility(u,'A0VV')
-                        call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+                        call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
                         call UnitAddAbility(u,'A28W')
-                        call UnitRemoveAbilityTimedPause(u,'A28W',6)
+                        call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
                         call UnitRemoveBuffs(u,false,true)
                         call UnitRemoveAbility(Hero[idu],'A0J4')
                         set it=CreateItem('I13S',MathRealFloor(GetUnitX(Hero[idu])),MathRealFloor(GetUnitY(Hero[idu])))
@@ -79193,7 +79200,7 @@ endif
                     call DestroyEffect(AddSpecialEffectTarget("GhostLighthin3.mdl",Hero[idu],"chest"))
                     call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\EMPBubble2.mdx",u,"chest"))
                     call DestroyEffect(AddSpecialEffectTarget("GhostLighthin3.mdl",u,"chest"))
-                    call CreateModeIndicatorWithPauseFormDispellable(Hero[idu], "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", 6,'A28W')
+                    call CreateModeIndicatorWithPauseFormDispellable(Hero[idu], "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", Sak_BuffDur(Hero[idu],6),'A28W')
                     call CreateModeIndicatorForm(Hero[idu], "war3mapImported\\BTNBorosArmor.blp", 30)
                     call SetUnitInvulnerable(Hero[idu],true)
                     call SetUnitInvulnerable(u,true)
@@ -79217,9 +79224,9 @@ endif
                     call RemoveItem(it)
                     call DmgItemsRefresh(u)
                     call UnitAddAbility(u,'A0VV')
-                    call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+                    call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
                     call UnitAddAbility(u,'A28W')
-                    call UnitRemoveAbilityTimedPause(u,'A28W',6)
+                    call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
                     call UnitRemoveBuffs(u,false,true)
                     call UnitRemoveAbility(u,'A0J4')
                     set it=CreateItem('I13S',MathRealFloor(GetUnitX(u)),MathRealFloor(GetUnitY(u)))
@@ -79236,9 +79243,9 @@ endif
                     call RemoveItem(it)
                     call DmgItemsRefresh(u)
                     call UnitAddAbility(u,'A0VV')
-                    call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+                    call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
                     call UnitAddAbility(u,'A28W')
-                    call UnitRemoveAbilityTimedPause(u,'A28W',6)
+                    call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
                     call UnitRemoveBuffs(u,false,true)
                     call UnitRemoveAbility(u,'A0J4')
                     set it=CreateItem('I13S',MathRealFloor(GetUnitX(u)),MathRealFloor(GetUnitY(u)))
@@ -79253,13 +79260,13 @@ endif
                 call SaveInteger(h,GetHandleId(cjlocgn_00000000),3,idu)
                 if udg_DM[idu+1]!=null then
                     call UnitAddAbility(udg_DM[idu+1],'A0VV')
-                    call UnitRemoveAbilityTimedPause(udg_DM[idu+1],'A0VV',6)
+                    call UnitRemoveAbilityTimedPause(udg_DM[idu+1],'A0VV',Sak_BuffDur(udg_DM[idu+1],6))
                     call UnitAddAbility(udg_DM[idu+1],'A28W')
-                    call UnitRemoveAbilityTimedPause(udg_DM[idu+1],'A28W',6)
+                    call UnitRemoveAbilityTimedPause(udg_DM[idu+1],'A28W',Sak_BuffDur(udg_DM[idu+1],6))
                 endif
                 call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\EMPBubble2.mdx",u,"chest"))
                 call DestroyEffect(AddSpecialEffectTarget("GhostLighthin3.mdl",u,"chest"))
-                call CreateModeIndicatorWithPauseFormDispellable(u, "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", 6,'A28W')
+                call CreateModeIndicatorWithPauseFormDispellable(u, "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", Sak_BuffDur(u,6),'A28W')
                 call CreateModeIndicatorForm(u, "war3mapImported\\BTNBorosArmor.blp", 30)
                 call SetUnitInvulnerable(u,true)
                 call UnitRemoveAbility(u,'B14S')
@@ -80092,9 +80099,9 @@ endif
             call RemoveItem(it)
             call DmgItemsRefresh(u)
             call UnitAddAbility(u,'A0VV')
-            call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+            call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
             call UnitAddAbility(u,'A28W')
-            call UnitRemoveAbilityTimedPause(u,'A28W',6)
+            call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
             call UnitRemoveBuffs(u,false,true)
             call UnitRemoveAbility(u,'A0J4')
             set it=CreateItem('I13S',GetUnitX(u),GetUnitY(u))
@@ -80111,9 +80118,9 @@ endif
             call RemoveItem(it)
             call DmgItemsRefresh(u)
             call UnitAddAbility(u,'A0VV')
-            call UnitRemoveAbilityTimedPause(u,'A0VV',6)
+            call UnitRemoveAbilityTimedPause(u,'A0VV',Sak_BuffDur(u,6))
             call UnitAddAbility(u,'A28W')
-            call UnitRemoveAbilityTimedPause(u,'A28W',6)
+            call UnitRemoveAbilityTimedPause(u,'A28W',Sak_BuffDur(u,6))
             call UnitRemoveBuffs(u,false,true)
             call UnitRemoveAbility(u,'A0J4')
             set it=CreateItem('I13S',GetUnitX(u),GetUnitY(u))
@@ -80128,7 +80135,7 @@ endif
         call SaveInteger(h,GetHandleId(cjlocgn_00000000),3,idu)
         call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\EMPBubble2.mdx",u,"chest"))
         call DestroyEffect(AddSpecialEffectTarget("GhostLighthin3.mdl",u,"chest"))
-        call CreateModeIndicatorWithPauseFormDispellable(u, "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", 6,'A28W')
+        call CreateModeIndicatorWithPauseFormDispellable(u, "ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp", Sak_BuffDur(u,6),'A28W')
         call CreateModeIndicatorForm(u, "war3mapImported\\BTNBorosArmor.blp", 30)
         call SetUnitInvulnerable(u,true)
         call UnitRemoveAbility(u,'B14S')
@@ -82519,9 +82526,9 @@ if UnitHasItemOfTypeBJCustom(Hero[JudgeHid(PId(TrigP()))],'I04V') and IsUnitPaus
     if IsAbilityOnCooldown(GetUnitAbility(Hero[i],'A12B'))==false and IsUnitPaused(Hero[i])==false and (GetUnitAbilityLevel(Hero[i],'A3BJ')>0 or GetTriggerPlayerKey()==OSKEY_OEM_3 ) then
         if udg_DM[i+1]!=null then
             call UnitAddAbility(Hero[i],'A151')
-            call UnitRemoveAbilityTimedPause(Hero[i],'A151',7)
+            call UnitRemoveAbilityTimedPause(Hero[i],'A151',Sak_BuffDur(Hero[i],7))
             call UnitAddAbility(Hero[i],'A22B')
-            call UnitRemoveAbilityTimedPause(Hero[i],'A22B',7)
+            call UnitRemoveAbilityTimedPause(Hero[i],'A22B',Sak_BuffDur(Hero[i],7))
             call UnitRemoveBuffs(Hero[i],false,true)
             call UnitRemoveAbility(Hero[i], 'A3BJ')
             call UnitRemoveAbility(Hero[i], 'cbc3')
@@ -82540,9 +82547,9 @@ if UnitHasItemOfTypeBJCustom(Hero[JudgeHid(PId(TrigP()))],'I04V') and IsUnitPaus
             call SetUnitMoveSpeed(Hero[i], GetUnitDefaultMoveSpeed(Hero[i]))
             call UnitUseItem(Hero[i],UnitItemInSlot(Hero[i],ind))
             call UnitAddAbility(udg_DM[i+1],'A151')
-            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'A151',7)
+            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'A151',Sak_BuffDur(udg_DM[i+1],7))
             call UnitAddAbility(udg_DM[i+1],'A22B')
-            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'A22B',7)
+            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'A22B',Sak_BuffDur(udg_DM[i+1],7))
             call UnitRemoveBuffs(udg_DM[i+1],false,true)
             call UnitRemoveAbility(udg_DM[i+1], 'A3BJ')
             call UnitRemoveAbility(udg_DM[i+1], 'cbc3')
@@ -82562,9 +82569,9 @@ if UnitHasItemOfTypeBJCustom(Hero[JudgeHid(PId(TrigP()))],'I04V') and IsUnitPaus
             call UnitUseItem(udg_DM[i+1],UnitItemInSlot(udg_DM[i+1],ind))
         else
             call UnitAddAbility(Hero[i],'A151')
-            call UnitRemoveAbilityTimedPause(Hero[i],'A151',7)
+            call UnitRemoveAbilityTimedPause(Hero[i],'A151',Sak_BuffDur(Hero[i],7))
             call UnitAddAbility(Hero[i],'A22B')
-            call UnitRemoveAbilityTimedPause(Hero[i],'A22B',7)
+            call UnitRemoveAbilityTimedPause(Hero[i],'A22B',Sak_BuffDur(Hero[i],7))
             call UnitRemoveBuffs(Hero[i],false,true)
             call UnitRemoveAbility(Hero[i], 'A3BJ')
             call UnitRemoveAbility(Hero[i], 'cbc3')
@@ -82609,6 +82616,10 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(HH,id,0)
 local real time=LoadReal(HH,id,1)
+local real bDur=LoadReal(HH,id,2)
+if bDur<=0. then
+set bDur=7.
+endif
 call SaveReal(HH,id,1,time+0.25)
 call UnitRemoveAbility(u,'A15H')
 call UnitAddAbility(u,'A15H')
@@ -82627,7 +82638,7 @@ call UnitRemoveAbility(u, 'Ao2Z')
 call UnitRemoveAbility(u, 'A1VJ')
 call UnitRemoveAbility(u, 'IHYs')
 call UnitRemoveAbility(u, 'IOb3')
-if time>=7 and u!=null then
+if time>=bDur and u!=null then
 call UnitRemoveAbility(u,'A15H')
 call UnitRemoveAbility(u,'B039')
 call UnitRemoveAbility(u, 'IHYs')
@@ -82647,10 +82658,11 @@ local integer id=GetHandleId(t)
 local integer i=PId(TrigP())
 call SaveUnitHandle(HH,id,0,u)
 call SaveReal(HH,id,1,0)
+call SaveReal(HH,id,2,Sak_BuffDur(u,7.))
 call UnitAddAbility(u,'A15H')
 call UnitAddAbility(Hero[i],'A22B')
-call UnitRemoveAbilityTimedPause(Hero[i],'A22B',7)
-call CreateModeIndicatorWithPauseFormDispellable(u, "war3mapImported\\BTNToaru_Majutsu_no_Index.blp", 7,'A22B')
+call UnitRemoveAbilityTimedPause(Hero[i],'A22B',Sak_BuffDur(Hero[i],7))
+call CreateModeIndicatorWithPauseFormDispellable(u, "war3mapImported\\BTNToaru_Majutsu_no_Index.blp", Sak_BuffDur(u,7),'A22B')
 call UnitRemoveBuffs(u,false,true)
 call UnitRemoveAbility(u, 'A2VJ')
 call UnitRemoveAbility(u, 'AoSV')
@@ -85041,14 +85053,14 @@ local player p=OwnerOf(u)
 if udg_DM[PId(p)+1]!=null then
     call UnitAddAbility(Hero[PId(p)],'BorB')
     call UnitMakeAbilityPermanent(Hero[PId(p)],true,'BorB')
-    call UnitRemoveAbilityTimedPause(Hero[PId(p)],'BorB',5)
+    call UnitRemoveAbilityTimedPause(Hero[PId(p)],'BorB',Sak_BuffDur(Hero[PId(p)],5))
     call UnitAddAbility(udg_DM[PId(p)+1],'BorB')
     call UnitMakeAbilityPermanent(udg_DM[PId(p)+1],true,'BorB')
-    call UnitRemoveAbilityTimedPause(udg_DM[PId(p)+1],'BorB',5)
+    call UnitRemoveAbilityTimedPause(udg_DM[PId(p)+1],'BorB',Sak_BuffDur(udg_DM[PId(p)+1],5))
 else
     call UnitAddAbility(u,'BorB')
     call UnitMakeAbilityPermanent(u,true,'BorB')
-    call UnitRemoveAbilityTimedPause(u,'BorB',5)
+    call UnitRemoveAbilityTimedPause(u,'BorB',Sak_BuffDur(u,5))
 endif
 set u=null
 set p=null
@@ -85086,16 +85098,16 @@ if UnitHasItemOfTypeBJCustom(Hero[JudgeHid(PId(TrigP()))],'I13R') and IsUnitPaus
         if udg_DM[i+1]!=null then
             call UnitAddAbility(Hero[i],'BorB')
             call UnitMakeAbilityPermanent(Hero[i],true,'BorB')
-            call UnitRemoveAbilityTimedPause(Hero[i],'BorB',5)
+            call UnitRemoveAbilityTimedPause(Hero[i],'BorB',Sak_BuffDur(Hero[i],5))
             call StartItemCooldown(UnitItemInSlot(Hero[i],ind),GetAbilityBaseRealLevelFieldById('BorA',ABILITY_RLF_COOLDOWN,0))
             call UnitAddAbility(udg_DM[i+1],'BorB')
             call UnitMakeAbilityPermanent(udg_DM[i+1],true,'BorB')
-            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'BorB',5)
+            call UnitRemoveAbilityTimedPause(udg_DM[i+1],'BorB',Sak_BuffDur(udg_DM[i+1],5))
             call StartItemCooldown(UnitItemInSlot(udg_DM[i+1],ind),GetAbilityBaseRealLevelFieldById('BorA',ABILITY_RLF_COOLDOWN,0))
         else
             call UnitAddAbility(Hero[i],'BorB')
             call UnitMakeAbilityPermanent(Hero[i],true,'BorB')
-            call UnitRemoveAbilityTimedPause(Hero[i],'BorB',5)
+            call UnitRemoveAbilityTimedPause(Hero[i],'BorB',Sak_BuffDur(Hero[i],5))
             call StartItemCooldown(UnitItemInSlot(Hero[i],ind),GetAbilityBaseRealLevelFieldById('BorA',ABILITY_RLF_COOLDOWN,0))
         endif
     elseif IsAbilityOnCooldown(GetUnitAbility(Hero[i],'BorA'))==false and IsUnitPaused(Hero[i])==false and GetUnitAbilityLevel(Hero[i],'A3BJ')==0 then
@@ -229280,18 +229292,24 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(HH,id,0)
 local real time=LoadReal(HH,id,1)
+local real dDur=LoadReal(HH,id,2)
+local boolean done=LoadBoolean(HH,id,3)
+if dDur<=0. then
+    set dDur=2.
+endif
 // call ConsolePrint(I2S(GetUnitControlCount(u,9)))
 // call ConsolePrint(B2S(LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY)))
-if LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY)==false or time==2 then
+if LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY)==false or done then
     call SaveReal(HH,id,1,time+0.05)
 endif
-if time<2 then
+if time<dDur-0.01 then
     call SetWidgetLife(u, LoadReal(HH,id,SH_HP))
     call MapPauseUnit(u, true)
     call SetUnitInvulnerable(u, true)
     call SetUnitXY_1(LoadUnitHandle(HH, id, 99), GetUnitX(u), GetUnitY(u), false)
 endif
-if time==2 then
+if time>=dDur-0.01 and not done then
+    call SaveBoolean(HH,id,3,true)
     set n=CreateUnit(OwnerOf(u), 'dA02', GetUnitX(u), GetUnitY(u), GetRandomInt(0, 360))
     call MyRemoveUnit(n, 1.8)
     set n=CreateUnit(OwnerOf(u), 'dA03', GetUnitX(u), GetUnitY(u), GetRandomInt(0, 360))
@@ -229306,9 +229324,9 @@ if time==2 then
     call HealTextTag(u,u,GetWidgetMaxLife(u)*0.15*myCustomHeal2(u,1),"HealthRes")
     call SetWidgetLife(u, LoadReal(HH,id,SH_HP)+GetWidgetMaxLife(u)*0.15)
 endif
-if time>2 then
+if done and time>dDur+0.01 then
     // очищение после окончания — не дольше 0.1 с (раньше — пока висел бафф B05G)
-    if GetUnitAbilityLevel(u, 'B05G')>0 and u!=null and time<2.09 then
+    if GetUnitAbilityLevel(u, 'B05G')>0 and u!=null and time<dDur+0.09 then
         call UnitRemoveBuffs(u,false,true)
         call UnitRemoveAbility(u,'A15H')
         call UnitRemoveAbility(u,'B039')
@@ -229352,9 +229370,12 @@ function DrStone_Cast takes unit u returns nothing
     local integer i=0
     local real x=GetUnitX(u)
     local real y=GetUnitY(u)
+    local real dDur=Sak_BuffDur(u,2.)
     call SaveUnitHandle(HH,id,0,u)
     call SaveReal(HH,id,SH_HP,GetWidgetLife(u))
     call SaveReal(HH,id,1,0)
+    call SaveReal(HH,id,2,dDur)
+    call SaveBoolean(HH,id,3,false)
     call UnitAddAbility(u,'A15H')
     call UnitRemoveBuffs(u,false,true)
     call UnitRemoveAbility(u, 'cbc3')
@@ -229387,9 +229408,9 @@ function DrStone_Cast takes unit u returns nothing
     call MyRemoveUnit(n, 1.8)
     set n=CreateUnit(OwnerOf(u), 'dA06', GetUnitX(u), GetUnitY(u), GetRandomInt(0, 360))
     call SetUnitScale(n, 3, 3, 3)
-    call UnitApplyTimedLife(n,'BTLF', 2)
+    call UnitApplyTimedLife(n,'BTLF', dDur)
     call SaveUnitHandle(HH, id, 99, n)
-    call MyRemoveUnit(n, 2.8)
+    call MyRemoveUnit(n, dDur+0.8)
     call UnitRemoveAbility(u,'A224')
     call UnitAddAbility(u,'CE04')
     call UnitAddAbility(u,'IMDc')
