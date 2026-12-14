@@ -2832,7 +2832,7 @@ boolean LANG_Applied=false // какой язык сейчас выставле�
 boolean LANG_Dirty=false
 rect LANG_R=null
 timer LANG_Clock=null
-constant integer LANG_CHUNKS=101
+constant integer LANG_CHUNKS=102
 integer LANG_Chunk=0
 integer LANG_LoadPhase=0
 boolean LANG_Ready=false
@@ -16465,6 +16465,7 @@ function TavSwapInit takes nothing returns nothing
     call TavSwapAdd('DMQ1','DMQ2')
     call TavSwapAdd('GyQ1','GyQ2')
     call TavSwapAdd('GyT1','GyT2')
+    call TavSwapAdd('SkW1','SkW2')
     call TavSwapAdd('SkT1','SkT2')
 endfunction
 // показать в ячейке i способность id: иконка, стоимость по уровням, название, клавиша, описание
@@ -65283,9 +65284,10 @@ call CBS_RngSet('SkD1',0.,800.,2)
 call CBS_RngSet('SkG1',600.,0.,0)
 call CBS_RngLv('SkG1',5,900.,0.)
 call CBS_RngSet('SkQ1',850.,65.,1)
-call CBS_RngSet('SkW1',500.,0.,0)
+call CBS_RngSet('SkW1',0.,500.,2)
+call CBS_RngSet('SkW2',900.,0.,0)
 call CBS_RngSet('SkE1',750.,0.,0)
-call CBS_RngSet('SkR1',0.,750.,2)
+call CBS_RngSet('SkR1',0.,1125.,2)
 call CBS_RngSet('SkT1',0.,1500.,2)
 call CBS_RngSet('SkT2',900.,0.,0)
 call CBS_RngLv('A02X',3,0.,0.)
@@ -151832,7 +151834,8 @@ call SaveStr(HH,SH_ShnChanO,'SkT1',"tranquility")
 call SaveStr(HH,SH_ShnChanO,'SkT2',"shadowstrike")
 call SaveInteger(HH,SH_ShnChanT,'SkT2',1)
 call SaveStr(HH,SH_ShnChanO,'SkW1',"breathoffrost")
-call SaveInteger(HH,SH_ShnChanT,'SkW1',2)
+call SaveStr(HH,SH_ShnChanO,'SkW2',"flamestrike")
+call SaveInteger(HH,SH_ShnChanT,'SkW2',2)
 call SaveStr(HH,SH_ShnChanO,'SnD1',"thunderclap")
 call SaveStr(HH,SH_ShnChanO,'SnE1',"berserk")
 call SaveStr(HH,SH_ShnChanO,'SnE2',"unimmolation")
@@ -154107,6 +154110,7 @@ call SaveStr(HH,SH_AbOrd,'SkR1',"windwalk")
 call SaveStr(HH,SH_AbOrd,'SkT1',"tranquility")
 call SaveStr(HH,SH_AbOrd,'SkT2',"shadowstrike")
 call SaveStr(HH,SH_AbOrd,'SkW1',"breathoffrost")
+call SaveStr(HH,SH_AbOrd,'SkW2',"flamestrike")
 call SaveStr(HH,SH_AbOrd,'Slo2',"load")
 call SaveStr(HH,SH_AbOrd,'Slo3',"load")
 call SaveStr(HH,SH_AbOrd,'Sloa',"load")
@@ -313831,12 +313835,12 @@ function Sak_RTick takes nothing returns nothing
         set skHitG=null
         return
     endif
-    set skX=skX+31.*Cos(skAng)
-    set skY=skY+31.*Sin(skAng)
-    set skDist=skDist+31.
+    set skX=skX+62.*Cos(skAng)
+    set skY=skY+62.*Sin(skAng)
+    set skDist=skDist+62.
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(R2I(skDist),126)<42 then
+    if ModuloInteger(R2I(skDist),124)<62 then
         call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.32)
         call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,52.,skAng*bj_RADTODEG,0.38)
     endif
@@ -313861,7 +313865,7 @@ function Sak_RTick takes nothing returns nothing
     call DestroyGroup(skGrp)
     set skGrp=null
     set skE=null
-    if skDist>=750. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
+    if skDist>=1125. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
         call Sak_KillEff(skEff)
         set skEff=null
         if skHitG!=null then
@@ -314075,6 +314079,21 @@ function Sak_CloneTick takes nothing returns nothing
     set skU=null
 endfunction
 
+function Sak_EndWRecast takes unit skU returns nothing
+    local integer skUid=0
+    if skU==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
+    if IsUnitAbilityVisible(skU,'SkW2') then
+        call ShowUnitAbility(skU,'SkW2',false)
+    endif
+    if GetUnitAbilityLevel(skU,'SkW1')>0 and not IsUnitAbilityVisible(skU,'SkW1') then
+        call ShowUnitAbility(skU,'SkW1',true)
+    endif
+endfunction
+
 function Sak_SyncManaOne takes unit skU,integer skAb,boolean skFOn returns nothing
     local ability skA=GetUnitAbility(skU,skAb)
     local integer skI=0
@@ -314103,6 +314122,7 @@ function Sak_SyncManaCosts takes unit skU,boolean skFOn returns nothing
     endif
     call Sak_SyncManaOne(skU,'SkQ1',skFOn)
     call Sak_SyncManaOne(skU,'SkW1',skFOn)
+    call Sak_SyncManaOne(skU,'SkW2',skFOn)
     call Sak_SyncManaOne(skU,'SkE1',skFOn)
     call Sak_SyncManaOne(skU,'SkR1',skFOn)
     call Sak_SyncManaOne(skU,'SkT1',skFOn)
@@ -314592,6 +314612,7 @@ function Sak_HeroTick takes nothing returns nothing
         if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
             call Sak_EndTimeStop(skU)
         endif
+        call Sak_EndWRecast(skU)
         call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
         call Sak_SyncManaCosts(skU,false)
         call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
@@ -314667,6 +314688,9 @@ function Sak_HeroTick takes nothing returns nothing
     call HandleListDestroy(skHl)
     set skHl=null
     set skNow=TimerGetElapsed(ShnClock)
+    if LoadReal(HH,skUid,StringHash("SakWRecastUntil"))>0. and skNow>=LoadReal(HH,skUid,StringHash("SakWRecastUntil")) then
+        call Sak_EndWRecast(skU)
+    endif
     if not udg_B then
         if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
             call Sak_EndTimeStop(skU)
@@ -314678,7 +314702,7 @@ function Sak_HeroTick takes nothing returns nothing
         call SaveReal(HH,skUid,StringHash("SakParadoxCdUntil"),0.)
         call SaveInteger(HH,skUid,StringHash("SakGraze"),0)
         call SaveReal(HH,skUid,StringHash("SakGrazeUntil"),0.)
-        call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
+        call Sak_EndWRecast(skU)
         call SaveInteger(HH,skUid,StringHash("SakLastCast"),0)
         call Sak_ClearDProjs(skU)
         call Sak_UpdateBoard(skU)
@@ -314713,9 +314737,9 @@ function Sak_HeroTick takes nothing returns nothing
         else
             set skInCbt=(skNow-LoadReal(HH,skUid,StringHash("SakCombatAt")))<=5.0
             if skInCbt then
-                call Sak_AddTimer(skU,0.12)
+                call Sak_AddTimer(skU,0.024)
             else
-                call Sak_AddTimer(skU,0.06)
+                call Sak_AddTimer(skU,0.012)
             endif
         endif
     endif
@@ -315726,7 +315750,7 @@ function SakuyaCast takes nothing returns nothing
     local integer skRing=0
     local real skStun=0.
     local integer skQlv=0
-    if skAb!='SkQ1' and skAb!='SkW1' and skAb!='SkE1' and skAb!='SkR1' and skAb!='SkT1' and skAb!='SkT2' and skAb!='SkF1' and skAb!='SkD1' and skAb!='SkG1' then
+    if skAb!='SkQ1' and skAb!='SkW1' and skAb!='SkW2' and skAb!='SkE1' and skAb!='SkR1' and skAb!='SkT1' and skAb!='SkT2' and skAb!='SkF1' and skAb!='SkD1' and skAb!='SkG1' then
         call Sak_RecordEnemyCast(GetTriggerUnit(),skAb)
         return
     endif
@@ -315766,70 +315790,76 @@ function SakuyaCast takes nothing returns nothing
             call Sak_LaunchQ(skU,skCx,skCy,skAng2,skLv,0.5)
         endif
     elseif skAb=='SkW1' then
+        call Sak_PlaySnd(5355)
+        call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,20.,0.,0.55)
+        call Sak_FxTimed("CirclePulse_White.mdx",skX,skY,15.,0.,0.75,0.45)
+        set skAng=GetUnitFacing(skU)*bj_DEGTORAD
+        call Sak_LaunchW(skU,skX,skY,skAng)
+        if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
+            set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
+            set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
+            call Sak_LaunchW(skU,skCx,skCy,LoadReal(HH,skUid,StringHash("SakCloneF"))*bj_DEGTORAD)
+        endif
+        call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),skNow+3.0)
+        call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkW1')
+        if GetUnitAbilityLevel(skU,'SkW2')==0 then
+            call UnitAddAbility(skU,'SkW2')
+        endif
+        call SetUnitAbilityLevel(skU,'SkW2',skLv)
+        call Sak_SyncManaOne(skU,'SkW2',LoadBoolean(HH,skUid,StringHash("SakParadox")))
+        if IsUnitAbilityVisible(skU,'SkW1') then
+            call ShowUnitAbility(skU,'SkW1',false)
+        endif
+        if not IsUnitAbilityVisible(skU,'SkW2') then
+            call ShowUnitAbility(skU,'SkW2',true)
+        endif
+        call Sak_ResetAbilCd(skU,'SkW2')
+    elseif skAb=='SkW2' then
         set skTx=GetSpellTargetX()
         set skTy=GetSpellTargetY()
-        if skNow<LoadReal(HH,skUid,StringHash("SakWRecastUntil")) then
-            call Sak_PlaySnd(5371)
-            call Sak_FxTimed("Others\\SakuyaClock.mdx",skX,skY,18.,0.,1.25,0.65)
-            call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,50.,0.,0.95)
-            call Sak_Fx("Hit\\TimeIcePulse.mdx",skX,skY,45.,0.,0.95)
-            call Sak_Fx("blue--zhendi.mdx",skX,skY,20.,0.,0.85)
-            call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,18.,0.,1.25,0.60)
-            call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skTx,skTy,45.,0.,0.65)
-            call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
-            set skQlv=GetUnitAbilityLevel(skU,'SkQ1')
-            if skQlv<1 then
-                set skQlv=1
-            endif
-            set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
-            if skKg!=null then
-                set skGrp=CreateGroup()
-                call GroupAddGroup(skKg,skGrp)
-                loop
-                    set skE=FirstOfGroup(skGrp)
-                    exitwhen skE==null
-                    call GroupRemoveUnit(skGrp,skE)
-                    if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
-                        call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skE),GetUnitY(skE),45.,0.,0.55)
-                        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skE),GetUnitY(skE),55.,Atan2(skTy-GetUnitY(skE),skTx-GetUnitX(skE))*bj_RADTODEG,0.45)
-                        call Sak_LaunchWRecast(skU,GetUnitX(skE),GetUnitY(skE),skTx,skTy,skQlv,1.0)
-                        call Sak_RemoveKnife(skU,skE)
-                    endif
-                endloop
-                call DestroyGroup(skGrp)
-                set skGrp=null
-                set skKg=null
-                set skE=null
-            endif
-            if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
-                set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
-                set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
-                set skI=0
-                loop
-                    exitwhen skI>=4
-                    call Sak_LaunchWRecast(skU,skCx+30.*Cos(I2R(skI)*1.570796),skCy+30.*Sin(I2R(skI)*1.570796),skTx,skTy,skQlv,0.5)
-                    set skI=skI+1
-                endloop
-            endif
-            call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkW1')
-        else
-            call Sak_PlaySnd(5355)
-            call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,20.,0.,0.55)
-            call Sak_FxTimed("CirclePulse_White.mdx",skX,skY,15.,0.,0.75,0.45)
-            if skTx==skX and skTy==skY then
-                set skAng=GetUnitFacing(skU)*bj_DEGTORAD
-            else
-                set skAng=Atan2(skTy-skY,skTx-skX)
-            endif
-            call Sak_LaunchW(skU,skX,skY,skAng)
-            if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
-                set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
-                set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
-                call Sak_LaunchW(skU,skCx,skCy,Atan2(skTy-skCy,skTx-skCx))
-            endif
-            call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),skNow+3.0)
-            call Sak_ResetAbilCd(skU,'SkW1')
+        call Sak_PlaySnd(5371)
+        call Sak_FxTimed("Others\\SakuyaClock.mdx",skX,skY,18.,0.,1.25,0.65)
+        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,50.,0.,0.95)
+        call Sak_Fx("Hit\\TimeIcePulse.mdx",skX,skY,45.,0.,0.95)
+        call Sak_Fx("blue--zhendi.mdx",skX,skY,20.,0.,0.85)
+        call Sak_FxTimed("CirclePulse_Blue.mdx",skTx,skTy,18.,0.,1.25,0.60)
+        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",skTx,skTy,45.,0.,0.65)
+        call Sak_EndWRecast(skU)
+        set skQlv=GetUnitAbilityLevel(skU,'SkQ1')
+        if skQlv<1 then
+            set skQlv=1
         endif
+        set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
+        if skKg!=null then
+            set skGrp=CreateGroup()
+            call GroupAddGroup(skKg,skGrp)
+            loop
+                set skE=FirstOfGroup(skGrp)
+                exitwhen skE==null
+                call GroupRemoveUnit(skGrp,skE)
+                if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
+                    call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skE),GetUnitY(skE),45.,0.,0.55)
+                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skE),GetUnitY(skE),55.,Atan2(skTy-GetUnitY(skE),skTx-GetUnitX(skE))*bj_RADTODEG,0.45)
+                    call Sak_LaunchWRecast(skU,GetUnitX(skE),GetUnitY(skE),skTx,skTy,skQlv,1.0)
+                    call Sak_RemoveKnife(skU,skE)
+                endif
+            endloop
+            call DestroyGroup(skGrp)
+            set skGrp=null
+            set skKg=null
+            set skE=null
+        endif
+        if LoadBoolean(HH,skUid,StringHash("SakParadox")) and LoadInteger(HH,skUid,StringHash("SakHistCnt"))>0 then
+            set skCx=Sak_ClampX(LoadReal(HH,skUid,StringHash("SakCloneX")))
+            set skCy=Sak_ClampY(LoadReal(HH,skUid,StringHash("SakCloneY")))
+            set skI=0
+            loop
+                exitwhen skI>=4
+                call Sak_LaunchWRecast(skU,skCx+30.*Cos(I2R(skI)*1.570796),skCy+30.*Sin(I2R(skI)*1.570796),skTx,skTy,skQlv,0.5)
+                set skI=skI+1
+            endloop
+        endif
+        call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkW1')
     elseif skAb=='SkE1' then
         set skTar=GetSpellTargetUnit()
         if skTar==skU then
@@ -334649,13 +334679,23 @@ call LANG_A('SkW1',0,1,"Knife Scatter, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('SkW1',0,2,"Knife Scatter, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('SkW1',0,3,"Knife Scatter, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('SkW1',0,4,"Knife Scatter, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('SkW1',1,0,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 14 sec.|r")
-call LANG_A('SkW1',1,1,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 12.5 sec.|r")
-call LANG_A('SkW1',1,2,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 11 sec.|r")
-call LANG_A('SkW1',1,3,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 9.5 sec.|r")
-call LANG_A('SkW1',1,4,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 8 sec.|r")
+call LANG_A('SkW1',1,0,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 14 sec.|r")
+call LANG_A('SkW1',1,1,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 12.5 sec.|r")
+call LANG_A('SkW1',1,2,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 11 sec.|r")
+call LANG_A('SkW1',1,3,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 9.5 sec.|r")
+call LANG_A('SkW1',1,4,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 8 sec.|r")
 call LANG_A('SkW1',2,0,"Knife Scatter, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('SkW1',3,0,"Sakuya scatters 4 knives in a cross oriented toward the cursor (no damage) and opens Misdirection recast for 3 sec.|nRecast: all ground knives fly toward the cursor, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nRange: 500|nCast time:"+" +0.1 sec.|nCooldown: 14\\12.5\\11\\9.5\\8 sec.|r")
+call LANG_A('SkW1',3,0,"Sakuya instantly scatters 4 knives in a cross around herself (no damage) and swaps the ability to Misdirection (W2) for 3 sec.|n|n|cFF00A5FF|nScatter Range: 500|nCast time: +0.1 sec.|nCooldown: 14\\12.5\\11\\9.5\\8 sec.|r")
+call LANG_A('SkW2',0,0,"Misdirection, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('SkW2',0,1,"Misdirection, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('SkW2',0,2,"Misdirection, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('SkW2',0,3,"Misdirection, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('SkW2',0,4,"Misdirection, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('SkW2',1,0,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
+call LANG_A('SkW2',1,1,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
+call LANG_A('SkW2',1,2,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
+call LANG_A('SkW2',1,3,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
+call LANG_A('SkW2',1,4,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
 call LANG_A('SkE1',0,0,"Spatial Blink, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,1,"Spatial Blink, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,2,"Spatial Blink, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -334673,13 +334713,13 @@ call LANG_A('SkR1',0,1,"Private Square, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,2,"Private Square, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,3,"Private Square, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,4,"Private Square, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('SkR1',1,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 10% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10%|nRange: 750|nCooldown: 28 sec.|r")
-call LANG_A('SkR1',1,1,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 15% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 15%|nRange: 750|nCooldown: 25 sec.|r")
-call LANG_A('SkR1',1,2,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 20% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 20%|nRange: 750|nCooldown: 22 sec.|r")
-call LANG_A('SkR1',1,3,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 25% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 25%|nRange: 750|nCooldown: 19 sec.|r")
-call LANG_A('SkR1',1,4,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 30% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 30%|nRange: 750|nCooldown: 16 sec.|r")
+call LANG_A('SkR1',1,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 10% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10%|nRange: 1125|nCooldown: 28 sec.|r")
+call LANG_A('SkR1',1,1,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 15% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 15%|nRange: 1125|nCooldown: 25 sec.|r")
+call LANG_A('SkR1',1,2,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 20% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 20%|nRange: 1125|nCooldown: 22 sec.|r")
+call LANG_A('SkR1',1,3,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 25% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 25%|nRange: 1125|nCooldown: 19 sec.|r")
+call LANG_A('SkR1',1,4,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring 30% max HP/MP, and throwing a 5-kn"+"ife fan.|n|n|cFF00A5FF|nFan Damage: 4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 30%|nRange: 1125|nCooldown: 16 sec.|r")
 call LANG_A('SkR1',2,0,"Private Square, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('SkR1',3,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring HP/MP, and throwing a 5-knife fan."+"|n|n|cFF00A5FF|nFan Damage: 2\\2.5\\3\\3.5\\4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10\\15\\20\\25\\30%|nRange: 750|nCooldown: 28\\25\\22\\19\\16 sec.|r")
+call LANG_A('SkR1',3,0,"Passive: Sakuya accumulates a Time resource (max 12 sec.) over time, from basic attacks (+0.15 sec.), Q, and Graze. A clone follows her 4 seconds behind.|nActive (costs 3 sec. Time): Sakuya swaps positions with the clone, gaining 0.6 sec. invulnerability, restoring HP/MP, and throwing a 5-knife fan."+"|n|n|cFF00A5FF|nFan Damage: 2\\2.5\\3\\3.5\\4*|r|c0055FF55AGI|r|cFF00A5FF|nHP/MP Restore: 10\\15\\20\\25\\30%|nRange: 1125|nCooldown: 28\\25\\22\\19\\16 sec.|r")
 call LANG_A('SkT1',1,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
 call LANG_A('SkT1',2,0,"Sakuya's World, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
 call LANG_A('SkT1',3,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
@@ -334701,6 +334741,8 @@ call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
 call LANG_It('I002',0,"Bracelets of Power")
+endfunction
+function LANG_Data89 takes nothing returns nothing
 call LANG_It('I002',1,"Bracelets of Power")
 call LANG_It('I002',2,"Increase Hero Power by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I002',3,"Increase Hero Power by 6 and ost. |c00FFFF66AllStat|r by 3.")
@@ -334711,8 +334753,6 @@ call LANG_It('I004',0,"Sage Robe")
 call LANG_It('I004',1,"Sage Robe")
 call LANG_It('I004',2,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I004',3,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
-endfunction
-function LANG_Data89 takes nothing returns nothing
 call LANG_It('I005',0,"Shoes of Agility")
 call LANG_It('I005',1,"Shoes of Agility")
 call LANG_It('I006',0,"Boots of Agility")
@@ -334853,6 +334893,8 @@ call LANG_It('I013',2,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I013',3,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I014',0,"Vongola Thunder Ring, Rank C")
 call LANG_It('I014',1,"Vongola Thunder Ring, Rank C")
+endfunction
+function LANG_Data90 takes nothing returns nothing
 call LANG_It('I014',2,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
 call LANG_It('I014',3,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
 call LANG_It('I015',0,"Vongola Thunder Ring, Rank B")
@@ -334863,8 +334905,6 @@ call LANG_It('I016',0,"Vongola Thunder Ring, Rank A")
 call LANG_It('I016',1,"Vongola Thunder Ring, Rank A")
 call LANG_It('I016',2,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
 call LANG_It('I016',3,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
-endfunction
-function LANG_Data90 takes nothing returns nothing
 call LANG_It('I017',0,"Vongola Thunder Ring")
 call LANG_It('I017',1,"Vongola Thunder Ring")
 call LANG_It('I017',2,"Increase |c0077FFFFINT|r by 25, DEF by 10 and HP by 1100.")
@@ -335005,6 +335045,8 @@ call LANG_It('I025',2,"A gift, a secret inside... :)")
 call LANG_It('I025',3,"A gift, a secret inside... :)")
 call LANG_It('I026',0,"Gift :)")
 call LANG_It('I026',1,"Gift :)")
+endfunction
+function LANG_Data91 takes nothing returns nothing
 call LANG_It('I026',2,"A gift, a secret inside... :)")
 call LANG_It('I026',3,"A gift, a secret inside... :)")
 call LANG_It('I027',0,"Gift :)")
@@ -335015,8 +335057,6 @@ call LANG_It('I028',0,"Gift :)")
 call LANG_It('I028',1,"Gift :)")
 call LANG_It('I028',2,"A gift, a secret inside... :)")
 call LANG_It('I028',3,"A gift, a secret inside... :)")
-endfunction
-function LANG_Data91 takes nothing returns nothing
 call LANG_It('I029',0,"Gift :)")
 call LANG_It('I029',1,"Gift :)")
 call LANG_It('I029',2,"A gift, a secret inside... :)")
@@ -335157,6 +335197,8 @@ call LANG_It('I037',0,"Bashosen")
 call LANG_It('I037',1,"Bashosen")
 call LANG_It('I037',2,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
 call LANG_It('I037',3,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
+endfunction
+function LANG_Data92 takes nothing returns nothing
 call LANG_It('IBN0',0,"Bashosen (Recipe)")
 call LANG_It('IBN0',1,"Bashosen (Recipe)")
 call LANG_It('IBN0',2,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.|n|nRequires: Soul Talisman, Magic Staff x2, R"+"ecipe.")
@@ -335167,8 +335209,6 @@ call LANG_It('I038',2,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125.
 call LANG_It('I038',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 call LANG_It('I039',0,"Lucky Box")
 call LANG_It('I039',1,"Lucky Box")
-endfunction
-function LANG_Data92 takes nothing returns nothing
 call LANG_It('I039',2,"When opened, 1 random items drop.")
 call LANG_It('I039',3,"When opened, 1 random items drop.")
 call LANG_It('I03A',0,"Alastor")
@@ -335309,6 +335349,8 @@ call LANG_It('I042',0,"Captain's Set")
 call LANG_It('I042',1,"Captain's Set")
 call LANG_It('I042',2,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
 call LANG_It('I042',3,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
+endfunction
+function LANG_Data93 takes nothing returns nothing
 call LANG_It('I043',0,"Blood Sphere")
 call LANG_It('I043',1,"Blood Sphere")
 call LANG_It('I043',2,"Increases HP and MP by 2000, MP regeneration by 100%, MP recovery efficiency by 15%, and HP regeneration by 20. When dealing damage, restores HP to the owner equal to 7.5% of the damage.|nThis effect does not stack with other amulets or the Blood Sphere.|n|nActive: Steals 9% of the current HP of all"+" enemies within 1750 and transfers it to your hero. Cannot restore more than 25% of Max HP or 3000 HP, whichever is lower.|n|nCooldown: 20 sec.")
@@ -335319,8 +335361,6 @@ call LANG_It('IBS1',2,"Increases HP and MP by 2000, MP regeneration by 100%, MP 
 call LANG_It('IBS1',3,"Increases HP and MP by 2000, MP regeneration by 100%, MP recovery efficiency by 15%, and HP regeneration by 20. When dealing damage, restores HP to the owner equal to 7.5% of the damage.|nThis effect does not stack with other amulets or the Blood Sphere.|n|nActive: Steals 9% of the current HP of all"+" enemies within 1750 and transfers it to your hero. Cannot restore more than 25% of Max HP or 3000 HP, whichever is lower.|n|nCooldown: 20 sec.|n|nRequires: Golden Amulet, Soul Talisman x2, Recipe.")
 call LANG_It('I044',0,"Seal of the Elements")
 call LANG_It('I044',1,"Seal of the Elements")
-endfunction
-function LANG_Data93 takes nothing returns nothing
 call LANG_It('I044',2,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage.|nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCool"+"down: 12 sec.")
 call LANG_It('I044',3,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage. |nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCoo"+"ldown: 12 sec.")
 call LANG_It('I045',0,"Seal of the Elements (Recipe)")
@@ -335461,6 +335501,8 @@ call LANG_It('I051',2,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30
 call LANG_It('I051',3,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30, each attack deals 80 additional damage. pure damage, penetrating resistances, but not shields.|n |nPassive: Stunning Blow|n|nRequires: Anbu Sword, Madao Hat, Medal of Courage, Recipe.")
 call LANG_It('I052',0,"Staff of the West Wind (Recipe)")
 call LANG_It('I052',1,"Staff of the West Wind (Recipe)")
+endfunction
+function LANG_Data94 takes nothing returns nothing
 call LANG_It('I052',2,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
 call LANG_It('I052',3,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
 call LANG_It('I053',0,"Death Scythe (Recipe)")
@@ -335471,8 +335513,6 @@ call LANG_It('I054',0,"Ice Boots")
 call LANG_It('I054',1,"Ice Boots")
 call LANG_It('I054',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
 call LANG_It('I054',3,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
-endfunction
-function LANG_Data94 takes nothing returns nothing
 call LANG_It('I055',0,"Ice Boots (Recipe)")
 call LANG_It('I055',1,"Ice Boots (Recipe)")
 call LANG_It('I055',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.|n"+"|nRequires: Boots of Speed, Medal of Courage, Ice Sphere, Recipe.")
@@ -335613,6 +335653,8 @@ call LANG_It('I063',0,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',1,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',2,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
 call LANG_It('I063',3,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
+endfunction
+function LANG_Data95 takes nothing returns nothing
 call LANG_It('I064',0,"Fake Cloud Mare Ring")
 call LANG_It('I064',1,"Fake Cloud Mare Ring")
 call LANG_It('I064',2,"Increase |c00FF5555STR|r by 30, reduces physical damage to the owner by 100 damage")
@@ -335623,8 +335665,6 @@ call LANG_It('I065',2,"Increase |c00FF5555STR|r by 35, MS increase by 10%, reduc
 call LANG_It('I065',3,"Increase |c00FF5555STR|r by 35, MS increase by 10%, reduces physical damage to the owner by 120 damage, for every 5% Max HP lost during damage, the hero gains 5 |c003CFF3CAGI|r and 100 HP for 15 seconds.|n|nIndependence: Enemies within a 900 radius lose their block ability for 5 seconds. 25 DEF to a"+"llies, for 5 sec. within 900 Does not work against magic defenses and misses.|nCD: 30 sec.")
 call LANG_It('I066',0,"Security Droid mk.III")
 call LANG_It('I066',1,"Security Droid mk.III")
-endfunction
-function LANG_Data95 takes nothing returns nothing
 call LANG_It('I066',2,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 call LANG_It('I066',3,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 call LANG_It('I067',0,"Security Droid mk.III (Recipe)")
@@ -335765,6 +335805,8 @@ call LANG_It('IOS3',0,"Weighty Argument")
 call LANG_It('IOS3',1,"Weighty Argument")
 call LANG_It('IOS3',2,"Increase |c00FFFF66AllStat|r by 12.|n|n• [|c008000FFPersistence Destroyer|r] - each damage dealt above 50 reduces the target's regeneration by 25% for 5 seconds. Suppressed by the Yukirin Clock and does not work with the Onizuka Set.")
 call LANG_It('IOS4',0,"Onizuka's Earrings")
+endfunction
+function LANG_Data96 takes nothing returns nothing
 call LANG_It('IOS4',1,"Onizuka's Earrings")
 call LANG_It('IOS4',2,"Increase |c0000FF00HP|r by 300, |c0077FFFFINT|r by 5, Regen MP by 50%.|n|n• [|c000080FFExtraordinary|r] - when dealing damage, restores HP in the amount of 5% Max HP. Cooldown: 10 seconds.")
 call LANG_It('IOS4',3,"Increase |c0000FF00HP|r by 300, |c0077FFFFINT|r by 5, Regen MP by 50%.|n|n• [|c000080FFExtraordinary|r] - when dealing damage, restores HP in the amount of 5% Max HP. Cooldown: 10 seconds.")
@@ -335775,8 +335817,6 @@ call LANG_It('IPar',3,"Increases attack power by 75, |c00FFFF66AllStat|r by 25, 
 call LANG_It('ISDi',0,"Death Scythe")
 call LANG_It('ISDi',1,"Death Scythe")
 call LANG_It('ISDi',2,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
-endfunction
-function LANG_Data96 takes nothing returns nothing
 call LANG_It('ISDi',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 call LANG_It('I1S4',0,"Onizuka Set")
 call LANG_It('I1S4',1,"Onizuka Set")
@@ -335917,6 +335957,8 @@ call LANG_U('H00B',3,"Lambo is a five-year-old child from the \"Bovino\" family 
 call LANG_U('H00C',3,"Tsuna is the tenth generation boss of the Vongola Family.|n|nRole: Caster, Escape, Exhauster|n|n")
 call LANG_U('H00D',3,"Ace - Commander of the whitebeard pirates, ate \"Mera-Mera\" fruit and became a fire man, also I am Luffy's older brother.|n|nRole: Disabler, Durable, Caster|n|n")
 call LANG_U('H00E',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
+endfunction
+function LANG_Data97 takes nothing returns nothing
 call LANG_U('H00F',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 call LANG_U('H12F',0,"Icon Holder")
 call LANG_U('H12F',2,"Ace")
@@ -335927,8 +335969,6 @@ call LANG_U('H00I',3,"Byakuran is the boss of the \"Millefiore\" family, a caref
 call LANG_U('H00J',3,"Luffy - A carefree guy who loves to eat and dreams of becoming the Pirate King, ate the \"Gomu-Gomu\" fruit and became a rubber man.|n|nRole: Caster, Exhauster|n|n")
 call LANG_U('H00K',3,"Enel, the god of Skypiea, ate the fruit \"Goro Goro no Mi\" and became a \"lightning man\".|n|nRole: Caster, Assassin, Exhauster, Nuker|n|n")
 call LANG_U('H00L',3,"Rob Luchi is the strongest of the CP9, became an agent at the age of 12, ate the Neko Neko no Mi Devil Fruit.|n|nRole: Caster, Carry, Exhauster|n|n")
-endfunction
-function LANG_Data97 takes nothing returns nothing
 call LANG_U('H00M',3,"\"Roronoa Zoro\" is a pirate hunter who has mastered the 3x \"Suntoryu\" sword style and dreams of becoming the strongest swordsman in the world.|n|nRole: Caster, Assassin, Durable, Swordsman|n|n")
 call LANG_U('H00N',3,"Marman is an arcaboleno of fog, before receiving it he was the strongest psionicist and psychic.|n|nRole: Caster, Disabler, Exhauster|n|n")
 call LANG_U('H00O',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
@@ -336069,6 +336109,8 @@ call LANG_U('H04Z',3,"Kakine - level 2 esper, level 5, controls dark matter.")
 call LANG_U('H050',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
 call LANG_U('H051',3,"Mashu Kyrielight is a Shielder-class demi-servant who protects Caldea.|n|nRole: Support, Durable, Initiator|n|n")
 call LANG_U('H052',3,"Cell is a bio-android created from the cells of the universe's greatest fighters.|n|nRole: Caster, Durable, Exhauster|n|n")
+endfunction
+function LANG_Data98 takes nothing returns nothing
 call LANG_U('H053',3,"Louise is a void spellcaster.|n|nRole: Caster, Support, Disabler, Escape|n|n")
 call LANG_U('H054',3,"Natsu is a fairy tail mage. Fire dragon slayer.|n|nRole: Caster|n|n")
 call LANG_U('H055',3,"Xanxus is the boss of Varia.|n|nRole: Carry, Caster|n|n")
@@ -336079,8 +336121,6 @@ call LANG_U('H05A',3,"Shirou Emiya is the 5th War Master.|n|nRole: Caster, Carry
 call LANG_U('H05B',3,"Emiya Shiro is the master of the 4th war.")
 call LANG_U('H05C',3,"Saber Arturia is the heroic soul of King Arthur.|n|nRole: Carry, Swordsman|n|n")
 call LANG_U('H05D',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
-endfunction
-function LANG_Data98 takes nothing returns nothing
 call LANG_U('H05E',3,"Saber Arturia is the heroic soul of King Arthur.")
 call LANG_U('H05N',3,"Gajeel is an Iron Fairy Tail Dragon Slayer.|n|nRole: Caster, Carry, Durable|n|n")
 call LANG_U('H05O',3,"Laxus is Makarov's grandson. Thunder Dragon Slayer.")
@@ -336221,6 +336261,8 @@ call LANG_U('HRem',3,"Remilia Scarlet — a 500-year-old vampire, mistress of th
 call LANG_U('HSui',3,"Suigintou — the first doll of Rozen Maiden: black wings, a rapier and the mirror world N.|n(Abilities and effects ported from the Chinese map bof, by AlTrOn)|n|nRole: Carry, Nuker, Disabler.|n")
 call LANG_U('HShn',3,"Captain of the 5th Division and leader of the Visored — Shinigami who gained a Hollow's power. A lazy-looking joker who is calculating and cunning in battle: he lures the enemy into deception and strikes once they can no longer tell friend from foe.|n|nRole: Initiator, Disabler, Caster, Carry.|n")
 call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
+endfunction
+function LANG_Data99 takes nothing returns nothing
 call LANG_U('HHit',3,"Hit is the legendary hitman of Universe 6. He skips time for a fraction of a second and strikes vital points: the target never even sees what happened. Every fight makes him stronger.|n|nRole: Assassin, Carry, Disabler|n")
 call LANG_U('HHom',2,"Homura Akemi")
 call LANG_U('HHom',3,"A magical girl who switches weapons as she blinks, using bullets, rockets and grenades to attack. She stops time across the map and can return an ally to a saved position. Saving her bonded ally lets her take her Devil form.|n|nRole: Carry, Caster, Disabler, Support|n")
@@ -336231,8 +336273,6 @@ call LANG_U('HGai',2,"Might Guy")
 call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
 call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time.|n|nRole: Carry, Assassin, Caster, Disabler, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
-endfunction
-function LANG_Data99 takes nothing returns nothing
 call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
 call LANG_B('BMUR',1,"Warrior gradually loses chakra")
@@ -336373,6 +336413,8 @@ call LANG_B('B070',1,"Quincy Set")
 call LANG_B('B170',0,"Cloud Mare Acceleration")
 call LANG_B('B170',1,"Cloud Mare Acceleration")
 call LANG_B('B071',0,"Quincy Set")
+endfunction
+function LANG_Data100 takes nothing returns nothing
 call LANG_B('B071',1,"Quincy Set")
 call LANG_B('B072',0,"Kaleidoscepter Ruby")
 call LANG_B('B072',1,"Kaleidoscepter Ruby")
@@ -336383,8 +336425,6 @@ call LANG_B('B07C',0,"Byakuran Wings")
 call LANG_B('B07C',1,"Byakuran Wings")
 call LANG_B('B07D',0,"Prelati's Grimoire")
 call LANG_B('B07D',1,"Prelati's Grimoire")
-endfunction
-function LANG_Data100 takes nothing returns nothing
 call LANG_B('B14R',0,"Boros Armor")
 call LANG_B('B14R',1,"This unit cannot be targeted by spells.")
 call LANG_B('B14S',0,"Boros Armor")
@@ -336525,6 +336565,8 @@ call LANG_F("DAMAGETIP_CHAOS_V0C","Heroes deal less damage to fortified objects.
 call LANG_F("DAMAGETIP_CHAOS_V0M","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGE_CHAOS","Type: |Cffffcc00Hero|R")
 call LANG_F("IDLE_PEON","Chest (|Cfffed312F8|R)")
+endfunction
+function LANG_Data101 takes nothing returns nothing
 call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
