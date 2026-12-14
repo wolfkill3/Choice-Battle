@@ -39918,7 +39918,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "/")
                         set j=j+1
                         endloop   
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -39936,7 +39936,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "/")
                         set j=j+1
                         endloop                        
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -39954,7 +39954,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "/")
                         set j=j+1
                         endloop                        
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -43184,7 +43184,7 @@ call TavRole_Set('HHit',22)
 call TavRole_Set('HHom',83)
 call TavRole_Set('HIor',6)
 call TavRole_Set('HGai',2069)
-call TavRole_Set('HSak',277)
+call TavRole_Set('HSak',279)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -314124,6 +314124,40 @@ function Sak_CloneTick takes nothing returns nothing
     set skU=null
 endfunction
 
+function Sak_SyncManaOne takes unit skU,integer skAb,boolean skFOn returns nothing
+    local ability skA=GetUnitAbility(skU,skAb)
+    local integer skI=0
+    local integer skMax=0
+    local integer skBase=0
+    if skA==null then
+        return
+    endif
+    set skMax=GetAbilityBaseIntegerFieldById(skAb,ABILITY_IF_LEVELS)
+    loop
+        exitwhen skI>=skMax
+        set skBase=GetAbilityBaseIntegerLevelFieldById(skAb,ABILITY_ILF_MANA_COST,skI)
+        if skFOn then
+            call SetAbilityIntegerLevelField(skA,ABILITY_ILF_MANA_COST,skI,R2I(I2R(skBase)*1.5+0.5))
+        else
+            call SetAbilityIntegerLevelField(skA,ABILITY_ILF_MANA_COST,skI,skBase)
+        endif
+        set skI=skI+1
+    endloop
+    set skA=null
+endfunction
+
+function Sak_SyncManaCosts takes unit skU,boolean skFOn returns nothing
+    if skU==null then
+        return
+    endif
+    call Sak_SyncManaOne(skU,'SkQ1',skFOn)
+    call Sak_SyncManaOne(skU,'SkW1',skFOn)
+    call Sak_SyncManaOne(skU,'SkE1',skFOn)
+    call Sak_SyncManaOne(skU,'SkR1',skFOn)
+    call Sak_SyncManaOne(skU,'SkT1',skFOn)
+    call Sak_SyncManaOne(skU,'SkT2',skFOn)
+endfunction
+
 function Sak_ClearDProjs takes unit skU returns nothing
     local integer skUid=0
     local integer skCnt=0
@@ -314608,6 +314642,7 @@ function Sak_HeroTick takes nothing returns nothing
             call Sak_EndTimeStop(skU)
         endif
         call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+        call Sak_SyncManaCosts(skU,false)
         call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
         call Sak_ClearDProjs(skU)
         set skT=null
@@ -314630,10 +314665,10 @@ function Sak_HeroTick takes nothing returns nothing
     if GetUnitAbilityLevel(skU,'SkG1')>0 and GetUnitAbilityLevel(skU,'SkG1')<skGlv then
         call SetUnitAbilityLevel(skU,'SkG1',skGlv)
     endif
-    // Fragile Time: -30% max HP
+    // Fragile Time: -40% max HP
     set skCurMax=GetUnitMaxLife(skU)
     if not LoadBoolean(HH,skUid,StringHash("SakHpInit")) then
-        set skNewMax=RMaxBJ(100.,skCurMax*0.7)
+        set skNewMax=RMaxBJ(100.,skCurMax*0.6)
         call SetUnitMaxLife(skU,skNewMax)
         if GetWidgetLife(skU)>skNewMax then
             call SetWidgetLife(skU,skNewMax)
@@ -314643,7 +314678,7 @@ function Sak_HeroTick takes nothing returns nothing
     else
         set skLastMax=LoadReal(HH,skUid,StringHash("SakLastMaxHp"))
         if RAbsBJ(skCurMax-skLastMax)>1.0 then
-            set skNewMax=RMaxBJ(100.,skLastMax+(skCurMax-skLastMax)*0.7)
+            set skNewMax=RMaxBJ(100.,skLastMax+(skCurMax-skLastMax)*0.6)
             call SetUnitMaxLife(skU,skNewMax)
             if GetWidgetLife(skU)>skNewMax then
                 call SetWidgetLife(skU,skNewMax)
@@ -314680,6 +314715,7 @@ function Sak_HeroTick takes nothing returns nothing
         endif
         call SaveReal(HH,skUid,StringHash("SakTimer"),0.)
         call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+        call Sak_SyncManaCosts(skU,false)
         call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
         call SaveReal(HH,skUid,StringHash("SakParadoxCdUntil"),0.)
         call SaveInteger(HH,skUid,StringHash("SakGraze"),0)
@@ -314706,6 +314742,7 @@ function Sak_HeroTick takes nothing returns nothing
             if LoadReal(HH,skUid,StringHash("SakTimer"))<=0.01 then
                 if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
                     call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                    call Sak_SyncManaCosts(skU,false)
                     call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен (Время исчерпано).","|cFF00A5FFTime Paradox|r turned off (Time depleted)."))
                 endif
                 if LoadBoolean(HH,skUid,StringHash("SakDOn")) then
@@ -315980,6 +316017,7 @@ function SakuyaCast takes nothing returns nothing
             call TSE_StartArea(skU,skDur,skX,skY,1500.)
             if GetUnitAbilityLevel(skU,'SkT2')==0 then
                 call UnitAddAbility(skU,'SkT2')
+                call Sak_SyncManaOne(skU,'SkT2',LoadBoolean(HH,skUid,StringHash("SakParadox")))
             endif
             if IsUnitAbilityVisible(skU,'SkT1') then
                 call ShowUnitAbility(skU,'SkT1',false)
@@ -316021,6 +316059,7 @@ function SakuyaCast takes nothing returns nothing
                 call Sak_ResetAbilCd(skU,'SkF1')
             else
                 call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                call Sak_SyncManaCosts(skU,false)
                 call Sak_PlaySnd(5365)
                 call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFTime Paradox|r выключен.","|cFF00A5FFTime Paradox|r OFF."))
                 call Sak_UpdateBoard(skU)
@@ -316031,6 +316070,7 @@ function SakuyaCast takes nothing returns nothing
                 call Sak_ResetAbilCd(skU,'SkF1')
             else
                 call SaveBoolean(HH,skUid,StringHash("SakParadox"),true)
+                call Sak_SyncManaCosts(skU,true)
                 if LoadBoolean(HH,skUid,StringHash("SakDOn")) then
                     call SaveBoolean(HH,skUid,StringHash("SakDOn"),false)
                     call Sak_ClearDProjs(skU)
@@ -316059,7 +316099,10 @@ function SakuyaCast takes nothing returns nothing
                 call Sak_ResetAbilCd(skU,'SkD1')
             else
                 call SaveBoolean(HH,skUid,StringHash("SakDOn"),true)
-                call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
+                    call SaveBoolean(HH,skUid,StringHash("SakParadox"),false)
+                    call Sak_SyncManaCosts(skU,false)
+                endif
                 call Sak_PlaySnd(5367)
                 call DisplayTimedTextToPlayer(OwnerOf(skU),0.,0.,3.,Lng("|cFF00A5FFЛичный квадрат (D)|r включён.","|cFF00A5FFPrivate Square (D)|r ON."))
                 call Sak_UpdateBoard(skU)
@@ -334625,13 +334668,13 @@ call LANG_A('SkE1',0,1,"Spatial Blink, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,2,"Spatial Blink, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,3,"Spatial Blink, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,4,"Spatial Blink, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('SkE1',1,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 9 sec.|r")
-call LANG_A('SkE1',1,1,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 7 sec.|r")
-call LANG_A('SkE1',1,2,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 5 sec.|r")
-call LANG_A('SkE1',1,3,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 3 sec.|r")
-call LANG_A('SkE1',1,4,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 1 sec.|r")
+call LANG_A('SkE1',1,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 12 sec.|r")
+call LANG_A('SkE1',1,1,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 10 sec.|r")
+call LANG_A('SkE1',1,2,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 8 sec.|r")
+call LANG_A('SkE1',1,3,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 6 sec.|r")
+call LANG_A('SkE1',1,4,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 4 sec.|r")
 call LANG_A('SkE1',2,0,"Spatial Blink, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('SkE1',3,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 9\\7\\5\\3\\1 sec.|r")
+call LANG_A('SkE1',3,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 12\\10\\8\\6\\4 sec.|r")
 call LANG_A('SkR1',0,0,"Private Square, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,1,"Private Square, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,2,"Private Square, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -334648,18 +334691,19 @@ call LANG_A('SkT1',1,0,"Sakuya stops time around herself (requires min. 2 sec. T
 call LANG_A('SkT1',2,0,"Sakuya's World, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
 call LANG_A('SkT1',3,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
 call LANG_A('SkT2',1,0,"During Time Stop, up to 3 times scatters a ring of knives around the target. When Time Stop ends, the knives fly into the target, stunning it (based on ring count) and dropping knives on the ground.|n|n|cFF00A5FF|nRing Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nStun: 0.5\\1\\1.5 sec.|nRange: 900|nCooldo"+"wn: 2 sec.|r")
-call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -30% max HP and protective buffs expi"+"re 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.2 sec. Time and up to 5 stacks of +2% movement speed for 3 sec.|n|n|cFF00A5"+"FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
-call LANG_A('SkF1',1,0,"Active (lvl 16+): toggleable mode (drains 0.5 sec. Time/sec, cannot turn off during T, incompatible with D). Sakuya's clone copies Q, W, R (instant swap without 4 sec. delay), and T2 for 50% damage.|n|nTime Paradox (Passive, lvl 16+, 60 sec. CD): on lethal damage, prevents death (min. 15% HP), grant"+"s 1 sec. invulnerability, swaps with clone, and fires a 50% damage echo of the last cast (Q/W/R).|n|n|cFF00A5FF|nCooldown: 1 sec.|r")
+call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -40% max HP and protective buffs expi"+"re 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.2 sec. Time and up to 5 stacks of +2% movement speed for 3 sec.|n|n|cFF00A5"+"FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
+call LANG_A('SkF1',1,0,"Active (lvl 16+): toggleable mode (drains 0.5 sec. Time/sec, increases QWERT mana costs by 50%, cannot turn off during T, incompatible with D). Sakuya's clone copies Q, W, R (instant swap without 4 sec. delay), and T2 for 50% damage.|n|nTime Paradox (Passive, lvl 16+, 60 sec. CD): on lethal damage, "+"prevents death (min. 15% HP), grants 1 sec. invulnerability, swaps with clone, and fires a 50% damage echo of the last cast (Q/W/R).|n|n|cFF00A5FF|nCooldown: 1 sec.|r")
 call LANG_A('SkG1',0,0,"Inscribe Red Soul, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,2,"Inscribe Red Soul, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,3,"Inscribe Red Soul, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,4,"Soul Sculpture, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('SkG1',1,0,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDam"+"age per slash: 18 + 12% AD|nDash range: 700|nCooldown: 12 sec.|r")
-call LANG_A('SkG1',1,1,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 26 + 12% AD|nDash range: 700|nCooldown: 11 sec.|r")
-call LANG_A('SkG1',1,2,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 34 + 12% AD|nDash range: 700|nCooldown: 10 sec.|r")
-call LANG_A('SkG1',1,3,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDa"+"mage per slash: 42 + 12% AD|nDash range: 700|nCooldown: 9 sec.|r")
-call LANG_A('SkG1',1,4,"Auto-levels at hero levels 1/6/11/16/21. Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. Targets below 25%"+" HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 50 + 12% AD|nDash range: 700|nCooldown: 8 sec.|r")
+call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 18 + 12% AD|nDash range: 7"+"00|nCooldown: 12 sec.|r")
+call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 26 + 12% AD|nDash range: "+"700|nCooldown: 11 sec.|r")
+call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 34 + 12% AD|nDash range: "+"700|nCooldown: 10 sec.|r")
+call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per slash: 42 + 12% AD|nDash range: "+"700|nCooldown: 9 sec.|r")
+call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. Targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDama"+"ge per slash: 50 + 12% AD|nDash range: 700|nCooldown: 8 sec.|r")
+call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 300, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE and gaining +0.15 sec. Time per slash. At level 5, targets below 25% HP take +30% "+"damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 700|nCooldown: 12\\11\\10\\9\\8 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
@@ -334674,9 +334718,9 @@ call LANG_It('I004',0,"Sage Robe")
 call LANG_It('I004',1,"Sage Robe")
 call LANG_It('I004',2,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I004',3,"Increases the Hero's Mind by 6 and ost. |c00FFFF66AllStat|r by 3.")
-call LANG_It('I005',0,"Shoes of Agility")
 endfunction
 function LANG_Data89 takes nothing returns nothing
+call LANG_It('I005',0,"Shoes of Agility")
 call LANG_It('I005',1,"Shoes of Agility")
 call LANG_It('I006',0,"Boots of Agility")
 call LANG_It('I006',1,"Boots of Agility")
@@ -334826,9 +334870,9 @@ call LANG_It('I016',0,"Vongola Thunder Ring, Rank A")
 call LANG_It('I016',1,"Vongola Thunder Ring, Rank A")
 call LANG_It('I016',2,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
 call LANG_It('I016',3,"Increase |c0077FFFFINT|r by 20, DEF by 8 and HP by 900.")
-call LANG_It('I017',0,"Vongola Thunder Ring")
 endfunction
 function LANG_Data90 takes nothing returns nothing
+call LANG_It('I017',0,"Vongola Thunder Ring")
 call LANG_It('I017',1,"Vongola Thunder Ring")
 call LANG_It('I017',2,"Increase |c0077FFFFINT|r by 25, DEF by 10 and HP by 1100.")
 call LANG_It('I017',3,"Increase |c0077FFFFINT|r by 25, DEF by 10 and HP by 1100.")
@@ -334978,9 +335022,9 @@ call LANG_It('I028',0,"Gift :)")
 call LANG_It('I028',1,"Gift :)")
 call LANG_It('I028',2,"A gift, a secret inside... :)")
 call LANG_It('I028',3,"A gift, a secret inside... :)")
-call LANG_It('I029',0,"Gift :)")
 endfunction
 function LANG_Data91 takes nothing returns nothing
+call LANG_It('I029',0,"Gift :)")
 call LANG_It('I029',1,"Gift :)")
 call LANG_It('I029',2,"A gift, a secret inside... :)")
 call LANG_It('I029',3,"A gift, a secret inside... :)")
@@ -335130,9 +335174,9 @@ call LANG_It('I038',2,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125.
 call LANG_It('I038',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 call LANG_It('I039',0,"Lucky Box")
 call LANG_It('I039',1,"Lucky Box")
-call LANG_It('I039',2,"When opened, 1 random items drop.")
 endfunction
 function LANG_Data92 takes nothing returns nothing
+call LANG_It('I039',2,"When opened, 1 random items drop.")
 call LANG_It('I039',3,"When opened, 1 random items drop.")
 call LANG_It('I03A',0,"Alastor")
 call LANG_It('I03A',1,"Alastor")
@@ -335282,9 +335326,9 @@ call LANG_It('IBS1',2,"Increases HP and MP by 2000, MP regeneration by 100%, MP 
 call LANG_It('IBS1',3,"Increases HP and MP by 2000, MP regeneration by 100%, MP recovery efficiency by 15%, and HP regeneration by 20. When dealing damage, restores HP to the owner equal to 7.5% of the damage.|nThis effect does not stack with other amulets or the Blood Sphere.|n|nActive: Steals 9% of the current HP of all"+" enemies within 1750 and transfers it to your hero. Cannot restore more than 25% of Max HP or 3000 HP, whichever is lower.|n|nCooldown: 20 sec.|n|nRequires: Golden Amulet, Soul Talisman x2, Recipe.")
 call LANG_It('I044',0,"Seal of the Elements")
 call LANG_It('I044',1,"Seal of the Elements")
-call LANG_It('I044',2,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage.|nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCool"+"down: 12 sec.")
 endfunction
 function LANG_Data93 takes nothing returns nothing
+call LANG_It('I044',2,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage.|nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCool"+"down: 12 sec.")
 call LANG_It('I044',3,"Increase |c00FFFF66AllStat|r by 35, Regen by 20, DEF by 5.|n|nActive: \"Sizzling Beam\" - creates a refraction of light in the specified area, after 1.7 sec. a sunbeam hits this point and inflicts 4*|c00FFFF66AllStat|r damage. |nIf the beam doesnt hit anyone, cooldown is reduced by 4 seconds.|n|nCoo"+"ldown: 12 sec.")
 call LANG_It('I045',0,"Seal of the Elements (Recipe)")
 call LANG_It('I045',1,"Seal of the Elements (Recipe)")
@@ -335434,9 +335478,9 @@ call LANG_It('I054',0,"Ice Boots")
 call LANG_It('I054',1,"Ice Boots")
 call LANG_It('I054',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
 call LANG_It('I054',3,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.")
-call LANG_It('I055',0,"Ice Boots (Recipe)")
 endfunction
 function LANG_Data94 takes nothing returns nothing
+call LANG_It('I055',0,"Ice Boots (Recipe)")
 call LANG_It('I055',1,"Ice Boots (Recipe)")
 call LANG_It('I055',2,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.|n"+"|nRequires: Boots of Speed, Medal of Courage, Ice Sphere, Recipe.")
 call LANG_It('I055',3,"Increase MS by 300, increase |c00FFFF66AllStat|r by 30, reduces MP loss by 25%.|n|nActive: \"Brain Freeze\" - instantly restores 15% MP to the target, and for 8 sec. the target spends 55% less MP (stacks with the passive part). Using -itemsc, you can target allies.|n|nRange: 200|nCooldown: 30 sec.|n"+"|nRequires: Boots of Speed, Medal of Courage, Ice Sphere, Recipe.")
@@ -335586,9 +335630,9 @@ call LANG_It('I065',2,"Increase |c00FF5555STR|r by 35, MS increase by 10%, reduc
 call LANG_It('I065',3,"Increase |c00FF5555STR|r by 35, MS increase by 10%, reduces physical damage to the owner by 120 damage, for every 5% Max HP lost during damage, the hero gains 5 |c003CFF3CAGI|r and 100 HP for 15 seconds.|n|nIndependence: Enemies within a 900 radius lose their block ability for 5 seconds. 25 DEF to a"+"llies, for 5 sec. within 900 Does not work against magic defenses and misses.|nCD: 30 sec.")
 call LANG_It('I066',0,"Security Droid mk.III")
 call LANG_It('I066',1,"Security Droid mk.III")
-call LANG_It('I066',2,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 endfunction
 function LANG_Data95 takes nothing returns nothing
+call LANG_It('I066',2,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 call LANG_It('I066',3,"Increases |c00FFFF66AllStat|r by 25, MP regen by 75%, and HP regen by 20, +500 HP. Active ability: \"Guard droid\" - places a ward in the specified area, for 100 sec.|n|nCooldown: 20 sec.|n...vanilla eye...")
 call LANG_It('I067',0,"Security Droid mk.III (Recipe)")
 call LANG_It('I067',1,"Security Droid mk.III (Recipe)")
@@ -335738,9 +335782,9 @@ call LANG_It('IPar',3,"Increases attack power by 75, |c00FFFF66AllStat|r by 25, 
 call LANG_It('ISDi',0,"Death Scythe")
 call LANG_It('ISDi',1,"Death Scythe")
 call LANG_It('ISDi',2,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
-call LANG_It('ISDi',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 endfunction
 function LANG_Data96 takes nothing returns nothing
+call LANG_It('ISDi',3,"Increase |c003CFF3CAGI|r by 50, HP by 500, Attack by 125. Sweeping Strikes - 70% splash in 600. AoE|n|nActive: \"Kishin Hunt\" - a wave of energy that stuns for 1.5 sec. enemies and dealing 6*|c003CFF3CAGI|r damage.|n|nCooldown: 25 sec.")
 call LANG_It('I1S4',0,"Onizuka Set")
 call LANG_It('I1S4',1,"Onizuka Set")
 call LANG_It('I1S4',2,"Increase |c00FFFF66AllStat|r by 25, HP by 600, DMG by 80, AS by 50%, Regen MP by 50%.|nPassive: Dealing damage over 30 deals an additional 0.2*|c00FFFF66AllStat|r (Chaos Damage/Blockable) and slows Regen HP by 25% for 5 seconds. (does not work with Yukirin Clock), restores 0.5% Max HP/MP to the wear"+"er. CD: 1 sec.|nActive: Reduces passive cooldown to 0.2 for 5 seconds. CD: 20 sec")
@@ -335890,9 +335934,9 @@ call LANG_U('H00I',3,"Byakuran is the boss of the \"Millefiore\" family, a caref
 call LANG_U('H00J',3,"Luffy - A carefree guy who loves to eat and dreams of becoming the Pirate King, ate the \"Gomu-Gomu\" fruit and became a rubber man.|n|nRole: Caster, Exhauster|n|n")
 call LANG_U('H00K',3,"Enel, the god of Skypiea, ate the fruit \"Goro Goro no Mi\" and became a \"lightning man\".|n|nRole: Caster, Assassin, Exhauster, Nuker|n|n")
 call LANG_U('H00L',3,"Rob Luchi is the strongest of the CP9, became an agent at the age of 12, ate the Neko Neko no Mi Devil Fruit.|n|nRole: Caster, Carry, Exhauster|n|n")
-call LANG_U('H00M',3,"\"Roronoa Zoro\" is a pirate hunter who has mastered the 3x \"Suntoryu\" sword style and dreams of becoming the strongest swordsman in the world.|n|nRole: Caster, Assassin, Durable, Swordsman|n|n")
 endfunction
 function LANG_Data97 takes nothing returns nothing
+call LANG_U('H00M',3,"\"Roronoa Zoro\" is a pirate hunter who has mastered the 3x \"Suntoryu\" sword style and dreams of becoming the strongest swordsman in the world.|n|nRole: Caster, Assassin, Durable, Swordsman|n|n")
 call LANG_U('H00N',3,"Marman is an arcaboleno of fog, before receiving it he was the strongest psionicist and psychic.|n|nRole: Caster, Disabler, Exhauster|n|n")
 call LANG_U('H00O',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
 call LANG_U('H00P',3,"Gekko Moria, a former shichibukai, ate the fruit \"Kage Kage no Mi\" allowing him to control shadows.|n|nRole: Caster, Exhauster, Disabler|n|n")
@@ -336042,9 +336086,9 @@ call LANG_U('H05A',3,"Shirou Emiya is the 5th War Master.|n|nRole: Caster, Carry
 call LANG_U('H05B',3,"Emiya Shiro is the master of the 4th war.")
 call LANG_U('H05C',3,"Saber Arturia is the heroic soul of King Arthur.|n|nRole: Carry, Swordsman|n|n")
 call LANG_U('H05D',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
-call LANG_U('H05E',3,"Saber Arturia is the heroic soul of King Arthur.")
 endfunction
 function LANG_Data98 takes nothing returns nothing
+call LANG_U('H05E',3,"Saber Arturia is the heroic soul of King Arthur.")
 call LANG_U('H05N',3,"Gajeel is an Iron Fairy Tail Dragon Slayer.|n|nRole: Caster, Carry, Durable|n|n")
 call LANG_U('H05O',3,"Laxus is Makarov's grandson. Thunder Dragon Slayer.")
 call LANG_U('H05Q',3,"Fujitora - Admiral of the Marines, replaces the departed Kuzan.|n|nRole: Caster, Disabler, Swordsman|n|n")
@@ -336192,11 +336236,11 @@ call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She cur
 call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
 call LANG_U('HGai',2,"Might Guy")
 call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
-call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time.|n|nRole: Assassin, Caster, Disabler, Escape|n")
+call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time.|n|nRole: Carry, Assassin, Caster, Disabler, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
-call LANG_B('BRRV',1,"Aura of rain.")
 endfunction
 function LANG_Data99 takes nothing returns nothing
+call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
 call LANG_B('BMUR',1,"Warrior gradually loses chakra")
 call LANG_B('AlEp',1,"Hermes Trismegistus activated.")
@@ -336346,9 +336390,9 @@ call LANG_B('B07C',0,"Byakuran Wings")
 call LANG_B('B07C',1,"Byakuran Wings")
 call LANG_B('B07D',0,"Prelati's Grimoire")
 call LANG_B('B07D',1,"Prelati's Grimoire")
-call LANG_B('B14R',0,"Boros Armor")
 endfunction
 function LANG_Data100 takes nothing returns nothing
+call LANG_B('B14R',0,"Boros Armor")
 call LANG_B('B14R',1,"This unit cannot be targeted by spells.")
 call LANG_B('B14S',0,"Boros Armor")
 call LANG_B('B15D',1,"This warrior is not able to restore health.")
