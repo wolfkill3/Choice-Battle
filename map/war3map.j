@@ -315871,6 +315871,7 @@ function Sak_GTick takes nothing returns nothing
     local integer skUid=0
     local integer skBonus=0
     local boolean skTs=false
+    local boolean skOldPr=false
     local real skUx=0.
     local real skUy=0.
     local real skFx=0.
@@ -315893,7 +315894,26 @@ function Sak_GTick takes nothing returns nothing
     call SetUnitInvulnerable(skU,true)
     call MapPauseUnit(skU,true)
     if skGg!=null then
-        call ForGroup(skGg,function Sak_GPauseEnum)
+        set skUx=GetUnitX(skU)
+        set skUy=GetUnitY(skU)
+        set skTmp=CreateGroup()
+        call GroupAddGroup(skGg,skTmp)
+        loop
+            set skE=FirstOfGroup(skTmp)
+            exitwhen skE==null
+            call GroupRemoveUnit(skTmp,skE)
+            if GetUnitTypeId(skE)==0 or not UnitIsAlive(skE) or ReverseActiveId(GetHandleId(skE)) or SR(skUx,skUy,GetUnitX(skE),GetUnitY(skE))>450. then
+                call GroupRemoveUnit(skGg,skE)
+                if GetUnitTypeId(skE)!=0 then
+                    call MapPauseUnit(skE,false)
+                endif
+            else
+                call MapPauseUnit(skE,true)
+            endif
+        endloop
+        call DestroyGroup(skTmp)
+        set skTmp=null
+        set skE=null
     endif
     if skTk<=21 then
         set skUx=Sak_ClampX(GetUnitX(skU)+Cos(skAng)*skSpd)
@@ -316095,7 +316115,10 @@ function Sak_GTick takes nothing returns nothing
                         set skFinal=skFinal*1.30
                         call Sak_Fx("Sabrac\\hit-blood-special.mdx",GetUnitX(skE),GetUnitY(skE),60.,GetRandomReal(0.,360.),1.35)
                     endif
+                    set skOldPr=PauseRes
+                    set PauseRes=false
                     call myCustomDamage(skU,skE,skFinal,false,false,null,null,null)
+                    set PauseRes=skOldPr
                     call Sak_Fx("war3mapimported\\az_hit-red-blade.mdx",GetUnitX(skE),GetUnitY(skE),55.,GetRandomReal(0.,360.),1.05)
                     if skGg!=null then
                         call Sak_GGrab(skGg,skE)
@@ -316138,7 +316161,7 @@ function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothi
     set skAng=Atan2(skTy-skY,skTx-skX)
     call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
     set skAd=GetUnitBaseDamageByIndex(skU,0)+GetUnitBonusDamageByIndex(skU,0)
-    set skDmg=15.0+12.0*I2R(skLv)+0.18*I2R(skAd)
+    set skDmg=10.0+8.0*I2R(skLv)+0.12*I2R(skAd)
     call Sak_PlaySnd(5369)
     call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,35.,skAng*bj_RADTODEG,1.15)
     call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,60.,skAng*bj_RADTODEG,0.95)
@@ -335356,12 +335379,12 @@ call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)
 call LANG_A('SkG1',0,2,"Inscribe Red Soul, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,3,"Inscribe Red Soul, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,4,"Soul Sculpture, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per"+" slash: 27 + 18% AD|nDash range: 600|nCooldown: 18 sec.|r")
-call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 39 + 18% AD|nDash range: 600|nCooldown: 16.5 sec.|r")
-call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 51 + 18% AD|nDash range: 600|nCooldown: 15 sec.|r")
-call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 63 + 18% AD|nDash range: 600|nCooldown: 13.5 sec.|r")
-call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. Targets below 25% HP tak"+"e +30% damage.|n|n|cFF00A5FF|nDamage per slash: 75 + 18% AD|nDash range: 900|nCooldown: 12 sec.|r")
-call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. At level "+"5, targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 27\\39\\51\\63\\75 + 18% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 18\\16.5\\15\\13.5\\12 sec.|r")
+call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per"+" slash: 18 + 12% AD|nDash range: 600|nCooldown: 18 sec.|r")
+call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 26 + 12% AD|nDash range: 600|nCooldown: 16.5 sec.|r")
+call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 34 + 12% AD|nDash range: 600|nCooldown: 15 sec.|r")
+call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 42 + 12% AD|nDash range: 600|nCooldown: 13.5 sec.|r")
+call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. Targets below 25% HP tak"+"e +30% damage.|n|n|cFF00A5FF|nDamage per slash: 50 + 12% AD|nDash range: 900|nCooldown: 12 sec.|r")
+call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. At level "+"5, targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 18\\16.5\\15\\13.5\\12 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
