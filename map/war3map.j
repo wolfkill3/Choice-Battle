@@ -65290,10 +65290,10 @@ call CBS_RngSet('GyT1',1000.,0.,0)
 call CBS_RngSet('SkD1',0.,800.,2)
 call CBS_RngSet('SkG1',600.,450.,1)
 call CBS_RngLv('SkG1',4,900.,450.)
-call CBS_RngSet('SkQ1',850.,65.,1)
+call CBS_RngSet('SkQ1',1250.,65.,1)
 call CBS_RngSet('SkW1',0.,500.,2)
 call CBS_RngSet('SkW2',900.,0.,0)
-call CBS_RngSet('SkE1',750.,0.,0)
+call CBS_RngSet('SkE1',900.,0.,0)
 call CBS_RngSet('SkR1',0.,1125.,2)
 call CBS_RngSet('SkT1',0.,1500.,2)
 call CBS_RngSet('SkT2',900.,0.,0)
@@ -313429,6 +313429,100 @@ function Sak_WindTrail takes real skX,real skY,real skZ,real skYaw,real skScale,
     set skT=null
 endfunction
 
+function Sak_KnifeMarkTick takes nothing returns nothing
+    local timer skT=GetExpiredTimer()
+    local integer skTid=GetHandleId(skT)
+    local unit skTar=LoadUnitHandle(HH,skTid,1)
+    local effect skEff=LoadEffectHandle(HH,skTid,2)
+    local integer skLeft=LoadInteger(HH,skTid,3)-1
+    local real skOx=LoadReal(HH,skTid,4)
+    local real skOy=LoadReal(HH,skTid,5)
+    local real skOz=LoadReal(HH,skTid,6)
+    local integer skCnt=0
+    if skTar==null or skEff==null or GetUnitTypeId(skTar)==0 or not UnitIsAlive(skTar) or skLeft<=0 then
+        if skTar!=null then
+            set skCnt=LoadInteger(HH,GetHandleId(skTar),StringHash("SakMarkCnt"))-1
+            if skCnt<0 then
+                set skCnt=0
+            endif
+            call SaveInteger(HH,GetHandleId(skTar),StringHash("SakMarkCnt"),skCnt)
+        endif
+        if skEff!=null then
+            call Sak_KillEff(skEff)
+            set skEff=null
+        endif
+        call FlushChildHashtable(HH,skTid)
+        call PauseTimer(skT)
+        call TSE_DestroyTimer(skT)
+        set skT=null
+        set skTar=null
+        return
+    endif
+    call SaveInteger(HH,skTid,3,skLeft)
+    call SetSpecialEffectPosition(skEff,GetUnitX(skTar)+skOx,GetUnitY(skTar)+skOy)
+    call SetSpecialEffectZ(skEff,GetUnitZ(skTar)+skOz)
+    set skT=null
+    set skTar=null
+    set skEff=null
+endfunction
+
+function Sak_KnifeHitMark takes unit skTar,real skAng returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local real skOx=0.
+    local real skOy=0.
+    local real skOz=0.
+    local real skPitch=0.
+    local effect skEff=null
+    local timer skT=null
+    local integer skTid=0
+    if skTar==null or not UnitIsAlive(skTar) then
+        return
+    endif
+    set skEff=AddSpecialEffectTarget("Abilities\\Spells\\Other\\Stampede\\StampedeMissileDeath.mdl",skTar,"chest")
+    call DestroyEffect(skEff)
+    set skEff=AddSpecialEffectTarget("re2.mdl",skTar,"chest")
+    call SetSpecialEffectTimeScale(skEff,0.7)
+    call DestroyEffect(skEff)
+    set skEff=AddSpecialEffect("re2.mdl",GetUnitX(skTar),GetUnitY(skTar))
+    call SetSpecialEffectZ(skEff,95.)
+    call SetSpecialEffectScale(skEff,1.15)
+    call SetSpecialEffectTimeScale(skEff,0.8)
+    call SetSpecialEffectFacing(skEff,skAng*bj_RADTODEG)
+    call DestroyEffect(skEff)
+    set skEff=null
+    set skUid=GetHandleId(skTar)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakMarkCnt"))
+    if skCnt>=8 then
+        return
+    endif
+    call SaveInteger(HH,skUid,StringHash("SakMarkCnt"),skCnt+1)
+    set skOx=-18.*Cos(skAng)+GetRandomReal(-14.,14.)
+    set skOy=-18.*Sin(skAng)+GetRandomReal(-14.,14.)
+    set skOz=GetRandomReal(42.,78.)
+    set skPitch=GetRandomReal(-18.,18.)
+    set skEff=AddSpecialEffect("Sakuya\\SakuyaKnife.mdx",GetUnitX(skTar)+skOx,GetUnitY(skTar)+skOy)
+    if skEff==null then
+        call SaveInteger(HH,skUid,StringHash("SakMarkCnt"),skCnt)
+        return
+    endif
+    call SetSpecialEffectZ(skEff,GetUnitZ(skTar)+skOz)
+    call SetSpecialEffectScale(skEff,0.90)
+    call SetSpecialEffectOrientationEx(skEff,skAng*bj_RADTODEG,skPitch,0.,3)
+    call TSE_EffFreeze(skEff)
+    set skT=CreateTimer()
+    set skTid=GetHandleId(skT)
+    call SaveUnitHandle(HH,skTid,1,skTar)
+    call SaveEffectHandle(HH,skTid,2,skEff)
+    call SaveInteger(HH,skTid,3,60)
+    call SaveReal(HH,skTid,4,skOx)
+    call SaveReal(HH,skTid,5,skOy)
+    call SaveReal(HH,skTid,6,skOz)
+    call TSE_TimerStart(skT,0.03,true,function Sak_KnifeMarkTick)
+    set skEff=null
+    set skT=null
+endfunction
+
 function Sak_ProjTsScale takes unit skU,integer skTid returns real
     local integer skUid=0
     local real skAge=0.
@@ -313802,6 +313896,7 @@ function Sak_QTick takes nothing returns nothing
         call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
         call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",GetUnitX(skHit),GetUnitY(skHit),58.,skAng*bj_RADTODEG,0.50)
         call Sak_Fx("Others\\ZC_coarse slash whitepuple.mdx",GetUnitX(skHit),GetUnitY(skHit),58.,GetRandomReal(0.,360.),0.28)
+        call Sak_KnifeHitMark(skHit,skAng)
         call Sak_KillEff(skEff)
         set skEff=null
         call Sak_SpawnKnife(skU,skX,skY)
@@ -313813,7 +313908,7 @@ function Sak_QTick takes nothing returns nothing
         set skU=null
         return
     endif
-    if skDist>=850. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
+    if skDist>=1250. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
         call Sak_KillEff(skEff)
         set skEff=null
         call Sak_SpawnKnife(skU,skX,skY)
@@ -313985,6 +314080,7 @@ function Sak_WRecastTick takes nothing returns nothing
         call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
         call Sak_Fx("Others\\ZC_coarse slash whitepuple.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,GetRandomReal(0.,360.),0.30)
         call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
+        call Sak_KnifeHitMark(skHit,skAng)
         call Sak_KillEff(skEff)
         set skEff=null
         call FlushChildHashtable(HH,skTid)
@@ -314116,6 +314212,7 @@ function Sak_RTick takes nothing returns nothing
             set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skE,"chest")
             call DestroyEffect(skHv)
             set skHv=null
+            call Sak_KnifeHitMark(skE,skAng)
             call Sak_SpawnKnife(skU,GetUnitX(skE),GetUnitY(skE))
         endif
     endloop
@@ -315330,6 +315427,9 @@ function Sak_T2Tick takes nothing returns nothing
         set skEff=null
         call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skTx,skTy,55.,GetRandomReal(0.,360.),0.90)
         call Sak_BlueSlash(skTx,skTy,60.,GetRandomReal(0.,360.),-45.,0.90)
+        call Sak_KnifeHitMark(skTar,GetRandomReal(0.,6.283))
+        call Sak_KnifeHitMark(skTar,GetRandomReal(0.,6.283))
+        call Sak_KnifeHitMark(skTar,GetRandomReal(0.,6.283))
         call Sak_SpawnKnife(skU,Sak_ClampX(skTx+90.),Sak_ClampY(skTy))
         call Sak_SpawnKnife(skU,Sak_ClampX(skTx-90.),Sak_ClampY(skTy))
     endif
@@ -316351,7 +316451,7 @@ function SakuyaCast takes nothing returns nothing
                     call GroupRemoveUnit(skGrp,skE)
                     if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
                         set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
-                        if skD<=350. and SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=850. and skD<skBestKd then
+                        if skD<=350. and SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=1000. and skD<skBestKd then
                             set skBestKd=skD
                             set skBestK=skE
                         endif
@@ -316367,7 +316467,7 @@ function SakuyaCast takes nothing returns nothing
                     call GroupRemoveUnit(skGrp,skE)
                     if skE!=skU and UnitIsAlive(skE) and GetUnitTypeId(skE)!='cdm1' and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) then
                         set skD=SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))
-                        if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=850. and skD<skBestUd then
+                        if SR(skX,skY,GetUnitX(skE),GetUnitY(skE))<=1000. and skD<skBestUd then
                             set skBestUd=skD
                             set skBestU=skE
                         endif
@@ -335151,13 +335251,13 @@ call LANG_A('SkQ1',0,1,"Knife Throw, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('SkQ1',0,2,"Knife Throw, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('SkQ1',0,3,"Knife Throw, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('SkQ1',0,4,"Knife Throw, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('SkQ1',1,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 9 sec.|r")
-call LANG_A('SkQ1',1,1,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 8 sec.|r")
-call LANG_A('SkQ1',1,2,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 7 sec.|r")
-call LANG_A('SkQ1',1,3,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 6 sec.|r")
-call LANG_A('SkQ1',1,4,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 5 sec.|r")
+call LANG_A('SkQ1',1,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 9 sec.|r")
+call LANG_A('SkQ1',1,1,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 8 sec.|r")
+call LANG_A('SkQ1',1,2,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 2.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 7 sec.|r")
+call LANG_A('SkQ1',1,3,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 6 sec.|r")
+call LANG_A('SkQ1',1,4,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 5 sec.|r")
 call LANG_A('SkQ1',2,0,"Knife Throw, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('SkQ1',3,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5\\2\\2.5\\3\\3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 850|nCast time: +0.1 sec.|nCooldown: 9\\8\\7\\6\\5 sec.|r")
+call LANG_A('SkQ1',3,0,"Sakuya throws a knife in a straight line. Restores 0.4 sec. of Time on hit; drops to the ground at max range or on hit (max 12 active knives).|n|n|cFF00A5FF|nDamage: 1.5\\2\\2.5\\3\\3.5*|r|c0055FF55AGI|r|cFF00A5FF +40|nRange: 1250|nCast time: +0.1 sec.|nCooldown: 9\\8\\7\\6\\5 sec.|r")
 call LANG_A('SkW1',0,0,"Knife Scatter, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('SkW1',0,1,"Knife Scatter, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('SkW1',0,2,"Knife Scatter, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -335185,13 +335285,13 @@ call LANG_A('SkE1',0,1,"Spatial Blink, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,2,"Spatial Blink, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,3,"Spatial Blink, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,4,"Spatial Blink, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('SkE1',1,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 12 sec.|r")
-call LANG_A('SkE1',1,1,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 10 sec.|r")
-call LANG_A('SkE1',1,2,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 8 sec.|r")
-call LANG_A('SkE1',1,3,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 6 sec.|r")
-call LANG_A('SkE1',1,4,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 4 sec.|r")
+call LANG_A('SkE1',1,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 12 sec.|r")
+call LANG_A('SkE1',1,1,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 10 sec.|r")
+call LANG_A('SkE1',1,2,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 8 sec.|r")
+call LANG_A('SkE1',1,3,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 6 sec.|r")
+call LANG_A('SkE1',1,4,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 4 sec.|r")
 call LANG_A('SkE1',2,0,"Spatial Blink, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('SkE1',3,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 750|nCooldown: 12\\10\\8\\6\\4 sec.|r")
+call LANG_A('SkE1',3,0,"Sakuya instantly teleports to the selected target (ally, enemy, or knife on the ground). Picking up a knife resets cooldown; blinking to an enemy deals damage.|n|n|cFF00A5FF|nDamage: 0.5*|r|c0055FF55AGI|r|cFF00A5FF +30|nRange: 900|nCooldown: 12\\10\\8\\6\\4 sec.|r")
 call LANG_A('SkR1',0,0,"Private Square, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,1,"Private Square, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('SkR1',0,2,"Private Square, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
