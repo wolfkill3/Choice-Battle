@@ -313481,14 +313481,9 @@ function Sak_KnifeHitMark takes unit skTar,real skAng returns nothing
     endif
     set skEff=AddSpecialEffectTarget("Abilities\\Spells\\Other\\Stampede\\StampedeMissileDeath.mdl",skTar,"chest")
     call DestroyEffect(skEff)
-    set skEff=AddSpecialEffectTarget("re2.mdl",skTar,"chest")
-    call SetSpecialEffectTimeScale(skEff,0.7)
+    set skEff=AddSpecialEffectTarget("Objects\\Spawnmodels\\Human\\HumanBlood\\HumanBloodFootman.mdl",skTar,"chest")
     call DestroyEffect(skEff)
-    set skEff=AddSpecialEffect("re2.mdl",GetUnitX(skTar),GetUnitY(skTar))
-    call SetSpecialEffectZ(skEff,95.)
-    call SetSpecialEffectScale(skEff,1.15)
-    call SetSpecialEffectTimeScale(skEff,0.8)
-    call SetSpecialEffectFacing(skEff,skAng*bj_RADTODEG)
+    set skEff=AddSpecialEffectTarget("Objects\\Spawnmodels\\Human\\HumanBlood\\BloodElfSpellThiefBlood.mdl",skTar,"chest")
     call DestroyEffect(skEff)
     set skEff=null
     set skUid=GetHandleId(skTar)
