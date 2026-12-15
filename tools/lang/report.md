@@ -20,7 +20,7 @@ EN object texts: table/en
   "enWithCyrillic": 0
  },
  "buff": {
-  "entries": 283,
+  "entries": 284,
   "idsOnlyInEN": 0,
   "enWithCyrillic": 0
  },
@@ -28,7 +28,7 @@ EN object texts: table/en
   "entries": 15
  }
 }
-calls: 15157, chunks: 102
+calls: 15158, chunks: 102
 
 ## Code strings
 {"pairs":0,"converted":0,"literals":0,"timerTitles":0,"quests":0}
@@ -307,14 +307,14 @@ skipped: 0
 - 118227: call SetAbilityBaseStringFieldById('BRRS',ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,GetAbilityBaseStringFieldById('BRSS',ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED))
 - 118314: if form=='BRRS' and GetAbilityBaseStringFieldById('BRRS',ABILITY_SF_ICON_NORMAL)=="ReplaceableTextures\\Commandbuttons\\BTNBrolyRSSJ.blp" then
 - 118317: elseif form=='BRRS' and GetAbilityBaseStringFieldById('BRRS',ABILITY_SF_ICON_NORMAL)=="ReplaceableTextures\\Commandbuttons\\BTNBrolySSJ.blp" then
-- 141806: call SetAbilityStringField(GetUnitAbility(u,'A0RI'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNCancel1.blp")
-- 142025: call SetAbilityStringField(GetUnitAbility(u,'A0RI'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNVegitoG.blp")
-- 142073: call SetAbilityStringLevelField(GetUnitAbility(u,'A0RI'),ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,GetUnitAbilityLevel(u,'A0RI')-1,GetAbilityBaseStringFieldById('A1RI',ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED))
-- 147937: call SaveStr(HH,uid,SH_TouIcon,GetUnitStringField(u,UNIT_SF_ICON_NORMAL))
-- 232725: call SaveStr(HH,idp,'ShNP'+j,GetUnitName(c))
-- 234007: call SaveStr(HH,idp,'ShNP'+j,GetUnitName(u))
-- 306300: call SetUnitStringField(im,UNIT_SF_NAME,GetUnitName(u))
-- 306301: call SetUnitStringField(im,UNIT_SF_PROPER_NAMES,GetHeroProperName(u))
-- 310878: call SetAbilityStringField(GetUnitAbility(caster,'GyE1'),ABILITY_SF_ICON_NORMAL,pth)
-- 314835: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG5.blp")
-- 314838: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG.blp")
+- 141802: call SetAbilityStringField(GetUnitAbility(u,'A0RI'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNCancel1.blp")
+- 142021: call SetAbilityStringField(GetUnitAbility(u,'A0RI'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNVegitoG.blp")
+- 142069: call SetAbilityStringLevelField(GetUnitAbility(u,'A0RI'),ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,GetUnitAbilityLevel(u,'A0RI')-1,GetAbilityBaseStringFieldById('A1RI',ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED))
+- 147933: call SaveStr(HH,uid,SH_TouIcon,GetUnitStringField(u,UNIT_SF_ICON_NORMAL))
+- 232721: call SaveStr(HH,idp,'ShNP'+j,GetUnitName(c))
+- 234003: call SaveStr(HH,idp,'ShNP'+j,GetUnitName(u))
+- 306292: call SetUnitStringField(im,UNIT_SF_NAME,GetUnitName(u))
+- 306293: call SetUnitStringField(im,UNIT_SF_PROPER_NAMES,GetHeroProperName(u))
+- 310870: call SetAbilityStringField(GetUnitAbility(caster,'GyE1'),ABILITY_SF_ICON_NORMAL,pth)
+- 314827: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG5.blp")
+- 314830: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG.blp")

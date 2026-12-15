@@ -65288,8 +65288,8 @@ call CBS_RngSet('GyW1',600.,0.,0)
 call CBS_RngSet('GyR1',0.,550.,2)
 call CBS_RngSet('GyT1',1000.,0.,0)
 call CBS_RngSet('SkD1',0.,800.,2)
-call CBS_RngSet('SkG1',600.,0.,0)
-call CBS_RngLv('SkG1',5,900.,0.)
+call CBS_RngSet('SkG1',600.,450.,1)
+call CBS_RngLv('SkG1',4,900.,450.)
 call CBS_RngSet('SkQ1',850.,65.,1)
 call CBS_RngSet('SkW1',0.,500.,2)
 call CBS_RngSet('SkW2',900.,0.,0)
@@ -111878,6 +111878,12 @@ if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) or beamDec==nul
     set p=null
     return
 endif
+set beamDec=LoadUnitHandle(h,id,13)
+if LoadBoolean(HH,GetHandleId(l__d),StringHash("SakDSlowed")) or (LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt"))>0. and (TimerGetElapsed(ShnClock)-LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt")))<=0.08) then
+    call SetUnitTimeScale(beamDec,0.51)
+else
+    call SetUnitTimeScale(beamDec,1.02)
+endif
 set beamDec=null
 call SetUnitFacing(u, a*bj_RADTODEG)
 if LoadReal(HH,PH(p),VariationQHash)==4 then
@@ -111912,7 +111918,11 @@ call GroupAddGroup(g2,g)
 call GroupClear(g2)
 call DestroyGroup(g2)
 set idg=GetHandleId(g)
+if LoadBoolean(HH,GetHandleId(l__d),StringHash("SakDSlowed")) then
+call SaveReal(h,id,10,dist-30)
+else
 call SaveReal(h,id,10,dist-60)
+endif
 loop
 set E=FirstOfGroup(g)
 set ide=GetHandleId(E)
@@ -112065,10 +112075,29 @@ local trigger tt=LoadTriggerHandle(h,id,5)
 local real time=LoadReal(h,id,12)
 local real time2=LoadReal(h,id,13)
 local integer i
-if time==-0.9 then
+local real sakHitAt=LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt"))
+local boolean inSakD=sakHitAt>0. and (TimerGetElapsed(ShnClock)-sakHitAt)<=0.08
+local real dt=0.1
+if inSakD then
+    set dt=0.05
+    call SaveBoolean(h,id,15,true)
+elseif LoadBoolean(h,id,15) then
+    call SaveBoolean(h,id,15,false)
+    if time>=0. then
+        set time=I2R(R2I(time*10.+0.5))*0.1
+    else
+        set time=I2R(R2I(time*10.-0.01))*0.1
+    endif
+    if time2>0. then
+        set time2=I2R(R2I(time2*10.+0.5))*0.1
+    endif
+    call SaveReal(h,id,12,time)
+    call SaveReal(h,id,13,time2)
+endif
+if RAbsBJ(time+0.9)<0.01 then
     call SetUnitAnimationByIndex(u,169)
 endif
-if time==-0.6 then
+if RAbsBJ(time+0.6)<0.01 then
     if LoadReal(HH,idp,VariationQHash)==2 then
         call SetUnitVertexColor(u,255,100,100,255)
         call DestroyEffect(AddSpecialEffect("KaiokenBurstRed.mdx",x,y))
@@ -112097,7 +112126,7 @@ if time==-0.6 then
     call UnitApplyTimedLife(n,'BTLF',0.4)
     call SetUnitTimeScale(n,3)
 endif
-if time==0 then
+if RAbsBJ(time)<0.01 then
     if LoadReal(HH,idp,VariationQHash)==1 then
         set n=CreateUnit(p,'e0ZH',x,y,a*bj_RADTODEG+45)
         call SetUnitVertexColor(n,255,255,255,155)
@@ -112116,7 +112145,20 @@ endif
 if time>0 and GetUnitCurrentAnimationId(u)!=156 then
     call SetUnitAnimationByIndex(u,156)
 endif
-if time==0.1 then
+if time<0.09 then
+    if inSakD then
+        call SetUnitTimeScale(u,0.5)
+    else
+        call SetUnitTimeScale(u,1.0)
+    endif
+elseif time<2.39 then
+    if inSakD then
+        call SetUnitTimeScale(u,0.135)
+    else
+        call SetUnitTimeScale(u,0.27)
+    endif
+endif
+if RAbsBJ(time-0.1)<0.01 then
     call SaveReal(h,id,10,3500)
     call SaveInteger(h,id,11,1)
     call MapPauseUnit(u,false)
@@ -112126,7 +112168,11 @@ if time==0.1 then
     call RemoveEffect(AddSpecialEffectTarget("BY_Wood_Effect_Order_DanGe_Stf_XuLi_1_1222.mdx", u, "hand left"), 2.3, true, CreateTimer())
     call RemoveEffect(AddSpecialEffectTarget("KamehamehaChargeBlue.mdx", u, "hand left"), 2.3, true, CreateTimer())
     endif
-    call SetUnitTimeScale(u,0.27)
+    if inSakD then
+        call SetUnitTimeScale(u,0.135)
+    else
+        call SetUnitTimeScale(u,0.27)
+    endif
     if LoadReal(HH,idp,VariationQHash)==4 then
         if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE)==true then
             call StartSound(soundStr[48])
@@ -112141,7 +112187,7 @@ if time==0.1 then
         endif
     endif
 endif
-if time==2.1 then
+if RAbsBJ(time-2.1)<0.01 then
     if LoadBoolean(HH,PH(p),WarpKamehamehaHash) then
         call MapPauseUnit(u,true)
         call DestroyEffect(AddSpecialEffect("war3mapImported\\BlackBlink.mdx",x,y))
@@ -112165,21 +112211,21 @@ if time==2.1 then
         endif
     endif
 endif
-if time>-1 and time<2.1 then
-    call SaveReal(h,id,12,time+0.1)
+if time>-1 and time<2.09 then
+    call SaveReal(h,id,12,time+dt)
     if time>0 then
         call SetUnitAnimationOffsetPercent(u,time/8.5)
     endif
 elseif LoadBoolean(HH,PH(p),WarpKamehamehaHash) then
     call SetUnitAnimationOffsetPercent(u,time/8.5)
-    call SaveReal(h,id,13,time2+0.1)
-    if time2==0.3 then
+    call SaveReal(h,id,13,time2+dt)
+    if time2>=0.29 then
         call SaveReal(h,id,12,2.4)
     endif
 else
     call SaveReal(h,id,12,2.4)
 endif
-if time==2.4 then
+if time>=2.39 then
     if LoadBoolean(HH,PH(p),WarpKamehamehaHash) then
         set a=AU(u,LoadUnitHandle(HH,PH(p),WarpKamehamehaTargetHash))
         call SaveReal(h,id,8,GetUnitX(u))
@@ -112346,6 +112392,12 @@ if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) or beamDec==nul
     set p=null
     return
 endif
+set beamDec=LoadUnitHandle(h,id,13)
+if LoadBoolean(HH,GetHandleId(l__d),StringHash("SakDSlowed")) or (LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt"))>0. and (TimerGetElapsed(ShnClock)-LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt")))<=0.08) then
+    call SetUnitTimeScale(beamDec,0.6)
+else
+    call SetUnitTimeScale(beamDec,1.2)
+endif
 set beamDec=null
 call SetUnitFacing(u, a*bj_RADTODEG)
 if dist>=0 then
@@ -112373,7 +112425,11 @@ call GroupAddGroup(g2,g)
 call GroupClear(g2)
 call DestroyGroup(g2)
 set idg=GetHandleId(g)
+if LoadBoolean(HH,GetHandleId(l__d),StringHash("SakDSlowed")) then
+call SaveReal(h,id,10,dist-20)
+else
 call SaveReal(h,id,10,dist-40)
+endif
 loop
 set E=FirstOfGroup(g)
 set ide=GetHandleId(E)
@@ -112469,24 +112525,46 @@ local trigger tt=LoadTriggerHandle(h,id,5)
 local real time=LoadReal(h,id,12)
 local fogmodifier f
 local integer i
-call SaveReal(h,id,12,time+0.1)
+local real sakHitAt=LoadReal(HH,GetHandleId(u),StringHash("SakDHitAt"))
+local boolean inSakD=sakHitAt>0. and (TimerGetElapsed(ShnClock)-sakHitAt)<=0.08
+local real dt=0.1
+if inSakD then
+    set dt=0.05
+    call SaveBoolean(h,id,15,true)
+elseif LoadBoolean(h,id,15) then
+    call SaveBoolean(h,id,15,false)
+    set time=I2R(R2I(time*10.+0.5))*0.1
+    call SaveReal(h,id,12,time)
+endif
+call SaveReal(h,id,12,time+dt)
 call SetUnitAnimationOffsetPercent(u,time/3.04)
 if GetUnitCurrentAnimationId(u)!=156 then
 call SetUnitAnimationByIndex(u,156)
 endif
-if time==0.1 then
+if time<0.79 then
+    if inSakD then
+        call SetUnitTimeScale(u,0.5)
+    else
+        call SetUnitTimeScale(u,1.0)
+    endif
+endif
+if RAbsBJ(time-0.1)<0.01 then
     call SaveReal(h,id,10,2000)
     call SaveInteger(h,id,11,1)
     call MapPauseUnit(u,false)
     call RemoveEffect(AddSpecialEffectTarget("KamehamehaChargeBlue.mdx", u, "hand left"), 1, true, CreateTimer())
-    call SetUnitTimeScale(u,1)
+    if inSakD then
+        call SetUnitTimeScale(u,0.5)
+    else
+        call SetUnitTimeScale(u,1)
+    endif
     if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE)==true then
     call StartSound(soundStr[44])
     else
     call StartSound(soundStr[45])
     endif
 endif
-if time==0.8 then
+if time>=0.79 then
     set a=GetUnitFacing(u)*bj_DEGTORAD
     call SaveReal(h,id,4,GetUnitFacing(u)*bj_DEGTORAD)
     call MapPauseUnit(u, true)
@@ -314312,6 +314390,28 @@ function Sak_SyncManaCosts takes unit skU,boolean skFOn returns nothing
     call Sak_SyncManaOne(skU,'SkT2',skFOn)
 endfunction
 
+function Sak_RestoreDProj takes unit skDu,integer skPid returns nothing
+    local timer skTm=null
+    local real skBaseTo=0.
+    if LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
+        if skDu!=null and GetUnitTypeId(skDu)!=0 then
+            call SetUnitTimeScale(skDu,1.0)
+            set skTm=LoadTimerHandle(HH,skPid,StringHash("SakDSlowTm"))
+            set skBaseTo=LoadReal(HH,skPid,StringHash("SakDBaseTo"))
+            if skTm!=null and LoadTimerHandle(HH,skPid,StringHash("WaveMotion"))==skTm and skBaseTo>0. and TimerIsPeriodic(skTm) then
+                call TimerSetTimeout(skTm,skBaseTo)
+                if TSE_HT!=null and HaveSavedReal(TSE_HT,GetHandleId(skTm),11) then
+                    call SaveReal(TSE_HT,GetHandleId(skTm),11,skBaseTo)
+                endif
+            endif
+        endif
+        call RemoveSavedHandle(HH,skPid,StringHash("SakDSlowTm"))
+        call RemoveSavedReal(HH,skPid,StringHash("SakDBaseTo"))
+        call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
+    endif
+    set skTm=null
+endfunction
+
 function Sak_ClearDProjs takes unit skU returns nothing
     local integer skUid=0
     local integer skCnt=0
@@ -314329,12 +314429,7 @@ function Sak_ClearDProjs takes unit skU returns nothing
         set skDu=LoadUnitHandle(HH,skUid,3200+skI)
         if skDu!=null then
             set skPid=GetHandleId(skDu)
-            if LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
-                if GetUnitTypeId(skDu)!=0 then
-                    call SetUnitTimeScale(skDu,1.0)
-                endif
-                call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
-            endif
+            call Sak_RestoreDProj(skDu,skPid)
             call RemoveSavedHandle(HH,skUid,3200+skI)
         endif
         set skDu=null
@@ -314359,8 +314454,8 @@ function Sak_ApplyGrazeBuff takes unit skU,integer skStacks returns nothing
     loop
         exitwhen skI>=skCnt
         set skBuf=HandleListGetBuffByIndex(skHl,skI)
-        if skBuf!=null and GetBuffTypeId(skBuf)=='BfHs' then
-            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.02*I2R(skStacks))
+        if skBuf!=null and GetBuffTypeId(skBuf)=='SkGr' then
+            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.05*I2R(skStacks))
             call SetBuffRemainingDuration(skBuf,3.0)
             set skFound=true
         endif
@@ -314370,9 +314465,9 @@ function Sak_ApplyGrazeBuff takes unit skU,integer skStacks returns nothing
     call HandleListDestroy(skHl)
     set skHl=null
     if not skFound then
-        set skBuf=CreateBuff('BfHs')
+        set skBuf=CreateBuff('SkGr')
         if skBuf!=null then
-            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.02*I2R(skStacks))
+            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.05*I2R(skStacks))
             call SetBuffOwner(skBuf,skU)
             call SetBuffDispellable(skBuf,false)
             call SetBuffRemainingDuration(skBuf,3.0)
@@ -314385,7 +314480,7 @@ endfunction
 function Sak_TriggerGraze takes unit skU,integer skUid,real skNow returns nothing
     local integer skGr=0
     local effect skEff=null
-    call Sak_AddTimer(skU,0.20)
+    call Sak_AddTimer(skU,0.35)
     if LoadReal(HH,skUid,StringHash("SakGrazeUntil"))>skNow then
         set skGr=LoadInteger(HH,skUid,StringHash("SakGraze"))+1
     else
@@ -314444,9 +314539,19 @@ function Sak_FastTick takes nothing returns nothing
     local buff skBuf=null
     local integer skBt=0
     local effect skDe=null
+    local timer skTm=null
+    local real skBaseTo=0.
+    local image skRing=null
+    local real skZ=0.
     if skU==null or GetUnitTypeId(skU)==0 then
         if skU!=null then
             call Sak_ClearDProjs(skU)
+            set skRing=LoadImageHandle(HH,GetHandleId(skU),StringHash("SakDRing"))
+            if skRing!=null then
+                call DestroyImage(skRing)
+                set skRing=null
+                call RemoveSavedHandle(HH,GetHandleId(skU),StringHash("SakDRing"))
+            endif
             set skDe=LoadEffectHandle(HH,GetHandleId(skU),StringHash("SakDEff"))
             if skDe!=null then
                 call Sak_KillEff(skDe)
@@ -314470,6 +314575,11 @@ function Sak_FastTick takes nothing returns nothing
     set skUid=GetHandleId(skU)
     if not UnitIsAlive(skU) or not udg_B then
         call Sak_ClearDProjs(skU)
+        set skRing=LoadImageHandle(HH,skUid,StringHash("SakDRing"))
+        if skRing!=null then
+            call ShowImage(skRing,false)
+            set skRing=null
+        endif
         set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff"))
         if skDe!=null then
             call Sak_KillEff(skDe)
@@ -314621,6 +314731,24 @@ function Sak_FastTick takes nothing returns nothing
             call SetSpecialEffectPosition(skDe,skX,skY)
         endif
         set skDe=null
+        set skRing=LoadImageHandle(HH,skUid,StringHash("SakDRing"))
+        set skZ=GetAxisZEx(skX,skY,0,true,false)+25.
+        if skRing==null then
+            set skRing=CreateImage("UI\\ChoiceRangeRing.tga",1651.613,1651.613,0.,skX,skY,skZ,825.806,825.806,0.,2)
+            if skRing!=null then
+                call SetImageAboveWater(skRing,true,false)
+                call SetImageConstantHeight(skRing,true,skZ)
+                call SetImageColor(skRing,105,195,255,95)
+                call SetImageRenderAlways(skRing,true)
+                call ShowImage(skRing,IsUnitVisible(skU,GetLocalPlayer()))
+                call SaveImageHandle(HH,skUid,StringHash("SakDRing"),skRing)
+            endif
+        else
+            call SetImagePosition(skRing,skX,skY,skZ)
+            call SetImageConstantHeight(skRing,true,skZ)
+            call ShowImage(skRing,IsUnitVisible(skU,GetLocalPlayer()))
+        endif
+        set skRing=null
         // Slow immunity for Sakuya
         set skHl=HandleListCreate()
         call HandleListEnumUnitBuffs(skHl,skU,null)
@@ -314631,7 +314759,7 @@ function Sak_FastTick takes nothing returns nothing
             set skBuf=HandleListGetBuffByIndex(skHl,skI)
             if skBuf!=null then
                 set skBt=GetBuffTypeId(skBuf)
-                if skBt!='BfHs' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01 then
+                if skBt!='BfHs' and skBt!='SkGr' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01 then
                     call RemoveBuff(skBuf)
                 endif
             endif
@@ -314654,6 +314782,7 @@ function Sak_FastTick takes nothing returns nothing
                     set skSlow=0.50
                 endif
                 call CC_UnitEx(skU,skE,0.,0.15,"slow",false,"","",skSlow,skSlow)
+                call SaveReal(HH,GetHandleId(skE),StringHash("SakDHitAt"),skNow)
             endif
         endloop
         call DestroyGroup(skGrp)
@@ -314675,7 +314804,21 @@ function Sak_FastTick takes nothing returns nothing
                         set skPid=GetHandleId(skE)
                         set skCurX=GetUnitX(skE)
                         set skCurY=GetUnitY(skE)
-                        if LoadInteger(HH,skPid,StringHash("SakDPrevTk"))==skTick-1 then
+                        set skTm=LoadTimerHandle(HH,skPid,StringHash("WaveMotion"))
+                        if skTm!=null and not LoadBoolean(HH,skPid,StringHash("WaveSharesMotion")) and TimerIsPeriodic(skTm) and (TSE_HT==null or not HaveSavedReal(TSE_HT,GetHandleId(skTm),13)) then
+                            if not LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
+                                set skBaseTo=TimerGetTimeout(skTm)
+                                if skBaseTo>0. then
+                                    call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),true)
+                                    call SaveTimerHandle(HH,skPid,StringHash("SakDSlowTm"),skTm)
+                                    call SaveReal(HH,skPid,StringHash("SakDBaseTo"),skBaseTo)
+                                    call TimerSetTimeout(skTm,skBaseTo*2.0)
+                                    call SetUnitTimeScale(skE,0.5)
+                                    call SaveUnitHandle(HH,skUid,3200+skDCnt,skE)
+                                    set skDCnt=skDCnt+1
+                                endif
+                            endif
+                        elseif LoadInteger(HH,skPid,StringHash("SakDPrevTk"))==skTick-1 then
                             set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakDPrevX"))
                             set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakDPrevY"))
                             set skD2=skDx*skDx+skDy*skDy
@@ -314692,6 +314835,7 @@ function Sak_FastTick takes nothing returns nothing
                                 endif
                             endif
                         endif
+                        set skTm=null
                         call SaveReal(HH,skPid,StringHash("SakDPrevX"),skCurX)
                         call SaveReal(HH,skPid,StringHash("SakDPrevY"),skCurY)
                         call SaveInteger(HH,skPid,StringHash("SakDPrevTk"),skTick)
@@ -314715,12 +314859,7 @@ function Sak_FastTick takes nothing returns nothing
                         call SaveUnitHandle(HH,skUid,3200+skNewDCnt,skE)
                         set skNewDCnt=skNewDCnt+1
                     else
-                        if LoadBoolean(HH,skPid,StringHash("SakDSlowed")) then
-                            if GetUnitTypeId(skE)!=0 then
-                                call SetUnitTimeScale(skE,1.0)
-                            endif
-                            call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
-                        endif
+                        call Sak_RestoreDProj(skE,skPid)
                     endif
                 endif
                 set skE=null
@@ -314732,6 +314871,11 @@ function Sak_FastTick takes nothing returns nothing
         endif
     else
         call Sak_ClearDProjs(skU)
+        set skRing=LoadImageHandle(HH,skUid,StringHash("SakDRing"))
+        if skRing!=null then
+            call ShowImage(skRing,false)
+            set skRing=null
+        endif
         set skDe=LoadEffectHandle(HH,skUid,StringHash("SakDEff"))
         if skDe!=null then
             call Sak_KillEff(skDe)
@@ -314869,7 +315013,7 @@ function Sak_HeroTick takes nothing returns nothing
         set skBuf=HandleListGetBuffByIndex(skHl,skI)
         if skBuf!=null then
             set skBt=GetBuffTypeId(skBuf)
-            if skBt!='BfHs' and skBt!='BfTS' and skBt!='Bsl3' and skBt!='Bwk1' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<=0.01 then
+            if skBt!='BfHs' and skBt!='SkGr' and skBt!='BfTS' and skBt!='Bsl3' and skBt!='Bwk1' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<=0.01 then
                 set skRem=GetBuffRemainingDuration(skBuf)
                 if skRem>0.15 and skRem<120.0 then
                     call SetBuffRemainingDuration(skBuf,RMaxBJ(0.05,skRem-0.10))
@@ -315853,7 +315997,7 @@ function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothi
     set skAng=Atan2(skTy-skY,skTx-skX)
     call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
     set skAd=GetUnitBaseDamageByIndex(skU,0)+GetUnitBonusDamageByIndex(skU,0)
-    set skDmg=10.0+8.0*I2R(skLv)+0.12*I2R(skAd)
+    set skDmg=15.0+12.0*I2R(skLv)+0.18*I2R(skAd)
     call Sak_PlaySnd(5369)
     call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skX,skY,35.,skAng*bj_RADTODEG,1.15)
     call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,60.,skAng*bj_RADTODEG,0.95)
@@ -335064,19 +335208,19 @@ call LANG_A('SkT1',1,0,"Sakuya stops time around herself (requires min. 2 sec. T
 call LANG_A('SkT1',2,0,"Sakuya's World, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
 call LANG_A('SkT1',3,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
 call LANG_A('SkT2',1,0,"During Time Stop, up to 3 times scatters a ring of knives around a target inside the T1 zone. When Time Stop ends, the knives home in on the target, stunning it (based on ring count) and dropping knives on the ground.|n|n|cFF00A5FF|nRing Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nStun: 0.5\\1\\1.5 sec.|"+"nRange: 900|nCooldown: 2 sec.|r")
-call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -(5 + Hero Level)% max HP and protect"+"ive buffs expire 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.2 sec. Time and up to 5 stacks of +2% movement speed for 3 se"+"c.|n|n|cFF00A5FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
+call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -(5 + Hero Level)% max HP and protect"+"ive buffs expire 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.35 sec. Time and up to 5 stacks of +5% movement speed for 3 s"+"ec.|n|n|cFF00A5FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
 call LANG_A('SkF1',1,0,"Active (lvl 16+): toggleable mode (drains 0.5 sec. Time/sec, increases QWERT mana costs by 50%, cannot turn off during T, incompatible with D). Sakuya's clone copies Q, W, R (instant swap without 4 sec. delay), and T2 for 50% damage.|n|nTime Paradox (Passive, lvl 16+, 60 sec. CD): on lethal damage, "+"prevents death (min. 15% HP), grants 1 sec. invulnerability, swaps with clone, and fires a 50% damage echo of the last cast (Q/W/R).|n|n|cFF00A5FF|nCooldown: 1 sec.|r")
 call LANG_A('SkG1',0,0,"Inscribe Red Soul, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,2,"Inscribe Red Soul, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,3,"Inscribe Red Soul, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,4,"Soul Sculpture, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per"+" slash: 18 + 12% AD|nDash range: 600|nCooldown: 12 sec.|r")
-call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 26 + 12% AD|nDash range: 600|nCooldown: 11 sec.|r")
-call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 34 + 12% AD|nDash range: 600|nCooldown: 10 sec.|r")
-call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 42 + 12% AD|nDash range: 600|nCooldown: 9 sec.|r")
-call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. Targets below 25% HP tak"+"e +30% damage.|n|n|cFF00A5FF|nDamage per slash: 50 + 12% AD|nDash range: 900|nCooldown: 8 sec.|r")
-call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. At level "+"5, targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 12\\11\\10\\9\\8 sec.|r")
+call LANG_A('SkG1',1,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage per"+" slash: 27 + 18% AD|nDash range: 600|nCooldown: 18 sec.|r")
+call LANG_A('SkG1',1,1,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 10 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 39 + 18% AD|nDash range: 600|nCooldown: 16.5 sec.|r")
+call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 12 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 51 + 18% AD|nDash range: 600|nCooldown: 15 sec.|r")
+call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 63 + 18% AD|nDash range: 600|nCooldown: 13.5 sec.|r")
+call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. Targets below 25% HP tak"+"e +30% damage.|n|n|cFF00A5FF|nDamage per slash: 75 + 18% AD|nDash range: 900|nCooldown: 12 sec.|r")
+call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. At level "+"5, targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 27\\39\\51\\63\\75 + 18% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 18\\16.5\\15\\13.5\\12 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
@@ -336897,6 +337041,7 @@ call LANG_B('BfAS',0,"Silence Immunity")
 call LANG_B('BfAS',1,"This unit is immune to silence.")
 call LANG_B('BfTS',0,"Time Stop Immunity")
 call LANG_B('BfTS',1,"This unit is immune to time stops.")
+call LANG_B('SkGr',1,"Increased movement speed from grazing enemy projectiles.")
 call LANG_F("BONUS_ATTACK_SPEED"," - Each point increases attack speed|n - Each point increases movement speed by 0.7")
 call LANG_F("BONUS_MANAREGEN"," - Each point increases mana regeneration|n - Each point increases magic resistance by 0.05%")
 call LANG_F("COLON_LUMBER","Victory points.")
@@ -336904,9 +337049,9 @@ call LANG_F("DAMAGETIP_CHAOS","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0C","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0M","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGE_CHAOS","Type: |Cffffcc00Hero|R")
-call LANG_F("IDLE_PEON","Chest (|Cfffed312F8|R)")
 endfunction
 function LANG_Data101 takes nothing returns nothing
+call LANG_F("IDLE_PEON","Chest (|Cfffed312F8|R)")
 call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
