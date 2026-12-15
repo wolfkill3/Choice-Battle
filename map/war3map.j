@@ -313635,6 +313635,7 @@ endfunction
 function Sak_RemoveKnife takes unit skU,unit skK returns nothing
     local integer skKid=0
     local effect skEff=null
+    local image skRing=null
     local group skKg=null
     if skK==null then
         return
@@ -313656,6 +313657,11 @@ function Sak_RemoveKnife takes unit skU,unit skK returns nothing
     if skEff!=null then
         call Sak_KillEff(skEff)
         set skEff=null
+    endif
+    set skRing=LoadImageHandle(HH,skKid,StringHash("SakKnifeRing"))
+    if skRing!=null then
+        call DestroyImage(skRing)
+        set skRing=null
     endif
     call FlushChildHashtable(HH,skKid)
     call RemoveUnit(skK)
@@ -313759,6 +313765,8 @@ function Sak_SpawnKnife takes unit skU,real skX,real skY returns nothing
     local unit skOld=null
     local effect skEff=null
     local effect skSpk=null
+    local image skRing=null
+    local real skKz=0.
     local timer skT=null
     local group skKg=null
     local integer skUid=0
@@ -313797,10 +313805,21 @@ function Sak_SpawnKnife takes unit skU,real skX,real skY returns nothing
     call DestroyEffect(skSpk)
     set skSpk=null
     set skEff=AddSpecialEffect("Sakuya\\SakuyaKnifeGround.mdx",skCx,skCy)
-    call SetSpecialEffectScale(skEff,1.15)
+    call SetSpecialEffectScale(skEff,1.25)
     call SetSpecialEffectZ(skEff,0.)
     call TSE_EffFreeze(skEff)
     set skKid=GetHandleId(skK)
+    set skKz=GetAxisZEx(skCx,skCy,0,true,false)+20.
+    set skRing=CreateImage("UI\\ChoiceRangeRing.tga",248.,248.,0.,skCx,skCy,skKz,124.,124.,0.,2)
+    if skRing!=null then
+        call SetImageAboveWater(skRing,true,false)
+        call SetImageConstantHeight(skRing,true,skKz)
+        call SetImageColor(skRing,120,215,255,195)
+        call SetImageRenderAlways(skRing,false)
+        call ShowImage(skRing,true)
+        call SaveImageHandle(HH,skKid,StringHash("SakKnifeRing"),skRing)
+        set skRing=null
+    endif
     call SaveUnitHandle(HH,skKid,StringHash("SakKnifeOwn"),skU)
     call SaveEffectHandle(HH,skKid,StringHash("SakKnifeEff"),skEff)
     call SaveBoolean(HH,skKid,StringHash("SakKnifeDone"),false)
