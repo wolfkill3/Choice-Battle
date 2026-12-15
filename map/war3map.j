@@ -65292,7 +65292,7 @@ call CBS_RngSet('SkG1',600.,450.,1)
 call CBS_RngLv('SkG1',4,900.,450.)
 call CBS_RngSet('SkQ1',1250.,65.,1)
 call CBS_RngSet('SkW1',0.,500.,2)
-call CBS_RngSet('SkW2',900.,0.,0)
+call CBS_RngSet('SkW2',900.,1200.,0)
 call CBS_RngSet('SkE1',900.,0.,0)
 call CBS_RngSet('SkR1',0.,1125.,2)
 call CBS_RngSet('SkT1',0.,1500.,2)
@@ -314035,6 +314035,7 @@ function Sak_WRecastTick takes nothing returns nothing
     local real skEcd=0.
     local real skTsSc=1.
     local real skStep=0.
+    local real skTr=0.
     if skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
@@ -314066,10 +314067,12 @@ function Sak_WRecastTick takes nothing returns nothing
     set skDist=skDist+skStep
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(R2I(skDist),126)<42 and skTsSc>0.5 then
-        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.32)
-        call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,52.,skAng*bj_RADTODEG,0.38)
+    set skTr=LoadReal(HH,skTid,91)+skStep
+    if skTr>=150. then
+        set skTr=skTr-150.
+        call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
+    call SaveReal(HH,skTid,91,skTr)
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,100.,null)
     loop
@@ -314110,7 +314113,7 @@ function Sak_WRecastTick takes nothing returns nothing
         set skU=null
         return
     endif
-    if skDist>=900. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
+    if skDist>=1400. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
         call Sak_KillEff(skEff)
         set skEff=null
         call FlushChildHashtable(HH,skTid)
@@ -314175,6 +314178,7 @@ function Sak_RTick takes nothing returns nothing
     local effect skHv=null
     local real skTsSc=1.
     local real skStep=0.
+    local real skTr=0.
     if skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
@@ -314212,10 +314216,12 @@ function Sak_RTick takes nothing returns nothing
     set skDist=skDist+skStep
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
-    if ModuloInteger(R2I(skDist),124)<62 and skTsSc>0.5 then
-        call Sak_Fx("Izayoi\\blue-blink.mdx",skX,skY,55.,skAng*bj_RADTODEG,0.32)
-        call Sak_Fx("Hit\\TimeIceStep.mdx",skX,skY,52.,skAng*bj_RADTODEG,0.38)
+    set skTr=LoadReal(HH,skTid,91)+skStep
+    if skTr>=155. then
+        set skTr=skTr-155.
+        call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
+    call SaveReal(HH,skTid,91,skTr)
     set skGrp=CreateGroup()
     call GroupEnumUnitsInRange(skGrp,skX,skY,110.,null)
     loop
@@ -316383,7 +316389,7 @@ function SakuyaCast takes nothing returns nothing
                 set skE=FirstOfGroup(skGrp)
                 exitwhen skE==null
                 call GroupRemoveUnit(skGrp,skE)
-                if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
+                if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) and SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))<=1200. then
                     set skRing=skRing+1
                 endif
             endloop
@@ -316429,7 +316435,7 @@ function SakuyaCast takes nothing returns nothing
                 set skE=FirstOfGroup(skGrp)
                 exitwhen skE==null
                 call GroupRemoveUnit(skGrp,skE)
-                if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) then
+                if GetUnitTypeId(skE)!=0 and not LoadBoolean(HH,GetHandleId(skE),StringHash("SakKnifeDone")) and SR(skTx,skTy,GetUnitX(skE),GetUnitY(skE))<=1200. then
                     call Sak_Fx("Izayoi\\blue-blink.mdx",GetUnitX(skE),GetUnitY(skE),45.,0.,0.55)
                     call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skE),GetUnitY(skE),55.,Atan2(skTy-GetUnitY(skE),skTx-GetUnitX(skE))*bj_RADTODEG,0.45)
                     call Sak_LaunchWRecast(skU,GetUnitX(skE),GetUnitY(skE),skTx,skTy,skQlv,1.0)
@@ -335294,11 +335300,11 @@ call LANG_A('SkW2',0,1,"Misdirection, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('SkW2',0,2,"Misdirection, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('SkW2',0,3,"Misdirection, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('SkW2',0,4,"Misdirection, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('SkW2',1,0,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
-call LANG_A('SkW2',1,1,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
-call LANG_A('SkW2',1,2,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
-call LANG_A('SkW2',1,3,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
-call LANG_A('SkW2',1,4,"All ground knives fly toward the target point, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nKnife Flight Range: 900|r")
+call LANG_A('SkW2',1,0,"All ground knives within 1200 of the target point fly toward it, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nCast Range: 900|nKnife Search AoE: 1200|nKnife Flight Range: 1400|r")
+call LANG_A('SkW2',1,1,"All ground knives within 1200 of the target point fly toward it, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nCast Range: 900|nKnife Search AoE: 1200|nKnife Flight Range: 1400|r")
+call LANG_A('SkW2',1,2,"All ground knives within 1200 of the target point fly toward it, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nCast Range: 900|nKnife Search AoE: 1200|nKnife Flight Range: 1400|r")
+call LANG_A('SkW2',1,3,"All ground knives within 1200 of the target point fly toward it, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nCast Range: 900|nKnife Search AoE: 1200|nKnife Flight Range: 1400|r")
+call LANG_A('SkW2',1,4,"All ground knives within 1200 of the target point fly toward it, dealing 60% of Knife Throw (Q) damage and reducing Spatial Blink (E) cooldown by 1 sec. per hit.|n|n|cFF00A5FF|nCast Range: 900|nKnife Search AoE: 1200|nKnife Flight Range: 1400|r")
 call LANG_A('SkE1',0,0,"Spatial Blink, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,1,"Spatial Blink, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SkE1',0,2,"Spatial Blink, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
