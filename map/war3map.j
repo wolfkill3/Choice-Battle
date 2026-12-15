@@ -66720,6 +66720,16 @@ elseif id=='SNW1' then
 set reach=1500.
 set area=115.
 set areaAlongHeading=1500.
+elseif id=='SkG1' then
+if GetUnitAbilityLevel(selectedHero,'SkG1')>=5 then
+set reach=900.
+else
+set reach=600.
+endif
+set area=450.
+set nearWidth=220.
+set farWidth=220.
+set areaAlongHeading=reach
 endif
 if id=='A17G' then
 set reach=450.
@@ -313479,11 +313489,17 @@ function Sak_KnifeHitMark takes unit skTar,real skAng returns nothing
     if skTar==null or not UnitIsAlive(skTar) then
         return
     endif
-    set skEff=AddSpecialEffectTarget("Abilities\\Spells\\Other\\Stampede\\StampedeMissileDeath.mdl",skTar,"chest")
+    set skEff=AddSpecialEffect("war3mapImported\\BloodEX.mdx",GetUnitX(skTar),GetUnitY(skTar))
+    call SetSpecialEffectZ(skEff,GetUnitZ(skTar)+55.)
+    call SetSpecialEffectScale(skEff,1.15)
+    call SetSpecialEffectYaw(skEff,skAng*bj_RADTODEG)
     call DestroyEffect(skEff)
-    set skEff=AddSpecialEffectTarget("Objects\\Spawnmodels\\Human\\HumanBlood\\HumanBloodFootman.mdl",skTar,"chest")
+    set skEff=AddSpecialEffect("blood-4.mdl",GetUnitX(skTar),GetUnitY(skTar))
+    call SetSpecialEffectZ(skEff,GetUnitZ(skTar)+55.)
+    call SetSpecialEffectScale(skEff,1.0)
+    call SetSpecialEffectYaw(skEff,skAng*bj_RADTODEG)
     call DestroyEffect(skEff)
-    set skEff=AddSpecialEffectTarget("Objects\\Spawnmodels\\Human\\HumanBlood\\BloodElfSpellThiefBlood.mdl",skTar,"chest")
+    set skEff=AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",skTar,"origin")
     call DestroyEffect(skEff)
     set skEff=null
     set skUid=GetHandleId(skTar)
@@ -313899,21 +313915,13 @@ function Sak_QTick takes nothing returns nothing
     if skHit!=null then
         call myCustomDamage(skU,skHit,skDmg,false,false,null,null,null)
         call Sak_AddTimer(skU,0.40)
-        set skHv=AddSpecialEffect("Others\\tg_animeslashfinal_1.mdl",GetUnitX(skHit),GetUnitY(skHit))
-        call SetSpecialEffectScale(skHv,0.75)
-        call SetSpecialEffectZ(skHv,60.)
-        call SetSpecialEffectYaw(skHv,skAng*bj_RADTODEG)
-        call DestroyEffect(skHv)
         set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skHit,"chest")
         call DestroyEffect(skHv)
         set skHv=null
-        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
-        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",GetUnitX(skHit),GetUnitY(skHit),58.,skAng*bj_RADTODEG,0.50)
-        call Sak_Fx("Others\\ZC_coarse slash whitepuple.mdx",GetUnitX(skHit),GetUnitY(skHit),58.,GetRandomReal(0.,360.),0.28)
         call Sak_KnifeHitMark(skHit,skAng)
         call Sak_KillEff(skEff)
         set skEff=null
-        call Sak_SpawnKnife(skU,skX,skY)
+        call Sak_SpawnKnife(skU,GetUnitX(skHit),GetUnitY(skHit))
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
         call DestroyTimer(skT)
@@ -314094,9 +314102,6 @@ function Sak_WRecastTick takes nothing returns nothing
         set skHv=AddSpecialEffectTarget("TobiramaKunaiHit.mdl",skHit,"chest")
         call DestroyEffect(skHv)
         set skHv=null
-        call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
-        call Sak_Fx("Others\\ZC_coarse slash whitepuple.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,GetRandomReal(0.,360.),0.30)
-        call Sak_Fx("Hit\\TimeIceFacingShatter.mdx",GetUnitX(skHit),GetUnitY(skHit),55.,skAng*bj_RADTODEG,0.45)
         call Sak_KnifeHitMark(skHit,skAng)
         call Sak_KillEff(skEff)
         set skEff=null
@@ -315898,12 +315903,20 @@ function Sak_GTick takes nothing returns nothing
         if skTk==4 or skTk==8 or skTk==12 or skTk==16 or skTk==20 then
             if skLv>=5 then
                 call Sak_Fx("Izayoi\\blue-blink.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.85)
-                call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),105.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-45.,1.25)
-                call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),185.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-135.,1.25)
+                call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx,skUy,90.,skAng*bj_RADTODEG+GetRandomReal(-15.,15.),1.05)
+                if ModuloInteger(skTk,8)==0 then
+                    call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),165.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-135.,1.25)
+                else
+                    call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),110.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-45.,1.25)
+                endif
             else
                 call Sak_Fx("Izayoi\\blue-blink.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.65)
-                call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),100.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-45.,1.05)
-                call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),180.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-135.,1.05)
+                call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx,skUy,85.,skAng*bj_RADTODEG+GetRandomReal(-15.,15.),0.88)
+                if ModuloInteger(skTk,8)==0 then
+                    call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),160.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-135.,1.05)
+                else
+                    call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),105.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-45.,1.05)
+                endif
             endif
         endif
         if not LoadBoolean(HH,skTid,13) then
@@ -315996,15 +316009,18 @@ function Sak_GTick takes nothing returns nothing
         call SaveReal(HH,skTid,10,skStep)
         call SaveReal(HH,skTid,9,skAcc)
         // Flurry start: battle cry + rapid multi-slash SFX + sustained blade-time vortex
+        call SetUnitAnimationByIndex(skU,20)
         call Sak_PlaySnd(5377)
         if skLv>=5 then
             call Sak_FxTimed("Others\\SakuyaClock.mdx",skUx,skUy,14.,0.,2.00,0.90)
-            call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,16.,0.,1.80,0.90)
-            call Sak_FxTimed("BlackGoku\\WindCirclefaster.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.55,0.90)
+            call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,16.,0.,1.85,0.90)
+            call Sak_Fx("Sakuya\\SakuyaTimeSlash.mdx",skUx,skUy,95.,skAng*bj_RADTODEG,1.45)
+            call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx,skUy,105.,skAng*bj_RADTODEG,1.65)
             call Sak_BlueSlash(skUx,skUy,110.,skAng*bj_RADTODEG,-45.,1.45)
         else
-            call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,16.,0.,1.40,0.85)
-            call Sak_FxTimed("BlackGoku\\WindCirclefaster.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.20,0.85)
+            call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,16.,0.,1.45,0.85)
+            call Sak_Fx("Sakuya\\SakuyaTimeSlash.mdx",skUx,skUy,90.,skAng*bj_RADTODEG,1.25)
+            call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx,skUy,100.,skAng*bj_RADTODEG,1.40)
             call Sak_BlueSlash(skUx,skUy,100.,skAng*bj_RADTODEG,-45.,1.20)
         endif
     endif
@@ -316017,42 +316033,39 @@ function Sak_GTick takes nothing returns nothing
             set skUy=GetUnitY(skU)
             set skFx=skUx+100.*Cos(skAng)
             set skFy=skUy+100.*Sin(skAng)
-            call SetUnitAnimationByIndex(skU,2)
+            call SetUnitAnimationByIndex(skU,20)
             call Sak_AddTimer(skU,0.15)
             if skLv>=5 then
                 if ModuloInteger(skLeft,2)==0 then
                     call Sak_BlueSlash(skFx+GetRandomReal(-60.,60.),skFy+GetRandomReal(-60.,60.),GetRandomReal(90.,155.),GetRandomReal(0.,360.),-45.,1.35)
-                    call Sak_BlueSlash(skUx+GetRandomReal(-70.,70.),skUy+GetRandomReal(-70.,70.),GetRandomReal(130.,210.),GetRandomReal(0.,360.),-135.,1.35)
+                    call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx+GetRandomReal(-55.,55.),skUy+GetRandomReal(-55.,55.),GetRandomReal(75.,130.),GetRandomReal(0.,360.),1.35)
                 else
-                    call Sak_BlueSlash(skFx+GetRandomReal(-60.,60.),skFy+GetRandomReal(-60.,60.),GetRandomReal(95.,175.),GetRandomReal(0.,360.),-45.,1.35)
+                    call Sak_BlueSlash(skUx+GetRandomReal(-65.,65.),skUy+GetRandomReal(-65.,65.),GetRandomReal(130.,200.),GetRandomReal(0.,360.),-135.,1.35)
                 endif
                 if ModuloInteger(skLeft,4)==0 then
-                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.15)
-                elseif ModuloInteger(skLeft,4)==2 then
-                    call Sak_Fx("RoundSlashesBlue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.15)
+                    call Sak_Fx("Sakuya\\SakuyaTimeSlash.mdx",skUx+GetRandomReal(-35.,35.),skUy+GetRandomReal(-35.,35.),GetRandomReal(75.,110.),GetRandomReal(0.,360.),1.05)
                 endif
                 if skLeft==0 then
-                    call Sak_BlueSlash(skUx,skUy,120.,skAng*bj_RADTODEG,-45.,1.70)
-                    call Sak_BlueSlash(skUx,skUy,180.,skAng*bj_RADTODEG,-135.,1.70)
-                    call Sak_Fx("RoundSlashesBlue.mdx",skUx,skUy,55.,0.,1.45)
-                    call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,18.,0.,1.95,0.55)
+                    call Sak_BlueSlash(skUx,skUy,120.,skAng*bj_RADTODEG,-45.,1.65)
+                    call Sak_BlueSlash(skUx,skUy,180.,skAng*bj_RADTODEG,-135.,1.65)
+                    call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.70)
+                    call Sak_FxTimed("CirclePulse_Blue.mdx",skUx,skUy,18.,0.,1.60,0.45)
                 endif
             else
                 if ModuloInteger(skLeft,2)==0 then
                     call Sak_BlueSlash(skFx+GetRandomReal(-55.,55.),skFy+GetRandomReal(-55.,55.),GetRandomReal(85.,145.),GetRandomReal(0.,360.),-45.,1.15)
-                    call Sak_BlueSlash(skUx+GetRandomReal(-60.,60.),skUy+GetRandomReal(-60.,60.),GetRandomReal(125.,195.),GetRandomReal(0.,360.),-135.,1.15)
+                    call Sak_Fx("Sakuya\\SakuyaCut.mdx",skUx+GetRandomReal(-45.,45.),skUy+GetRandomReal(-45.,45.),GetRandomReal(70.,115.),GetRandomReal(0.,360.),1.10)
                 else
-                    call Sak_BlueSlash(skFx+GetRandomReal(-55.,55.),skFy+GetRandomReal(-55.,55.),GetRandomReal(90.,165.),GetRandomReal(0.,360.),-45.,1.15)
+                    call Sak_BlueSlash(skUx+GetRandomReal(-60.,60.),skUy+GetRandomReal(-60.,60.),GetRandomReal(125.,190.),GetRandomReal(0.,360.),-135.,1.15)
                 endif
                 if ModuloInteger(skLeft,4)==0 then
-                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),0.95)
-                elseif ModuloInteger(skLeft,4)==2 then
-                    call Sak_Fx("RoundSlashesBlue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),0.95)
+                    call Sak_Fx("Sakuya\\SakuyaTimeSlash.mdx",skUx+GetRandomReal(-30.,30.),skUy+GetRandomReal(-30.,30.),GetRandomReal(70.,100.),GetRandomReal(0.,360.),0.90)
                 endif
                 if skLeft==0 then
-                    call Sak_BlueSlash(skUx,skUy,115.,skAng*bj_RADTODEG,-45.,1.45)
-                    call Sak_BlueSlash(skUx,skUy,175.,skAng*bj_RADTODEG,-135.,1.45)
-                    call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,18.,0.,1.50,0.50)
+                    call Sak_BlueSlash(skUx,skUy,115.,skAng*bj_RADTODEG,-45.,1.40)
+                    call Sak_BlueSlash(skUx,skUy,175.,skAng*bj_RADTODEG,-135.,1.40)
+                    call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skUx,skUy,30.,skAng*bj_RADTODEG,1.35)
+                    call Sak_FxTimed("CirclePulse_Blue.mdx",skUx,skUy,18.,0.,1.30,0.40)
                 endif
             endif
             // Erase enemy projectiles & skill dummies in 200 AoE only if G touched/consumed at least 1 knife
