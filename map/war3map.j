@@ -315900,7 +315900,7 @@ function Sak_GTick takes nothing returns nothing
         set skUy=Sak_ClampY(GetUnitY(skU)+Sin(skAng)*skSpd)
         call SetUnitX(skU,skUx)
         call SetUnitY(skU,skUy)
-        if skTk==3 or skTk==6 or skTk==9 or skTk==12 or skTk==15 or skTk==18 or skTk==21 then
+        if skTk==4 or skTk==8 or skTk==12 or skTk==16 or skTk==20 then
             if skLv>=5 then
                 call Sak_Fx("Izayoi\\blue-blink.mdx",skUx,skUy,55.,skAng*bj_RADTODEG,0.85)
                 call Sak_BlueSlash(skUx+75.*Cos(skAng+1.570796),skUy+75.*Sin(skAng+1.570796),105.,skAng*bj_RADTODEG+GetRandomReal(-6.,6.),-45.,1.25)
@@ -316025,11 +316025,15 @@ function Sak_GTick takes nothing returns nothing
             call SetUnitAnimationByIndex(skU,2)
             call Sak_AddTimer(skU,0.15)
             if skLv>=5 then
-                call Sak_BlueSlash(skFx+GetRandomReal(-60.,60.),skFy+GetRandomReal(-60.,60.),GetRandomReal(90.,155.),GetRandomReal(0.,360.),-45.,1.35)
-                call Sak_BlueSlash(skUx+GetRandomReal(-70.,70.),skUy+GetRandomReal(-70.,70.),GetRandomReal(130.,210.),GetRandomReal(0.,360.),-135.,1.35)
                 if ModuloInteger(skLeft,2)==0 then
-                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.15)
+                    call Sak_BlueSlash(skFx+GetRandomReal(-60.,60.),skFy+GetRandomReal(-60.,60.),GetRandomReal(90.,155.),GetRandomReal(0.,360.),-45.,1.35)
+                    call Sak_BlueSlash(skUx+GetRandomReal(-70.,70.),skUy+GetRandomReal(-70.,70.),GetRandomReal(130.,210.),GetRandomReal(0.,360.),-135.,1.35)
                 else
+                    call Sak_BlueSlash(skFx+GetRandomReal(-60.,60.),skFy+GetRandomReal(-60.,60.),GetRandomReal(95.,175.),GetRandomReal(0.,360.),-45.,1.35)
+                endif
+                if ModuloInteger(skLeft,4)==0 then
+                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.15)
+                elseif ModuloInteger(skLeft,4)==2 then
                     call Sak_Fx("RoundSlashesBlue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),1.15)
                 endif
                 if skLeft==0 then
@@ -316039,11 +316043,15 @@ function Sak_GTick takes nothing returns nothing
                     call Sak_FxTimed("Blue--zhendi.mdx",skUx,skUy,18.,0.,1.95,0.55)
                 endif
             else
-                call Sak_BlueSlash(skFx+GetRandomReal(-55.,55.),skFy+GetRandomReal(-55.,55.),GetRandomReal(85.,145.),GetRandomReal(0.,360.),-45.,1.15)
-                call Sak_BlueSlash(skUx+GetRandomReal(-60.,60.),skUy+GetRandomReal(-60.,60.),GetRandomReal(125.,195.),GetRandomReal(0.,360.),-135.,1.15)
                 if ModuloInteger(skLeft,2)==0 then
-                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),0.95)
+                    call Sak_BlueSlash(skFx+GetRandomReal(-55.,55.),skFy+GetRandomReal(-55.,55.),GetRandomReal(85.,145.),GetRandomReal(0.,360.),-45.,1.15)
+                    call Sak_BlueSlash(skUx+GetRandomReal(-60.,60.),skUy+GetRandomReal(-60.,60.),GetRandomReal(125.,195.),GetRandomReal(0.,360.),-135.,1.15)
                 else
+                    call Sak_BlueSlash(skFx+GetRandomReal(-55.,55.),skFy+GetRandomReal(-55.,55.),GetRandomReal(90.,165.),GetRandomReal(0.,360.),-45.,1.15)
+                endif
+                if ModuloInteger(skLeft,4)==0 then
+                    call Sak_Fx("war3mapimported\\coarse_slash_blue.mdx",skFx,skFy,55.,GetRandomReal(0.,360.),0.95)
+                elseif ModuloInteger(skLeft,4)==2 then
                     call Sak_Fx("RoundSlashesBlue.mdx",skUx,skUy,55.,GetRandomReal(0.,360.),0.95)
                 endif
                 if skLeft==0 then
