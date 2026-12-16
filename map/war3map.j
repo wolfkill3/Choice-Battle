@@ -1900,6 +1900,7 @@ trigger gg_trg_BurningAttack=null
 trigger gg_trg_InstantTransmissionVegito=null
 trigger gg_trg_FinalFlash=null
 trigger gg_trg_SpiritSwordVegito=null
+trigger gg_trg_SpiritExcaliburVegito=null
 trigger gg_trg_BigBangBeam=null
 trigger gg_trg_BansheeBlast=null
 trigger gg_trg_ReiatsuSlam=null
@@ -14607,6 +14608,8 @@ call SND_Add(5375,2,"Sound\\Sakuya\\Sakuya_Graze.mp3",557)
 call SND_Add(5377,2,"Sound\\Sakuya\\Sakuya_G_Flurry.mp3",2428)
 call SND_Add(5379,2,"Sound\\Sakuya\\Sakuya_D_Off.mp3",420)
 call SND_Add(5381,2,"Sound\\Sakuya\\Sakuya_F_Off.mp3",440)
+call SND_Add(5383,2,"Sound\\Music\\mp3Music\\Vegitto\\SpiritExcalibur.mp3",12700)
+call SND_Add(5385,2,"Sound\\Music\\mp3Music\\Vegitto\\SpiritExcalibur-jap.mp3",12700)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
@@ -45237,6 +45240,7 @@ if GetUnitTypeId(u)=='H043' then
 call UnitMakeAbilityPermanent(u,true,'A177')
 call UnitMakeAbilityPermanent(u,true,'A278')
 call UnitMakeAbilityPermanent(u,true,'A0RI')
+call UnitMakeAbilityPermanent(u,true,'A0RF')
 endif
 if GetUnitTypeId(u)=='H05C' then
 call UnitMakeAbilityPermanent(u,true,'A14F')
@@ -65802,6 +65806,7 @@ call CBS_RngSet('A177',1500.,0.,0)
 call CBS_RngSet('A0RD',1200.,450.,0)
 call CBS_RngSet('A0RE',1300.,0.,0)
 call CBS_RngSet('A0RH',600.,0.,0)
+call CBS_RngSet('VgR1',1800.,300.,1)
 call CBS_RngSet('A0IV',1100.,700.,0)
 call CBS_RngSet('A0RL',4000.,500.,1)
 call CBS_RngSet('A0RM',2500.,400.,0)
@@ -78331,11 +78336,16 @@ if cond==0 then
             endif
             set i=0
         endif
-        if b>0 and nb>0 and (GetUnitAbilityLevel(u,'Avul')>0 or GetUnitAbilityLevel(u,'A16H')>0 or GetUnitAbilityLevel(u,'A4DF')>0 or GetUnitAbilityLevel(u,'B06V')>0 or GetUnitAbilityLevel(u,'A1I2')>0 or GetUnitAbilityLevel(u,'A1HV')>0 or GetUnitAbilityLevel(u,'A1DO')>0 or GetUnitAbilityLevel(u,'B06P')>0 or GetUnitAbilityLevel(u,'B06I')>0 or GetUnitAbilityLevel(u,'B02E')>0 or GetUnitAbilityLevel(u,'B05J')>0 or GetUnitAbilityLevel(u,'A16D')>0 or GetUnitAbilityLevel(u,'A12P')>0 or GetUnitAbilityLevel(u,'A0VJ')>0 or udg_B==false or GetUnitAbilityLevel(u,'A7IH')>0 or GetUnitAbilityLevel(u,'B04H')>0 or GetUnitAbilityLevel(u,'B04E')>0 or GetUnitAbilityLevel(u,'B049')>0 or GetUnitAbilityLevel(u,'B01G')>0 or GetUnitAbilityLevel(u,'ItV1')>0 or GetUnitAbilityLevel(u,'B00Y')>0 or GetUnitAbilityLevel(u,'B02U')>0 or GetUnitAbilityLevel(u,'AP08')>0 or duid=='H01E' or duid=='H01G' or duid=='H01I' or duid=='H03Q' or duid=='H06O')  then //
+        if b>0 and nb>0 and (GetUnitAbilityLevel(u,'Avul')>0 or GetUnitAbilityLevel(u,'A16H')>0 or GetUnitAbilityLevel(u,'A4DF')>0 or GetUnitAbilityLevel(u,'B06V')>0 or GetUnitAbilityLevel(u,'A1I2')>0 or GetUnitAbilityLevel(u,'A1HV')>0 or GetUnitAbilityLevel(u,'A1DO')>0 or GetUnitAbilityLevel(u,'B06P')>0 or GetUnitAbilityLevel(u,'B06I')>0 or GetUnitAbilityLevel(u,'B02E')>0 or GetUnitAbilityLevel(u,'B05J')>0 or GetUnitAbilityLevel(u,'A16D')>0 or GetUnitAbilityLevel(u,'A12P')>0 or GetUnitAbilityLevel(u,'A0VJ')>0 or udg_B==false or GetUnitAbilityLevel(u,'A7IH')>0 or GetUnitAbilityLevel(u,'B04H')>0 or GetUnitAbilityLevel(u,'B049')>0 or GetUnitAbilityLevel(u,'B01G')>0 or GetUnitAbilityLevel(u,'ItV1')>0 or GetUnitAbilityLevel(u,'B00Y')>0 or GetUnitAbilityLevel(u,'B02U')>0 or GetUnitAbilityLevel(u,'AP08')>0 or duid=='H01E' or duid=='H01G' or duid=='H01I' or duid=='H03Q' or duid=='H06O')  then //
             if GetUnitAbilityLevel(u,'A7IH')>0 and duid=='H02H' then
                 call SetUnitAnimationByIndex(u,GetRandomInt(222,230))
             endif
             //call SetEventDamage(0.05)
+            set nb=0
+        endif
+        if b>0 and nb>0 and GetUnitAbilityLevel(u,'B04E')>0 then
+            call UnitRemoveAbility(u,'B04E')
+            call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\EMPBubble2.mdx",u,"chest"))
             set nb=0
         endif
         if nb>0 and LoadInteger(HH,PH( damagedPlayer ),UIDodgeHash)>0 and (nb<(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*0.4) and GetUnitAbilityLevel(u,'A7IH')==0 and GetUnitAbilityLevel(u, 'CBC2')==0 and GetUnitAbilityLevel(u, 'CBC1')==0 and GetUnitAbilityLevel(u, 'cbc4')==0 and GetUnitAbilityLevel(u, 'cbc6')==0 and GetUnitAbilityLevel(u, 'cbc7')==0 and GetUnitAbilityLevel(u, 'cbc8')==0 and GetUnitAbilityLevel(u, 'cbc9')==0 and GetUnitAbilityLevel(u, 'cbc5')==0 and IsUnitPaused(u)==false then
@@ -141882,6 +141892,7 @@ if time<2.21 and GetAbilityIntegerLevelField(GetUnitAbility(u,'A0RI'), ABILITY_I
         call DisableUnitAbility2(u,'A0RE',false,true)
         call DisableUnitAbility2(u,'A0RF',false,true)
         call DisableUnitAbility2(u,'A0RH',false,true)
+        call DisableUnitAbility2(u,'VgR1',false,true)
         call DisableUnitAbility2(u,'A0IV',false,true)
         call DisableUnitAbility2(u,'A177',false,true)
         call UnitEnableInventoryCustom(u,false,false )
@@ -142101,6 +142112,7 @@ else
     call EnableUnitAbility2(u,'A0RE',false,true)
     call EnableUnitAbility2(u,'A0RF',false,true)
     call EnableUnitAbility2(u,'A0RH',false,true)
+    call EnableUnitAbility2(u,'VgR1',false,true)
     call EnableUnitAbility2(u,'A0IV',false,true)
     call EnableUnitAbility2(u,'A177',false,true)
     call UnitEnableInventoryCustom(u,true,false )
@@ -142171,6 +142183,7 @@ else
     call EnableUnitAbility2(u,'A0RE',false,true)
     call EnableUnitAbility2(u,'A0RF',false,true)
     call EnableUnitAbility2(u,'A0RH',false,true)
+    call EnableUnitAbility2(u,'VgR1',false,true)
     call EnableUnitAbility2(u,'A0IV',false,true)
     call EnableUnitAbility2(u,'A177',false,true)
     call SetAbilityStringLevelField(GetUnitAbility(u,'A0RI'),ABILITY_SLF_TOOLTIP_NORMAL,GetUnitAbilityLevel(u,'A0RI')-1,GetAbilityBaseStringLevelFieldById('A0RI',ABILITY_SLF_TOOLTIP_NORMAL,GetUnitAbilityLevel(u,'A0RI')-1))
@@ -142460,7 +142473,7 @@ local real y=GetUnitY(u)
 local real x1=GetUnitX(c)
 local real y1=GetUnitY(c)
 local real a=LoadReal(h,id,5)
-local real dmg=(GetUnitAbilityLevel(u,'A0RH')+4)*GetHeroStr(u,true)
+local real dmg=(GetUnitAbilityLevel(u,'A0RH')+2)*GetHeroStr(u,true)
 local player p=OwnerOf(u)
 local real time=LoadReal(h,id,7)
 local real mt=LoadReal(h,id,8)
@@ -142664,6 +142677,172 @@ call TriggerRegisterAnyUnitEventBJ(gg_trg_SpiritSwordVegito,EVENT_PLAYER_UNIT_SP
 call TriggerAddCondition(gg_trg_SpiritSwordVegito,Condition(function SpiritSwordVegitoCond))
 call TriggerAddAction(gg_trg_SpiritSwordVegito,function SpiritSwordVegitoCast)
 endfunction
+function SpiritExcaliburVegitoCond takes nothing returns boolean
+return GetSpellAbilityId()=='VgR1' and udg_B==true
+endfunction
+function SpiritExcaliburVegitoCast2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(h,id,0)
+local real x=LoadReal(h,id,1)
+local real y=LoadReal(h,id,2)
+local real a=LoadReal(h,id,4)
+local real l__d=LoadReal(h,id,5)
+local group g=LoadGroupHandle(h,id,6)
+local integer tick=LoadInteger(h,id,7)
+local player p=OwnerOf(u)
+local unit c=null
+local real dmg=0.
+if not udg_B or u==null or not UnitIsAlive(u) then
+    if u!=null then
+        if LoadBoolean(h,id,8) then
+            call MapPauseUnit(u,false)
+            call SetUnitInvulnerable(u,false)
+        endif
+        call UnitRemoveAbility(u,'A0RG')
+        call SetUnitTimeScale(u,1)
+        call SetUnitAnimation(u,"stand")
+    endif
+    set idg=GetHandleId(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call DestroyGroup(g)
+    call FlushChildHashtable(h,id)
+    call FlushChildHashtable(h,idg)
+elseif tick<80 then
+    set tick=tick+1
+    call SaveInteger(h,id,7,tick)
+    if tick==40 then
+        call SetUnitAnimationByIndex(u,31)
+    elseif tick==70 then
+        call SetUnitAnimationByIndex(u,32)
+    elseif tick==80 then
+        call MapPauseUnit(u,false)
+        call SetUnitInvulnerable(u,false)
+        call SaveBoolean(h,id,8,false)
+        call SetUnitTimeScale(u,1)
+    endif
+elseif l__d<1800 then
+    set dmg=(GetUnitAbilityLevel(u,'VgR1')+3)*GetHeroStr(u,true)
+    set x=x+l__d*Cos(a)
+    set y=y+l__d*Sin(a)
+    if l__d<1 then
+        call ShakeCamera(0.45,18)
+        set EFF=AddSpecialEffect("LightPillarYellow.mdx",x,y)
+        call SetSpecialEffectOrientation(EFF,a*bj_RADTODEG,90.,0.)
+        call SetSpecialEffectScale(EFF,0.58)
+        call SetSpecialEffectZ(EFF,55.)
+        call SetSpecialEffectTimeScale(EFF,1.5)
+        call RemoveEffect(EFF,0.85,true,CreateTimer())
+        set EFF=AddSpecialEffect("AZ_BNPF_V_yellow.mdx",x,y)
+        call SetSpecialEffectScale(EFF,1.35)
+        call RemoveEffect(EFF,0.9,true,CreateTimer())
+    endif
+    call DestroyEffect(AddSpecialEffect("war3mapImported\\Slam.mdl",x,y))
+    set EFF=AddSpecialEffect("Kenshiro\\Kira-zhendi-yellow-qiquan.MDX",x,y)
+    call SetSpecialEffectScale(EFF,1.15)
+    call RemoveEffect(EFF,0.85,true,CreateTimer())
+    if ModuloReal(l__d,200.)<1. then
+        set EFF=AddSpecialEffect("BlackGoku\\EarthCrachLightYellow.mdx",x,y)
+        call SetSpecialEffectFacing(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectScale(EFF,0.9)
+        call SetSpecialEffectTimeScale(EFF,1.4)
+        call RemoveEffect(EFF,1.2,true,CreateTimer())
+    else
+        call DestroyEffect(AddSpecialEffect("Aizen\\white-shandian-qiquan-yellow.mdx",x,y))
+    endif
+    call SaveReal(h,id,5,l__d+100)
+    call GroupEnumUnitsInRange(g,x,y,300,Base)
+    set idg=GetHandleId(g)
+    loop
+        set c=FirstOfGroup(g)
+        exitwhen c==null
+        call GroupRemoveUnit(g,c)
+        if Condition_Base(p,c) and c!=LoadUnitHandle(h,idg,GetHandleId(c)) then
+            call SaveUnitHandle(h,idg,GetHandleId(c),c)
+            call myCustomDamage(u,c,dmg,false,false,null,null,null)
+            call SetControlToUnit(u,c,2,"stun")
+        endif
+    endloop
+else
+    call UnitRemoveAbility(u,'A0RG')
+    call SetUnitTimeScale(u,1)
+    set idg=GetHandleId(g)
+    call PauseTimer(t)
+    call TSE_DestroyTimer(t)
+    call DestroyGroup(g)
+    call FlushChildHashtable(h,id)
+    call FlushChildHashtable(h,idg)
+endif
+set c=null
+set n=null
+set EFF=null
+set p=null
+set u=null
+set g=null
+set t=null
+endfunction
+function SpiritExcaliburVegitoCast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real tx=GetSpellTargetX()
+local real ty=GetSpellTargetY()
+local real a
+if tx==x and ty==y then
+    set a=GetUnitFacing(u)*bj_DEGTORAD
+else
+    set a=Atan2(ty-y,tx-x)
+endif
+call SaveGroupHandle(h,id,6,CreateGroup())
+call SaveUnitHandle(h,id,0,u)
+call SaveReal(h,id,1,x+50*Cos(a))
+call SaveReal(h,id,2,y+50*Sin(a))
+call SaveReal(h,id,4,a)
+call SaveReal(h,id,5,0)
+call SaveInteger(h,id,7,0)
+call SaveBoolean(h,id,8,true)
+set n=CreateUnit(OwnerOf(u),'e0Y7',x+100*Cos(a),y+100*Sin(a),a*bj_RADTODEG)
+call UnitApplyTimedLife(n,'BTLF',1)
+call SetUnitVertexColor(n,255,220,70,210)
+set EFF=AddSpecialEffect("LightPillarYellow.mdx",x,y)
+call SetSpecialEffectScale(EFF,0.30)
+call SetSpecialEffectTimeScale(EFF,0.75)
+call RemoveEffect(EFF,0.85,true,CreateTimer())
+set EFF=AddSpecialEffect("GokuAuraBurstYellow.mdx",x,y)
+call SetSpecialEffectScale(EFF,0.35)
+call SetSpecialEffectTimeScale(EFF,1.2)
+call RemoveEffect(EFF,0.85,true,CreateTimer())
+set EFF=AddSpecialEffect("Others\\ChuShou_BY_Wood_yellow_XuLi.mdx",x,y)
+call SetSpecialEffectScale(EFF,1.6)
+call SetSpecialEffectZ(EFF,60.)
+call RemoveEffect(EFF,0.8,true,CreateTimer())
+call MapPauseUnit(u,true)
+call SetUnitInvulnerable(u,true)
+call UnitAddAbility(u,'A0RG')
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitTimeScale(u,1)
+call SetUnitAnimationByIndex(u,30)
+if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE)==true then
+    set soundplay=SndN(5383) // Sound\Music\mp3Music\Vegitto\SpiritExcalibur.mp3
+else
+    set soundplay=SndN(5385) // Sound\Music\mp3Music\Vegitto\SpiritExcalibur-jap.mp3
+endif
+call StartSound(soundplay)
+call TSE_TimerStart(t,0.01,true,function SpiritExcaliburVegitoCast2)
+set n=null
+set EFF=null
+set u=null
+set t=null
+endfunction
+function InitTrig_SpiritExcaliburVegito takes nothing returns nothing
+set gg_trg_SpiritExcaliburVegito=CreateTrigger()
+call TriggerRegisterAnyUnitEventBJ(gg_trg_SpiritExcaliburVegito,EVENT_PLAYER_UNIT_SPELL_EFFECT)
+call TriggerAddCondition(gg_trg_SpiritExcaliburVegito,Condition(function SpiritExcaliburVegitoCond))
+call TriggerAddAction(gg_trg_SpiritExcaliburVegito,function SpiritExcaliburVegitoCast)
+endfunction
 function BigBangBeamCond takes nothing returns boolean
 return GetSpellAbilityId()=='A0RE' and udg_B==true
 endfunction
@@ -142707,7 +142886,7 @@ call UnitApplyTimedLife(CreateUnit(p,'e0CD',x,y,(a*bj_RADTODEG)),'BTLF',3)
 call UnitApplyTimedLife(CreateUnit(p,'e0C6',x,y,(a*bj_RADTODEG)),'BTLF',4)
 call UnitApplyTimedLife(CreateUnit(p,'e0C7',x,y,(a*bj_RADTODEG)),'BTLF',6)
 call StartSound(soundStr[47])
-call myCustomDamage(u,c,(GetUnitAbilityLevel(u,'A0RE')+1)*GetHeroStr(u,true)+50,false,false,null,null,null)
+call myCustomDamage(u,c,GetUnitAbilityLevel(u,'A0RE')*GetHeroStr(u,true)+50,false,false,null,null,null)
 call SetControlToUnit(u,c,2, "stun")
 call RemoveUnit(l__d)
 call FlushChildHashtable(h,id)
@@ -150424,6 +150603,8 @@ call SaveStr(HH,SH_ShnChanO,'A0RE',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'A0RE',1)
 call SaveStr(HH,SH_ShnChanO,'A0RH',"ancestralspirittarget")
 call SaveInteger(HH,SH_ShnChanT,'A0RH',1)
+call SaveStr(HH,SH_ShnChanO,'VgR1',"shockwave")
+call SaveInteger(HH,SH_ShnChanT,'VgR1',2)
 call SaveStr(HH,SH_ShnChanO,'A0RI',"flare")
 call SaveInteger(HH,SH_ShnChanT,'A0RI',1)
 call SaveStr(HH,SH_ShnChanO,'A0RJ',"curse")
@@ -152645,6 +152826,7 @@ call SaveStr(HH,SH_AbOrd,'A0RD',"web")
 call SaveStr(HH,SH_AbOrd,'A0RE',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'A0RF',"berserk")
 call SaveStr(HH,SH_AbOrd,'A0RH',"ancestralspirittarget")
+call SaveStr(HH,SH_AbOrd,'VgR1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'A0RI',"flare")
 call SaveStr(HH,SH_AbOrd,'A0RJ',"curse")
 call SaveStr(HH,SH_AbOrd,'A0RL',"absorb")
@@ -308432,6 +308614,7 @@ call InitTrig_BurningAttack()
 call InitTrig_InstantTransmissionVegito()
 call InitTrig_FinalFlash()
 call InitTrig_SpiritSwordVegito()
+call InitTrig_SpiritExcaliburVegito()
 call InitTrig_BigBangBeam()
 call InitTrig_BansheeBlast()
 call InitTrig_ReiatsuSlam()
@@ -326922,31 +327105,20 @@ call LANG_A('A0RE',1,2,"Vegito unleashes a stream of Ki that damages and stuns t
 call LANG_A('A0RE',1,3,"Vegito unleashes a stream of Ki that damages and stuns the targeted enemy.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF. + 50|nRange: 1300|nDuration: 2 sec.|nCast time: +0.28 sec.|nCooldown: 20 sec.|r")
 call LANG_A('A0RE',1,4,"Vegito unleashes a stream of Ki that damages and stuns the targeted enemy.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF. + 50|nRange: 1300|nDuration: 2 sec.|nCast time: +0.28 sec.|nCooldown: 20 sec.|r")
 call LANG_A('A0RE',2,0,"Big Bang Beam, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A0RE',3,0,"Vegito unleashes a stream of Ki that damages and stuns the targeted enemy.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF. + 50|nRange: 1300|nDuration: 2 sec.|nCast time: +0.28 sec.|nCooldown: 20 sec.|r")
-call LANG_A('A0RF',0,0,"Saiyan Barrier, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',0,1,"Saiyan Barrier, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',0,2,"Saiyan Barrier, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',0,3,"Saiyan Barrier, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',0,4,"Saiyan Barrier, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',1,0,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 40 sec. |r")
-call LANG_A('A0RF',1,1,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 36 sec. |r")
-call LANG_A('A0RF',1,2,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 32 sec. |r")
-call LANG_A('A0RF',1,3,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 28 sec. |r")
-call LANG_A('A0RF',1,4,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 24 sec. |r")
-call LANG_A('A0RF',2,0,"Saiyan Barrier, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('A0RF',3,0,"Vegito creates a Ki shield that blocks damage.|n|n|cFF00A5FFDuration: 4 sec.|nCooldown: 40\\36\\32\\28\\24 sec. |r")
-call LANG_A('A0RH',0,0,"Spirit Sword, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',0,1,"Spirit Sword, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',0,2,"Spirit Sword, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',0,3,"Spirit Sword, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',0,4,"Spirit Sword, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',1,0,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0RH',1,1,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0RH',1,2,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0RH',1,3,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0RH',1,4,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0RH',2,0,"Spirit Sword, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('A0RH',3,0,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RE',3,0,"Vegito unleashes a stream of Ki that damages and stuns the targeted enemy.|n|n|cFF00A5FF|nDamage: 1\\2\\3\\4\\5*|r|c00FF5555STR|r|cFF00A5FF. + 50|nRange: 1300|nDuration: 2 sec.|nCast time: +0.28 sec.|nCooldown: 20 sec.|r")
+call LANG_A('A0RF',1,0,"Vegito creates a Ki shield that completely blocks damage from a single hit. Triggers before Boros Armor and Void Sphere.|n|n|cFF00A5FFDuration: 6 sec.|nCooldown: 30 sec.|r")
+call LANG_A('A0RH',0,0,"Spirit Sword, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',0,1,"Spirit Sword, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',0,2,"Spirit Sword, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',0,3,"Spirit Sword, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',0,4,"Spirit Sword, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',1,0,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RH',1,1,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RH',1,2,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RH',1,3,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RH',1,4,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
+call LANG_A('A0RH',2,0,"Spirit Sword, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+call LANG_A('A0RH',3,0,"Vegito strikes the target enemy many times, dealing heavy damage to them.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 600|nStun: 2 sec.|nCast time: +0.28 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0RI',1,0,"Vegito focuses on the target's energy and teleports to them. If the target is an enemy, deals damage and stuns the target|n• Cast time depends on distance. Up to 1000 range, movement is instant and cost is halved. Every subsequent 1000 range increases the duration by 1 sec, but no more than 7 seco"+"nds.|n• If Vegito loses sight of the target for more than 1 second, Ability is automatically canceled.|n• Canceling the teleport reduces the cooldown to 5 sec. If the ability was interrupted by control effects, the cooldown is full.|n|n|cFF00A5FF|nDamage: (0.5+Hero Level*0.1)*|r|c00FF5555STR|r|c"+"FF00A5FF|nStun: 0.75 sec.|nMP Cost: 10% after teleporting.|nRange: Unlimited|nCooldown: 20 seconds after teleporting.|r")
 call LANG_A('A0RI',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A0RI',3,0,"Gokudera shoots out hurricane flames, dealing damage and incapacitating abilities for 3 seconds.|n|n|cFF00A5FFDamage: 50\\100\\150\\200\\250+1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
@@ -327029,8 +327201,6 @@ call LANG_A('A0RS',1,3,"Ulquiorra's accelerated regeneration. The effect expires
 call LANG_A('A0RS',1,4,"Ulquiorra's accelerated regeneration. The effect expires if Ulquiorra is below 25% health.|n|n|cFF00A5FFRegeneration: 17.5% of |c003CFF3CAGI|r")
 call LANG_A('A0RS',1,5,"Ulquiorra's accelerated regeneration. The effect expires if Ulquiorra is below 25% health.|n|n|cFF00A5FFRegeneration: 20% of |c003CFF3CAGI|r")
 call LANG_A('A0RS',2,0,"High-Speed Regeneration, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data34 takes nothing returns nothing
 call LANG_A('A0RS',3,0,"Ulquiorra's accelerated regeneration. The effect expires if Ulquiorra is below 25% health.|n|n|cFF00A5FFRegeneration: 7.5%\\10%\\12.5%\\15%\\17.5%\\20% of |c003CFF3CAGI|r")
 call LANG_A('A0RT',0,0,"Lanza del Relampago, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0RT',0,1,"Lanza del Relampago, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
@@ -327042,6 +327212,8 @@ call LANG_A('A0RT',1,1,"Ulquiorra creates a reiatsu spear, increasing his attack
 call LANG_A('A0RT',1,2,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 45%|nAttack Speed:+55%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 14|r")
 call LANG_A('A0RT',1,3,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 60%|nAttack Speed:+70%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 11|r")
 call LANG_A('A0RT',1,4,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 75%|nAttack Speed:+85%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 8|r")
+endfunction
+function LANG_Data34 takes nothing returns nothing
 call LANG_A('A0RT',2,0,"Lanza del Relampago, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0RT',3,0,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRunning Speed: Max|nAttack Speed:+100%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20\\17\\14\\11\\8|r")
 call LANG_A('A0RU',0,0,"Lanza del Relampago, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -327181,8 +327353,6 @@ call LANG_A('A0SP',0,3,"Death Beam, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A0SP',0,4,"Death Beam, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A0SP',1,0,"Frieza fires a beam from her fingertip, dealing damage to the first enemy hit.|n|n|cFF00A5FF|nDamage: 2.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nCooldown: 6 sec.")
 call LANG_A('A0SP',1,1,"Frieza fires a beam from her fingertip, dealing damage to the first enemy hit.|n|n|cFF00A5FF|nDamage: 2.8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nCooldown: 5 sec.")
-endfunction
-function LANG_Data35 takes nothing returns nothing
 call LANG_A('A0SP',1,2,"Frieza fires a beam from her fingertip, dealing damage to the first enemy hit.|n|n|cFF00A5FF|nDamage: 3.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nCooldown: 4 sec.")
 call LANG_A('A0SP',1,3,"Frieza fires a beam from her fingertip, dealing damage to the first enemy hit.|n|n|cFF00A5FF|nDamage: 3.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nCooldown: 3 sec.")
 call LANG_A('A0SP',1,4,"Frieza fires a beam from her fingertip, dealing damage to the first enemy hit.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nCooldown: 2 sec.")
@@ -327194,6 +327364,8 @@ call LANG_A('A0SS',0,2,"Imprisonment Ball, [|cffffcc00Level 3|r] (|cffffcc00W|r)
 call LANG_A('A0SS',0,3,"Imprisonment Ball, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A0SS',0,4,"Imprisonment Ball, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A0SS',1,0,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
+endfunction
+function LANG_Data35 takes nothing returns nothing
 call LANG_A('A0SS',1,1,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 call LANG_A('A0SS',1,2,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 call LANG_A('A0SS',1,3,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
@@ -327333,8 +327505,6 @@ call LANG_A('A0U5',1,1,"Gon masters the basic directions of Nen: Ren, Ten, Zetsu
 call LANG_A('A0U5',1,2,"Gon masters the basic directions of Nen: Ren, Ten, Zetsu. Ren - increased damage from abilities. Ten - partial damage absorption. Zetsu - hides you from enemies (Gon is not marked on the map every 10 seconds.)|n|n|cFF00A5FF|nRen: 20%|nTen: 13%|r")
 call LANG_A('A0U5',1,3,"Gon masters the basic directions of Nen: Ren, Ten, Zetsu. Ren - increased damage from abilities. Ten - partial damage absorption. Zetsu - hides you from enemies (Gon is not marked on the map every 10 seconds.)|n|n|cFF00A5FF|nRen: 22.5%|nTen: 14%|r")
 call LANG_A('A0U5',1,4,"Gon masters the basic directions of Nen: Ren, Ten, Zetsu. Ren - increased damage from abilities. Ten - partial damage absorption. Zetsu - hides you from enemies (Gon is not marked on the map every 10 seconds.)|n|n|cFF00A5FF|nRen: 25%|nTen: 15%|r")
-endfunction
-function LANG_Data36 takes nothing returns nothing
 call LANG_A('A0U5',2,0,"Nen, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A0U5',3,0,"Gon masters the basic directions of Nen: Ren, Ten, Zetsu. Ren - increased damage from abilities and items. Ten - partial damage absorption. Zetsu - hides you from enemies (Gon is not marked on the map every 10 seconds.)|n|n|cFF00A5FF|nRen: 15%\\17.5%\\20%\\22.5%\\25%|nTen: 11%\\12%\\13%\\14%\\15%|r")
 call LANG_A('A0U6',0,0,"Jajanken: Scissors, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
@@ -327346,6 +327516,8 @@ call LANG_A('A0U6',1,0,"Gon slashes at a target enemy with his Nen blade, inflic
 call LANG_A('A0U6',1,1,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF + 150|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',1,2,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF + 225|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',1,3,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF + 300|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
+endfunction
+function LANG_Data36 takes nothing returns nothing
 call LANG_A('A0U6',1,4,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF + 375|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',2,0,"Jajanken: Scissors, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0U6',3,0,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF + 75\\150\\225\\300\\375|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
@@ -327485,8 +327657,6 @@ call LANG_A('A0V2',1,3,"Mukuro's first ability.")
 call LANG_A('A0V2',1,4,"Mukuro's first ability.")
 call LANG_A('A0V2',2,0,"Second Ability, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0V2',3,0,"Mukuro's second ability.")
-endfunction
-function LANG_Data37 takes nothing returns nothing
 call LANG_A('A0V3',0,0,"First Ability, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0V3',0,1,"First Ability, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0V3',0,2,"First Ability, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -327498,6 +327668,8 @@ call LANG_A('A0V3',1,2,"Mukuro's first ability.")
 call LANG_A('A0V3',1,3,"Mukuro's first ability.")
 call LANG_A('A0V3',1,4,"Mukuro's first ability.")
 call LANG_A('A0V3',2,0,"Third Ability, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data37 takes nothing returns nothing
 call LANG_A('A0V3',3,0,"Mukuro's second ability.")
 call LANG_A('A0V4',0,0,"First Ability, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0V4',0,1,"First Ability, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -327637,8 +327809,6 @@ call LANG_A('A0WN',2,0,"Maximum Cannon, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A0WN',3,0,"Ryohei shoots the flames of the sun in the indicated direction.|n|n|cFF00A5FFMana cost: 10\\20\\30\\40\\50 mana.|nDamage (instant): 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF +75|nCooldown: 20 seconds|r")
 call LANG_A('A0WV',0,0,"Resurrección Segunda Etapa, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0WV',0,1,"Resurrección Segunda Etapa, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data38 takes nothing returns nothing
 call LANG_A('A0WV',0,2,"Resurrección Segunda Etapa, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A0WV',0,3,"Resurrección Segunda Etapa, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A0WV',0,4,"Resurrección Segunda Etapa, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
@@ -327650,6 +327820,8 @@ call LANG_A('A0WV',1,4,"Transformation into the second form, which enhances the 
 call LANG_A('A0WV',2,0,"Resurrección Segunda Etapa, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0WV',3,0,"Transformation into the second form, which enhances the combat characteristics of the hero, his regeneration, as well as Q. Instantly recharges T.|n|n|cFF00A5FFDuration: 30 seconds|nDamage: 50 pts|nAttack Animation: 1.0|nHealth regeneration: 50 u/s. + 2.5%\\5%\\7.5%\\10%\\12.5% of |r|c003CFF3CAGI|r|"+"cFF00A5FF|nMana Regen: 15/s|nCooldown: 50\\45\\40\\35\\30 sec|r")
 call LANG_A('A0WW',0,0,"Reiatsu Slam, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data38 takes nothing returns nothing
 call LANG_A('A0WW',0,1,"Reiatsu Slam, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A0WW',0,2,"Reiatsu Slam, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A0WW',0,3,"Reiatsu Slam, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -327789,8 +327961,6 @@ call LANG_A('A0XQ',0,0,"Ice-Make: Grappling Hook, [|cffffcc00Level 1|r] (|cffffc
 call LANG_A('A0XQ',1,0,"Gray creates a hook of ice that hooks the first enemy it hits.|n|n|cFF00A5FF|nRange: 1000 + 12*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A0XQ',2,0,"Ice-Make: Grappling Hook, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A0XQ',3,0,"Gray creates a hook of ice that hooks the first enemy it hits.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1000\\1250\\1500\\1750\\2000|nCooldown: 20\\18\\16\\14\\12 sec|r")
-endfunction
-function LANG_Data39 takes nothing returns nothing
 call LANG_A('A0XR',1,0,"Gray creates ice swords that attack enemies in the target area.|n|n|cFF00A5FF|nDamage: 11*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nAOE: 400|nCooldown: 30 seconds|r")
 call LANG_A('A0XR',2,0,"Ice-Make Unlimited: One Sided Chaotic Dance, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A0XR',3,0,"Gray creates ice swords that attack enemies in the target area.|n|n|cFF00A5FF|nDamage: 11*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nAOE: 400|nCooldown: 30 seconds|r")
@@ -327802,6 +327972,8 @@ call LANG_A('A0XU',0,4,"Ice-Make: Ice Bringer, [|cffffcc00Level 5|r] (|cffffcc00
 call LANG_A('A0XU',1,0,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,1,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,2,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
+endfunction
+function LANG_Data39 takes nothing returns nothing
 call LANG_A('A0XU',1,3,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,4,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',2,0,"Ice-Make: Ice Bringer, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
@@ -327941,8 +328113,6 @@ call LANG_A('A0ZB',1,5,"While Sinon is in ambush, she becomes invisible, if Sino
 call LANG_A('A0ZB',2,0,"Stealth, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0ZB',3,0,"While Sinon is in ambush, she becomes invisible, if Sinon fires a shot, she will become visible for a short time. |c003CFF3CAGI|r Sinon is also passively upgraded.|n|n|cFF00A5FFTime: 3\\2.5\\2\\1.5\\1 sec.|nAdd. |c003CFF3CAGI|r: 20\\30\\40\\50\\60")
 call LANG_A('A0ZD',0,0,"Concentrated Shot!, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-endfunction
-function LANG_Data40 takes nothing returns nothing
 call LANG_A('A0ZD',1,0,"Sinon fires a penetrating projectile from her rifle.|n|n|cFF00A5FF|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 5700|nAoE: 220|nCooldown: 15 seconds|r")
 call LANG_A('A0ZD',2,0,"Concentrated Shot!, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A0ZD',3,0,"Sinon fires a penetrating projectile from her rifle.|n|n|cFF00A5FF|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 5700|nAoE: 220|nCooldown: 15 seconds|r")
@@ -327954,6 +328124,8 @@ call LANG_A('A0ZG',1,0,"Laxus dashes towards the target and hits the enemy hard,
 call LANG_A('A0ZG',2,0,"Dragon Slayer's Secret Art: Roaring Thunder, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A0ZG',3,0,"Laxus dashes towards the target and hits the enemy hard, damage is inversely proportional to the target's health, for every 1% of the target's missing health, the ability's damage will increase by 1%.|nAt level 35, while Laxus is in Dragon Force, increases damage by 10% and grants a stun for 2 secon"+"ds.|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+ 100|nRange: 950|nStun: 1 sec (2 sec)|nCooldown: 50 seconds|r")
 call LANG_A('A0ZJ',0,0,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data40 takes nothing returns nothing
 call LANG_A('A0ZJ',0,1,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A0ZJ',0,2,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A0ZJ',0,3,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -328093,8 +328265,6 @@ call LANG_A('CelF',0,4,"Absorbtion/Grab, [|cffffcc00Level 5|r] (|cffffcc00F|r)")
 call LANG_A('CelF',1,0,"Passive: Absorbtion|nWhen Cell kills an enemy that grants experience, he restores his health and also increases his |c0077FFFFINT|r by 2.|nGrants health regeneration of 0.1% of Max HP.|n|cFF00A5FFRestored: 10% of the enemy's maximum health.|r|n|nActive: Grab|nCell dashes forward, attacking the first"+" enemy he meets.|n|n|cFF00A5FF|nDamage: 25+1*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r|n")
 call LANG_A('CelF',1,1,"Passive: Absorbtion|nWhen Cell kills an enemy that grants experience, he restores his health and also increases his |c0077FFFFINT|r by 2.|nGrants health regeneration of 0.15% of Max HP.|n|cFF00A5FFRestored: 13% of the enemy's maximum health.|r|n|nActive: Grab|nCell dashes forward, attacking the firs"+"t enemy he meets.|n|n|cFF00A5FF|nDamage: 25+1.25*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r|n")
 call LANG_A('CelF',1,2,"Passive: Absorbtion|nWhen Cell kills an enemy that grants experience, he restores his health and also increases his |c0077FFFFINT|r by 2.|nGrants health regeneration of 0.2% of Max HP.|n|cFF00A5FFRestored: 16% of the enemy's maximum health.|r|n|nActive: Grab|nCell dashes forward, attacking the first"+" enemy he meets.|n|n|cFF00A5FF|nDamage: 25+1.5*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r|n")
-endfunction
-function LANG_Data41 takes nothing returns nothing
 call LANG_A('CelF',1,3,"Passive: Absorbtion|nWhen Cell kills an enemy that grants experience, he restores his health and also increases his |c0077FFFFINT|r by 2.|nGrants health regeneration of 0.25% of Max HP.|n|cFF00A5FFRestored: 19% of the enemy's maximum health.|r|n|nActive: Grab|nCell dashes forward, attacking the firs"+"t enemy he meets.|n|n|cFF00A5FF|nDamage: 25+1.75*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r|n")
 call LANG_A('CelF',1,4,"Passive: Absorbtion|nWhen Cell kills an enemy that grants experience, he restores his health and also increases his |c0077FFFFINT|r by 2.|nGrants health regeneration of 0.3% of Max HP.|n|cFF00A5FFRestored: 22% of the enemy's maximum health.|r|n|nActive: Grab|nCell dashes forward, attacking the first"+" enemy he meets.|n|n|cFF00A5FF|nDamage: 25+2*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r|n")
 call LANG_A('CelF',3,0,"Passive: Absorbtion|nWhen Cell kills an enemy hero, he restores his health and also increases his |c00FFFF66AllStat|r by 1.|nWhen Cell assists in killing an enemy hero, he increases his |c0077FFFFINT|r by 1.|nPassively grants health regeneration of 0.1/0.15/0.2/0.25/0.3% of Max HP.|n|n|cFF00A5FFRest"+"ored: 10/13/16/19/22% of the enemy's maximum health.|n|nActive: Grab|nCell dashes forward, attacking the first enemy he meets.|n|n|cFF00A5FF|nDamage: 25+1/1.25/1.5/1.75/2*|r|c0077FFFFINT|r|cFF00A5FF 2 times|nRange: 800|nAoE: 150|nStun: 0.5 sec|nPause: 0.3|nCooldown: 25 sec|r")
@@ -328106,6 +328276,8 @@ call LANG_A('CelG',0,4,"Punishment Storm, [|cffffcc00Level 5|r] (|cffffcc00G|r)"
 call LANG_A('CelG',1,0,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,1,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+2.75*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,2,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+3.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1300|nAoE: 200|nCooldown: 25 sec|r|n")
+endfunction
+function LANG_Data41 takes nothing returns nothing
 call LANG_A('CelG',1,3,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+4.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1400|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,4,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',3,0,"Cell creates explosions in an arc in the chosen area.|n|n|cFF00A5FF|nDamage: 50+2/2.75/3.5/4.25/5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100/1200/1300/1400/1500|nAoE: 200|nCooldown: 25 sec|r")
@@ -328245,8 +328417,6 @@ call LANG_A('A10M',2,0,"Lightning Orb, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A10M',3,0,"Louise creates an electric sphere that strikes enemies with lightning every second, briefly stunning them and dealing damage.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF per hit|nRange: 1200|nStun: 0.65 sec|nDuration: 3\\4\\5\\6\\7 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A10N',0,0,"LEVEL SIX, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('A10N',1,0,"Misaka enters esper level 6, increasing the damage of all her abilities by 2*|r|c0077FFFFINT|r.|nAlso modifies W skill.|n|n|cFF00A5FF|nMS Acceleration: 15%|nDuration: 15 sec.|nCooldown: 45 seconds|r")
-endfunction
-function LANG_Data42 takes nothing returns nothing
 call LANG_A('A10N',2,0,"Dragon Force, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A10N',3,0,"Laxus uses the power of the thunder dragon.|n|n|cFF00A5FF|nHealth Boost: 500\\750\\1000\\1250\\1500|nIgnore Damage: 15%\\18%\\21%\\24%\\27%|nProtection: 5\\10\\15\\20\\25.|nCooldown: 60 sec.|nDuration: 15 seconds|r")
 call LANG_A('A10Q',0,0,"Fallen Angel Wings: Heaven's Punishment")
@@ -328258,6 +328428,8 @@ call LANG_A('A10R',0,3,"Fire Dragon's Roar, [|cffffcc00Level 4|r] (|cffffcc00Q|r
 call LANG_A('A10R',0,4,"Fire Dragon's Roar, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A10R',1,0,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 3(4)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,1,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 4(5)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
+endfunction
+function LANG_Data42 takes nothing returns nothing
 call LANG_A('A10R',1,2,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 5(6)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,3,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 6(7)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,4,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 7(8)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
@@ -328397,8 +328569,6 @@ call LANG_A('A11K',1,17,"Nami creates 5 illusions that take 300% damage and deal
 call LANG_A('A11K',1,20,"Nami creates 5 illusions that take 300% damage and deal 25%, and becomes invisible.|n|n|cFF00A5FFDuration: 10 sec.|nCooldown: 11 seconds(-3 seconds per 20 |c003CFF3CAGI|r)|r")
 call LANG_A('A11K',1,23,"Nami creates 5 illusions that take 300% damage and deal 25%, and becomes invisible.|n|n|cFF00A5FFDuration: 10 sec.|nCooldown: 9 seconds(-3 seconds per 20 |c003CFF3CAGI|r)|r")
 call LANG_A('A11K',1,26,"Nami creates 5 illusions that take 300% damage and deal 25%, and becomes invisible.|n|n|cFF00A5FFDuration: 10 sec.|nCooldown: 6 seconds(-3 seconds per 20 |c003CFF3CAGI|r)|r")
-endfunction
-function LANG_Data43 takes nothing returns nothing
 call LANG_A('A11K',1,29,"Nami creates 5 illusions that take 300% damage and deal 25%, and becomes invisible.|n|n|cFF00A5FFDuration: 10 sec.|nCooldown: 3 seconds(-3 seconds per 20 |c003CFF3CAGI|r)|r")
 call LANG_A('A11K',2,0,"Mirror Tempo, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A11K',3,0,"Nami creates 5 illusions that take 300% damage and deal 25%, and becomes invisible.|n|n|cFF00A5FFDuration: 10 sec.|nCooldown: 30\\27\\25\\22\\20 sec|r")
@@ -328410,6 +328580,8 @@ call LANG_A('A11M',0,1,"Tornado Sword, [|cffffcc00Level 2|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,2,"Tornado Sword, [|cffffcc00Level 3|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,3,"Tornado Sword, [|cffffcc00Level 4|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,4,"Tornado Sword, [|cffffcc00Level 5|r] (|cffffcc00Y|r)")
+endfunction
+function LANG_Data43 takes nothing returns nothing
 call LANG_A('A11M',1,0,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(5+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A11M',1,1,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(6+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A11M',1,2,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(7+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
@@ -328549,8 +328721,6 @@ call LANG_A('A12H',0,1,"Genjutsu: Sharingan, [|cffffcc00Level 2|r] (|cffffcc00W|
 call LANG_A('A12H',0,2,"Genjutsu: Sharingan, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A12H',0,3,"Genjutsu: Sharingan, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A12H',0,4,"Genjutsu: Sharingan, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data44 takes nothing returns nothing
 call LANG_A('A12H',1,0,"Itachi traps the targeted opponent with a genjutsu.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nCast range: 900|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A12H',1,1,"Itachi traps the targeted opponent with a genjutsu.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nCast range: 900|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A12H',1,2,"Itachi traps the targeted opponent with a genjutsu.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nCast range: 900|n|cFF00A5FFCooldown: 20 seconds|r")
@@ -328562,6 +328732,8 @@ call LANG_A('A12I',0,0,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 1|r] 
 call LANG_A('A12I',0,1,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A12I',0,2,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A12I',0,3,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data44 takes nothing returns nothing
 call LANG_A('A12I',0,4,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A12I',1,0,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 3(4)*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('A12I',1,1,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 4(5)*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nStun: 2 sec|nCooldown: 15 seconds|r")
@@ -328701,8 +328873,6 @@ call LANG_A('A13C',2,0,"Mamaragan, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('A13C',3,0,"Lightning strikes the map every half second, dealing massive damage and stunning.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 2 sec|nTime Duration: 15 seconds|nCooldown: 30 seconds|r")
 call LANG_A('A13E',0,0,"Rho Aias, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A13E',0,1,"Rho Aias, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data45 takes nothing returns nothing
 call LANG_A('A13E',0,2,"Rho Aias, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A13E',0,3,"Rho Aias, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A13E',0,4,"Rho Aias, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
@@ -328714,6 +328884,8 @@ call LANG_A('A13E',1,4,"Shiro creates a shield that blocks damage.|n|n|cFF00A5FF
 call LANG_A('A13E',2,0,"Rho Aias, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A13E',3,0,"Shiro creates a shield that blocks damage.|n|n|cFF00A5FFDuration: 2(5) sec.|nCooldown: 20\\18.5\\17\\15.5\\14 sec. |r")
 call LANG_A('A13F',0,0,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+endfunction
+function LANG_Data45 takes nothing returns nothing
 call LANG_A('A13F',0,1,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A13F',0,2,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A13F',0,3,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
@@ -328853,8 +329025,6 @@ call LANG_A('A14F',2,0,"Bone Armor, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A14F',3,0,"Kimimaro's bones reduce damage he takes.|n|n|cFF00A5FFDamage Absorbed: 5% - 10%\\20%\\30%\\40%\\50%|r")
 call LANG_A('A14G',0,0,"Avalon, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A14G',0,1,"Avalon, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data46 takes nothing returns nothing
 call LANG_A('A14G',0,2,"Avalon, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A14G',0,3,"Avalon, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A14G',0,4,"Avalon, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
@@ -328866,6 +329036,8 @@ call LANG_A('A14G',1,4,"Saber uses Avalon to defend against enemy attacks and he
 call LANG_A('A14G',2,0,"Avalon, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A14G',3,0,"Saber uses Avalon to defend against enemy attacks and heal, then counter-attacks the last attacking enemy. Minimum DMG - 200.|n|n|cFF00A5FF|nDamage: 6\\7\\8\\9\\10*|c00FF5555STR|r|cFF00A5FF|nHealing: 20% Max HP|nDuration: 4 sec.|nDoom duration on unsuccessful counterattack: 0.5 sec.|nCooldown: 25 se"+"c.")
 call LANG_A('A14H',1,0,"Saber uses Excalibur to create a huge energy wave.|n|n|cFF00A5FF|nDamage: 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nAoE: 150-650 (depends on range)|nCooldown: 40 seconds|r")
+endfunction
+function LANG_Data46 takes nothing returns nothing
 call LANG_A('A14H',2,0,"Excalibur, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A14H',3,0,"Saber uses Excalibur to create a huge energy wave.|n|n|cFF00A5FF|nDamage: 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nAoE: 150-650 (depends on range)|nCooldown: 40 seconds|r")
 call LANG_A('A14T',1,0,"Tsuna releases a powerful blast of flame at the target enemy.|n|n|cFF00A5FFMana cost: 150.|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nCooldown: 25 sec.|r")
@@ -329005,8 +329177,6 @@ call LANG_A('A15V',1,0,"Fujitora's presence increases gravity. The closer the en
 call LANG_A('A15V',2,0,"Bone Armor, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A15V',3,0,"Kimimaro's bones reduce damage he takes.|n|n|cFF00A5FFDamage Absorbed: 5% - 10%\\20%\\30%\\40%\\50%|r")
 call LANG_A('A15W',0,0,"Gravita Slam, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data47 takes nothing returns nothing
 call LANG_A('A15W',0,1,"Gravita Slam, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A15W',0,2,"Gravita Slam, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A15W',0,3,"Gravita Slam, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
@@ -329018,6 +329188,8 @@ call LANG_A('A15W',1,3,"Fujitora creates a wave that deals damage and knocks bac
 call LANG_A('A15W',1,4,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 250+6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
 call LANG_A('A15W',2,0,"Gravita Slam, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A15W',3,0,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 50\\100\\150\\200\\250+2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
+endfunction
+function LANG_Data47 takes nothing returns nothing
 call LANG_A('A15X',1,0,"Fujitora pulls a meteor from space, causing it to fall into a target area anywhere on the map.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 800|nDelay: 2 sec.|nCooldown: 30 seconds|r")
 call LANG_A('A15X',3,0,"Fujitora pulls a meteor from space, causing it to fall into a target area anywhere on the map.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 800|nDelay: 2 sec.|nCooldown: 30 seconds|r")
 call LANG_A('A15Y',0,0,"Rapidly Slash, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
@@ -329157,8 +329329,6 @@ call LANG_A('SNW1',0,4,"Machine Pistol, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('SNW1',1,0,"Sinon begins firing from his SMG in the indicated direction. Auto attack ability. Modifiers don't work.|n|n|cFF00A5FFDamage: 6% |r|c00FF5555AD|r|cFF00A5FF + 5.|nDuration: 1 sec.|nShots per sec: 10 + (1 for 4% AS)|nCooldown: 15 sec.|r")
 call LANG_A('SNW1',1,1,"Sinon begins firing from his SMG in the indicated direction. Auto attack ability. Modifiers don't work.|n|n|cFF00A5FFDamage: 6% |r|c00FF5555AD|r|cFF00A5FF + 7.|nDuration: 1.5 sec.|nShots per sec: 10 + (1 for 4% AS)|nCooldown: 15 sec.|r")
 call LANG_A('SNW1',1,2,"Sinon begins firing from his SMG in the indicated direction. Auto attack ability. Modifiers don't work.|n|n|cFF00A5FFDamage: 6% |r|c00FF5555AD|r|cFF00A5FF + 9.|nDuration: 2 sec.|nShots per sec: 10 + (1 for 4% AS)|nCooldown: 15 sec.|r")
-endfunction
-function LANG_Data48 takes nothing returns nothing
 call LANG_A('SNW1',1,3,"Sinon begins firing from his SMG in the indicated direction. Auto attack ability. Modifiers don't work.|n|n|cFF00A5FFDamage: 6% |r|c00FF5555AD|r|cFF00A5FF + 11.|nDuration: 2.5 sec.|nShots per sec: 10 + (1 for 4% AS)|nCooldown: 15 sec.|r")
 call LANG_A('SNW1',1,4,"Sinon begins firing from his SMG in the indicated direction. Auto attack ability. Modifiers don't work.|n|n|cFF00A5FFDamage: 6% |r|c00FF5555AD|r|cFF00A5FF + 13.|nDuration: 3 sec.|nShots per sec: 10 + (1 for 4% AS)|nCooldown: 15 sec.|r")
 call LANG_A('SNW1',2,0,"Machine Pistol, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
@@ -329170,6 +329340,8 @@ call LANG_A('A17L',0,3,"Hurricane Arrow, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A17L',0,4,"Hurricane Arrow, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('A17L',1,0,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,1,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
+endfunction
+function LANG_Data48 takes nothing returns nothing
 call LANG_A('A17L',1,2,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,3,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,4,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
@@ -329309,8 +329481,6 @@ call LANG_A('A18T',1,2,"Whitebeard knocks all enemies away from him, dealing dam
 call LANG_A('A18T',1,3,"Whitebeard knocks all enemies away from him, dealing damage and stunning them.|n|n|cFF00A5FFDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 500|nStun: 2 sec|nCooldown: 25 sec.")
 call LANG_A('A18T',1,4,"Whitebeard knocks all enemies away from him, dealing damage and stunning them.|n|n|cFF00A5FFDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 500|nStun: 2 sec|nCooldown: 25 sec.")
 call LANG_A('A18T',2,0,"Naginata Rasetsu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data49 takes nothing returns nothing
 call LANG_A('A18T',3,0,"Whitebeard knocks all enemies away from him, dealing damage and stunning them.|n|n|cFF00A5FFDamage: 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 500|nStun: 2 sec|nCooldown: 25 sec.")
 call LANG_A('A18V',0,0,"Kabutowari, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A18V',0,1,"Kabutowari, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
@@ -329322,6 +329492,8 @@ call LANG_A('A18V',1,1,"Whitebeard leaps at the targeted enemy and pins them to 
 call LANG_A('A18V',1,2,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18V',1,3,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18V',1,4,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
+endfunction
+function LANG_Data49 takes nothing returns nothing
 call LANG_A('A18V',2,0,"Kabutowari, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A18V',3,0,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18W',1,0,"When using the ability, Whitebeard shakes the ground, dealing damage to enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 4% Max HP of the enemy.|nAoE: 1500|nStun 0.5 sec.|r")
@@ -329461,8 +329633,6 @@ call LANG_A('A19Q',1,3,"Frenda fires small missiles at the target area, detonati
 call LANG_A('A19Q',1,4,"Frenda fires small missiles at the target area, detonating the toys that are lying down.|n|n|cFF00A5FFDamage: 0.65*|r|c0077FFFFINT|r|cFF00A5FF + 10|nRange: 1250|r|n|cFF00A5FFMissiles: 20.|nCooldown: 20 seconds|r")
 call LANG_A('A19Q',2,0,"Rockets, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A19Q',3,0,"Frenda fires small missiles at the target area, detonating the toys that are lying down.|n|n|cFF00A5FFDamage: 0.25\\0.35\\0.45\\0.55\\0.65*|r|c0077FFFFINT|r|cFF00A5FF + 10|nMissiles: 20.|nCooldown: 20 seconds|r")
-endfunction
-function LANG_Data50 takes nothing returns nothing
 call LANG_A('A19R',0,0,"Toy Shop, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A19R',0,1,"Toy Shop, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A19R',0,2,"Toy Shop, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -329474,6 +329644,8 @@ call LANG_A('A19R',1,2,"Frenda scatters bears in the specified area. They will a
 call LANG_A('A19R',1,3,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of the enemy's current HP|nRange: 1250|nQuantity: 8|nBear lifespan: 80 seconds.|nCooldown: 19 sec.|r")
 call LANG_A('A19R',1,4,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of the enemy's current HP|nRange: 1250|nQuantity: 9|nBear lifespan: 80 seconds.|nCooldown: 17 sec.|r")
 call LANG_A('A19R',2,0,"Toy Shop, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data50 takes nothing returns nothing
 call LANG_A('A19R',3,0,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of enemy's current HP|nRange: 1250|nQuantity: 5\\6\\7\\8\\9|nLifetime of bears: 80 seconds.|nCooldown: 25\\2"+"3\\21\\19\\17 sec|r")
 call LANG_A('A19S',0,0,"Bomb Rush, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A19S',0,1,"Bomb Rush, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
@@ -329613,8 +329785,6 @@ call LANG_A('A1AS',1,0,"Doflamingo throws the rope backwards for an additional 3
 call LANG_A('A1AS',1,1,"Doflamingo throws the rope backwards for an additional 35% damage and then forwards a long distance.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nDistance back: 2000|nDistance ahead: 4000|nCooldown: 20 seconds|r")
 call LANG_A('A1AS',1,2,"Doflamingo throws the rope backwards for an additional 35% damage and then forwards a long distance.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nDistance back: 2000|nDistance ahead: 4000|nCooldown: 20 seconds|r")
 call LANG_A('A1AS',1,3,"Doflamingo throws the rope backwards for an additional 35% damage and then forwards a long distance.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nDistance back: 2000|nDistance ahead: 4000|nCooldown: 20 seconds|r")
-endfunction
-function LANG_Data51 takes nothing returns nothing
 call LANG_A('A1AS',1,4,"Doflamingo throws the rope backwards for an additional 35% damage and then forwards a long distance.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF.|nDistance back: 2000|nDistance ahead: 4000|nCooldown: 20 seconds|r")
 call LANG_A('A1AS',2,0,"Overheat, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1AS',3,0,"Doflamingo throws the rope backwards for an additional 35% damage and then forwards a long distance.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c0077FFFFINT|r|cFF00A5FF.|nDistance back: 2000|nDistance ahead: 4000|nCooldown: 20 seconds|r")
@@ -329626,6 +329796,8 @@ call LANG_A('A1B0',0,0,"Random Seal Card, [|cffffcc00Level 1|r] (|cffffcc00Q|r)"
 call LANG_A('A1B0',0,1,"Random Seal Card, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',0,2,"Random Seal Card, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',0,3,"Random Seal Card, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data51 takes nothing returns nothing
 call LANG_A('A1B0',0,4,"Random Seal Card, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',1,0,"Tamamo takes out a random seal (fire or ice) and launches his mirror at the specified area. Fiery deals more damage and slows. Icy chains to the ground.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF.|nBonus Damage: 25%|nRange: 1500|r|n|cFF00A5FFSlow: 5 sec.|nFreezing: 2 sec.|nCooldown: 20 sec"+"onds|r")
 call LANG_A('A1B0',1,1,"Tamamo takes out a random seal (fire or ice) and launches his mirror at the specified area. Fiery deals more damage and slows. Icy chains to the ground.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nBonus Damage: 25%|nRange: 1500|r|n|cFF00A5FFSlow: 5 sec.|nFreezing: 2 sec.|nCooldown: 20 sec"+"onds|r")
@@ -329765,8 +329937,6 @@ call LANG_A('HSW2',1,3,"Hashirama drops 5 Torii in turn onto the area, which stu
 call LANG_A('HSW2',1,4,"Hashirama drops 5 Torii in turn onto the area, which stun enemies in the area.|cff2b95ff|nDamage: 5% of Hashirama's Max HP (25% in total)|nRadius: 1000|nAoE: 400|nRange: 1000|nStun: 0.8 sec|nPreparation: 0.5 sec|nCooldown: 20 seconds")
 call LANG_A('HSW2',2,0,"Senpo: Myojinmon, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('HSW2',3,0,"Hashirama drops 5 Torii in turn onto the area, which stun enemies in the area.|cff2b95ff|nDamage: 1\\2\\3\\4\\5% of Hashirama's Max HP (5-25% in total)|nRadius: 1000|nAoE: 400|nStun: 0.8 sec|nPreparation: 0.5 sec|nCooldown: 20 seconds")
-endfunction
-function LANG_Data52 takes nothing returns nothing
 call LANG_A('DSE1',0,0,"Futon: Shinkugyoku, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,1,"Futon: Shinkugyoku, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',0,2,"Futon: Shinkugyoku, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -329778,6 +329948,8 @@ call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of
 call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDur"+"ation: 3.5 sec|nCooldown: 26 sec")
 call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDurati"+"on: 3.5 sec|nCooldown: 25 sec")
 call LANG_A('DSE1',2,0,"Futon: Shinkugyoku, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data52 takes nothing returns nothing
 call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projec"+"tile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
 call LANG_A('DSF1',0,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('DSF1',1,0,"Danzō activates Izanagi for 10 eyes (not recovering), remembering the current HP and returning it each time the eye is closed.|n• Every 4 seconds, 1 eyes are closed and the current HP is remembered as new.|n• Danzo loses 1 eyes when killed, teleporting to a random location for 500 AoE and gaini"+"ng invisibility for 1 seconds.|n• Turning off resets the time on the current eye.|cff2b95ff|nEach eye activation drains 7% of MAX MP|nAoE: 400-1000|nCooldown: 5 sec|r|n|n• Activation of Ura Shisho Fuin when Danzō dies. Kills if HP is less than 20% (even in invincibility)|n|cff2b95ffStun: 4 seco"+"nds")
@@ -329917,8 +330089,6 @@ call LANG_A('BGW1',0,0,"Instant Transmission Combo, [|cffffcc00Level 1|r] (|cfff
 call LANG_A('BGW1',0,1,"Instant Transmission Combo, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('BGW1',0,2,"Instant Transmission Combo, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('BGW1',0,3,"Instant Transmission Combo, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data53 takes nothing returns nothing
 call LANG_A('BGW1',0,4,"Instant Transmission Combo, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('BGW1',1,0,"• From 12 Gives W2 for 8 seconds.|nW2:Black fires a blast of ki at the current target.|cff2b95ff|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nStun: 0.5 sec|nAoE: 250 |nPreparation: 0.1.|r|n• With F active. Zamasu performs a back kick |cff2b95ff|nDamage: 3*|r|c0077FFFFINT|r|nW1: Black teleports to a r"+"andom point near the target, kicks forward, and then performs a series of attacks.|n• If there is no suitable target, the ability cooldown reduced to 10 seconds. |cff2b95ff|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 900|nAoE: 300|nStun: 1.5 sec|nKnockback: 900|nDuration: 2.5 sec|nCooldown: 20 "+"sec")
 call LANG_A('BGW1',1,1,"• From 12 Gives W2 for 8 seconds.|nW2:Black fires a blast of ki at the current target.|cff2b95ff|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nStun: 0.5 sec|nAoE: 250 |nPreparation: 0.1.|r|n• With F active. Zamasu performs a back kick |cff2b95ff|nDamage: 3*|r|c0077FFFFINT|r|nW1: Black teleports to a r"+"andom point near the target, kicks forward, and then performs a series of attacks.|n• If there is no suitable target, the ability cooldown reduced to 10 seconds. |cff2b95ff|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 900|nAoE: 300|nStun: 1.5 sec|nKnockback: 900|nDuration: 2.5 sec|nCooldown: 20 "+"sec")
@@ -329930,6 +330100,8 @@ call LANG_A('BGW1',3,0,"• From 12 Gives W2 for 8 seconds.|nW2:Black fires a bl
 call LANG_A('BGW2',0,0,"Release Ki Beam, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('BGW2',1,0,"W2: Black fires a blast of ki at the current target|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 250 |nRange: 900|nStun: 0.5 sec|nPreparation: 0.1.")
 call LANG_A('BGW2',2,0,"0, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data53 takes nothing returns nothing
 call LANG_A('BGW3',0,0,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('BGW3',0,1,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('BGW3',0,2,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -330069,8 +330241,6 @@ call LANG_A('KkR1',1,4,"Kurapika throws a chain at the target enemy with an opti
 call LANG_A('KkR1',2,0,"Chain Jail, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('KkR1',3,0,"Kurapika throws a chain at the target enemy with an option to throw after.|n• Reduces outgoing damage from the target by 30%|n• At a distance of more than 1200, the chain breaks.|n• At a distance greater than 300, attracts|nOnce hit, gives the ability to throw up to 1200 at a specified point.|"+"n|n• From level 5 can be used on allies:|n- reduces incoming damage by 40%|n- increases outgoing damage by 20%|n- 75% of the restored health from W goes to an ally|n|n|cff2b95ffDamage: 1/2/3/4/5* Selected Attribute|nRange: 1000|nThrow Damage: 5* Selected Attribute|nPreparation: 0.2 sec|nDuration: "+"2/2.5/3/3.5/4 sec|nCooldown: 25 sec")
 call LANG_A('JAG1',0,0,"Tristesse de la Vierge!, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
-endfunction
-function LANG_Data54 takes nothing returns nothing
 call LANG_A('JAG1',1,0,"Jeanne spends 5% of her max. health (health cannot drop below 15%) releasing it in the form of explosions from mana, causing damage and lowering the armor of all enemies hit.|n|cff2b95ff|nDamage: 5% max health +40% of Jeanne's missing health|nRange: 1500|nAoE: 600|nPreparation: 0.5 sec.|nArmor reduc"+"tion: -10 (-20 at level 35), AS: -30%|nDuration(armor): 5 seconds|nCooldown: 30 sec.")
 call LANG_A('JAG1',2,0,"Tristesse de la Vierge!, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('JAG1',3,0,"Jeanne spends 5% of her max. health (health cannot drop below 15%) releasing it in the form of explosions from mana, causing damage and lowering the armor of all enemies hit.|n|cff2b95ff|nDamage: 5% max health +40% of Jeanne's missing health|nRange: 1500|nAoE: 400|nPreparation: 0.5 sec.|nArmor reduc"+"tion: -10 (-20 at level 35), AS: -30%|nDuration(armor): 5 seconds|nCooldown: 30 sec.")
@@ -330082,6 +330252,8 @@ call LANG_A('AokE',0,2,"Ice Time Capsule, [|cffffcc00Level 3|r] (|cffffcc00E|r)"
 call LANG_A('AokE',0,3,"Ice Time Capsule, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('AokE',0,4,"Ice Time Capsule, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('AokE',1,0,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1000|nStun: 1.5 sec|nCooldown: 29 sec")
+endfunction
+function LANG_Data54 takes nothing returns nothing
 call LANG_A('AokE',1,1,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1050|nStun: 1.5 sec|nCooldown: 28 sec")
 call LANG_A('AokE',1,2,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1100|nStun: 1.5 sec|nCooldown: 27 sec")
 call LANG_A('AokE',1,3,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1150|nStun: 1.5 sec|nCooldown: 29 sec")
@@ -330221,8 +330393,6 @@ call LANG_A('A1BY',3,0,"R+R:|nShiki strikes the enemy in front of him, dealing d
 call LANG_A('A1BZ',1,0,"Shiki throws a knife at a target enemy, then quickly moves to the target enemy and deals significant damage. Damage is not reduced by combos.|nWith the 3rd combo, the ability requires a target to be specified and stuns for 1 sec. longer.|n|n|cFF00A5FF|nDamage: (7+0.5*Combo)*|r|c003CFF3CAGI|r|cFF00A5"+"FF|nRange: 1400|nStun: 1(2) sec.|nCooldown: 30 sec.|r")
 call LANG_A('A1BZ',2,0,"Kyokushi: Nanaya, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A1BZ',3,0,"Shiki throws a knife at a target enemy, then quickly moves to the target enemy and deals significant damage. Damage is not reduced by combos.|nWith the 3rd combo, the ability requires a target to be specified and stuns for 1 sec. longer.|n|n|cFF00A5FF|nDamage: (7+0.5*Combo)*|r|c003CFF3CAGI|r|cFF00A5"+"FF|nRange: 1400|nStun: 1(2) sec.|nCooldown: 30 sec.|r")
-endfunction
-function LANG_Data55 takes nothing returns nothing
 call LANG_A('A1C0',1,0,"Each ability of Shiki stuns the enemy for 0.3 seconds. Each \"successfully\" used ability accumulates combo points, combo points reduce the total damage dealt by your abilities and require more mana to use.|n|n|cFF00A5FFDamage Reduction: 4.5% * Combo (at least 10% of initial damage)|nBonus Mana Cost"+": 0.5% of Max MP * Combo.|r|n|nNanaya Blood|nIf Shiki has less than 40% HP, then he gains 50% resistance to control and if HP drops to 25% he becomes immune to control effects.")
 call LANG_A('A1C0',2,0,"Mystic Eyes of Death Perception, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1C0',3,0,"Each ability of Shiki stuns the enemy for 0.3 seconds. Each \"successfully\" used ability accumulates combo points, combo points reduce the total damage dealt by your abilities and require more mana to use.|n|n|cFF00A5FFDamage Reduction: 4.5% * Combo (at least 10% of initial damage)|nBonus Mana Cost"+": 0.5% of Max MP * Combo.|r|n|nNanaya Blood|nIf Shiki has less than 40% HP, then he gains 50% resistance to control and if HP drops to 25% he becomes immune to control effects.")
@@ -330234,6 +330404,8 @@ call LANG_A('A1C8',0,0,"Eat, [|cffffcc00Level 1|r] (|cffffcc00D|r)")
 call LANG_A('A1C8',1,0,"All crows fly in the indicated direction and deal damage and die on impact.|n|n|cFF00A5FFDamage: 0.25*|r|c0077FFFFINT|r|cFF00A5FF (each)|nCooldown: 35 sec.")
 call LANG_A('A1C8',2,0,"Change Vector, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A1C8',3,0,"The accelerator changes the vector of the building and throws it in the specified direction.|n|n|cFF00A5FFDamage: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 10 sec.")
+endfunction
+function LANG_Data55 takes nothing returns nothing
 call LANG_A('A1C9',0,0,"Pari Tenu Blauserum, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1C9',0,1,"Pari Tenu Blauserum, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1C9',0,2,"Pari Tenu Blauserum, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -330373,8 +330545,6 @@ call LANG_A('A1D4',0,1,"Combat Banner, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A1D4',0,2,"Combat Banner, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A1D4',0,3,"Combat Banner, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A1D4',0,4,"Combat Banner, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data56 takes nothing returns nothing
 call LANG_A('A1D4',1,0,"Jeanne plants a war banner that buffs her and allies within 1700.|n|n|cFF00A5FF|nDamage: 40%|nLife Steal (Melee Only): 30%|nDamage absorption: 35%|nDuration: 10 sec.|nCooldown: 30 sec.")
 call LANG_A('A1D4',1,1,"Jeanne plants a war banner that buffs her and allies within 1700.|n|n|cFF00A5FF|nDamage: 40%|nLife Steal (Melee Only): 30%|nDamage absorption: 35%|nDuration: 10 sec.|nCooldown: 28 sec.")
 call LANG_A('A1D4',1,2,"Jeanne plants a war banner that buffs her and allies within 1700.|n|n|cFF00A5FF|nDamage: 40%|nLife Steal (Melee Only): 30%|nDamage absorption: 35%|nDuration: 10 sec.|nCooldown: 26 sec.")
@@ -330386,6 +330556,8 @@ call LANG_A('A1D7',0,0,"Execution, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',0,1,"Execution, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',0,2,"Execution, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',0,3,"Execution, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data56 takes nothing returns nothing
 call LANG_A('A1D7',0,4,"Execution, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',1,0,"Jeanne pronounces a sentence on the specified enemy, the longer the enemy receives, the more damage will be received.|n|n|cFF00A5FF|nDuration: up to 8 sec.|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 3% Max HP per second of the ability's duration.|nRange: 1300|r|n|cFF00A5FFStun: 2 sec|nCooldown: 25 sec"+"onds|r")
 call LANG_A('A1D7',1,1,"Jeanne pronounces a sentence on the specified enemy, the longer the enemy receives, the more damage will be received.|n|n|cFF00A5FF|nDuration: up to 8 sec.|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 3.5% Max HP per second of the ability's duration.|nRange: 1300|r|n|cFF00A5FFStun: 2 sec|nCooldown: 25 s"+"econds|r")
@@ -330525,8 +330697,6 @@ call LANG_A('A1DX',3,0,"Atalanta uses a cursed phantasm to transform, which incr
 call LANG_A('A1DY',0,0,"Seven Arrows: Grand Chariot, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',0,1,"Seven Arrows: Grand Chariot, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',0,2,"Seven Arrows: Grand Chariot, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data57 takes nothing returns nothing
 call LANG_A('A1DY',0,3,"Seven Arrows: Grand Chariot, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',0,4,"Seven Arrows: Grand Chariot, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',1,0,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1*Max. target har|nCast range: 1000|nHit radius: 400|n|cFF00A5FFCooldown: 30 seconds|r")
@@ -330538,6 +330708,8 @@ call LANG_A('A1DY',2,0,"Seven Arrows: Grand Chariot, [|cffffcc00Level %d|r] (|cf
 call LANG_A('A1DY',3,0,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1\\1.25\\1.5\\1.75\\2*Primary target har|nCast range: 1000|nHit radius: 400|nCooldown: 30 seconds|r")
 call LANG_A('A1DZ',1,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
 call LANG_A('A1DZ',3,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
+endfunction
+function LANG_Data57 takes nothing returns nothing
 call LANG_A('A1E0',1,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
 call LANG_A('A1E0',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A1E0',3,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
@@ -330677,8 +330849,6 @@ call LANG_A('A1ER',3,0,"Lucy summons the Twins, who transform into Lucy and are 
 call LANG_A('A1ES',0,0,"Scorpio, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',0,1,"Scorpio, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',0,2,"Scorpio, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data58 takes nothing returns nothing
 call LANG_A('A1ES',0,3,"Scorpio, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',0,4,"Scorpio, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',1,0,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
@@ -330690,6 +330860,8 @@ call LANG_A('A1ES',2,0,"Scorpio, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',3,0,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A1ET',0,0,"Capricorn, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,1,"Capricorn, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data58 takes nothing returns nothing
 call LANG_A('A1ET',0,2,"Capricorn, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,3,"Capricorn, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,4,"Capricorn, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
@@ -330829,8 +331001,6 @@ call LANG_A('A1FN',2,0,"Tornado, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A1FN',3,0,"Arcueid dashes to the target area and creates a tornado there.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF.(total)|nAoE: 400|nDuration: 1.5 sec.|nCooldown: 30 seconds|r")
 call LANG_A('A1FO',0,0,"Shall We Play Around Some?, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A1FO',0,1,"Shall We Play Around Some?, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data59 takes nothing returns nothing
 call LANG_A('A1FO',0,2,"Shall We Play Around Some?, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A1FO',0,3,"Shall We Play Around Some?, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A1FO',0,4,"Shall We Play Around Some?, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
@@ -330842,6 +331012,8 @@ call LANG_A('A1FO',1,4,"Arcueid attacks the enemy with a beam of light.|n|n|cFF0
 call LANG_A('A1FO',2,0,"Shall We Play Around Some?, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1FO',3,0,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 30 seconds|r")
 call LANG_A('A1FP',1,0,"The archetype steals |c00FFFF66AllStat|r from opponents until the end of the round or until it dies. (Summed up)|nAt the beginning of the round it is always on cooldown for 25 seconds.|n• In the form of a spirit, T ability is available but has a delay before the first cast of 30 sec|n|cFF00A5FF|nF"+"or yourself: 20|nTo opponents: -5|nCooldown: 40 sec.")
+endfunction
+function LANG_Data59 takes nothing returns nothing
 call LANG_A('A1FP',2,0,"Connections to the Root, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('A1FP',3,0,"The archetype steals |c00FFFF66AllStat|r from opponents until the end of the round or until it dies. (Summed up)|nAt the beginning of the round it is always on cooldown for 25 seconds.|n• In the form of a spirit, T ability is available but has a delay before the first cast of 30 sec|n|cFF00A5FF|nF"+"or yourself: 20|nTo opponents: -5|nCooldown: 40 sec.")
 call LANG_A('A1FV',2,0,"Juwelen Zauber, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
@@ -330981,8 +331153,6 @@ call LANG_A('A1GT',0,0,"The Rift of the Valley, [|cffffcc00Level 1|r] (|cffffcc0
 call LANG_A('A1GT',0,1,"The Rift of the Valley, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A1GT',0,2,"The Rift of the Valley, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A1GT',0,3,"The Rift of the Valley, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data60 takes nothing returns nothing
 call LANG_A('A1GT',0,4,"The Rift of the Valley, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('A1GT',1,0,"Hassan instantly appears in front of the enemy, pierces him with his sword and returns to the cast point, stunning for 1.5 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 sec.")
 call LANG_A('A1GT',1,1,"Hassan instantly appears in front of the enemy, pierces him with his sword and returns to the cast point, stunning for 1.5 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 sec.")
@@ -330994,6 +331164,8 @@ call LANG_A('A1GT',3,0,"Hassan instantly appears in front of the enemy, pierces 
 call LANG_A('A1GU',1,0,"Hassan begins to chase the target, gradually increasing the damage from the ability, if the damage of the ability exceeds the target's health, then instantly kills him.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nDamage per second: 0.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1200|nChase speed"+": +1% per sec.|nCooldown: 30 sec. after the end of ability")
 call LANG_A('A1GU',2,0,"Azrael: The Angel That Announces Death, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A1GU',3,0,"Hassan begins to chase the target, gradually increasing the damage from the ability, if the damage of the ability exceeds the target's health, then instantly kills him.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nDamage per second: 0.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1200|nChase speed"+": +1% per sec.|nCooldown: 30 sec. after the end of ability")
+endfunction
+function LANG_Data60 takes nothing returns nothing
 call LANG_A('A1GW',0,0,"God's Resolution, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1GW',0,1,"God's Resolution, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A1GW',0,2,"God's Resolution, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -331133,8 +331305,6 @@ call LANG_A('A1HW',0,3,"Flower of Humbaba, [|cffffcc00Level 4|r] (|cffffcc00Q|r)
 call LANG_A('A1HW',0,4,"Flower of Humbaba, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A1HW',1,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
 call LANG_A('A1HW',1,1,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
-endfunction
-function LANG_Data61 takes nothing returns nothing
 call LANG_A('A1HW',1,2,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
 call LANG_A('A1HW',1,3,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
 call LANG_A('A1HW',1,4,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: 800|nCooldow"+"n: 20 sec.")
@@ -331146,6 +331316,8 @@ call LANG_A('A1HX',0,2,"Transfiguration, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,3,"Transfiguration, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,4,"Transfiguration, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',1,0,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
+endfunction
+function LANG_Data61 takes nothing returns nothing
 call LANG_A('A1HX',1,1,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
 call LANG_A('A1HX',1,2,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
 call LANG_A('A1HX',1,3,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
@@ -331285,8 +331457,6 @@ call LANG_A('A27Q',0,0,"Excalibur Enchantment, [|cffffcc00Level 1|r] (|cffffcc00
 call LANG_A('A27Q',0,1,"Excalibur Enchantment, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A27Q',0,2,"Excalibur Enchantment, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A27Q',0,3,"Excalibur Enchantment, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data62 takes nothing returns nothing
 call LANG_A('A27Q',0,4,"Excalibur Enchantment, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A27Q',1,0,"Saber makes a splash of mana, covering his Excalibur with it. Each attack by Saber can create a small shockwave.|n|n|cFF00A5FF|nDamage: 1*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1500|nAoE: 125|nDuration: 15 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A27Q',1,1,"Saber makes a splash of mana, covering his Excalibur with it. Each attack by Saber can create a small shockwave.|n|n|cFF00A5FF|nDamage: 1.25*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1500|nAoE: 125|nDuration: 15 sec.|nCooldown: 25 seconds|r")
@@ -331298,6 +331468,8 @@ call LANG_A('A27Q',3,0,"Saber makes a splash of mana, covering his Excalibur wit
 call LANG_A('A29T',1,0,"Magnus summons an illusion of a target ally that takes 100% damage but cannot attack.|n|n|cFF00A5FF|nRange: 700|nDuration: 15 sec.|nCooldown: 10 seconds|r")
 call LANG_A('A2CZ',0,0,"Change Weapon (|cffffcc00F|r)")
 call LANG_A('A2CZ',1,0,"Dante changes weapons")
+endfunction
+function LANG_Data62 takes nothing returns nothing
 call LANG_A('A2CZ',4,0,"Change Weapon (|cffffcc00F|r)")
 call LANG_A('A2CZ',5,0,"Dante changes weapons")
 call LANG_A('A2DJ',0,0,"Energy Shield, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
@@ -331437,8 +331609,6 @@ call LANG_A('MUE1',1,1,"Madara creates a tree dragon that envelops the targeted 
 call LANG_A('MUE1',1,2,"Madara creates a tree dragon that envelops the targeted enemy and drains their chakra.|n• The effect of damage and absorption of mana is extended in pauses|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r |cFF00A5FF|nRange: 1200|nMana Absorption: 4% max per second|nPreparation: 1 sec|nStun: 1 sec each 1 s"+"econd|nDuration: 3 sec|nCooldown: 25 sec.")
 call LANG_A('MUE1',1,3,"Madara creates a tree dragon that envelops the targeted enemy and drains their chakra.|n• The effect of damage and absorption of mana is extended in pauses|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r |cFF00A5FF|nRange: 1200|nMana Absorption: 5.4% max per second|nPreparation: 1 sec|nStun: 1 sec each 1"+" second|nDuration: 3 sec|nCooldown: 25 sec.")
 call LANG_A('MUE1',1,4,"Madara creates a tree dragon that envelops the targeted enemy and drains their chakra.|n• The effect of damage and absorption of mana is extended in pauses|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r |cFF00A5FF|nRange: 1200|nMana Absorption: 6.75% max per second|nPreparation: 1 sec|nStun: 1 sec each "+"1 second|nDuration: 3 sec|nCooldown: 25 sec.")
-endfunction
-function LANG_Data63 takes nothing returns nothing
 call LANG_A('MUE1',2,0,"Mokuton: Mokuryu no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('MUE1',3,0,"Madara creates a tree dragon that envelops the targeted enemy and drains their chakra.|n• The effect of damage and absorption of mana is extended in pauses|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c0077FFFFINT|r |cFF00A5FF|nRange: 1200|nMana Absorption: 1.35\\2.7\\4\\5.4\\6.75% max per second|nPrepar"+"ation: 1 sec|nStun: 1 sec each 1 second|nDuration: 3 sec|nCooldown: 25 sec.")
 call LANG_A('MUT1',0,0,"Perfect Susano, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -331450,6 +331620,8 @@ call LANG_A('MUQ2',0,1,"Katon: Gouka Mekkyaku, [|cffffcc00Level 2|r] (|cffffcc00
 call LANG_A('MUQ2',0,2,"Katon: Gouka Mekkyaku, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('MUQ2',0,3,"Katon: Gouka Mekkyaku, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('MUQ2',0,4,"Katon: Gouka Mekkyaku, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data63 takes nothing returns nothing
 call LANG_A('MUQ2',1,0,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 24 sec.")
 call LANG_A('MUQ2',1,1,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 23 sec.")
 call LANG_A('MUQ2',1,2,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 22 sec.")
@@ -331589,8 +331761,6 @@ call LANG_A('Ad07',2,0,"C1, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('Ad07',3,0,"Deidara spawns 3 Grasshoppers for each enemy within 2500 AoE that run after the target. If the target dies before the grasshopper runs, it will look for a new target.|n|n|cFF00A5FFDamage: 0.5\\0.75\\1\\1.25\\1.5*|r|c0077FFFFINT|r|cFF00A5FF +10\\20\\30\\40\\50 (per Grasshopper)|nCooldown: 15 sec.")
 call LANG_A('Ad6Q',0,0,"Flame of Love and Hate, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',0,1,"Flame of Love and Hate, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data64 takes nothing returns nothing
 call LANG_A('Ad6Q',0,2,"Flame of Love and Hate, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',0,3,"Flame of Love and Hate, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',0,4,"Flame of Love and Hate, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
@@ -331602,6 +331772,8 @@ call LANG_A('Ad6Q',1,4,"Dantes hits all in the crystallization area of his will.
 call LANG_A('Ad6Q',2,0,"Flame of Love and Hate, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',3,0,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 3/4/5/6/7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec.")
 call LANG_A('Ad8M',0,0,"Furious Hellfire, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data64 takes nothing returns nothing
 call LANG_A('Ad8M',0,1,"Furious Hellfire, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('Ad8M',0,2,"Furious Hellfire, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('Ad8M',0,3,"Furious Hellfire, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -331741,8 +331913,6 @@ call LANG_A('Ao63',0,2,"Black Keys, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('Ao63',0,3,"Black Keys, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('Ao63',0,4,"Black Keys, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('Ao63',1,0,"Kirei throws 3 black keys in a direction that knocks back and slows enemies, followed by 3. more. Hitting slowed enemies again will stun them.|n|n|cFF00A5FFDamage: 0.6*|r|c003CFF3CAGI|r|cFF00A5FF (per blade)|nSlow duration: 3 sec.|nSlow: 30%|nStun: 2 sec|nCooldown: 13 sec.")
-endfunction
-function LANG_Data65 takes nothing returns nothing
 call LANG_A('Ao63',1,1,"Kirei throws 3 black keys in a direction that knocks back and slows enemies, followed by 3. more. Hitting slowed enemies again will stun them.|n|n|cFF00A5FFDamage: 0.7*|r|c003CFF3CAGI|r|cFF00A5FF (per blade)|nSlow duration: 3 sec.|nSlow: 30%|nStun: 2 sec|nCooldown: 13 sec.")
 call LANG_A('Ao63',1,2,"Kirei throws 3 black keys in a direction that knocks back and slows enemies, followed by 3. more. Hitting slowed enemies again will stun them.|n|n|cFF00A5FFDamage: 0.8*|r|c003CFF3CAGI|r|cFF00A5FF (per blade)|nSlow duration: 3 sec.|nSlow: 30%|nStun: 2 sec|nCooldown: 13 sec.")
 call LANG_A('Ao63',1,3,"Kirei throws 3 black keys in a direction that knocks back and slows enemies, followed by 3. more. Hitting slowed enemies again will stun them.|n|n|cFF00A5FFDamage: 0.9*|r|c003CFF3CAGI|r|cFF00A5FF (per blade)|nSlow duration: 3 sec.|nSlow: 30%|nStun: 2 sec|nCooldown: 13 sec.")
@@ -331754,6 +331924,8 @@ call LANG_A('Ao66',0,1,"Command Seal Reinforced Keys, [|cffffcc00Level 2|r] (|cf
 call LANG_A('Ao66',0,2,"Command Seal Reinforced Keys, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('Ao66',0,3,"Command Seal Reinforced Keys, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('Ao66',0,4,"Command Seal Reinforced Keys, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data65 takes nothing returns nothing
 call LANG_A('Ao66',1,0,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 500|nSilence: 2 sec|nCooldown: 15 sec.")
 call LANG_A('Ao66',1,1,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 600|nSilence: 2 sec|nCooldown: 14 sec.")
 call LANG_A('Ao66',1,2,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 700|nSilence: 2 sec|nCooldown: 13 sec.")
@@ -331893,8 +332065,6 @@ call LANG_A('Ao8W',1,0,"Passive: Darkness joins the team and takes some of the d
 call LANG_A('Ao8W',1,1,"Passive: Darkness joins the team and takes some of the damage to the person he is running around. If the distance between the target and Kazuma is greater than a certain value, Darkness returns to Kazuma.|nIf Darkness' health drops to 0, she becomes immobilized.|nActive: Specify whom Darkness will r"+"un around.|n|n|cFF00A5FFHP Darkness: 35% of Kazuma's Max HP.|nRegen HP Darkness: 10 HP/sec|nBlock: 40% damage.|nDeparture distance: 2000|nDistance limit: 3000|nCooldown: 35 sec.|nCooldown: 7 sec.")
 call LANG_A('Ao8W',1,2,"Passive: Darkness joins the team and takes some of the damage to the person he is running around. If the distance between the target and Kazuma is greater than a certain value, Darkness returns to Kazuma.|nIf Darkness' health drops to 0, she becomes immobilized.|nActive: Specify whom Darkness will r"+"un around.|n|n|cFF00A5FFHP Darkness: 40% of Kazuma's Max HP.|nRegen HP Darkness: 15 HP/sec|nBlock: 40% damage.|nDeparture distance: 2000|nDistance limit: 3000|nCooldown: 35 sec.|nCooldown: 7 sec.")
 call LANG_A('Ao8W',1,3,"Passive: Darkness joins the team and takes some of the damage to the person he is running around. If the distance between the target and Kazuma is greater than a certain value, Darkness returns to Kazuma.|nIf Darkness' health drops to 0, she becomes immobilized.|nActive: Specify whom Darkness will r"+"un around.|n|n|cFF00A5FFHP Darkness: 45% of Kazuma's Max HP.|nRegen HP Darkness: 20 HP/sec|nBlock: 40% damage.|nDeparture distance: 2000|nDistance limit: 3000|nCooldown: 35 sec.|nCooldown: 7 sec.")
-endfunction
-function LANG_Data66 takes nothing returns nothing
 call LANG_A('Ao8W',1,4,"Passive: Darkness joins the team and takes some of the damage to the person he is running around. If the distance between the target and Kazuma is greater than a certain value, Darkness returns to Kazuma.|nIf Darkness' health drops to 0, she becomes immobilized.|nActive: Specify whom Darkness will r"+"un around.|n|n|cFF00A5FFHP Darkness: 50% of Kazuma's Max HP.|nRegen HP Darkness: 25 HP/sec|nBlock: 40% damage.|nDeparture distance: 2000|nDistance limit: 3000|nCooldown: 35 sec.|nCooldown: 7 sec.")
 call LANG_A('Ao8W',2,0,"Meat Shield, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('Ao8W',3,0,"Passive: Darkness joins the team and takes some of the damage to the person he is running around. If the distance between the target and Kazuma is greater than a certain value, Darkness returns to Kazuma.|nIf Darkness' health drops to 0, she becomes immobilized.|nActive: Specify whom Darkness will r"+"un around.|n|n|cFF00A5FFHP Darkness: 30%\\35%\\40%\\45%\\50% of Kazuma's Max HP.|nRegen HP Darkness: 5\\10\\15\\20\\25 HP/sec.|nBlock: 40% damage.|nDeparture distance: 2000|nDistance limit: 3000|nCooldown: 35 sec.|nCooldown: 7 sec.")
@@ -331906,6 +332076,8 @@ call LANG_A('BGaR',0,1,"Ghost\\White Applause, [|cffffcc00Level 2|r]")
 call LANG_A('BGaR',0,2,"Ghost\\White Applause, [|cffffcc00Level 3|r]")
 call LANG_A('BGaR',0,3,"Ghost\\White Applause, [|cffffcc00Level 4|r]")
 call LANG_A('BGaR',0,4,"Ghost\\White Applause, [|cffffcc00Level 5|r]")
+endfunction
+function LANG_Data66 takes nothing returns nothing
 call LANG_A('BGaR',1,0,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FFLifespan: 7 seconds.|nMax Mana Threshold: 30%|nAbsorption: 2.5% MP/HP per second.|nChance: 5.5% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
 call LANG_A('BGaR',1,1,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FFLifespan: 8 seconds.|nMax Mana Threshold: 35%|nAbsorption: 2.5% MP/HP per second.|nChance: 6% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
 call LANG_A('BGaR',1,2,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FF|nDuration of life: 9 seconds.|nMax Mana Threshold: 40%|nAbsorption: 2.5% MP/HP per second.|nChance: 6.5% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
@@ -332045,8 +332217,6 @@ call LANG_A('GIQ0',0,2,"Justaway, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('GIQ0',0,3,"Justaway, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('GIQ0',0,4,"Justaway, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('GIQ0',1,0,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
-endfunction
-function LANG_Data67 takes nothing returns nothing
 call LANG_A('GIQ0',1,1,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
 call LANG_A('GIQ0',1,2,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
 call LANG_A('GIQ0',1,3,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
@@ -332058,6 +332228,8 @@ call LANG_A('GIT0',2,0,"Bokuto Rampage, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('GIT0',3,0,"Gintoki becomes a little more serious, launching a series of attacks in the indicated direction, slightly pushing away enemies hit, after which he delivers an enhanced blow.|n|n|cFF00A5FF|nDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF per second.|nAoE: 350 (550 for last hit)|nLast hit damage: 6*|r|c003CFF"+"3CAGI|r|cFF00A5FF.|nStun: 2 sec|nCast time: +0.15 sec.|nCooldown: 35 seconds|r")
 call LANG_A('GIW0',0,0,"Just Do It, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,1,"Just Do It, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data67 takes nothing returns nothing
 call LANG_A('GIW0',0,2,"Just Do It, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,3,"Just Do It, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,4,"Just Do It, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
@@ -332197,8 +332369,6 @@ call LANG_A('IcQ2',0,1,"Reiatsu Slash, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('IcQ2',0,2,"Reiatsu Slash, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('IcQ2',0,3,"Reiatsu Slash, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('IcQ2',0,4,"Reiatsu Slash, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data68 takes nothing returns nothing
 call LANG_A('IcQ2',1,0,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 15 seconds.")
 call LANG_A('IcQ2',1,1,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 14 seconds.")
 call LANG_A('IcQ2',1,2,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 13  seconds.")
@@ -332210,6 +332380,8 @@ call LANG_A('IcQ5',1,0,"Ichigo teleports into the air and sends an explosive get
 call LANG_A('IcR1',0,0,"Getsuga Tenshou, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,1,"Getsuga Tenshou, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,2,"Getsuga Tenshou, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+endfunction
+function LANG_Data68 takes nothing returns nothing
 call LANG_A('IcR1',0,3,"Getsuga Tenshou, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,4,"Getsuga Tenshou, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',1,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
@@ -332349,8 +332521,6 @@ call LANG_A('MaE1',3,0,"Kyuubey attempts to make a contract with said target. If
 call LANG_A('MaE2',1,0,"Madoka blesses the targeted ally, increasing their combat stats. If the character dies, he will restore 10% of his Max HP to allies around him.|n|cFF00A5FF|n|c00FFFF66AllStat|r|cFF00A5FF: 40|nAcceleration: +100%|nDuration: 40 sec.|nCooldown: 60 sec|r")
 call LANG_A('MaE2',3,0,"Madoka blesses the targeted ally, increasing their combat stats. If the character dies, he will restore 10% of his Max HP to allies around him.|n|cFF00A5FF|n|c00FFFF66AllStat|r|cFF00A5FF: 40|nAcceleration: +100%|nDuration: 40 sec.|nCooldown: 60 sec|r")
 call LANG_A('MaE3',0,0,"Needed to catch an ally's death.")
-endfunction
-function LANG_Data69 takes nothing returns nothing
 call LANG_A('MaE4',0,0,"Needed to catch an ally's death. For Madoka Goddess.")
 call LANG_A('MaE5',0,0,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',0,1,"Miss 100% Madoka + Blind")
@@ -332362,6 +332532,8 @@ call LANG_A('MaE5',1,1,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,2,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,3,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,4,"Miss 100% Madoka + Blind")
+endfunction
+function LANG_Data69 takes nothing returns nothing
 call LANG_A('MaF5',1,0,"Slowdown from F1 Madoka.")
 call LANG_A('MaFG',1,0,"Madoka was reborn as a Goddess and received a boost.|n|cFF00A5FF|nAuto Attack: +200|nHP/MP: +2000|nRegeneration(HP/MP): +40/sec|nControl duration: -80%|nArmor: +30.|r")
 call LANG_A('MaQ1',0,0,"Magic Arrow, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
@@ -332501,8 +332673,6 @@ call LANG_A('YoW0',0,2,"Shunpo Pummel, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('YoW0',0,3,"Shunpo Pummel, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('YoW0',0,4,"Shunpo Pummel, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('YoW0',1,0,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+2*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
-endfunction
-function LANG_Data70 takes nothing returns nothing
 call LANG_A('YoW0',1,1,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+3*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
 call LANG_A('YoW0',1,2,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+4*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
 call LANG_A('YoW0',1,3,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+5*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
@@ -332514,6 +332684,8 @@ call LANG_A('YoE0',0,1,"Raioken, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,2,"Raioken, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,3,"Raioken, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,4,"Raioken, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data70 takes nothing returns nothing
 call LANG_A('YoE0',1,0,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
 call LANG_A('YoE0',1,1,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
 call LANG_A('YoE0',1,2,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
@@ -332653,8 +332825,6 @@ call LANG_A('RenE',0,2,"San no kata: Kien Banjo/Shi no kata: Sei en no uneri, [|
 call LANG_A('RenE',0,3,"San no kata: Kien Banjo/Shi no kata: Sei en no uneri, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('RenE',0,4,"San no kata: Kien Banjo/Shi no kata: Sei en no uneri, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('RenE',1,0,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
-endfunction
-function LANG_Data71 takes nothing returns nothing
 call LANG_A('RenE',1,1,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
 call LANG_A('RenE',1,2,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
 call LANG_A('RenE',1,3,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
@@ -332666,6 +332836,8 @@ call LANG_A('RenF',3,0,"|cFF00A5FFItem Destroyer:|r Albedo deals true damage eve
 call LANG_A('RenQ',0,0,"Ni no kata: Nobori en ten, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,1,"Ni no kata: Nobori en ten, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,2,"Ni no kata: Nobori en ten, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data71 takes nothing returns nothing
 call LANG_A('RenQ',0,3,"Ni no kata: Nobori en ten, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,4,"Ni no kata: Nobori en ten, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',1,0,"Rengoku prepares and dashes in the selected direction (RMB) and knocks up the first enemy behind him.|n|n • |c0000FF00WQ|r: Rengoku dashes full and knocks up all targets (dash does not increase).|n|n • |c0000FF00EQ|r: Rengoku additionally knocks the target back to where it started the dash.|n|n|"+"cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1250 + 250/sec|nCooldown: 23 seconds|r")
@@ -332805,8 +332977,6 @@ call LANG_A('WE08',1,0,"Accelerating herself with the power of the wind, Wendy a
 call LANG_A('WE08',1,1,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('WE08',1,2,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('WE08',1,3,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
-endfunction
-function LANG_Data72 takes nothing returns nothing
 call LANG_A('WE08',1,4,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('WE08',2,0,"Sky Dragons Crushing Fang, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('WE08',3,0,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
@@ -332818,6 +332988,8 @@ call LANG_A('YuR2',0,0,"Instant Teleportation, [|cffffcc00Level 1|r] (|cffffcc00
 call LANG_A('YuR2',0,1,"Instant Teleportation, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',0,2,"Instant Teleportation, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',0,3,"Instant Teleportation, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+endfunction
+function LANG_Data72 takes nothing returns nothing
 call LANG_A('YuR2',0,4,"Instant Teleportation, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',1,0,"• |cFF00A5FFAbsorption of existence|r: Yuji gains an additional 75 Max MP per hero kill or assist.|n|nYuji teleports up to two long distances.|n• The first teleport is only Yuji to the target location. Before the ability goes on cooldown - you have 10 seconds to use the second teleportation.|n"+"• The second teleportation - teleports Yuji and allies to the specified area.|n|n|cFF00A5FFCost:|r|c0020FFFF 200|r|cFF00A5FF per cast . |nTeleport Range: 2000|nAOE: 400|nCooldown: 50 seconds|r")
 call LANG_A('YuR2',1,1,"• |cFF00A5FFAbsorption of existence|r: Yuji gains an additional 75 Max MP per hero kill or assist.|n|nYuji teleports up to two long distances.|n• The first teleport is only Yuji to the target location. Before the ability goes on cooldown - you have 10 seconds to use the second teleportation.|n"+"• The second teleportation - teleports Yuji and allies to the specified area.|n|n|cFF00A5FFCost:|r|c0020FFFF 275|r|cFF00A5FF per cast . |nTeleport Range: 2000|nAOE: 400|nCooldown: 45 seconds|r")
@@ -332957,8 +333129,6 @@ call LANG_A('KI16',3,0,"Attack power increased by 100, |c00FFFF66AllStat|r by 30
 call LANG_A('KI18',0,0,"Dark Excalibur")
 call LANG_A('KI18',1,0,"Increase attack power by 125, |c00FF5555STR|r by 40, |c003CFF3CAGI|r by 20, 30% chance to deal 2x damage.|nPassive: Bloodlust - 30% chance to gain 90% AS and 45% lifesteal for 3 seconds. Cooldown: 12 sec.")
 call LANG_A('KI18',2,0,"Dark Excalibur")
-endfunction
-function LANG_Data73 takes nothing returns nothing
 call LANG_A('KI18',3,0,"Increase attack power by 125, |c00FF5555STR|r by 40, |c003CFF3CAGI|r by 20, 30% chance to deal 2x damage.|nPassive: Bloodlust - 30% chance to gain 90% AS and 45% lifesteal for 3 seconds. Cooldown: 12 sec.")
 call LANG_A('KI20',0,0,"Fang")
 call LANG_A('KI20',1,0,"Attack power increased by 100, |c00FFFF66AllStat|r by 30, 20% chance to deal 2x damage.|nPassive: \"Toxic Poison\" - 25% chance to poison the enemy with a powerful poison, dealing 2.5*|c0077FFFFINT|r over 3 sec and slowing MS by 50% for 1 sec.")
@@ -332970,6 +333140,8 @@ call LANG_A('KI22',2,0,"Vongola Gloves")
 call LANG_A('KI22',3,0,"Increase hero's AS by 15%.")
 call LANG_A('KI24',0,0,"Vongola Gloves Level 1")
 call LANG_A('KI24',1,0,"Increase hero's AS by 45%.")
+endfunction
+function LANG_Data73 takes nothing returns nothing
 call LANG_A('KI24',2,0,"Vongola Gloves Level 1")
 call LANG_A('KI24',3,0,"Increase hero's AS by 45%.")
 call LANG_A('KI26',0,0,"Vongola Gloves Level 2")
@@ -333109,8 +333281,6 @@ call LANG_A('KI92',1,0,"Increase |c003CFF3CAGI|r by 27, |c0077FFFFINT|r by 27 an
 call LANG_A('KI92',2,0,"Vongola Storm Ring")
 call LANG_A('KI92',3,0,"Increase |c003CFF3CAGI|r by 27, |c0077FFFFINT|r by 27 and MP Regen by 75%")
 call LANG_A('KI94',0,0,"True Vongola Storm Ring")
-endfunction
-function LANG_Data74 takes nothing returns nothing
 call LANG_A('KI94',1,0,"Increase |c003CFF3CAGI|r by 35, |c0077FFFFINT|r by 35 and MP Regen by 100%.")
 call LANG_A('KI94',2,0,"True Vongola Storm Ring")
 call LANG_A('KI94',3,0,"Increase |c003CFF3CAGI|r by 35, |c0077FFFFINT|r by 35 and MP Regen by 100%.")
@@ -333122,6 +333292,8 @@ call LANG_A('KI98',2,0,"Vongola Rain Ring, Rank D")
 call LANG_A('KI98',3,0,"Increase |c003CFF3CAGI|r by 10 and AS by 10%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 10% and absorbs 10% of any incoming damage.")
 call LANG_A('KIA0',0,0,"Vongola Rain Ring, Rank C")
 call LANG_A('KIA0',1,0,"Increase |c003CFF3CAGI|r by 15 and AS by 20%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 15% and absorbs 13% of any incoming damage.")
+endfunction
+function LANG_Data74 takes nothing returns nothing
 call LANG_A('KIA0',2,0,"Vongola Rain Ring, Rank C")
 call LANG_A('KIA0',3,0,"Increase |c003CFF3CAGI|r by 15 and AS by 20%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 15% and absorbs 13% of any incoming damage.")
 call LANG_A('KIA2',0,0,"Vongola Rain Ring, Rank B")
@@ -333261,8 +333433,6 @@ call LANG_A('KIG8',1,0,"Increase attack power by 75, |c00FFFF66AllStat|r by 25, 
 call LANG_A('KIG8',2,0,"Patriot")
 call LANG_A('KIG8',3,0,"Increase attack power by 75, |c00FFFF66AllStat|r by 25, Passive: Patriot - Each hit steals 3 enemy stats for 10 sec.")
 call LANG_A('KIH0',0,0,"Madao's Glasses")
-endfunction
-function LANG_Data75 takes nothing returns nothing
 call LANG_A('KIH0',1,0,"Increase HP by 450 and DEF by 5.")
 call LANG_A('KIH0',2,0,"Madao's Glasses")
 call LANG_A('KIH0',3,0,"Increase HP by 450 and DEF by 5.")
@@ -333274,6 +333444,8 @@ call LANG_A('KIH4',0,0,"Madao's Dog")
 call LANG_A('KIH4',1,0,"Increase Attack by 60.")
 call LANG_A('KIH4',2,0,"Madao's Dog")
 call LANG_A('KIH4',3,0,"Increase Attack by 60.")
+endfunction
+function LANG_Data75 takes nothing returns nothing
 call LANG_A('KIH6',0,0,"Madao's Box")
 call LANG_A('KIH6',1,0,"Increase |c00FFFF66AllStat|r by 15, DEF +4")
 call LANG_A('KIH6',2,0,"Madao's Box")
@@ -333413,8 +333585,6 @@ call LANG_A('KIO2',3,0,"Increases |c00FFFF66AllStat|r by 20, mana regen by 50%, 
 call LANG_A('KIO4',0,0,"Ice Essence")
 call LANG_A('KIO4',1,0,"Increases |c0077FFFFINT|r of the hero by 35, |c00FF5555STR|r and |c003CFF3CAGI|r by 15.")
 call LANG_A('KIO4',2,0,"Ice Essence")
-endfunction
-function LANG_Data76 takes nothing returns nothing
 call LANG_A('KIO4',3,0,"Increases |c0077FFFFINT|r of the hero by 35, |c00FF5555STR|r and |c003CFF3CAGI|r by 15.")
 call LANG_A('KIO6',0,0,"Sky Mare Ring, Rank D")
 call LANG_A('KIO6',1,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 10, HP by 300")
@@ -333426,6 +333596,8 @@ call LANG_A('KIO8',2,0,"Sky Mare Ring, Rank C")
 call LANG_A('KIO8',3,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 15, HP by 450")
 call LANG_A('KIP0',0,0,"Sky Mare Ring, Rank B")
 call LANG_A('KIP0',1,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 20, HP by 600")
+endfunction
+function LANG_Data76 takes nothing returns nothing
 call LANG_A('KIP0',2,0,"Sky Mare Ring, Rank B")
 call LANG_A('KIP0',3,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 20, HP by 600")
 call LANG_A('KIP2',0,0,"Sky Mare Ring, Rank A")
@@ -333565,8 +333737,6 @@ call LANG_A('KIV8',1,0,"Increase |c0077FFFFINT|r by 30 and |c00FF5555STR|r by 25
 call LANG_A('KIV8',2,0,"Fake Mist Mare Ring")
 call LANG_A('KIV8',3,0,"Increase |c0077FFFFINT|r by 30 and |c00FF5555STR|r by 25.")
 call LANG_A('KIW0',0,0,"True Mist Mare Ring")
-endfunction
-function LANG_Data77 takes nothing returns nothing
 call LANG_A('KIW0',1,0,"Increase |c0077FFFFINT|r by 40 and |c00FF5555STR|r by 40, DEF by 10.|n|n[|c0077FFFFShadow Cover|r] - If the hero does not move or receive damage for 4 seconds, he becomes invisible as long as he meets the conditions.")
 call LANG_A('KIW0',2,0,"True Mist Mare Ring")
 call LANG_A('KIW0',3,0,"Increase |c0077FFFFINT|r by 40 and |c00FF5555STR|r by 40, DEF by 10.|n|n[|c0077FFFFShadow Cover|r] - If the hero does not move or receive damage for 4 seconds, he becomes invisible as long as he meets the conditions.")
@@ -333578,6 +333748,8 @@ call LANG_A('KIW4',0,0,"Cloud Mare Ring, Rank C")
 call LANG_A('KIW4',1,0,"Increase |c00FF5555STR|r by 15, reduces physical damage to the owner by 40 damage")
 call LANG_A('KIW4',2,0,"Cloud Mare Ring, Rank C")
 call LANG_A('KIW4',3,0,"Increase |c00FF5555STR|r by 15, reduces physical damage to the owner by 40 damage")
+endfunction
+function LANG_Data77 takes nothing returns nothing
 call LANG_A('KIW6',0,0,"Cloud Mare Ring, Rank B")
 call LANG_A('KIW6',1,0,"Increase |c00FF5555STR|r by 20, reduces physical damage to the owner by 60 damage")
 call LANG_A('KIW6',2,0,"Cloud Mare Ring, Rank B")
@@ -333717,8 +333889,6 @@ call LANG_A('KI1K',1,0,"Increases |c00FFFF66AllStat|r by 15, |c003CFF3CAGI|r and
 call LANG_A('KI1K',2,0,"Perfect Amulet")
 call LANG_A('KI1K',3,0,"Increases |c00FFFF66AllStat|r by 15, |c003CFF3CAGI|r and |c00FF5555STR|r by an additional 10, HP and MP by 1000, DEF by 5, MP recovery by 10%, and HP Regen by 5. When dealing damage, restores HP equal to 7.5% of the damage and MP equal to 10%.|nThis effect does not stack with other amulets or Blood "+"Sphere.|n")
 call LANG_A('KI1M',0,0,"Soul Talisman")
-endfunction
-function LANG_Data78 takes nothing returns nothing
 call LANG_A('KI1M',1,0,"Increase HP and MP by 500|n")
 call LANG_A('KI1M',2,0,"Soul Talisman")
 call LANG_A('KI1M',3,0,"Increase HP and MP by 500|n")
@@ -333730,6 +333900,8 @@ call LANG_A('KI1Q',1,0,"Increases |c003CFF3CAGI|r by 15.|n")
 call LANG_A('KI1Q',3,0,"Increases |c003CFF3CAGI|r by 15.|n")
 call LANG_A('KI1S',0,0,"Magic Staff")
 call LANG_A('KI1S',1,0,"Increases |c0077FFFFINT|r by 15.|n")
+endfunction
+function LANG_Data78 takes nothing returns nothing
 call LANG_A('KI1S',2,0,"Magic Staff")
 call LANG_A('KI1S',3,0,"Increases |c0077FFFFINT|r by 15.|n")
 call LANG_A('KaA1',1,0,"Karna fires a laser from her eye that deals damage, stuns, and slows, and after 1 sec, causes an explosive chain that stuns again.|nCost increases depending on level.|n|n|cFF00A5FF Damage: (0.75+(Hero Level*0.05))*|r|c003CFF3CAGI|r|cFF00A5FF + (1+(Hero Level*0.1))*|r|c003CFF3CAGI|r|cFF00A5FF|nRange:"+" 2500|nAoe: 125(200)|nStun: 1+1 sec.|nAS/MS Slow: 50% for 3 sec.|nMP Cost: 50+5 MP per level.|nCast Time: +0.1 sec.|nCooldown: 20 sec.|r")
@@ -333869,8 +334041,6 @@ call LANG_A('ASE2',0,0,"Reiatsu Hassuru, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('ASE2',1,0,"E2:|nAizen moves towards the enemy and strikes|n• When Hougioku awakens, damage is dealt in the Area: 300+3*|r|c00FF5555STR|r|cFF00A5FF.|n|nDamage: 50+(3+LVL)*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 900|nPreparation: 0.2 sec|nDuration: 0.3 sec|r")
 call LANG_A('ASE2',2,0,"Reiatsu Hassuru, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('ASE2',3,0,"E2:|nAizen moves towards the enemy and strikes|n• When Hougioku awakens, damage is dealt in the Area: 300+3*|r|c00FF5555STR|r|cFF00A5FF.|n|nDamage: 50+(3+LVL)*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 900|nPreparation: 0.2 sec|nDuration: 0.3 sec|r")
-endfunction
-function LANG_Data79 takes nothing returns nothing
 call LANG_A('ASF1',0,0,"Shunpo Mastery, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('ASF1',1,0,"Aizen moves to the selected point.|cFF00A5FF|nRange: up to 800|nCooldown: 15 sec|r|n• Hougiyoku awakening:|nIf there is an enemy along the ability, 2 attacks are made on the first enemy|cff2b95ff|nDamage: 60+3*|r|c003CFF3CAGI|r|cFF00A5FF. 2 times|nCooldown: 20 sec|n|r|nCast on yourself: when recei"+"ving damage, Aizen dodges and jumps back.|cff2b95ff|nDuration: 5 sec|nRange (jump): 800|nCooldown: 25 sec.|r|r")
 call LANG_A('ASG1',0,0,"Hogyoku/Bakudo № 81: Danku, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
@@ -333882,6 +334052,8 @@ call LANG_A('ASQ1',0,3,"Hado №63:Raikohou, [|cffffcc00Level 4|r] (|cffffcc00Q|
 call LANG_A('ASQ1',0,4,"Hado №63:Raikohou, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('ASQ1',1,0,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 50+2*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 22 sec|r|r")
 call LANG_A('ASQ1',1,1,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 100+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 21 sec|r|r")
+endfunction
+function LANG_Data79 takes nothing returns nothing
 call LANG_A('ASQ1',1,2,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 150+4*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 20 sec|r|r")
 call LANG_A('ASQ1',1,3,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 200+5*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 19 sec|r|r")
 call LANG_A('ASQ1',1,4,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 250+6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 18 sec|r|r")
@@ -334021,8 +334193,6 @@ call LANG_A('AKW1',0,1,"Karamatsu no Mai, [|cffffcc00Level 2|r] (|cffffcc00W|r)"
 call LANG_A('AKW1',0,2,"Karamatsu no Mai, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('AKW1',0,3,"Karamatsu no Mai, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('AKW1',0,4,"Karamatsu no Mai, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data80 takes nothing returns nothing
 call LANG_A('AKW1',1,0,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 2 sec.|nCooldown: 16 sec.")
 call LANG_A('AKW1',1,1,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 2.5 sec.|nCooldown: 16 sec.")
 call LANG_A('AKW1',1,2,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 3 sec.|nCooldown: 16 sec.")
@@ -334034,6 +334204,8 @@ call LANG_A('AKE1',0,0,"Yanagi no Mai, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,1,"Yanagi no Mai, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,2,"Yanagi no Mai, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,3,"Yanagi no Mai, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data80 takes nothing returns nothing
 call LANG_A('AKE1',0,4,"Yanagi no Mai, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',1,0,"Kimimaro dashes forward, attacking the first enemy he meets.|n|cFF00A5FF|nDamage: 75+3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 150|nRange: 1300 sec|nKnockback: 500|nPreparation: 0.2 sec|nCooldown: 25 sec")
 call LANG_A('AKE1',1,1,"Kimimaro dashes forward, attacking the first enemy he meets.|n|cFF00A5FF|nDamage: 75+4*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 150|nRange: 1300 sec|nKnockback: 500|nPreparation: 0.2 sec|nCooldown: 25 sec")
@@ -334173,8 +334345,6 @@ call LANG_A('LamQ',0,0,"Elettrico Reverse, [|cffffcc00Level 1|r] (|cffffcc00Q|r)
 call LANG_A('LamQ',0,1,"Elettrico Reverse, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,2,"Elettrico Reverse, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,3,"Elettrico Reverse, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data81 takes nothing returns nothing
 call LANG_A('LamQ',0,4,"Elettrico Reverse, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',1,0,"Lambo attacks all enemies around him, dealing damage and stunning them.|n• Damage absorbed by Lampo Scudo accumulates and is dealt by the next  Elettrico Reverse|n|cFF00A5FFDamage: 75 + 2*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nStun: 2 sec.|nPreparation: 0.3 sec|nCooldown: 15 sec.")
 call LANG_A('LamQ',1,1,"Lambo attacks all enemies around him, dealing damage and stunning them.|n• Damage absorbed by Lampo Scudo accumulates and is dealt by the next  Elettrico Reverse|n|cFF00A5FFDamage: 75 + 3*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nStun: 2 sec.|nPreparation: 0.3 sec|nCooldown: 15 sec.")
@@ -334186,6 +334356,8 @@ call LANG_A('LamQ',3,0,"Lambo attacks all enemies around him, dealing damage and
 call LANG_A('LamW',0,0,"Elettrico Cornata, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,1,"Elettrico Cornata, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,2,"Elettrico Cornata, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data81 takes nothing returns nothing
 call LANG_A('LamW',0,3,"Elettrico Cornata, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,4,"Elettrico Cornata, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('LamW',1,0,"Lambo draws electricity into his horns and attacks the enemy and everyone nearby with them.|n|n|cFF00A5FFDamage: 3*|r|c00FF5555STR|r|cFF00A5FF|nRange: 800|nAoE: 300|nStun: 1 sec.|nCooldown: 20 sec.")
@@ -334325,8 +334497,6 @@ call LANG_A('LDQ1',0,0,"Raging Bolt, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,1,"Raging Bolt, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,2,"Raging Bolt, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,3,"Raging Bolt, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data82 takes nothing returns nothing
 call LANG_A('LDQ1',0,4,"Raging Bolt, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',1,0,"Laxus creates an electric ball above the target area and slams it into the ground after 1 sec, dealing damage and stunning all nearby enemies for 2 sec.|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF+ 75|nRange: 1200|nAoE: 500|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 20 sec.|r|n")
 call LANG_A('LDQ1',1,1,"Laxus creates an electric ball above the target area and slams it into the ground after 1 sec, dealing damage and stunning all nearby enemies for 2 sec.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF+ 150|nRange: 1400|nAoE: 500|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 20 sec.|r|n")
@@ -334338,6 +334508,8 @@ call LANG_A('LDQ1',3,0,"Laxus creates an electric ball above the target area and
 call LANG_A('AccD',1,0,"Accelerator spins up a destructive vortex: pulls enemies to the center and deals damage.|n|cFF00A5FF|nDamage: 0.2*|r|c003CFF3CAGI|r|cFF00A5FF (every 0.1)|nDamage (total): 8*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1200|nAoE: 500|nDuration: 4 sec|nCast time: +0.25 sec.|nCooldown: 30 sec|r")
 call LANG_A('AccG',0,0,"Redirection, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,1,"Redirection, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
+endfunction
+function LANG_Data82 takes nothing returns nothing
 call LANG_A('AccG',0,2,"Redirection, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,3,"Redirection, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,4,"Redirection, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
@@ -334477,8 +334649,6 @@ call LANG_A('EsR1',1,3,"Dashes forward: the first enemy in the way is grabbed an
 call LANG_A('EsR1',1,4,"Dashes forward: the first enemy in the way is grabbed and burns for 2 sec. among explosions, then a fiery finale.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF over 2 sec.|nRange: 1600|nCooldown: 30 sec.|r")
 call LANG_A('EsR1',2,0,"Pride Flare, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('EsR1',3,0,"Dashes forward: the first enemy in the way is grabbed and burns for 2 sec. among explosions, then a fiery finale.|n|n|cFF00A5FF|nDamage: 4/5/6/7/8*|r|c00FF5555STR|r|cFF00A5FF over 2 sec.|nRange: 1600|nCooldown: 30 sec.|r")
-endfunction
-function LANG_Data83 takes nothing returns nothing
 call LANG_A('EsD1',1,0,"From level 25. Enormous magic in the edge of his hand: a cleaving strike of flame.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 35 sec.|r")
 call LANG_A('EsD1',3,0,"From level 25. Enormous magic in the edge of his hand: a cleaving strike of flame.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 35 sec.|r")
 call LANG_A('EsF1',1,0,"A pillar of flame slows and burns enemies. A blazing sun then falls into it, dealing damage and stunning enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF by the explosion + 1.5*|r|c00FF5555STR|r|cFF00A5FF per sec. in the pillar|nAoE: 600|nRange: 1600|nSlow: 4 sec. (refreshed in the pill"+"ar)|nExplosion stun: 3 sec.|nCooldown: 24 sec.|r")
@@ -334490,6 +334660,8 @@ call LANG_A('EsT1',3,0,"Escanor has his own day — 4 minutes of fighting, start
 call LANG_A('FlF2',1,0,"The cursor's final strike: \"You're not going anywhere now.\"")
 call LANG_A('FlF2',3,0,"The cursor's final strike: \"You're not going anywhere now.\"")
 call LANG_A('FlQ1',0,0,"Cranberry Trap, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data83 takes nothing returns nothing
 call LANG_A('FlQ1',0,1,"Cranberry Trap, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('FlQ1',0,2,"Cranberry Trap, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('FlQ1',0,3,"Cranberry Trap, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
@@ -334629,8 +334801,6 @@ call LANG_A('SuW1',0,1,"Black Feather Volley, [|cffffcc00Level 2|r] (|cffffcc00W
 call LANG_A('SuW1',0,2,"Black Feather Volley, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('SuW1',0,3,"Black Feather Volley, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('SuW1',0,4,"Black Feather Volley, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data84 takes nothing returns nothing
 call LANG_A('SuW1',1,0,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
 call LANG_A('SuW1',1,1,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
 call LANG_A('SuW1',1,2,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
@@ -334642,6 +334812,8 @@ call LANG_A('SuE1',0,0,"Feather Scatter, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,1,"Feather Scatter, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,2,"Feather Scatter, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,3,"Feather Scatter, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data84 takes nothing returns nothing
 call LANG_A('SuE1',0,4,"Feather Scatter, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',1,0,"• Three feathers in a fan toward the cursor; after hitting, they stay on the ground for 12 sec.|n• For 8 sec. E is replaced by Floating Plume.|n• If Mirror of N (G) is placed, the mirror repeats the throw.|n|cFF00A5FF|nDamage: 2\\2.75\\3.5\\4.25\\5*|r|c003CFF3CAGI|r|cFF00A5FF (once per target,"+" from the first feather)|nCooldown: 25 sec.|r")
 call LANG_A('SuE1',1,1,"• Three feathers in a fan toward the cursor; after hitting, they stay on the ground for 12 sec.|n• For 8 sec. E is replaced by Floating Plume.|n• If Mirror of N (G) is placed, the mirror repeats the throw.|n|cFF00A5FF|nDamage: 2\\2.75\\3.5\\4.25\\5*|r|c003CFF3CAGI|r|cFF00A5FF (once per target,"+" from the first feather)|nCooldown: 25 sec.|r")
@@ -334781,8 +334953,6 @@ call LANG_A('SnR1',1,3,"Hado #91: spheres around Hirako rush into the area. The 
 call LANG_A('SnR1',1,4,"Hado #91: spheres around Hirako rush into the area. The central sphere deals the damage to the whole area, those hit are slowed.|n|n|cFF00A5FF|nDamage: 9*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 650|nRange: 1200|nSlow: 50% move and attack speed, 3 sec.|nCooldown: 22 sec.|r")
 call LANG_A('SnR1',2,0,"Hadō #91: Senju Kōten Taihō, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('SnR1',3,0,"Hado #91: spheres around Hirako rush into the area. The central sphere deals the damage to the whole area, those hit are slowed.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 650|nRange: 1200|nSlow: 50% move and attack speed, 3 sec.|nCooldown: 22 sec.|r")
-endfunction
-function LANG_Data85 takes nothing returns nothing
 call LANG_A('SnEc',0,0,"Cero, [|cffffcc00Level 1|r] (|cffffcc00D|r)")
 call LANG_A('SnEc',0,1,"Cero, [|cffffcc00Level 2|r] (|cffffcc00D|r)")
 call LANG_A('SnEc',0,2,"Cero, [|cffffcc00Level 3|r] (|cffffcc00D|r)")
@@ -334794,6 +334964,8 @@ call LANG_A('SnEc',1,2,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cF
 call LANG_A('SnEc',1,3,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('SnEc',1,4,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('SnEc',2,0,"Cero, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
+endfunction
+function LANG_Data85 takes nothing returns nothing
 call LANG_A('SnEc',3,0,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('ToEf',1,0,"After a 2.5 sec. charge Tōsen turns into the fly until the round ends: the mask stays on, stats +15%, Tōsen regains his sight (Blindness is removed). E becomes Flight, W Wing Chirr, R a double Cero (Hado is unavailable), T Los Nueve Aspectos, G Grillar Golpe.|n|n|cFF00A5FFAvailable: in the mask (E"+"), from level 25|nCharge: 2.5 sec.|nCost: 35% max MP + 120|nStats: +15% of total (bonuses included)|nMask bonuses: kept (move, attack, HP)|nRegeneration: 1.5% HP/sec., drops by 0.05% per sec. to 0|nDuration: until the round ends|r")
 call LANG_A('ToEf',3,0,"After a 2.5 sec. charge Tōsen turns into the fly until the round ends: the mask stays on, stats +15%, Tōsen regains his sight (Blindness is removed). E becomes Flight, W Wing Chirr, R a double Cero (Hado is unavailable), T Los Nueve Aspectos, G Grillar Golpe.|n|n|cFF00A5FFAvailable: in the mask (E"+"), from level 25|nCharge: 2.5 sec.|nCost: 35% max MP + 120|nStats: +15% of total (bonuses included)|nMask bonuses: kept (move, attack, HP)|nRegeneration: 1.5% HP/sec., drops by 0.05% per sec. to 0|nDuration: until the round ends|r")
@@ -334933,8 +335105,6 @@ call LANG_A('DMW1',1,3,"Dead Master dashes to a point, damaging and stunning ene
 call LANG_A('DMW1',1,4,"Dead Master dashes to a point, damaging and stunning enemies around the impact.|n• While E is active, Ctrl+E (from hero level 20) enables spending 1 soul to empower this cast.|n• Empowered: chains pull enemies along the dash, then the impact knocks them back and stuns after landing. Knockback de"+"als no additional damage.|n• Reaching 10 souls permanently increases range by 150.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500 (+150 at 10 souls)|nAoE: 400|nStun: 2 sec. / 1 sec. after empowered knockback|nCast time: +0.2 sec.|nCooldown: 20 sec.|r")
 call LANG_A('DMW1',2,0,"Desusaizu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('DMW1',3,0,"Dead Master dashes to a point, damaging and stunning enemies around the impact.|n• While E is active, Ctrl+E (from hero level 20) enables spending 1 soul to empower this cast.|n• Empowered: chains pull enemies along the dash, then the impact knocks them back and stuns after landing. Knockback de"+"als no additional damage.|n• Reaching 10 souls permanently increases range by 150.|n|n|cFF00A5FF|nDamage: 1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100\\1200\\1300\\1400\\1500 (+150 at 10 souls)|nAoE: 400|nStun: 2 sec. / 1 sec. after empowered knockback|nCast time: +0.2 sec.|nCooldown: 20"+" sec.|r")
-endfunction
-function LANG_Data86 takes nothing returns nothing
 call LANG_A('HtQ1',0,0,"Flash Fist Crush, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('HtQ1',0,1,"Flash Fist Crush, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('HtQ1',0,2,"Flash Fist Crush, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -334946,6 +335116,8 @@ call LANG_A('HtQ1',1,2,"Hit steps back, then lunges at his opponent and knocks t
 call LANG_A('HtQ1',1,3,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 160 + 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 400 + 5*|r|c003CFF3CAGI|r|cFF00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nFreeze: 0.2 sec."+"|nKnockback: 160|nCooldown: 6 sec.|r")
 call LANG_A('HtQ1',1,4,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 200 + 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 500 + 6*|r|c003CFF3CAGI|r|cFF00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nFreeze: 0.2 se"+"c.|nKnockback: 160|nCooldown: 6 sec.|r")
 call LANG_A('HtQ1',2,0,"Flash Fist Crush, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data86 takes nothing returns nothing
 call LANG_A('HtQ1',3,0,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 40\\80\\120\\160\\200 + 1.5\\2\\2.5\\3\\3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 100\\200\\300\\400\\500 + 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF"+"00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nCooldown: 6 sec.|r")
 call LANG_A('HtW1',0,0,"Icy Glare, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('HtW1',0,1,"Icy Glare, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
@@ -335085,8 +335257,6 @@ call LANG_A('HdT1',3,0,"Stops time across the entire map. Projectiles freeze unt
 call LANG_A('HdD1',1,0,"Devil form lasts until the end of the round.")
 call LANG_A('HdD1',3,0,"Devil form lasts until the round ends.|n|n|cFF00A5FFBasic attack: +200|nHP/MP: +2000|nHP/MP regeneration: +40/sec.|nControl duration: -80%|nArmor: +30|r|n|n|cffffcc00Devil abilities:|r|nQ — Temporal Rupture: area damage and roots on enemies hit.|nW — Demonic Curse: a curse strengthened by enemy "+"ability casts.|nE — Wings of Salvation: attributes, a shield and time-stop immunity for an ally.|nR — Rewritten World: an area that damages, slows and reduces resistance.|nD — Time Step: blink, return and cooldown reduction.|nF — Last Attempt: recall an ally selected anywhere on the map.|nT "+"— Time Stop: global time stop for 6 sec.")
 call LANG_A('HdF1',1,0,"Marks a living allied hero. Recasting returns them to the saved position. The ally can be selected anywhere on the map.|n|n|cFF00A5FFReturn window: 6 sec.|nCooldown after return: 20 sec.|nPress F again without a target to return the marked ally.|r|n|n|cffffcc00Ctrl+F|r switches between manual return"+" and automatic return after 6 sec.")
-endfunction
-function LANG_Data87 takes nothing returns nothing
 call LANG_A('HdF1',3,0,"Marks a living allied hero. Recasting returns them to the saved position. The ally can be selected anywhere on the map.|n|n|cFF00A5FFReturn window: 6 sec.|nCooldown after return: 20 sec.|r|n|n|cffffcc00Ctrl+F|r switches between manual return and automatic return after 6 sec.")
 call LANG_A('HdG1',1,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
 call LANG_A('HdG1',3,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
@@ -335098,6 +335268,8 @@ call LANG_A('HmS0',1,3,"Raises her shield, blocking the next enemy hit. While ac
 call LANG_A('HmS0',1,4,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 10 sec.|r")
 call LANG_A('HmS0',3,0,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 14/13/12/11/10 sec.|r")
 call LANG_A('HmP0',1,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14 sec.|r")
+endfunction
+function LANG_Data87 takes nothing returns nothing
 call LANG_A('HmP0',1,1,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 13 sec.|r")
 call LANG_A('HmP0',1,2,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 12 sec.|r")
 call LANG_A('HmP0',1,3,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 11 sec.|r")
@@ -335237,8 +335409,6 @@ call LANG_A('GyF1',1,2,"Guy spins his nunchaku while moving, taking 60% less dam
 call LANG_A('GyF1',1,3,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 3.5×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',1,4,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',2,0,"Soshuga, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
-endfunction
-function LANG_Data88 takes nothing returns nothing
 call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2/2.5/3/3.5/4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
@@ -335250,6 +335420,8 @@ call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches
 call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
+endfunction
+function LANG_Data88 takes nothing returns nothing
 call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',2,0,"Asakujaku, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
@@ -335385,12 +335557,24 @@ call LANG_A('SkG1',1,2,"Sakuya dashes rapidly in the target direction, dragging 
 call LANG_A('SkG1',1,3,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 14 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash.|n|n|cFF00A5FF|nDamage pe"+"r slash: 42 + 12% AD|nDash range: 600|nCooldown: 13.5 sec.|r")
 call LANG_A('SkG1',1,4,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. Targets below 25% HP tak"+"e +30% damage.|n|n|cFF00A5FF|nDamage per slash: 50 + 12% AD|nDash range: 900|nCooldown: 12 sec.|r")
 call LANG_A('SkG1',3,0,"Sakuya dashes rapidly in the target direction, dragging enemies along, and unleashes 8\\10\\12\\14\\16 slashes (+1 per ground knife within 550, max +6; consumes them outside T), destroying enemy projectiles in 200 AoE (if at least 1 knife was touched) and gaining +0.15 sec. Time per slash. At level "+"5, targets below 25% HP take +30% damage.|n|n|cFF00A5FF|nDamage per slash: 18\\26\\34\\42\\50 + 12% AD|nDash range: 600\\600\\600\\600\\900|nCooldown: 18\\16.5\\15\\13.5\\12 sec.|r")
+call LANG_A('VgR1',0,0,"Spirit Excalibur, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',0,1,"Spirit Excalibur, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',0,2,"Spirit Excalibur, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',0,3,"Spirit Excalibur, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',0,4,"Spirit Excalibur, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',1,0,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,1,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,2,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,3,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,4,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',2,0,"Spirit Excalibur, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('VgR1',3,0,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
-call LANG_It('I002',0,"Bracelets of Power")
 endfunction
 function LANG_Data89 takes nothing returns nothing
+call LANG_It('I002',0,"Bracelets of Power")
 call LANG_It('I002',1,"Bracelets of Power")
 call LANG_It('I002',2,"Increase Hero Power by 6 and ost. |c00FFFF66AllStat|r by 3.")
 call LANG_It('I002',3,"Increase Hero Power by 6 and ost. |c00FFFF66AllStat|r by 3.")
@@ -335540,9 +335724,9 @@ call LANG_It('I013',1,"Vongola Thunder Ring, Rank D")
 call LANG_It('I013',2,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I013',3,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I014',0,"Vongola Thunder Ring, Rank C")
-call LANG_It('I014',1,"Vongola Thunder Ring, Rank C")
 endfunction
 function LANG_Data90 takes nothing returns nothing
+call LANG_It('I014',1,"Vongola Thunder Ring, Rank C")
 call LANG_It('I014',2,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
 call LANG_It('I014',3,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
 call LANG_It('I015',0,"Vongola Thunder Ring, Rank B")
@@ -335692,9 +335876,9 @@ call LANG_It('I025',1,"Gift :)")
 call LANG_It('I025',2,"A gift, a secret inside... :)")
 call LANG_It('I025',3,"A gift, a secret inside... :)")
 call LANG_It('I026',0,"Gift :)")
-call LANG_It('I026',1,"Gift :)")
 endfunction
 function LANG_Data91 takes nothing returns nothing
+call LANG_It('I026',1,"Gift :)")
 call LANG_It('I026',2,"A gift, a secret inside... :)")
 call LANG_It('I026',3,"A gift, a secret inside... :)")
 call LANG_It('I027',0,"Gift :)")
@@ -335844,9 +336028,9 @@ call LANG_It('I036',3,"Increase |c00FFFF66AllStat|r by 25, HP by 1000, HP Regen 
 call LANG_It('I037',0,"Bashosen")
 call LANG_It('I037',1,"Bashosen")
 call LANG_It('I037',2,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
-call LANG_It('I037',3,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
 endfunction
 function LANG_Data92 takes nothing returns nothing
+call LANG_It('I037',3,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
 call LANG_It('IBN0',0,"Bashosen (Recipe)")
 call LANG_It('IBN0',1,"Bashosen (Recipe)")
 call LANG_It('IBN0',2,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.|n|nRequires: Soul Talisman, Magic Staff x2, R"+"ecipe.")
@@ -335996,9 +336180,9 @@ call LANG_It('I041',3,"Recovery 250 pts. HP for 10 seconds, you need to be in on
 call LANG_It('I042',0,"Captain's Set")
 call LANG_It('I042',1,"Captain's Set")
 call LANG_It('I042',2,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
-call LANG_It('I042',3,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
 endfunction
 function LANG_Data93 takes nothing returns nothing
+call LANG_It('I042',3,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
 call LANG_It('I043',0,"Blood Sphere")
 call LANG_It('I043',1,"Blood Sphere")
 call LANG_It('I043',2,"Increases HP and MP by 2000, MP regeneration by 100%, MP recovery efficiency by 15%, and HP regeneration by 20. When dealing damage, restores HP to the owner equal to 7.5% of the damage.|nThis effect does not stack with other amulets or the Blood Sphere.|n|nActive: Steals 9% of the current HP of all"+" enemies within 1750 and transfers it to your hero. Cannot restore more than 25% of Max HP or 3000 HP, whichever is lower.|n|nCooldown: 20 sec.")
@@ -336148,9 +336332,9 @@ call LANG_It('I051',1,"Gegetsuburi (Recipe)")
 call LANG_It('I051',2,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30, each attack deals 80 additional damage. pure damage, penetrating resistances, but not shields.|n |nPassive: Stunning Blow|n|nRequires: Anbu Sword, Madao Hat, Medal of Courage, Recipe.")
 call LANG_It('I051',3,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30, each attack deals 80 additional damage. pure damage, penetrating resistances, but not shields.|n |nPassive: Stunning Blow|n|nRequires: Anbu Sword, Madao Hat, Medal of Courage, Recipe.")
 call LANG_It('I052',0,"Staff of the West Wind (Recipe)")
-call LANG_It('I052',1,"Staff of the West Wind (Recipe)")
 endfunction
 function LANG_Data94 takes nothing returns nothing
+call LANG_It('I052',1,"Staff of the West Wind (Recipe)")
 call LANG_It('I052',2,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
 call LANG_It('I052',3,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
 call LANG_It('I053',0,"Death Scythe (Recipe)")
@@ -336300,9 +336484,9 @@ call LANG_It('I062',3,"Increase |c00FF5555STR|r by 20, reduces physical damage t
 call LANG_It('I063',0,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',1,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',2,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
-call LANG_It('I063',3,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
 endfunction
 function LANG_Data95 takes nothing returns nothing
+call LANG_It('I063',3,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
 call LANG_It('I064',0,"Fake Cloud Mare Ring")
 call LANG_It('I064',1,"Fake Cloud Mare Ring")
 call LANG_It('I064',2,"Increase |c00FF5555STR|r by 30, reduces physical damage to the owner by 100 damage")
@@ -336452,9 +336636,9 @@ call LANG_It('IOS2',2,"Increase |c0000FF00HP|r by 500, Regen HP by 5.|n|n• [|c
 call LANG_It('IOS3',0,"Weighty Argument")
 call LANG_It('IOS3',1,"Weighty Argument")
 call LANG_It('IOS3',2,"Increase |c00FFFF66AllStat|r by 12.|n|n• [|c008000FFPersistence Destroyer|r] - each damage dealt above 50 reduces the target's regeneration by 25% for 5 seconds. Suppressed by the Yukirin Clock and does not work with the Onizuka Set.")
-call LANG_It('IOS4',0,"Onizuka's Earrings")
 endfunction
 function LANG_Data96 takes nothing returns nothing
+call LANG_It('IOS4',0,"Onizuka's Earrings")
 call LANG_It('IOS4',1,"Onizuka's Earrings")
 call LANG_It('IOS4',2,"Increase |c0000FF00HP|r by 300, |c0077FFFFINT|r by 5, Regen MP by 50%.|n|n• [|c000080FFExtraordinary|r] - when dealing damage, restores HP in the amount of 5% Max HP. Cooldown: 10 seconds.")
 call LANG_It('IOS4',3,"Increase |c0000FF00HP|r by 300, |c0077FFFFINT|r by 5, Regen MP by 50%.|n|n• [|c000080FFExtraordinary|r] - when dealing damage, restores HP in the amount of 5% Max HP. Cooldown: 10 seconds.")
@@ -336604,9 +336788,9 @@ call LANG_U('H00B',2,"Lambo")
 call LANG_U('H00B',3,"Lambo is a five-year-old child from the \"Bovino\" family who became the Vongola's storm guardian.")
 call LANG_U('H00C',3,"Tsuna is the tenth generation boss of the Vongola Family.|n|nRole: Caster, Escape, Exhauster|n|n")
 call LANG_U('H00D',3,"Ace - Commander of the whitebeard pirates, ate \"Mera-Mera\" fruit and became a fire man, also I am Luffy's older brother.|n|nRole: Disabler, Durable, Caster|n|n")
-call LANG_U('H00E',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 endfunction
 function LANG_Data97 takes nothing returns nothing
+call LANG_U('H00E',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 call LANG_U('H00F',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 call LANG_U('H12F',0,"Icon Holder")
 call LANG_U('H12F',2,"Ace")
@@ -336756,9 +336940,9 @@ call LANG_U('H04T',3,"Sinon is a sniper from the GGO game, the winner of the gol
 call LANG_U('H04Z',3,"Kakine - level 2 esper, level 5, controls dark matter.")
 call LANG_U('H050',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
 call LANG_U('H051',3,"Mashu Kyrielight is a Shielder-class demi-servant who protects Caldea.|n|nRole: Support, Durable, Initiator|n|n")
-call LANG_U('H052',3,"Cell is a bio-android created from the cells of the universe's greatest fighters.|n|nRole: Caster, Durable, Exhauster|n|n")
 endfunction
 function LANG_Data98 takes nothing returns nothing
+call LANG_U('H052',3,"Cell is a bio-android created from the cells of the universe's greatest fighters.|n|nRole: Caster, Durable, Exhauster|n|n")
 call LANG_U('H053',3,"Louise is a void spellcaster.|n|nRole: Caster, Support, Disabler, Escape|n|n")
 call LANG_U('H054',3,"Natsu is a fairy tail mage. Fire dragon slayer.|n|nRole: Caster|n|n")
 call LANG_U('H055',3,"Xanxus is the boss of Varia.|n|nRole: Carry, Caster|n|n")
@@ -336908,9 +337092,9 @@ call LANG_U('hB1W',0,"Flandre's Clone")
 call LANG_U('HRem',3,"Remilia Scarlet — a 500-year-old vampire, mistress of the Scarlet Devil Mansion from Touhou Project and Flandre's older sister. She controls fate.|n(Abilities and effects ported from the Chinese map bof, by AlTrOn)|n|nRole: Caster, Disabler.|n")
 call LANG_U('HSui',3,"Suigintou — the first doll of Rozen Maiden: black wings, a rapier and the mirror world N.|n(Abilities and effects ported from the Chinese map bof, by AlTrOn)|n|nRole: Carry, Nuker, Disabler.|n")
 call LANG_U('HShn',3,"Captain of the 5th Division and leader of the Visored — Shinigami who gained a Hollow's power. A lazy-looking joker who is calculating and cunning in battle: he lures the enemy into deception and strikes once they can no longer tell friend from foe.|n|nRole: Initiator, Disabler, Caster, Carry.|n")
-call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
 endfunction
 function LANG_Data99 takes nothing returns nothing
+call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
 call LANG_U('HHit',3,"Hit is the legendary hitman of Universe 6. He skips time for a fraction of a second and strikes vital points: the target never even sees what happened. Every fight makes him stronger.|n|nRole: Assassin, Carry, Disabler|n")
 call LANG_U('HHom',2,"Homura Akemi")
 call LANG_U('HHom',3,"A magical girl who switches weapons as she blinks, using bullets, rockets and grenades to attack. She stops time across the map and can return an ally to a saved position. Saving her bonded ally lets her take her Devil form.|n|nRole: Carry, Caster, Disabler, Support|n")
@@ -337060,9 +337244,9 @@ call LANG_B('B070',0,"Quincy Set")
 call LANG_B('B070',1,"Quincy Set")
 call LANG_B('B170',0,"Cloud Mare Acceleration")
 call LANG_B('B170',1,"Cloud Mare Acceleration")
-call LANG_B('B071',0,"Quincy Set")
 endfunction
 function LANG_Data100 takes nothing returns nothing
+call LANG_B('B071',0,"Quincy Set")
 call LANG_B('B071',1,"Quincy Set")
 call LANG_B('B072',0,"Kaleidoscepter Ruby")
 call LANG_B('B072',1,"Kaleidoscepter Ruby")
@@ -337212,9 +337396,9 @@ call LANG_F("COLON_LUMBER","Victory points.")
 call LANG_F("DAMAGETIP_CHAOS","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0C","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0M","Heroes deal less damage to fortified objects.")
-call LANG_F("DAMAGE_CHAOS","Type: |Cffffcc00Hero|R")
 endfunction
 function LANG_Data101 takes nothing returns nothing
+call LANG_F("DAMAGE_CHAOS","Type: |Cffffcc00Hero|R")
 call LANG_F("IDLE_PEON","Chest (|Cfffed312F8|R)")
 call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
