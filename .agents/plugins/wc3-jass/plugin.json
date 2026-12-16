@@ -1,0 +1,13 @@
+{
+  "name": "wc3-jass",
+  "displayName": "WC3 JASS & Choice-Battle",
+  "version": "1.8.0",
+  "description": "Project-scoped Warcraft III JASS/UjAPI, w3x2lni, bot AI, and AbilityViewer plugin (26 skills, 5 specialized agents): strict JASS safety/desync rules, UjAPI reference, WC3 1.26/UjAPI reverse engineering, crash/desync scanner, damage/control/skin/quickcast audit, Time Stop, counter/reversals, projectiles, range rings, Channel (ANcl), tavern preview, hero porting/authoring, items/shop, .mix packs (MPQEditor), icons (Button Manager), programmatic UjAPI UI frames, VFX/audio, modes/judges, perf audit, release/changelog & version automation, RU->EN tooltip sync, pjass verification, bot engineering (cb-bots.cjs), and AbilityViewer asset audits.",
+  "suggestedPrompts": [
+    "Прогони проверку war3map.j через pjass и разбери ошибки",
+    "Найди в war3map.j и table/ability.ini логику способности по rawcode",
+    "Проверь изменённые функции в war3map.j на утечки хэндлов и десинки GetLocalPlayer",
+    "Проведи аудит всех ботов через cb-bots.cjs или добавь нового героя в BOT_Pool",
+    "Проверь визуал, модели, текстуры и звуки героя в AbilityViewer"
+  ]
+}

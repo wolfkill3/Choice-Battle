@@ -1,0 +1,23 @@
+@here
+3.9.3
+- Shops are no longer frozen during Time Stop.
+- Fixed bonus attack range and sphere effects not updating when selling items through the shop UI.
+
+**Heroes**
+**Haku**
+E
+- Fixed the vertical height of needle visual effects on uneven terrain.
+
+**Homura Akemi**
+- Replaced the pistol basic-attack projectile model and fixed ranged basic-attack behavior.
+Q
+- Improved bullet flight visibility (continuous trail), sniper shot trail now grants vision along the trajectory (1 sec.), and enhanced the bazooka rocket trail.
+- Pistol (Double Shot): damage 2–6 -> 3–7 × INT.
+- Flash grenade (Grenade Throw): cast range now matches throw range (750) with an AoE targeting circle (250); flash explosion intensified; added 0.1 sec. stun and 40% MS/AS slow for 2 sec.
+W
+- Improved bullet flight visibility (continuous trail).
+- Damage 3–7 -> 4–8 × INT.
+E
+- Stun 1 -> 1.5 sec.; enhanced rocket trail.
+R
+- Each grenade now also slows hit enemies' MS/AS by 35% for 1.5 sec.
