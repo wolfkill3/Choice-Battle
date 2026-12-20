@@ -115,7 +115,7 @@ real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
 constant integer BOT_PoolCount=39
-constant integer HERO_ROSTER_LAST=146
+constant integer HERO_ROSTER_LAST=148
 integer array BOT_Pool
 integer array BOT_Buy
 integer array BOT_Spell
@@ -1728,6 +1728,7 @@ trigger gg_trg_GogetaQ=null
 trigger gg_trg_GogetaE=null
 trigger gg_trg_GogetaR=null
 trigger gg_trg_GogetaT=null
+trigger gg_trg_GogetaG=null
 trigger gg_trg_BoxOff=null
 //trigger gg_trg_Hero=null
 trigger gg_trg_Hero2=null
@@ -2416,7 +2417,9 @@ boolean array sssb
 integer playedplayers
 integer nowpick
 integer nowpick2
-integer array inoristat
+integer array inoriBonusStr
+integer array inoriBonusAgi
+integer array inoriBonusInt
 real array doffyh
 region gamerect
 integer RandMemMax=100
@@ -2824,6 +2827,376 @@ integer DMFxFree=0
 timer array DMFxTimer
 timer DMFxTickingTimer=null
 
+constant integer Gengetsu_Core_Hero='HGen'
+constant integer Gengetsu_Core_Clone='eGeC'
+constant integer Gengetsu_Core_Mirage='eGeM'
+constant integer Gengetsu_Core_Joki='eGeJ'
+constant integer Gengetsu_Core_QId='GeQ1'
+constant integer Gengetsu_Core_WId='GeW1'
+constant integer Gengetsu_Core_GId='GeG1'
+constant integer Gengetsu_Core_EId='GeE1'
+constant integer Gengetsu_Core_FId='GeF1'
+constant integer Gengetsu_Core_MistPassive='GeM1'
+constant integer Gengetsu_Core_RId='GeR1'
+constant integer Gengetsu_Core_DId='GeD1'
+constant integer Gengetsu_Core_TId='GeT1'
+constant integer Gengetsu_Core_T2Id='GeT2'
+constant integer Gengetsu_Core_G2Id='GeG2'
+constant integer Gengetsu_Core_LightSlow='GeB1'
+constant integer Gengetsu_Core_HeavySlow='GeB2'
+constant integer Gengetsu_Core_StunBuff=0x43424332
+constant real Gengetsu_Core_SlowDuration=1.5
+constant integer Gengetsu_Core_UnwantedSpell=17
+constant string Gengetsu_Core_Sync="GQ16"
+constant string Gengetsu_Core_Splash="1bing_91.mdx"
+constant string Gengetsu_Core_Pool="war3mapImported\\File00003531.mdx"
+constant string Gengetsu_Core_MistModel="(Koptyai)_Gen_Mist.mdx"
+constant string Gengetsu_Core_Bullet="(Koptyai)_Gen_WaterBullet.mdx"
+constant string Gengetsu_Core_FormationPool="war3mapImported\\File00003556.mdx"
+constant string Gengetsu_Core_ImpactSound="Gengetsu_DragonImpact(R).wav"
+constant string Gengetsu_Core_Roar="Gengetsu_WhirlpoolLoop(R).wav"
+constant string Gengetsu_Core_MistSound="Gengetsu_Mist(EF).wav"
+constant string Gengetsu_Core_SelectSound="Gengetsu_HeroSelect.wav"
+constant string Gengetsu_Core_FirstSeal="Gengetsu_HandSigns(ER).wav"
+constant string Gengetsu_Core_SecondSeal="Gengetsu_Jutsu(ER).wav"
+constant string Gengetsu_Core_DragonVoiceFX="Gengetsu_DragonBirth(R).wav"
+hashtable Gengetsu_Core_Combat=null
+hashtable Gengetsu_Core_Clones=null
+hashtable Gengetsu_Core_Mist=null
+hashtable Gengetsu_Core_Water=null
+hashtable Gengetsu_Core_JokiStateTable=null
+unit Gengetsu_Core_ReturnUnit=null
+effect Gengetsu_Core_ReturnFX=null
+trigger Gengetsu_Clone_Check=null
+unit Gengetsu_Clone_CheckUnit=null
+unit Gengetsu_Clone_ReturnUnit=null
+hashtable Gengetsu_Clone_Combat=null
+hashtable Gengetsu_Clone_Water=null
+hashtable Gengetsu_Clone_State=null
+constant real Gengetsu_Clone_Resume=1.50
+constant real Gengetsu_Clone_FadeScale=1.
+constant real Gengetsu_Clone_FadeTime=.72
+constant real Gengetsu_Clone_AutoScale=.34
+constant integer Gengetsu_CQ_ChargeInterval=25
+constant integer Gengetsu_CQ_StrongAfter=60
+constant integer Gengetsu_CQ_QuickHoldTick=30
+constant integer Gengetsu_CQ_StrongHoldTick=90
+constant integer Gengetsu_CQ_StrongRecovery=66
+constant real Gengetsu_CQ_HoldSpeed=.001
+constant real Gengetsu_CQ_QuickHoldFrame=.60/1.667
+constant integer Gengetsu_CQ_QuickFireTick=31
+constant integer Gengetsu_CQ_QuickEndTick=84
+constant real Gengetsu_CQ_StrongHoldFrame=.60/1.934
+constant real Gengetsu_CQ_StrongFireFrame=.62/1.934
+constant real Gengetsu_CQ_MinRange=1000.
+constant integer Gengetsu_CQ_QuickAnim=19
+constant integer Gengetsu_CQ_StrongAnim=22
+constant integer Gengetsu_CQ_VoiceVolume=127
+constant integer Gengetsu_CQ_FireVolume=90
+constant integer Gengetsu_CQ_HitVolume=100
+constant real Gengetsu_CQ_MaxRadius=250.
+constant real Gengetsu_CQ_BaseRadius=75.
+constant real Gengetsu_CQ_RadiusStep=25.
+constant real Gengetsu_CQ_RangeStep=500.
+constant real Gengetsu_CQ_DamageStep=.5
+constant real Gengetsu_CQ_DamageBase=.5
+constant real Gengetsu_CQ_BulletScale=.352
+constant real Gengetsu_CQ_SingleSpeed=3400.
+constant real Gengetsu_CQ_Interval=.02
+constant real Gengetsu_CQ_HitScale=2.
+constant string Gengetsu_CQ_Bullet="Q\\(Koptyai)_Gen_WaterBullet.mdx"
+constant string Gengetsu_CQ_VoiceQuick="Gengetsu_Pistol1.wav"
+constant string Gengetsu_CQ_VoiceStrong="Gengetsu_Duo_Pistol.wav"
+constant string Gengetsu_CQ_SoundFire="Gengetsu_pistolsoundwater.wav"
+constant string Gengetsu_CQ_SoundHit="Gengetsu_soundwatercell.wav"
+constant string Gengetsu_CQ_SoundDrop="GengetsuWaterdown.wav"
+integer Gengetsu_CQ_Serial=0
+constant real Gengetsu_CQ_WhirlpoolScale=.20
+constant string Gengetsu_CQ_CastVoice="Gengetsu_JP_03.wav"
+constant real Gengetsu_CQ_RingSize=.40
+constant integer Gengetsu_CQ_RingTicks=3
+constant integer Gengetsu_CW_BubbleCount=20
+constant integer Gengetsu_CW_SwitchTick=75
+constant integer Gengetsu_CW_LaunchTick=100
+constant integer Gengetsu_CW_ReleaseTick=145
+constant real Gengetsu_CW_FormRadius=250.
+constant real Gengetsu_CW_Area=500.
+constant real Gengetsu_CW_Interval=.02
+constant real Gengetsu_CW_DamageBase=.1
+constant real Gengetsu_CW_DamagePerLevel=.3
+constant integer Gengetsu_CW_FormAnim=26
+constant integer Gengetsu_CW_LaunchAnim=23
+constant real Gengetsu_CW_BubbleScale=.8
+constant real Gengetsu_CW_PoolScale=.55
+constant real Gengetsu_CW_SplashScale=.38
+constant real Gengetsu_CW_FlightStep=20.
+constant integer Gengetsu_CW_SplashEnd=153
+constant string Gengetsu_CW_Bubble="(Koptyai)_Utakata_Bubble.mdx"
+constant string Gengetsu_CW_CastVoice="Gengetsu_BubbleCast(W).wav"
+constant string Gengetsu_CW_FormLoop="Gengetsu_BubbleForm(W).wav"
+constant string Gengetsu_CW_LaunchVoice="Gengetsu_BubbleLaunch(W).wav"
+hashtable Gengetsu_CW_Data=null
+constant real Gengetsu_CR_WhirlpoolScale=.44
+constant real Gengetsu_CR_PoolScale=.18
+constant real Gengetsu_CR_FoamScale=.43
+constant real Gengetsu_CR_Interval=.025
+constant integer Gengetsu_CR_DurationTicks=120
+constant real Gengetsu_CR_InitialFactor=.50
+constant real Gengetsu_CR_LevelFactor=.10
+constant real Gengetsu_CR_DragonScale=1.2
+constant real Gengetsu_CR_MinBlinkDistance=300.
+constant real Gengetsu_CR_VortexScale=1.50
+constant real Gengetsu_CR_VortexHeight=.68
+constant real Gengetsu_CR_RingScale=2.05
+constant real Gengetsu_CR_WaterScale=1.25
+constant real Gengetsu_CR_SurfaceDelay=.20
+constant real Gengetsu_CR_BirthDelay=.175
+constant string Gengetsu_CR_Voice="Gengetsu_WaterDragon(R).wav"
+constant string Gengetsu_CR_Dragon="(Koptyai)_Gen_R_Dragon.mdx"
+constant string Gengetsu_CR_Ring="whirlpool.mdx"
+constant string Gengetsu_CR_Water="AquaWater.mdx"
+constant string Gengetsu_CR_Foam="File0000 (621).mdx"
+constant string Gengetsu_CR_Tornado="SmerchTornado.mdx"
+constant string Gengetsu_CR_Spray="DustWavefx(Water).mdx"
+constant string Gengetsu_CR_MistRing="zm(44).mdx"
+constant string Gengetsu_CR_Wind="wind3.mdx"
+constant string Gengetsu_CR_WaterCue="Gengetsu_Suirou(QR).wav"
+constant string Gengetsu_CR_Wake="(Koptyai)_Gen_R_Wake.mdx"
+constant integer Gengetsu_CR_DiveTicks=18
+constant real Gengetsu_CG_Damage=.45
+constant real Gengetsu_CG_Interval=.02
+constant integer Gengetsu_CG_Ready=10
+constant integer Gengetsu_CG_FireTicks=100
+constant integer Gengetsu_CG_Between=10
+constant real Gengetsu_CG_Range=2000.
+constant real Gengetsu_CG_Radius=100.
+constant real Gengetsu_CG_Speed=2500.
+constant real Gengetsu_CG_Spread=3.
+constant integer Gengetsu_CG_BarrageAnim=24
+constant real Gengetsu_CG_AnimLength=2.334
+constant integer Gengetsu_CG_BarrageEnd=117
+constant string Gengetsu_CG_Needle="(Koptyai)_Gen_WaterNeedle.mdx"
+constant real Gengetsu_CG_Scale=.52
+constant real Gengetsu_CG_HitScale=2.25
+constant string Gengetsu_CG_Voice="Gengetsu_pulemet.wav"
+constant string Gengetsu_CG_Fire="Gengetsu_pistolsoundwater.wav"
+constant string Gengetsu_CG_Hit="Gengetsu_soundwatercell.wav"
+constant string Gengetsu_CG_Drop="GengetsuWaterdown.wav"
+constant string Gengetsu_CG_Sync="CG14"
+integer Gengetsu_CG_Serial=0
+constant integer Gengetsu_Q_ChargeInterval=25
+constant real Gengetsu_Q_ManaCostPerTick=.04
+constant integer Gengetsu_Q_StrongAfter=60
+constant integer Gengetsu_Q_QuickHoldTick=30
+constant integer Gengetsu_Q_StrongHoldTick=90
+constant integer Gengetsu_Q_StrongRecovery=66
+constant real Gengetsu_Q_HoldSpeed=.001
+constant real Gengetsu_Q_QuickHoldFrame=.60/1.667
+constant integer Gengetsu_Q_QuickFireTick=31
+constant integer Gengetsu_Q_QuickEndTick=84
+constant real Gengetsu_Q_StrongHoldFrame=.60/1.934
+constant real Gengetsu_Q_StrongFireFrame=.62/1.934
+constant real Gengetsu_Q_MinRange=1000.
+constant integer Gengetsu_Q_QuickAnim=19
+constant integer Gengetsu_Q_StrongAnim=22
+constant integer Gengetsu_Q_VoiceVolume=127
+constant integer Gengetsu_Q_FireVolume=90
+constant integer Gengetsu_Q_HitVolume=100
+constant real Gengetsu_Q_MaxRadius=250.
+constant real Gengetsu_Q_BaseRadius=75.
+constant real Gengetsu_Q_RadiusStep=25.
+constant real Gengetsu_Q_RangeStep=500.
+constant real Gengetsu_Q_DamageStep=.5
+constant real Gengetsu_Q_DamageBase=1.
+constant real Gengetsu_Q_BulletScale=.352
+constant real Gengetsu_Q_SingleSpeed=3400.
+constant real Gengetsu_Q_Interval=.02
+constant real Gengetsu_Q_HitScale=2.
+constant string Gengetsu_Q_Bullet="Q\\(Koptyai)_Gen_WaterBullet.mdx"
+constant real Gengetsu_Q_SplashPart=.30
+constant string Gengetsu_Q_VoiceQuick="Gengetsu_Pistol1.wav"
+constant string Gengetsu_Q_VoiceStrong="Gengetsu_Duo_Pistol.wav"
+constant string Gengetsu_Q_SoundFire="Gengetsu_pistolsoundwater.wav"
+constant string Gengetsu_Q_SoundHit="Gengetsu_soundwatercell.wav"
+constant string Gengetsu_Q_SoundDrop="GengetsuWaterdown.wav"
+integer Gengetsu_Q_Serial=0
+constant real Gengetsu_Q_WhirlpoolScale=.20
+constant string Gengetsu_Q_CastVoice="Gengetsu_JP_03.wav"
+constant real Gengetsu_Q_RingSize=.40
+constant integer Gengetsu_Q_RingTicks=3
+constant integer Gengetsu_W_BubbleCount=20
+constant integer Gengetsu_W_SwitchTick=75
+constant integer Gengetsu_W_LaunchTick=100
+constant integer Gengetsu_W_ReleaseTick=145
+constant real Gengetsu_W_FormRadius=250.
+constant real Gengetsu_W_Area=500.
+constant real Gengetsu_W_HitRadius=150.
+constant real Gengetsu_W_Interval=.02
+constant real Gengetsu_W_DamageBase=.1
+constant real Gengetsu_W_DamagePerLevel=.3
+constant integer Gengetsu_W_FormAnim=26
+constant integer Gengetsu_W_LaunchAnim=23
+constant real Gengetsu_W_BubbleScale=.8
+constant real Gengetsu_W_PoolScale=.55
+constant real Gengetsu_W_SplashScale=.38
+constant real Gengetsu_W_FlightStep=20.
+constant integer Gengetsu_W_SplashEnd=153
+constant string Gengetsu_W_Bubble="(Koptyai)_Utakata_Bubble.mdx"
+constant string Gengetsu_W_CastVoice="Gengetsu_BubbleCast(W).wav"
+constant string Gengetsu_W_FormLoop="Gengetsu_BubbleForm(W).wav"
+constant string Gengetsu_W_LaunchVoice="Gengetsu_BubbleLaunch(W).wav"
+hashtable Gengetsu_W_Data=null
+constant integer Gengetsu_G_UnlockLevel=12
+constant real Gengetsu_G_Damage=.15
+constant real Gengetsu_G_DamageStep=.05
+constant real Gengetsu_G_Interval=.02
+constant integer Gengetsu_G_Ready=10
+constant integer Gengetsu_G_FireTicks=100
+constant integer Gengetsu_G_Between=10
+constant real Gengetsu_G_Range=2000.
+constant real Gengetsu_G_Radius=100.
+constant real Gengetsu_G_Speed=2500.
+constant real Gengetsu_G_Spread=3.
+constant integer Gengetsu_G_BarrageAnim=24
+constant real Gengetsu_G_AnimLength=2.334
+constant integer Gengetsu_G_BarrageEnd=117
+constant string Gengetsu_G_Needle="(Koptyai)_Gen_WaterNeedle.mdx"
+constant real Gengetsu_G_Scale=.52
+constant real Gengetsu_G_HitScale=2.25
+constant string Gengetsu_G_Voice="Gengetsu_pulemet.wav"
+constant string Gengetsu_G_Fire="Gengetsu_pistolsoundwater.wav"
+constant string Gengetsu_G_Hit="Gengetsu_soundwatercell.wav"
+constant string Gengetsu_G_Drop="GengetsuWaterdown.wav"
+constant string Gengetsu_G_Sync="GG14"
+integer Gengetsu_G_Serial=0
+constant real Gengetsu_E_Radius=1200.
+constant integer Gengetsu_E_DurationTicks=400
+constant integer Gengetsu_E_FirstMirageTick=40
+constant real Gengetsu_E_Interval=.05
+constant real Gengetsu_E_SealTime=.8
+constant real Gengetsu_E_SummonTime=2.133
+constant real Gengetsu_E_MistOffset=780.
+constant integer Gengetsu_E_MistAlpha=72
+constant real Gengetsu_E_NearSound=3300.
+constant real Gengetsu_E_FarSound=6500.
+constant real Gengetsu_E_RoarDuration=2.
+constant real Gengetsu_E_MirageBase=.15
+constant real Gengetsu_E_MirageGain=.05
+constant real Gengetsu_E_AttackRange=600.
+constant integer Gengetsu_E_AttackInterval=48
+constant real Gengetsu_E_SpawnRadius=1080.
+constant real Gengetsu_E_WalkStep=.03
+constant string Gengetsu_E_MistField="(Koptyai)_Gen_MistField(E).mdx"
+constant string Gengetsu_E_Clam="(Koptyai)_Gen_clam.mdx"
+constant string Gengetsu_E_MirageModel="(Koptyai)_Gen_Mirage.mdx"
+constant string Gengetsu_E_CastVoice="Gengetsu_ClawGen(E).wav"
+constant string Gengetsu_E_Smoke="Madara\\NarutoPuff.mdx"
+constant string Gengetsu_E_BaseIcon="ReplaceableTextures\\CommandButtons\\BTNGengetsu_KirigaNoJutsu(F).blp"
+constant string Gengetsu_E_InsideIcon="ReplaceableTextures\\CommandButtons\\BTNGengetsu_Mirage(F).blp"
+constant integer Gengetsu_F_UnlockLevel=6
+constant integer Gengetsu_D_UnlockLevel=6
+constant real Gengetsu_F_Radius=450.
+constant integer Gengetsu_F_LifeTicks=160
+constant integer Gengetsu_F_ExitTicks=40
+constant string Gengetsu_F_Voice="Gengetsu_PersonalMist(F).wav"
+constant real Gengetsu_F2_MinDistance=500.
+constant integer Gengetsu_F2_RelocateTicks=16
+constant string Gengetsu_F2_Voice="Gengetsu_Mirage(F).wav"
+constant real Gengetsu_R_WhirlpoolScale=.44
+constant real Gengetsu_R_PoolScale=.18
+constant real Gengetsu_R_FoamScale=.43
+constant real Gengetsu_R_VortexRadius=500.
+constant real Gengetsu_R_Interval=.025
+constant integer Gengetsu_R_DurationTicks=120
+constant integer Gengetsu_R_DamageInterval=10
+constant real Gengetsu_R_InitialFactor=.50
+constant real Gengetsu_R_LevelFactor=.10
+constant real Gengetsu_R_PulseFactor=.5
+constant real Gengetsu_R_ImpactFactor=2.
+constant real Gengetsu_R_PullStep=15.
+constant real Gengetsu_R_DragonScale=1.2
+constant real Gengetsu_R_MinBlinkDistance=300.
+constant real Gengetsu_R_VortexScale=1.50
+constant real Gengetsu_R_VortexHeight=.68
+constant real Gengetsu_R_RingScale=2.05
+constant real Gengetsu_R_WaterScale=1.25
+constant real Gengetsu_R_SurfaceDelay=.20
+constant real Gengetsu_R_BirthDelay=.175
+constant string Gengetsu_R_Voice="Gengetsu_WaterDragon(R).wav"
+constant string Gengetsu_R_Dragon="(Koptyai)_Gen_R_Dragon.mdx"
+constant string Gengetsu_R_Ring="whirlpool.mdx"
+constant string Gengetsu_R_Water="AquaWater.mdx"
+constant string Gengetsu_R_Foam="File0000 (621).mdx"
+constant string Gengetsu_R_Tornado="SmerchTornado.mdx"
+constant string Gengetsu_R_Spray="DustWavefx(Water).mdx"
+constant string Gengetsu_R_MistRing="zm(44).mdx"
+constant string Gengetsu_R_Wind="wind3.mdx"
+constant string Gengetsu_R_WaterCue="Gengetsu_Suirou(QR).wav"
+constant string Gengetsu_R_Wake="(Koptyai)_Gen_R_Wake.mdx"
+constant integer Gengetsu_R_DiveTicks=18
+constant real Gengetsu_D_Cooldown=30.
+constant integer Gengetsu_D_ManaCost=100
+constant real Gengetsu_D_IncomingFactor=.80
+constant real Gengetsu_D_MeleeFactor=.70
+constant real Gengetsu_D_MeleeRange=150.
+constant integer Gengetsu_D_OilLevel=25
+constant integer Gengetsu_D_OilTicks=70
+constant real Gengetsu_D_OilRadius=400.
+constant real Gengetsu_D_PushRadius=400.
+constant real Gengetsu_D_PushDistance=400.
+constant integer Gengetsu_D_DurationTicks=150
+constant real Gengetsu_D_DiveDelay=.60
+constant real Gengetsu_D_SinkTime=.30
+constant integer Gengetsu_D_RiseTicks=16
+constant real Gengetsu_D_RiseStart=.18
+constant real Gengetsu_D_WaterScale=.26
+constant string Gengetsu_D_Silhouette="(Koptyai)_Gen_CloneFormation.mdx"
+constant string Gengetsu_D_Surface="HakkeStart2.mdx"
+constant string Gengetsu_D_EnterVoice="Gengetsu_Waterbody(D).wav"
+constant string Gengetsu_D_ExitVoice="Gengetsu_WaterbodyExit(D).wav"
+constant string Gengetsu_D_DeathVoice="Gengetsu_Death35lvl.wav"
+constant real Gengetsu_G2_DamageFactor=8.
+constant real Gengetsu_G2_StunDuration=.30
+constant integer Gengetsu_G2_PrepareTicks=20
+constant real Gengetsu_G2_DashStep=60.
+constant real Gengetsu_G2_HitScale=.62
+constant string Gengetsu_G2_Voice="Gengetsu_OilBlade(G2).wav"
+constant string Gengetsu_G2_Rush="Gengetsu_BladeRush(G2).wav"
+constant string Gengetsu_G2_HitSound="Gengetsu_BladeHit(G2).wav"
+constant string Gengetsu_G2_Blade="model (102).mdx"
+constant real Gengetsu_T2_SteamDelay=1.00
+constant real Gengetsu_T2_Radius=800.
+constant real Gengetsu_T2_DamageFactor=6.
+constant integer Gengetsu_T2_SlowTicks=60
+constant integer Gengetsu_T2_Limit=2
+constant integer Gengetsu_T2_DeathLevel=35
+constant integer Gengetsu_T2_PrepareTicks=40
+constant integer Gengetsu_T2_RuptureTick=33
+constant real Gengetsu_T2_BigScale=1.65
+constant real Gengetsu_T2_BlastScale=2.46
+constant real Gengetsu_T2_SmileScale=1.10
+constant string Gengetsu_T2_BigForm="(Koptyai)_Gen_joki_b.mdx"
+constant string Gengetsu_T2_BlastModel="(Koptyai)_Gen_JokiBlast.mdx"
+constant string Gengetsu_T2_Smile="(Koptyai)_Gen_JokiSmile.mdx"
+constant string Gengetsu_T2_Voice="Gengetsu_JokiBoom(T2).wav"
+constant string Gengetsu_T2_Growth="Gengetsu_Inflate(T2).wav"
+constant string Gengetsu_T2_Burst="Gengetsu_BurstGate(T2).wav"
+constant real Gengetsu_T_SearchRadius=800.
+constant real Gengetsu_T_Leash=600.
+constant real Gengetsu_T_AttackFactor=1.5
+constant real Gengetsu_T_Cooldown=60.
+constant integer Gengetsu_T_LifeTicks=1200
+constant real Gengetsu_T_Interval=.05
+constant real Gengetsu_T_BirthScale=1.65
+constant string Gengetsu_T_Voice="Gengetsu_Joki(T).wav"
+constant string Gengetsu_T_Formation="(Koptyai)_Gen_JokiFormation.mdx"
+constant string Gengetsu_T_Blade="model (144).mdx"
+constant real Gengetsu_T_RescueStep=1.5
+boolean Gengetsu_T_RoundRunning=true
+constant real Gengetsu_Test_CameraDistance=3000.
+constant real Gengetsu_Test_ReviveTime=10.
+hashtable Gengetsu_Test_State=null
+hashtable ScrChanHT=InitHashtable()
 boolean LANG_EN=false // язык интерфейса у локального игрока (LANG_Init, -en / -ru)
 hashtable LANG_HT=InitHashtable()
 integer LANG_N=0
@@ -2833,7 +3206,7 @@ boolean LANG_Applied=false // какой язык сейчас выставле�
 boolean LANG_Dirty=false
 rect LANG_R=null
 timer LANG_Clock=null
-constant integer LANG_CHUNKS=102
+constant integer LANG_CHUNKS=103
 integer LANG_Chunk=0
 integer LANG_LoadPhase=0
 boolean LANG_Ready=false
@@ -3726,6 +4099,419 @@ call RemoveSavedBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEWorldTimer"))
 call RemoveSavedBoolean(TSE_HT,GetHandleId(tm),StringHash("TSEEndOfRound"))
 call DestroyTimer(tm)
 endfunction
+function ScrChanActive takes unit u returns boolean
+return u!=null and LoadBoolean(HH,GetHandleId(u),StringHash("ScrChanOn"))
+endfunction
+function ScrChanEnd takes unit u,boolean issueStop returns nothing
+local integer id
+local timer t
+local integer pendOrd=0
+local integer pendKind=0
+local unit pendTgt=null
+local real pendX=0
+local real pendY=0
+local real scrAcq=0
+local boolean scrAtk=false
+if u==null or not ScrChanActive(u) then
+return
+endif
+set id=GetHandleId(u)
+set t=LoadTimerHandle(HH,id,StringHash("ScrChanTimer"))
+set pendOrd=LoadInteger(HH,id,StringHash("ScrChanPendOrd"))
+set pendKind=LoadInteger(HH,id,StringHash("ScrChanPendKind"))
+set pendTgt=LoadUnitHandle(HH,id,StringHash("ScrChanPendTgt"))
+set pendX=LoadReal(HH,id,StringHash("ScrChanPendX"))
+set pendY=LoadReal(HH,id,StringHash("ScrChanPendY"))
+if t!=null then
+set scrAcq=LoadReal(HH,GetHandleId(t),10)
+set scrAtk=LoadBoolean(HH,GetHandleId(t),12)
+endif
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanOn"))
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanCancel"))
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanSuppressStop"))
+call RemoveSavedHandle(HH,id,StringHash("ScrChanTimer"))
+call RemoveSavedInteger(HH,id,StringHash("ScrChanPendOrd"))
+call RemoveSavedInteger(HH,id,StringHash("ScrChanPendKind"))
+call RemoveSavedHandle(HH,id,StringHash("ScrChanPendTgt"))
+call RemoveSavedReal(HH,id,StringHash("ScrChanPendX"))
+call RemoveSavedReal(HH,id,StringHash("ScrChanPendY"))
+// Кастер не ставится на паузу: способности видны и нажимаемы во время канала.
+// Возвращаем только радиус автоатаки, который сами зажимали на старте.
+if scrAcq>51. and GetUnitTypeId(u)!=0 and GetUnitAcquireRange(u)<=51.001 then
+call SetUnitAcquireRange(u,scrAcq)
+endif
+if scrAtk and GetUnitTypeId(u)!=0 then
+call UnitEnableAttack(u,true,true)
+endif
+if pendOrd!=0 and GetWidgetLife(u)>0.405 and not LoadBoolean(HH,id,TARGET_ABILITY) then
+if pendKind==3 and pendTgt!=null and GetWidgetLife(pendTgt)>0.405 then
+call IssueTargetOrderById(u,pendOrd,pendTgt)
+elseif pendKind==2 then
+call IssuePointOrderById(u,pendOrd,pendX,pendY)
+else
+call IssueImmediateOrderById(u,pendOrd)
+endif
+elseif issueStop and GetWidgetLife(u)>0.405 and not LoadBoolean(HH,id,TARGET_ABILITY) then
+call IssueImmediateOrder(u,"stop")
+endif
+if t!=null then
+call FlushChildHashtable(HH,GetHandleId(t))
+call DestroyTimer(t)
+endif
+set pendTgt=null
+set t=null
+endfunction
+function ScrChanControlImmune takes unit u returns boolean
+return u!=null and (GetUnitAbilityLevel(u,'A151')>0 or GetUnitAbilityLevel(u,'A15H')>0 or GetUnitAbilityLevel(u,'A22B')>0)
+endfunction
+function ScrChanTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local real left=LoadReal(HH,id,2)
+local boolean scrStrict=LoadBoolean(HH,id,6)
+local real dx=0
+local real dy=0
+local boolean scrFrozen=false
+local boolean scrInterrupt=false
+if u==null or not ScrChanActive(u) then
+call FlushChildHashtable(HH,id)
+call DestroyTimer(t)
+set t=null
+return
+endif
+// Таймстоп не прерывает канал и не тратит его длительность: тик идёт на обычном таймере,
+// но пока кастер заморожен TSE, время канала стоит. Контроль и таргет-пауза при этом всё равно прерывают.
+set scrFrozen=TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG))
+if not scrFrozen then
+if left>0 then
+set left=left-0.05
+endif
+call SaveInteger(HH,id,9,LoadInteger(HH,id,9)+1) //ScrChanGraceAge
+endif
+set dx=GetUnitX(u)-LoadReal(HH,id,3)
+set dy=GetUnitY(u)-LoadReal(HH,id,4)
+set scrInterrupt=GetUnitTypeId(u)==0 or GetWidgetLife(u)<=0.405 or LoadBoolean(HH,GetHandleId(u),StringHash("ScrChanCancel")) or LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY) or (not scrFrozen and IsUnitPaused(u)) or (GetUnitAbilityLevel(u,'cbc5')>0 or GetUnitAbilityLevel(u,'cbc7')>0 or GetUnitAbilityLevel(u,'cbc8')>0 or GetUnitAbilityLevel(u,'cbc9')>0 or ((IsUnitStunned(u) or GetUnitAbilityLevel(u,'CBC2')>0 or GetUnitAbilityLevel(u,'cbc3')>0 or GetUnitAbilityLevel(u,'BPSE')>0 or GetUnitAbilityLevel(u,'BSTN')>0 or GetUnitAbilityLevel(u,'BNhx')>0 or GetUnitAbilityLevel(u,'Bply')>0) and not ScrChanControlImmune(u)))
+if scrInterrupt then
+call SaveInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"),2)
+call ScrChanEnd(u,false)
+elseif not scrFrozen and (round!=LoadInteger(HH,id,5) or (LoadBoolean(HH,id,8) and (not udg_B or not DU2)) or (scrStrict and (not udg_B or not DU2 or dx*dx+dy*dy>9216))) then
+call SaveInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"),2)
+call ScrChanEnd(u,false)
+elseif not scrFrozen and left>-0.5 and left<=0 then
+call SaveInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"),0)
+call ScrChanEnd(u,true)
+else
+call SaveReal(HH,id,2,left)
+endif
+set u=null
+set t=null
+endfunction
+function ScrChanStartEx takes unit u,real dur,boolean scrStrict,integer scrOrd returns nothing
+local integer id
+local timer t
+local real scrAcq
+local boolean scrAtk=false
+if u==null or dur==0 then
+return
+endif
+if ScrChanActive(u) then
+call ScrChanEnd(u,false)
+endif
+set id=GetHandleId(u)
+set t=CreateTimer()
+set scrAcq=GetUnitAcquireRange(u)
+set scrAtk=IsUnitAttackEnabled(u)
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanCancel"))
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanSuppressStop"))
+call SaveInteger(HH,id,StringHash("ScrChanEndReason"),0)
+call SaveBoolean(HH,id,StringHash("ScrChanOn"),true)
+call SaveTimerHandle(HH,id,StringHash("ScrChanTimer"),t)
+call SaveUnitHandle(HH,GetHandleId(t),1,u)
+call SaveReal(HH,GetHandleId(t),2,dur)
+call SaveReal(HH,GetHandleId(t),3,GetUnitX(u))
+call SaveReal(HH,GetHandleId(t),4,GetUnitY(u))
+call SaveInteger(HH,GetHandleId(t),5,round)
+call SaveBoolean(HH,GetHandleId(t),6,scrStrict)
+call SaveInteger(HH,GetHandleId(t),7,scrOrd)
+call SaveBoolean(HH,GetHandleId(t),8,udg_B)
+call SaveInteger(HH,GetHandleId(t),9,0) //ScrChanGraceAge
+call SaveReal(HH,GetHandleId(t),10,scrAcq)
+call SaveInteger(HH,GetHandleId(t),11,0) //ScrChanAid
+call SaveBoolean(HH,GetHandleId(t),12,scrAtk)
+// Без PauseUnit: панель способностей остаётся видимой и нажимаемой.
+// Движение/новая способность прерывают канал через ScrChanOrder, автоатаку глушит UnitEnableAttack + радиус.
+if scrAcq>51. then
+call SetUnitAcquireRange(u,51.)
+endif
+if scrAtk then
+call UnitAttackCancel(u)
+call UnitEnableAttack(u,false,true)
+endif
+call TimerStart(t,0.05,true,function ScrChanTick)
+set t=null
+endfunction
+function ScrChanMarkAid takes unit u,integer scrAid returns nothing
+local timer t
+if u!=null and ScrChanActive(u) then
+set t=LoadTimerHandle(HH,GetHandleId(u),StringHash("ScrChanTimer"))
+if t!=null then
+call SaveInteger(HH,GetHandleId(t),11,scrAid)
+endif
+set t=null
+endif
+endfunction
+function ScrChanStart takes unit u,real dur returns nothing
+call ScrChanStartEx(u,dur,true,OrderId("channel"))
+endfunction
+function ScrChanCast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer scrAid=GetSpellAbilityId()
+local integer scrLvl=GetUnitAbilityLevel(u,scrAid)
+local real scrDur=0
+local timer scrT=null
+local integer scrCurAid=0
+if scrAid=='YujE' and GetSpellTargetUnit()!=null then
+set u=null
+return
+endif
+if HaveSavedReal(ScrChanHT,scrAid,StringHash("ScrChanDur")+scrLvl) then
+set scrDur=LoadReal(ScrChanHT,scrAid,StringHash("ScrChanDur")+scrLvl)
+elseif HaveSavedReal(ScrChanHT,scrAid,StringHash("ScrChanDur")) then
+set scrDur=LoadReal(ScrChanHT,scrAid,StringHash("ScrChanDur"))
+endif
+if scrDur!=0 then
+call ScrChanStartEx(u,scrDur,false,LoadInteger(ScrChanHT,scrAid,StringHash("ScrChanOrd")))
+call ScrChanMarkAid(u,scrAid)
+elseif ScrChanActive(u) then
+// Нажата другая (неканальная) способность: старый канал прерывается.
+// Тот же aid не трогаем: ручной канал сам перезапустит себя в своём обработчике.
+set scrT=LoadTimerHandle(HH,GetHandleId(u),StringHash("ScrChanTimer"))
+if scrT!=null then
+set scrCurAid=LoadInteger(HH,GetHandleId(scrT),11)
+endif
+if scrAid!=scrCurAid then
+call SaveInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"),1)
+call ScrChanEnd(u,false)
+endif
+endif
+set scrT=null
+set u=null
+endfunction
+function ScrChanOrder takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer oid=GetIssuedOrderId()
+local integer id
+local timer t
+local integer scrAid=0
+if ScrChanActive(u) then
+if oid>=852002 and oid<=852007 then
+set u=null
+return
+endif
+if TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG)) and oid==OrderId("stop") then
+set u=null
+return
+endif
+set id=GetHandleId(u)
+set t=LoadTimerHandle(HH,id,StringHash("ScrChanTimer"))
+if t!=null then
+set scrAid=LoadInteger(HH,GetHandleId(t),11)
+if oid==LoadInteger(HH,GetHandleId(t),7) then
+set t=null
+set u=null
+return
+endif
+endif
+if oid==OrderId("stop") and LoadBoolean(HH,id,StringHash("ScrChanSuppressStop")) then
+call RemoveSavedBoolean(HH,id,StringHash("ScrChanSuppressStop"))
+set t=null
+set u=null
+return
+endif
+// Gengetsu Q/G1: ПКМ — прицеливание/поворот, а не приказ движения. Глушим движковый smart/move стопом,
+// сам каст обрабатывает мышь через sync. Нажатие способности при этом канал прерывает как обычно.
+if (scrAid=='GeQ1' or scrAid=='GeG1') and (oid==OrderId("smart") or oid==OrderId("move")) then
+call SaveBoolean(HH,id,StringHash("ScrChanSuppressStop"),true)
+call IssueImmediateOrder(u,"stop")
+set t=null
+set u=null
+return
+endif
+if t!=null and LoadInteger(HH,GetHandleId(t),9)<2 and oid==OrderId("stop") then
+set t=null
+set u=null
+return
+endif
+// Кастер не на паузе, поэтому приказ игрока выполнит сам движок: канал просто завершаем,
+// без pending-replay (он давал бы повторный каст новой способности).
+call SaveInteger(HH,id,StringHash("ScrChanEndReason"),1)
+call ScrChanEnd(u,false)
+endif
+set t=null
+set u=null
+endfunction
+function ScrChanRegInit takes nothing returns nothing
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur"),3.0)
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur")+1,3.0)
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur")+2,3.0)
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur")+3,3.0)
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur")+4,3.0)
+call SaveReal(ScrChanHT,'A008',StringHash("ScrChanDur")+5,3.0)
+call SaveInteger(ScrChanHT,'A008',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A00S',StringHash("ScrChanDur"),7.0)
+call SaveInteger(ScrChanHT,'A00S',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur"),-1.0)
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+1,-1.0)
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+2,-1.0)
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+3,-1.0)
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+4,-1.0)
+call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+5,-1.0)
+call SaveInteger(ScrChanHT,'A00Y',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A01L',StringHash("ScrChanDur"),4.0)
+call SaveInteger(ScrChanHT,'A01L',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur"),3.0)
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+1,3.0)
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+2,4.0)
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+3,5.0)
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+4,6.0)
+call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+5,7.0)
+call SaveInteger(ScrChanHT,'A08K',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A08V',StringHash("ScrChanDur"),4.5)
+call SaveInteger(ScrChanHT,'A08V',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur"),2.5)
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur")+1,2.5)
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur")+2,2.5)
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur")+3,2.5)
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur")+4,2.5)
+call SaveReal(ScrChanHT,'A0BC',StringHash("ScrChanDur")+5,2.5)
+call SaveInteger(ScrChanHT,'A0BC',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+2,3.0)
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+4,5.0)
+call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+5,6.0)
+call SaveInteger(ScrChanHT,'A0DC',StringHash("ScrChanOrd"),OrderId("channel"))
+// A0DF, A0DI are not ScrChan channels: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0G0',StringHash("ScrChanDur"),7.0)
+call SaveInteger(ScrChanHT,'A0G0',StringHash("ScrChanOrd"),OrderId("charm"))
+call SaveReal(ScrChanHT,'A0KR',StringHash("ScrChanDur"),1.05)
+call SaveInteger(ScrChanHT,'A0KR',StringHash("ScrChanOrd"),OrderId("roar"))
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+2,3.0)
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+4,5.0)
+call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+5,6.0)
+call SaveInteger(ScrChanHT,'A0QR',StringHash("ScrChanOrd"),OrderId("heal"))
+call SaveReal(ScrChanHT,'A0RJ',StringHash("ScrChanDur"),9.0)
+call SaveInteger(ScrChanHT,'A0RJ',StringHash("ScrChanOrd"),OrderId("curse"))
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur"),7.0)
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+1,7.0)
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+2,9.0)
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+3,11.0)
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+4,13.0)
+call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+5,15.0)
+call SaveInteger(ScrChanHT,'A0UK',StringHash("ScrChanOrd"),OrderId("channel"))
+// A0UQ is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0UY',StringHash("ScrChanDur"),4.0)
+call SaveInteger(ScrChanHT,'A0UY',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A0XJ',StringHash("ScrChanDur"),12.0)
+call SaveInteger(ScrChanHT,'A0XJ',StringHash("ScrChanOrd"),OrderId("root"))
+// A13X is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur"),1.0)
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+1,1.0)
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+2,1.5)
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+3,2.0)
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+4,2.5)
+call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+5,3.0)
+call SaveInteger(ScrChanHT,'A3G2',StringHash("ScrChanOrd"),OrderId("root"))
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur")+2,2.5)
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur")+3,3.0)
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur")+4,3.5)
+call SaveReal(ScrChanHT,'AKW1',StringHash("ScrChanDur")+5,4.0)
+call SaveInteger(ScrChanHT,'AKW1',StringHash("ScrChanOrd"),OrderId("channel"))
+// ASR1 is not a true channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur"),1.5)
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+1,1.5)
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+2,1.5)
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+3,1.5)
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+4,1.5)
+call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+5,1.5)
+call SaveInteger(ScrChanHT,'DMG1',StringHash("ScrChanOrd"),OrderId("acidbomb"))
+// HSF1, HSQ1 are not ScrChan channels: no ScrChan registration.
+call SaveReal(ScrChanHT,'IcE3',StringHash("ScrChanDur"),7.0)
+call SaveInteger(ScrChanHT,'IcE3',StringHash("ScrChanOrd"),OrderId("curse"))
+// IoR1 is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'JNF1',StringHash("ScrChanDur"),5.0)
+call SaveInteger(ScrChanHT,'JNF1',StringHash("ScrChanOrd"),OrderId("charm"))
+// SNW1 is not a true channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur"),4.0)
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+1,4.0)
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+2,5.0)
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+3,6.0)
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+4,7.0)
+call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+5,8.0)
+call SaveInteger(ScrChanHT,'YujE',StringHash("ScrChanOrd"),OrderId("acidbomb"))
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur"),4.0)
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur")+1,4.0)
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur")+2,4.0)
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur")+4,4.0)
+call SaveReal(ScrChanHT,'A0G2',StringHash("ScrChanDur")+5,4.0)
+call SaveInteger(ScrChanHT,'A0G2',StringHash("ScrChanOrd"),OrderId("root"))
+// A0DK is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur")+2,3.0)
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur")+4,5.0)
+call SaveReal(ScrChanHT,'A0QG',StringHash("ScrChanDur")+5,6.0)
+call SaveInteger(ScrChanHT,'A0QG',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur")+2,2.5)
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur")+3,3.0)
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur")+4,3.5)
+call SaveReal(ScrChanHT,'SiW2',StringHash("ScrChanDur")+5,4.0)
+call SaveInteger(ScrChanHT,'SiW2',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur")+2,2.0)
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur")+3,2.0)
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur")+4,2.0)
+call SaveReal(ScrChanHT,'AlbQ',StringHash("ScrChanDur")+5,2.0)
+call SaveInteger(ScrChanHT,'AlbQ',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'IcF1',StringHash("ScrChanDur"),10.0)
+call SaveReal(ScrChanHT,'IcF1',StringHash("ScrChanDur")+1,10.0)
+call SaveInteger(ScrChanHT,'IcF1',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+2,2.0)
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+3,2.0)
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+4,2.0)
+call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+5,2.0)
+call SaveInteger(ScrChanHT,'RenQ',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'BelW',StringHash("ScrChanDur"),1.0)
+call SaveInteger(ScrChanHT,'BelW',StringHash("ScrChanOrd"),OrderId("charm"))
+endfunction
+function ScrChanInit takes nothing returns nothing
+local trigger trg=CreateTrigger()
+local trigger scrCastTrg=CreateTrigger()
+call ScrChanRegInit()
+call TriggerRegisterAnyUnitEventBJ(trg,EVENT_PLAYER_UNIT_ISSUED_ORDER)
+call TriggerRegisterAnyUnitEventBJ(trg,EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER)
+call TriggerRegisterAnyUnitEventBJ(trg,EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER)
+call TriggerAddAction(trg,function ScrChanOrder)
+call TriggerRegisterAnyUnitEventBJ(scrCastTrg,EVENT_PLAYER_UNIT_SPELL_EFFECT)
+call TriggerAddAction(scrCastTrg,function ScrChanCast)
+set trg=null
+set scrCastTrg=null
+endfunction
+
 function ItemP takes item it returns player
 if not JT_Any then
 return GetItemPlayer(it)
@@ -9612,11 +10398,11 @@ function UnitRemoveAbilityTimed_ExD takes unit u,integer id,real time returns no
 endfunction
 
 
-function Sak_BuffDur takes unit u,real d returns real
+function Sak_BuffDur takes unit u,real dur returns real
     if u!=null and GetUnitTypeId(u)=='HSak' then
-        return d*0.5
+        return dur*0.5
     endif
-    return d
+    return dur
 endfunction
 
 function UnitRemoveAbilityTimedPause_ExD2 takes nothing returns nothing
@@ -9940,6 +10726,9 @@ function ShieldHPTotal takes unit hsu returns real
         set hsr=hsr+LoadReal(HH,hsi,SH_SuiShield)
     endif
     set hsr=hsr+LoadReal(HH,hsi,StringHash("DMShield"))
+if GetUnitAbilityLevel(hsu,'FrWS')>0 then
+set hsr=hsr+LoadReal(HH,hsi,StringHash("FrWS_hp"))
+endif
     return hsr
 endfunction
 // есть ли на юните любой щит (с запасом прочности или без); пассивные блоки с шансом не считаются
@@ -10250,7 +11039,7 @@ function HPB_Assign takes nothing returns nothing
         call GroupRemoveUnit(HPB_G,hpu)
         if LoadInteger(HPB_HT,GetHandleId(hpu),0)==0 and HPB_Eligible(hpu) and HPB_OnScreen(hpu) then
             // герои, их иллюзии и клоны (Наруто H14F, Тобирама H34X, Итачи H007) — геройская полоска с уровнем и засечками
-            if IsUnitType(hpu,UNIT_TYPE_HERO) or IsUnitIllusion(hpu) or GetUnitTypeId(hpu)=='H14F' or GetUnitTypeId(hpu)=='H34X' or GetUnitTypeId(hpu)=='H007' then
+            if IsUnitType(hpu,UNIT_TYPE_HERO) or IsUnitIllusion(hpu) or GetUnitTypeId(hpu)=='eGeM' or GetUnitTypeId(hpu)=='H14F' or GetUnitTypeId(hpu)=='H34X' or GetUnitTypeId(hpu)=='H007' then
                 set hps=0
                 set hpe=HPB_HN
             else
@@ -10339,7 +11128,7 @@ function HPB_Update takes nothing returns nothing
         if hpu!=null then
             // иллюзия героя: мана и щит на полоске — как у настоящего героя этого игрока (того же типа), чтобы их нельзя было отличить
             set hsrc=hpu
-            if hps<HPB_HN and IsUnitIllusion(hpu) and Hero[PId(OwnerOf(hpu))]!=null and GetUnitTypeId(Hero[PId(OwnerOf(hpu))])==GetUnitTypeId(hpu) then
+            if hps<HPB_HN and Hero[PId(OwnerOf(hpu))]!=null and ((IsUnitIllusion(hpu) and GetUnitTypeId(Hero[PId(OwnerOf(hpu))])==GetUnitTypeId(hpu)) or (GetUnitTypeId(hpu)=='eGeM' and GetUnitTypeId(Hero[PId(OwnerOf(hpu))])=='HGen')) then
                 set hsrc=Hero[PId(OwnerOf(hpu))]
             endif
             if IsUnitType(hpu,UNIT_TYPE_DEAD) or GetUnitTypeId(hpu)==0 or IsUnitHidden(hpu) or IsUnitVisible(hpu,GetLocalPlayer())==false then
@@ -10415,6 +11204,10 @@ function HPB_Update takes nothing returns nothing
                     // HP
                     set hpm=GetUnitState(hpu,UNIT_STATE_MAX_LIFE)
                     set hpw=hbw*GetWidgetLife(hpu)/hpm
+                    if GetUnitTypeId(hpu)=='eGeM' and hsrc!=hpu then
+                        set hpm=GetUnitState(hsrc,UNIT_STATE_MAX_LIFE)
+                        set hpw=hbw*GetWidgetLife(hsrc)/hpm
+                    endif
                     if hpw>hbw then
                         set hpw=hbw
                     endif
@@ -14610,6 +15403,78 @@ call SND_Add(5379,2,"Sound\\Sakuya\\Sakuya_D_Off.mp3",420)
 call SND_Add(5381,2,"Sound\\Sakuya\\Sakuya_F_Off.mp3",440)
 call SND_Add(5383,2,"Sound\\Music\\mp3Music\\Vegitto\\SpiritExcalibur.mp3",12700)
 call SND_Add(5385,2,"Sound\\Music\\mp3Music\\Vegitto\\SpiritExcalibur-jap.mp3",12700)
+call SND_Add(5387,2,"Sound\\Music\\mp3Music\\Vegitto\\SpiritExcaliburFall.mp3",12700)
+call SND_Add(5389,2,"Sound\\Music\\mp3Music\\GogetaG1.mp3",1000)
+call SND_Add(5391,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG1-jap.mp3",1000)
+call SND_Add(5393,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG_Hand.mp3",380)
+call SND_Add(5395,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG_Elbow.mp3",520)
+call SND_Add(5397,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG_Kick.mp3",640)
+call SND_Add(5399,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG_Stance.mp3",800)
+call SND_Add(5401,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG2.mp3",740)
+call SND_Add(5403,2,"Sound\\Music\\mp3Music\\Gogeta\\GogetaG2-jap.mp3",740)
+call SND_Add(5405,2,"Sound\\Frieren\\Hero_Frieren_E.mp3",1176)
+call SND_Add(5407,2,"Sound\\Frieren\\Hero_Frieren_E2.mp3",2568)
+call SND_Add(5409,2,"Sound\\Frieren\\Hero_Frieren_E3.mp3",1224)
+call SND_Add(5411,2,"Sound\\Frieren\\Hero_Frieren_F.mp3",1008)
+call SND_Add(5413,2,"Sound\\Frieren\\Hero_Frieren_F2.mp3",3024)
+call SND_Add(5415,2,"Sound\\Frieren\\Hero_Frieren_F3.mp3",2472)
+call SND_Add(5417,2,"Sound\\Frieren\\Hero_Frieren_G.mp3",1176)
+call SND_Add(5419,2,"Sound\\Frieren\\Hero_Frieren_Q1_1.mp3",1416)
+call SND_Add(5421,2,"Sound\\Frieren\\Hero_Frieren_Q1_2.mp3",1776)
+call SND_Add(5423,2,"Sound\\Frieren\\Hero_Frieren_Q2_1.mp3",1776)
+call SND_Add(5425,2,"Sound\\Frieren\\Hero_Frieren_Q2_2.mp3",672)
+call SND_Add(5427,2,"Sound\\Frieren\\Hero_Frieren_Q2_3.mp3",1464)
+call SND_Add(5429,2,"Sound\\Frieren\\Hero_Frieren_Q3_1.mp3",2472)
+call SND_Add(5431,2,"Sound\\Frieren\\Hero_Frieren_Q3_2.mp3",1560)
+call SND_Add(5433,2,"Sound\\Frieren\\Hero_Frieren_R.mp3",2784)
+call SND_Add(5435,2,"Sound\\Frieren\\Hero_Frieren_R3.mp3",3384)
+call SND_Add(5437,2,"Sound\\Frieren\\Hero_Frieren_R4.mp3",2568)
+call SND_Add(5439,2,"Sound\\Frieren\\Hero_Frieren_T1.mp3",1824)
+call SND_Add(5441,2,"Sound\\Frieren\\Hero_Frieren_T2.mp3",3144)
+call SND_Add(5443,2,"Sound\\Frieren\\Hero_Frieren_T3.mp3",1824)
+call SND_Add(5445,2,"Sound\\Frieren\\Hero_Frieren_TT1.mp3",2040)
+call SND_Add(5447,2,"Sound\\Frieren\\Hero_Frieren_TT2.mp3",2568)
+call SND_Add(5449,2,"Sound\\Frieren\\Hero_Frieren_W.mp3",1344)
+call SND_Add(5451,2,"Sound\\Frieren\\Hero_Frieren_W2.mp3",1704)
+call SND_Add(5453,2,"Sound\\Frieren\\Hero_Frieren_W3.mp3",1728)
+call SND_Add(5455,2,"Sound\\Frieren\\Hero_Frieren_W4.mp3",2160)
+call SND_Add(5457,2,"Sound\\Frieren\\Hero_Frieren_W5.mp3",1848)
+call SND_Add(5459,2,"Sound\\Frieren\\fr_f.mp3",1020)
+call SND_Add(5461,2,"Sound\\Frieren\\fr_glass.mp3",1300)
+call SND_Add(5463,2,"Voice\\Frieren_Pick1.mp3",12700)
+call SND_Add(5465,2,"Gengetsu_DragonImpact(R).wav",12700)
+call SND_Add(5467,2,"Gengetsu_WhirlpoolLoop(R).wav",12700)
+call SND_Add(5469,2,"Gengetsu_Mist(EF).wav",12700)
+call SND_Add(5471,2,"Gengetsu_HeroSelect.wav",12700)
+call SND_Add(5473,2,"Gengetsu_HandSigns(ER).wav",12700)
+call SND_Add(5475,2,"Gengetsu_Jutsu(ER).wav",12700)
+call SND_Add(5477,2,"Gengetsu_DragonBirth(R).wav",12700)
+call SND_Add(5479,2,"Gengetsu_Pistol1.wav",12700)
+call SND_Add(5481,2,"Gengetsu_Duo_Pistol.wav",12700)
+call SND_Add(5483,2,"Gengetsu_pistolsoundwater.wav",12700)
+call SND_Add(5485,2,"Gengetsu_soundwatercell.wav",12700)
+call SND_Add(5487,2,"GengetsuWaterdown.wav",12700)
+call SND_Add(5489,2,"Gengetsu_JP_03.wav",12700)
+call SND_Add(5491,2,"Gengetsu_BubbleCast(W).wav",12700)
+call SND_Add(5493,2,"Gengetsu_BubbleForm(W).wav",12700)
+call SND_Add(5495,2,"Gengetsu_BubbleLaunch(W).wav",12700)
+call SND_Add(5497,2,"Gengetsu_WaterDragon(R).wav",12700)
+call SND_Add(5499,2,"Gengetsu_Suirou(QR).wav",12700)
+call SND_Add(5501,2,"Gengetsu_pulemet.wav",12700)
+call SND_Add(5503,2,"Gengetsu_ClawGen(E).wav",12700)
+call SND_Add(5505,2,"Gengetsu_PersonalMist(F).wav",12700)
+call SND_Add(5507,2,"Gengetsu_Mirage(F).wav",12700)
+call SND_Add(5509,2,"Gengetsu_Waterbody(D).wav",12700)
+call SND_Add(5511,2,"Gengetsu_WaterbodyExit(D).wav",12700)
+call SND_Add(5513,2,"Gengetsu_Death35lvl.wav",12700)
+call SND_Add(5515,2,"Gengetsu_OilBlade(G2).wav",12700)
+call SND_Add(5517,2,"Gengetsu_BladeRush(G2).wav",12700)
+call SND_Add(5519,2,"Gengetsu_BladeHit(G2).wav",12700)
+call SND_Add(5521,2,"Gengetsu_JokiBoom(T2).wav",12700)
+call SND_Add(5523,2,"Gengetsu_Inflate(T2).wav",12700)
+call SND_Add(5525,2,"Gengetsu_BurstGate(T2).wav",12700)
+call SND_Add(5527,2,"Gengetsu_Joki(T).wav",12700)
+call SND_Add(5529,2,"Voice\\Gengetsu_HeroSelect.wav",12700)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
@@ -16503,6 +17368,157 @@ function TavSwapShow takes integer i,integer id returns nothing
     endloop
     call AddFrameText( GetFrameByName("TavernAbilityTooltipText",i), "\n\n"+GetAbilityBaseStringFieldById( id, ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(hk)+"|r)\n\n"+tx)
     call SetFrameSize( GetFrameByName("TavernAbilityTooltip",i), .26, GetFrameHeight( GetFrameByName("TavernAbilityTooltipText",i))+0.03)
+endfunction
+// Фрирен в таверне: все формы кнопок просматриваются кликом по ячейке; T — включение/выключение режима
+// (в режиме T набор меняется целиком: Q становится Q4 Killing Magic, W/R — T-формы, T — Black Hole, G — прыжок голема)
+function Frieren_TavernSet takes integer slot,integer id returns nothing
+call SaveInteger(HH,StringHash("FrTav"),slot,id)
+call TavSwapShow(slot,id)
+call ShowFrame(GetFrameByName("TavernAbility",slot),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",slot),true)
+endfunction
+function Frieren_TavernAddon takes boolean on returns nothing
+// Линия форм Q, как у Гоку: Zoltraak, Catastravia, Enhanced Zoltraak, а в режиме T еще Killing Magic.
+// Без активного T линия тоже открывается по клику на Q, просто без последней Q.
+local integer j=0
+local integer k=0
+local integer cnt=3
+local integer id=0
+local string tx=""
+if LoadBoolean(HH,StringHash("FrTav"),8) then
+set cnt=4
+endif
+call ShowFrame(GetFrameByName("TavernBarAdditionalAbilityList",0),on)
+call ShowFrame(InfoTavernText,not on)
+loop
+exitwhen j>=40
+call ShowFrame(GetFrameByName("TavernAdditionalAbilityTooltip",j),false)
+call ShowFrame(GetFrameByName("TavernAdditionalAbilityBorderOpenable",j),false)
+if on and (j==0 or j==7 or j==14 or (j==21 and cnt>3)) then
+call ShowFrame(GetFrameByName("TavernAdditionalAbility",j),true)
+else
+call ShowFrame(GetFrameByName("TavernAdditionalAbility",j),false)
+endif
+set j=j+1
+endloop
+if on then
+set j=0
+loop
+exitwhen j>=cnt
+if j==0 then
+set id='FrQ1'
+elseif j==1 then
+set id='FrB1'
+elseif j==2 then
+set id='FrC1'
+else
+set id='FrK1'
+endif
+set tx=GetAbilityBaseStringFieldById(id,ABILITY_SLF_TOOLTIP_LEARN_EXTENDED)
+if tx==null or tx=="" or tx=="Default String" then
+set tx=GetAbilityBaseStringFieldById(id,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED)
+endif
+call SetFrameTexture(GetFrameByName("TavernAdditionalAbility",j*7),GetAbilityBaseStringFieldById(id,ABILITY_SF_ICON_NORMAL),0,true)
+call SetFrameTexture(GetFrameByName("TavernAdditionalAbility",j*7),GetAbilityBaseStringFieldById(id,ABILITY_SF_ICON_NORMAL),1,true)
+call SetFrameTexture(GetFrameByName("TavernAdditionalAbility",j*7),GetAbilityBaseStringFieldById(id,ABILITY_SF_ICON_NORMAL),2,true)
+call SetFrameText(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7),"     ")
+set k=0
+loop
+call AddFrameText(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7),"|cffffcc00"+I2S(GetAbilityBaseIntegerLevelFieldById(id,ABILITY_ILF_MANA_COST,k))+"|r")
+exitwhen k>=GetAbilityBaseIntegerFieldById(id,ABILITY_IF_LEVELS)-1
+call AddFrameText(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7),"/")
+set k=k+1
+endloop
+call AddFrameText(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7),"\n\n"+GetAbilityBaseStringFieldById(id,ABILITY_SF_NAME)+", (|cffffcc00Q|r)\n\n"+tx)
+call SetFrameSize(GetFrameByName("TavernAdditionalAbilityTooltip",j*7),.26,GetFrameHeight(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7))+0.03)
+call SetFrameTextAlignment(GetFrameByName("TavernAdditionalAbilityTooltipText",j*7),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+set j=j+1
+endloop
+endif
+set tx=null
+endfunction
+function Frieren_TavernShow takes boolean on returns nothing
+local boolean qOpen=LoadBoolean(HH,StringHash("FrTav"),9)
+call SaveBoolean(HH,StringHash("FrTav"),8,on)
+if qOpen then
+call Frieren_TavernAddon(true)
+else
+call Frieren_TavernAddon(false)
+endif
+if on then
+call Frieren_TavernSet(1,'FrWT')
+call Frieren_TavernSet(3,'FrRT')
+call Frieren_TavernSet(4,'FrTB')
+call Frieren_TavernSet(6,'FrG2')
+else
+call Frieren_TavernSet(1,'FrW1')
+call Frieren_TavernSet(3,'FrR1')
+call Frieren_TavernSet(4,'FrTA')
+call Frieren_TavernSet(6,'FrG1')
+endif
+call Frieren_TavernSet(0,'FrQ1')
+call Frieren_TavernSet(2,'FrE1')
+call Frieren_TavernSet(5,'FrF1')
+call Frieren_TavernSet(7,'FrD1')
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",0),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",1),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",2),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",3),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",4),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",5),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",6),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",7),false)
+endfunction
+function Frieren_TavernClick takes integer slot returns nothing
+local integer cur=LoadInteger(HH,StringHash("FrTav"),slot)
+local boolean on=LoadBoolean(HH,StringHash("FrTav"),8)
+// Только T переключает набор на альтернативы; остальные кнопки нажатием не меняются.
+// Исключение: Q в режиме T дополнительно показывает новую Q (Killing Magic).
+if slot==4 then
+call Frieren_TavernShow(not on)
+elseif slot==0 then
+if LoadBoolean(HH,StringHash("FrTav"),9) then
+call SaveBoolean(HH,StringHash("FrTav"),9,false)
+call Frieren_TavernAddon(false)
+else
+call SaveBoolean(HH,StringHash("FrTav"),9,true)
+call Frieren_TavernAddon(true)
+endif
+endif
+endfunction
+function Gengetsu_TavernSet takes integer slot,integer id returns nothing
+call SaveInteger(HH,StringHash("GeTav"),slot,id)
+call TavSwapShow(slot,id)
+call ShowFrame(GetFrameByName("TavernAbility",slot),true)
+endfunction
+function Gengetsu_TavernShow takes boolean on returns nothing
+call SaveBoolean(HH,StringHash("GeTav"),8,on)
+call Gengetsu_TavernSet(0,'GeQ1')
+call Gengetsu_TavernSet(1,'GeW1')
+call Gengetsu_TavernSet(2,'GeE1')
+call Gengetsu_TavernSet(3,'GeR1')
+if on then
+call Gengetsu_TavernSet(4,'GeT2')
+call Gengetsu_TavernSet(6,'GeG2')
+else
+call Gengetsu_TavernSet(4,'GeT1')
+call Gengetsu_TavernSet(6,'GeG1')
+endif
+call Gengetsu_TavernSet(5,'GeF1')
+call Gengetsu_TavernSet(7,'GeD1')
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",0),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",1),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",2),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",3),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",4),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",5),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",6),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",7),false)
+endfunction
+function Gengetsu_TavernClick takes integer slot returns nothing
+if slot==4 then
+call Gengetsu_TavernShow(not LoadBoolean(HH,StringHash("GeTav"),8))
+endif
 endfunction
 function Condition_AbilityString3 takes integer id returns boolean
 if HaveSavedInteger(HH,SH_TavSwap,id) then
@@ -29045,6 +30061,8 @@ function SND_PreVoices takes nothing returns nothing
     set SND_PreN=SND_PreN+1
     set SND_Pre[SND_PreN]="Voice\\DeadMasterSummon.mp3"
     set SND_PreN=SND_PreN+1
+set SND_Pre[SND_PreN]="Voice\\Frieren_Pick1.mp3"
+set SND_PreN=SND_PreN+1
 endfunction
 // включить (on) или выключить звуки озвучки SND_Pre[i] из массива soundStr
 function SND_PreVoiceSet takes integer i,boolean on returns nothing
@@ -29531,6 +30549,12 @@ function InitVoice takes integer id returns string
 local string l__s="sdf.mp3"
 if id=='HSak' then
 return "SakuyaSummon.mp3"
+endif
+if id=='HFri' then
+return "Frieren_Pick1.mp3"
+endif
+if id=='HGen' then
+return "Gengetsu_HeroSelect.wav"
 endif
 if id=='HHom' then
 set l__s="HomuraSummon.mp3"
@@ -30467,6 +31491,8 @@ set udg_RH[143]='HHom'
 set udg_RH[144]='HIor'
 set udg_RH[145]='HGai'
 set udg_RH[146]='HSak'
+set udg_RH[147]='HFri'
+set udg_RH[148]='HGen'
 //Hit — на тест (30 окт)
 //Hit1end
 loop
@@ -30477,6 +31503,8 @@ exitwhen i>=210
         set i=i+1
 endloop
 set RH_Force[146]='HSak'
+set RH_Force[147]='HFri'
+set RH_Force[148]='HGen'
 set udg_RH2[1]="Byakuran"
 set udg_RH2[2]="Kimimaro Kaguya"
 set udg_RH2[3]="Bovino Lambo" //lambo
@@ -30628,6 +31656,8 @@ set udg_RH2[143]="Homura Akemi"
 set udg_RH2[144]="Iori Yagami"
 set udg_RH2[145]="Might Guy"
 set udg_RH2[146]="Sakuya Izayoi"
+set udg_RH2[147]="Frieren"
+set udg_RH2[148]="Gengetsu Hozuki"
 call DestroyTrigger(GetTriggeringTrigger())
 endfunction
 function InitTrig_Init takes nothing returns nothing
@@ -31013,7 +32043,9 @@ set LSP3[i]=0
 set yuji4[i]=0
 set doffyh[i]=0
 set xun[i]=0
-set inoristat[i]=0
+set inoriBonusStr[i]=0
+set inoriBonusAgi[i]=0
+set inoriBonusInt[i]=0
 set CK[i]=0
 //set textdmg[i]=CreateTextTag()
 //call SetTextTagVisibility(textdmg[i],false)
@@ -33067,6 +34099,65 @@ set mrSlot=mrSlot+1
 endloop
 set mrUnit=null
 endfunction
+//FrierenCtrlQStart
+// Ctrl+Q Фрирен: смена формы Q по кругу, перезарядка переносится на новую форму (общая).
+function Frieren_Q_CurrentForm takes unit u returns integer
+local integer form=LoadInteger(HH,GetHandleId(u),StringHash("FrQ_form"))
+if form==0 then
+return 'FrQ1'
+endif
+return form
+endfunction
+function Frieren_Q_NextForm takes unit u,integer from returns integer
+if from=='FrQ1' then
+return 'FrB1'
+elseif from=='FrB1' then
+return 'FrC1'
+elseif from=='FrC1' and LoadBoolean(HH,GetHandleId(u),StringHash("FrTmode")) and GetUnitAbilityLevel(u,'FrK1')>0 then
+return 'FrK1'
+endif
+return 'FrQ1'
+endfunction
+function Frieren_Q_NextIcon takes unit u returns string
+return GetAbilityBaseStringFieldById(Frieren_Q_NextForm(u,Frieren_Q_CurrentForm(u)),ABILITY_SF_ICON_NORMAL)
+endfunction
+function Frieren_Q_NextName takes unit u returns string
+return GetAbilityBaseStringFieldById(Frieren_Q_NextForm(u,Frieren_Q_CurrentForm(u)),ABILITY_SF_NAME)
+endfunction
+function Frieren_Q_CtrlToggle takes player controller returns nothing
+local integer slot=0
+local unit u=null
+local integer from=0
+local integer to=0
+local real cd=0
+local ability a=null
+loop
+exitwhen slot>11
+set u=Hero[slot]
+if GetUnitTypeId(u)=='HFri' and (controller==OwnerOf(u) or GetPlayerAlliance(OwnerOf(u),controller,ALLIANCE_SHARED_CONTROL)) and not IsUnitPaused(u) and GetUnitAbilityLevel(u,'FrQ1')>0 and LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==0 then
+set from=Frieren_Q_CurrentForm(u)
+set to=Frieren_Q_NextForm(u,from)
+set cd=0
+set a=GetUnitAbility(u,from)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(OwnerOf(u),from,false)
+call SetPlayerAbilityAvailable(OwnerOf(u),to,true)
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ_form"),to)
+call SetUnitAbilityLevel(u,to,GetUnitAbilityLevel(u,'FrQ1'))
+set a=GetUnitAbility(u,to)
+if a!=null and cd>0 then
+call StartAbilityCooldown(a,cd)
+call SetAbilityRemainingCooldown(a,cd)
+endif
+endif
+set slot=slot+1
+endloop
+set a=null
+set u=null
+endfunction
+//FrierenCtrlQEnd
 function Haku_QIcon takes boolean facingMode returns string
 if facingMode then
 return "ReplaceableTextures\\CommandButtons\\BTNHakuQForward.blp"
@@ -33169,6 +34260,7 @@ function ApplyAbilityMode takes player p,integer modeButton,unit modeSelected re
     endif
     if but==GetFrameByName("AbilityVarBarIcon",8) then
         call Haku_QToggle(p)
+call Frieren_Q_CtrlToggle(p)
     endif
     if but==GetFrameByName("AbilityVarBarIcon",11) then
         call Mayuri_RCycle(p)
@@ -33944,7 +35036,7 @@ endif
 endfunction
 // Случайный индекс таверны: в Single Draft — из ещё свободных вариантов игрока, иначе (и если все заняты) — любой
 function HeroBanProtected takes integer rosterType returns boolean
-    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai' or rosterType=='HSak'
+    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai' or rosterType=='HSak' or rosterType=='HFri' or rosterType=='HGen'
 endfunction
 function RosterRandomAvailable takes integer rosterPlayer,boolean rosterBan returns integer
     local integer rosterSlot=1
@@ -34472,6 +35564,18 @@ function OnButtonAddonAbility takes nothing returns nothing
             set but=null
             return
         endif
+if TavernHeroId[PId(p)]>0 and RH_Force[TavernHeroId[PId(p)]]=='HFri' and GetFrameContext(but)>=0 and GetFrameContext(but)<=7 and but==GetFrameByName("TavernAbility",GetFrameContext(but)) then
+call Frieren_TavernClick(GetFrameContext(but))
+set p=null
+set but=null
+return
+endif
+if TavernHeroId[PId(p)]>0 and RH_Force[TavernHeroId[PId(p)]]=='HGen' and GetFrameContext(but)>=0 and GetFrameContext(but)<=7 and but==GetFrameByName("TavernAbility",GetFrameContext(but)) then
+call Gengetsu_TavernClick(GetFrameContext(but))
+set p=null
+set but=null
+return
+endif
         loop
         exitwhen i>=40
         
@@ -39931,7 +41035,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "/")
                         set j=j+1
                         endloop   
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' or String2Id( scope_OnButtonSelectHero_s )=='GGG1' or String2Id( scope_OnButtonSelectHero_s )=='GeG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",5), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -39949,7 +41053,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "/")
                         set j=j+1
                         endloop                        
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' or String2Id( scope_OnButtonSelectHero_s )=='GGG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",6), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -39967,7 +41071,7 @@ function OnButtonSelectHero takes nothing returns nothing
                         call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "/")
                         set j=j+1
                         endloop                        
-                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' then
+                        if String2Id( scope_OnButtonSelectHero_s )=='A105' or String2Id( scope_OnButtonSelectHero_s )=='A0RS' or String2Id( scope_OnButtonSelectHero_s )=='A0IR' or String2Id( scope_OnButtonSelectHero_s )=='CelF' or String2Id( scope_OnButtonSelectHero_s )=='CelG' or String2Id( scope_OnButtonSelectHero_s )=='BuuG' or String2Id( scope_OnButtonSelectHero_s )=='LamF' or String2Id( scope_OnButtonSelectHero_s )=='LamG' or String2Id( scope_OnButtonSelectHero_s )=='JnD1' or String2Id( scope_OnButtonSelectHero_s )=='RsG1' or String2Id( scope_OnButtonSelectHero_s )=='SkG1' or String2Id( scope_OnButtonSelectHero_s )=='GGG1' then
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_LEARN_EXTENDED ))
                         else                  
                             call AddFrameText( GetFrameByName("TavernAbilityTooltipText",7), "\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SF_NAME )+", (|cffffcc00"+IntToChar(GetAbilityBaseIntegerFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_IF_BUTTON_HOTKEY_NORMAL ))+"|r)\n\n"+GetAbilityBaseStringFieldById( String2Id( scope_OnButtonSelectHero_s ), ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED ))
@@ -40095,6 +41199,14 @@ function OnButtonSelectHero takes nothing returns nothing
                     call ShowFrame(GetFrameByName("TavernAbility",7),false)
                 endif
             endif
+if RH_Force[GetFrameContext(but)]=='HFri' then
+call Frieren_TavernShow(false)
+elseif RH_Force[GetFrameContext(but)]=='HGen' then
+call Frieren_TavernAddon(false)
+call Gengetsu_TavernShow(false)
+else
+call Frieren_TavernAddon(false)
+endif
             set j=0
             loop
                 call SetFrameTextAlignment( GetFrameByName("TavernAbilityTooltipText",j), TEXT_JUSTIFY_LEFT, TEXT_JUSTIFY_LEFT )
@@ -43197,7 +44309,9 @@ call TavRole_Set('HHit',22)
 call TavRole_Set('HHom',83)
 call TavRole_Set('HIor',6)
 call TavRole_Set('HGai',2069)
-call TavRole_Set('HSak',279)
+call TavRole_Set('HSak',311)
+call TavRole_Set('HFri',1361)
+call TavRole_Set('HGen',3409)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -44506,6 +45620,281 @@ endif
 endfunction
 
 // Табло Фландре: заряды клонов T и время до следующего (+1 раз в 20 c)
+// Дантес: заряды Q (2 с 25 уровня) и E (2 всегда; с 25 уровня каждый восстанавливается отдельно)
+function DantesChargeMax takes unit dcU,integer dcAid returns integer
+if dcU==null or GetUnitAbilityLevel(dcU,dcAid)<=0 then
+return 0
+endif
+if dcAid=='Ad6Q' then
+if GetHeroLevel(dcU)>=25 then
+return 2
+endif
+return 1
+endif
+if dcAid=='CS01' then
+return 2
+endif
+return 0
+endfunction
+function DantesChargeKey takes integer dcAid returns integer
+if dcAid=='Ad6Q' then
+return StringHash("DantesQSpent")
+endif
+return StringHash("DantesESpent")
+endfunction
+function DantesChargeTimerKey takes integer dcAid returns integer
+if dcAid=='Ad6Q' then
+return StringHash("DantesQRechT")
+endif
+return StringHash("DantesERechT")
+endfunction
+function DantesChargesLeft takes unit dcU,integer dcAid returns integer
+local integer dcMax=DantesChargeMax(dcU,dcAid)
+local integer dcLeft=0
+if dcMax<=0 then
+return 0
+endif
+set dcLeft=dcMax-LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))
+if dcLeft<0 then
+return 0
+endif
+if dcLeft>dcMax then
+return dcMax
+endif
+return dcLeft
+endfunction
+function DantesChargeDuration takes unit dcU,integer dcAid returns real
+if dcAid=='Ad6Q' then
+return 15.
+endif
+return 28.-2.*GetUnitAbilityLevel(dcU,dcAid)
+endfunction
+function DantesChargeSetCooldown takes unit dcU,integer dcAid,real dcSec returns nothing
+local ability dcAb
+if dcU==null then
+return
+endif
+set dcAb=GetUnitAbility(dcU,dcAid)
+if dcAb!=null then
+call SetAbilityRemainingCooldown(dcAb,dcSec)
+endif
+set dcAb=null
+endfunction
+function DantesChargeRechargeRemaining takes unit dcU,integer dcAid returns real
+local timer dcTimer
+local real dcRem=0.
+if dcU==null then
+return 0.
+endif
+set dcTimer=LoadTimerHandle(HH,GetHandleId(dcU),DantesChargeTimerKey(dcAid))
+if dcTimer!=null then
+set dcRem=TimerGetRemaining(dcTimer)
+endif
+set dcTimer=null
+return dcRem
+endfunction
+function DantesChargeRechargeTick takes nothing returns nothing
+local timer dcTimer=GetExpiredTimer()
+local integer dcId=GetHandleId(dcTimer)
+local unit dcU=LoadUnitHandle(HH,dcId,0)
+local integer dcAid=LoadInteger(HH,dcId,1)
+local integer dcSpent=0
+if dcU!=null then
+set dcSpent=LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))-1
+if dcAid=='CS01' and GetHeroLevel(dcU)<25 then
+set dcSpent=0
+endif
+if dcSpent<0 then
+set dcSpent=0
+endif
+call SaveInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid),dcSpent)
+if DantesChargesLeft(dcU,dcAid)>0 then
+call DantesChargeSetCooldown(dcU,dcAid,0.)
+endif
+if dcSpent>0 then
+call TSE_TimerStart(dcTimer,DantesChargeDuration(dcU,dcAid),true,function DantesChargeRechargeTick)
+else
+call RemoveSavedHandle(HH,GetHandleId(dcU),DantesChargeTimerKey(dcAid))
+call FlushChildHashtable(HH,dcId)
+call PauseTimer(dcTimer)
+call TSE_DestroyTimer(dcTimer)
+endif
+else
+call FlushChildHashtable(HH,dcId)
+call PauseTimer(dcTimer)
+call TSE_DestroyTimer(dcTimer)
+endif
+set dcTimer=null
+set dcU=null
+endfunction
+function DantesChargeEnsureRecharge takes unit dcU,integer dcAid returns nothing
+local integer dcSpent=0
+local timer dcTimer
+if dcU==null then
+return
+endif
+set dcSpent=LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))
+if dcSpent<=0 or HaveSavedHandle(HH,GetHandleId(dcU),DantesChargeTimerKey(dcAid)) then
+return
+endif
+if dcAid=='CS01' and GetHeroLevel(dcU)<25 and dcSpent<2 then
+return
+endif
+set dcTimer=CreateTimer()
+call SaveTimerHandle(HH,GetHandleId(dcU),DantesChargeTimerKey(dcAid),dcTimer)
+call SaveUnitHandle(HH,GetHandleId(dcTimer),0,dcU)
+call SaveInteger(HH,GetHandleId(dcTimer),1,dcAid)
+call TSE_TimerStart(dcTimer,DantesChargeDuration(dcU,dcAid),true,function DantesChargeRechargeTick)
+set dcTimer=null
+endfunction
+function DantesChargeSpend takes unit dcU,integer dcAid returns integer
+local integer dcMax=0
+local integer dcSpent=0
+if dcU==null then
+return 0
+endif
+set dcMax=DantesChargeMax(dcU,dcAid)
+if dcMax<=0 then
+return 0
+endif
+set dcSpent=LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))+1
+if dcSpent>dcMax then
+set dcSpent=dcMax
+endif
+call SaveInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid),dcSpent)
+call DantesChargeEnsureRecharge(dcU,dcAid)
+return DantesChargesLeft(dcU,dcAid)
+endfunction
+function DantesQRefreshTick takes nothing returns nothing
+local timer dcTimer=GetExpiredTimer()
+local integer dcId=GetHandleId(dcTimer)
+local unit dcU=LoadUnitHandle(HH,dcId,0)
+if dcU!=null then
+call RemoveSavedHandle(HH,GetHandleId(dcU),StringHash("DantesQRefreshT"))
+if DantesChargesLeft(dcU,'Ad6Q')>0 then
+call DantesChargeSetCooldown(dcU,'Ad6Q',0.)
+endif
+endif
+call FlushChildHashtable(HH,dcId)
+call PauseTimer(dcTimer)
+call TSE_DestroyTimer(dcTimer)
+set dcTimer=null
+set dcU=null
+endfunction
+function DantesQChargeSpend takes unit dcU returns nothing
+local integer dcLeft=0
+local timer dcTimer
+if dcU==null then
+return
+endif
+set dcLeft=DantesChargeSpend(dcU,'Ad6Q')
+if dcLeft>0 and not HaveSavedHandle(HH,GetHandleId(dcU),StringHash("DantesQRefreshT")) then
+set dcTimer=CreateTimer()
+call SaveTimerHandle(HH,GetHandleId(dcU),StringHash("DantesQRefreshT"),dcTimer)
+call SaveUnitHandle(HH,GetHandleId(dcTimer),0,dcU)
+call TSE_TimerStart(dcTimer,0.55,false,function DantesQRefreshTick)
+set dcTimer=null
+endif
+endfunction
+function DantesChargeClearTimer takes unit dcU,integer dcKey returns nothing
+local timer dcTimer
+if dcU==null then
+return
+endif
+set dcTimer=LoadTimerHandle(HH,GetHandleId(dcU),dcKey)
+if dcTimer!=null then
+call FlushChildHashtable(HH,GetHandleId(dcTimer))
+call PauseTimer(dcTimer)
+call TSE_DestroyTimer(dcTimer)
+call RemoveSavedHandle(HH,GetHandleId(dcU),dcKey)
+endif
+set dcTimer=null
+endfunction
+function DantesChargeReset takes unit dcU returns nothing
+if dcU==null then
+return
+endif
+call DantesChargeClearTimer(dcU,DantesChargeTimerKey('Ad6Q'))
+call DantesChargeClearTimer(dcU,DantesChargeTimerKey('CS01'))
+call DantesChargeClearTimer(dcU,StringHash("DantesQRefreshT"))
+call SaveInteger(HH,GetHandleId(dcU),DantesChargeKey('Ad6Q'),0)
+call SaveInteger(HH,GetHandleId(dcU),DantesChargeKey('CS01'),0)
+endfunction
+function DantesChargeEnsureState takes unit dcU returns nothing
+local integer dcMax=0
+local integer dcSeen=0
+local ability dcAb
+if dcU==null then
+return
+endif
+call DantesChargeEnsureRecharge(dcU,'Ad6Q')
+call DantesChargeEnsureRecharge(dcU,'CS01')
+// Не сбрасываем перезарядку Q каждый тик шаров: повторный SetAbilityRemainingCooldown срывает прицеливание и квиккаст.
+// Обычный второй заряд открывает DantesQRefreshTick, а здесь обрабатываем только рост максимума зарядов на 25 уровне.
+set dcMax=DantesChargeMax(dcU,'Ad6Q')
+set dcSeen=LoadInteger(HH,GetHandleId(dcU),StringHash("DantesQMaxSeen"))
+if dcMax!=dcSeen then
+call SaveInteger(HH,GetHandleId(dcU),StringHash("DantesQMaxSeen"),dcMax)
+if dcSeen>0 and dcMax>dcSeen and DantesChargesLeft(dcU,'Ad6Q')>0 and not HaveSavedHandle(HH,GetHandleId(dcU),StringHash("DantesQRefreshT")) then
+set dcAb=GetUnitAbility(dcU,'Ad6Q')
+if dcAb!=null and GetAbilityRemainingCooldown(dcAb)>0. then
+call SetAbilityRemainingCooldown(dcAb,0.)
+endif
+endif
+endif
+set dcAb=null
+endfunction
+// Табло Дантеса: заряды Q и E и время до следующего заряда, видно союзникам, выделившим Дантеса
+function DantesBoard2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local integer ip=LoadInteger(HH,id,0)
+local unit u=Hero[ip]
+local string str=""
+local real nx=0.
+if u!=null and (GetUnitTypeId(u)=='Ho0Z' or GetUnitTypeId(u)=='Ho0M') then
+if IsUnitSelected(u,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),OwnerOf(u)) then
+if DantesChargeMax(u,'Ad6Q')>0 then
+set str="|c00FF8040Q|r: "+I2S(DantesChargesLeft(u,'Ad6Q'))+"/"+I2S(DantesChargeMax(u,'Ad6Q'))
+set nx=DantesChargeRechargeRemaining(u,'Ad6Q')
+if nx>0. then
+set str=str+" (+1 in "+I2S(R2I(nx+0.99))+" s)"
+endif
+endif
+if DantesChargeMax(u,'CS01')>0 then
+if str!="" then
+set str=str+"   "
+endif
+set str=str+"|c0040C8FFE|r: "+I2S(DantesChargesLeft(u,'CS01'))+"/"+I2S(DantesChargeMax(u,'CS01'))
+set nx=DantesChargeRechargeRemaining(u,'CS01')
+if nx>0. then
+set str=str+" (+1 in "+I2S(R2I(nx+0.99))+" s)"
+endif
+endif
+if str!="" then
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0),str)
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
+call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+0.016)
+call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+else
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0)," ")
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),false)
+endif
+endif
+else
+if u!=null and IsUnitSelected(u,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),OwnerOf(u)) then
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0)," ")
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),false)
+endif
+call SaveInteger(HH,ip,StringHash("DantesBoard"),0)
+call RemoveSavedInteger(HH,ip,StringHash("DantesBoard"))
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(HH,id)
+endif
+set u=null
+set t=null
+endfunction
 function FlaDBoard2 takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
@@ -44611,6 +46000,78 @@ set u=null
 set t=null
 endfunction
 
+// Круглые индикаторы зарядов Дантеса с иконками способностей: слева Q, справа E; видят только Дантес и его союзники, потраченный заряд тусклый
+function DantesOrbTick takes nothing returns nothing
+local timer dcTimer=GetExpiredTimer()
+local integer dcId=GetHandleId(dcTimer)
+local integer dcIp=LoadInteger(HH,dcId,0)
+local unit dcU=Hero[dcIp]
+local integer dcQMax=0
+local integer dcQLeft=0
+local integer dcEMax=0
+local integer dcELeft=0
+local integer dcK=0
+local integer dcA=0
+local effect dcFx
+local boolean dcShow=false
+local real dcX=0.
+local real dcY=0.
+local real dcZ=0.
+local real dcOx=0.
+if dcU==null or (GetUnitTypeId(dcU)!='Ho0Z' and GetUnitTypeId(dcU)!='Ho0M') then
+loop
+exitwhen dcK>3
+call DestroyEffect(LoadEffectHandle(HH,dcId,1+dcK))
+set dcK=dcK+1
+endloop
+call SaveInteger(HH,dcIp,StringHash("DantesOrbs"),0)
+call PauseTimer(dcTimer)
+call TSE_DestroyTimer(dcTimer)
+call FlushChildHashtable(HH,dcId)
+set dcTimer=null
+set dcU=null
+return
+endif
+call DantesChargeEnsureState(dcU)
+set dcQMax=DantesChargeMax(dcU,'Ad6Q')
+set dcQLeft=DantesChargesLeft(dcU,'Ad6Q')
+set dcEMax=DantesChargeMax(dcU,'CS01')
+set dcELeft=DantesChargesLeft(dcU,'CS01')
+set dcShow=ViewAlly(OwnerOf(dcU)) and UnitIsAlive(dcU) and not IsUnitHidden(dcU)
+set dcX=GetUnitX(dcU)
+set dcY=GetUnitY(dcU)
+set dcZ=GetUnitZ(dcU)+RMaxBJ(300.,GetUnitOverheadOffset(dcU)+140.)
+loop
+exitwhen dcK>3
+set dcFx=LoadEffectHandle(HH,dcId,1+dcK)
+set dcA=0
+if dcK<2 then
+if dcQMax==1 then
+set dcOx=-60.
+else
+set dcOx=-90.+60.*dcK
+endif
+if dcShow and dcK<dcQLeft then
+set dcA=255
+elseif dcShow and dcK<dcQMax then
+set dcA=70
+endif
+else
+set dcOx=30.+60.*(dcK-2)
+if dcShow and dcK-2<dcELeft then
+set dcA=255
+elseif dcShow and dcK-2<dcEMax then
+set dcA=70
+endif
+endif
+call SetSpecialEffectPositionWithZ(dcFx,dcX+dcOx,dcY,dcZ)
+call SetSpecialEffectAlpha(dcFx,dcA)
+set dcK=dcK+1
+endloop
+set dcFx=null
+set dcTimer=null
+set dcU=null
+endfunction
 function SinonAmmo_Periodic takes nothing returns nothing
 	local integer id = GetHandleId(GetExpiredTimer())
     local integer ip_target = LoadInteger(HH, id, 0)
@@ -45711,6 +47172,32 @@ if GetUnitTypeId(u)=='HFla' then
         call TSE_TimerStart(cjlocgn_00000000,0.03,true,function FlaOrbTick)
         set cjlocgn_00000000=null
     endif
+endif
+if GetUnitTypeId(u)=='Ho0Z' or GetUnitTypeId(u)=='Ho0M' then
+if LoadInteger(HH,ip,StringHash("DantesBoard"))!=1 then
+set cjlocgn_00000000=CreateTimer()
+call SaveInteger(HH,GetHandleId(cjlocgn_00000000),0,ip)
+call SaveInteger(HH,ip,StringHash("DantesBoard"),1)
+call TSE_TimerStart(cjlocgn_00000000,0.2,true,function DantesBoard2)
+set cjlocgn_00000000=null
+endif
+endif
+if GetUnitTypeId(u)=='Ho0Z' then
+if LoadInteger(HH,ip,StringHash("DantesOrbs"))!=1 then
+set cjlocgn_00000000=CreateTimer()
+call SaveInteger(HH,GetHandleId(cjlocgn_00000000),0,ip)
+call SaveInteger(HH,ip,StringHash("DantesOrbs"),1)
+call SaveEffectHandle(HH,GetHandleId(cjlocgn_00000000),1,AddSpecialEffect("war3mapImported\\DantesQOrb.mdx",GetUnitX(u),GetUnitY(u)))
+call SaveEffectHandle(HH,GetHandleId(cjlocgn_00000000),2,AddSpecialEffect("war3mapImported\\DantesQOrb.mdx",GetUnitX(u),GetUnitY(u)))
+call SaveEffectHandle(HH,GetHandleId(cjlocgn_00000000),3,AddSpecialEffect("war3mapImported\\DantesEOrb.mdx",GetUnitX(u),GetUnitY(u)))
+call SaveEffectHandle(HH,GetHandleId(cjlocgn_00000000),4,AddSpecialEffect("war3mapImported\\DantesEOrb.mdx",GetUnitX(u),GetUnitY(u)))
+call SetSpecialEffectScale(LoadEffectHandle(HH,GetHandleId(cjlocgn_00000000),1),.8)
+call SetSpecialEffectScale(LoadEffectHandle(HH,GetHandleId(cjlocgn_00000000),2),.8)
+call SetSpecialEffectScale(LoadEffectHandle(HH,GetHandleId(cjlocgn_00000000),3),.8)
+call SetSpecialEffectScale(LoadEffectHandle(HH,GetHandleId(cjlocgn_00000000),4),.8)
+call TSE_TimerStart(cjlocgn_00000000,0.03,true,function DantesOrbTick)
+set cjlocgn_00000000=null
+endif
 endif
 if GetUnitTypeId(u)=='H04T' then        // Sinon Ammo Indicator
     call SinonAmmo_Create(u)
@@ -50962,6 +52449,39 @@ set EffectID[1570]="Others\\Effect_A (3).mdx"
 set EffectID[2217]="Others\\Effect_C (17).mdx"
 set EffectID[2220]="Others\\Effect_C (20).mdx"
 set EffectID[2251]="Others\\Effect_C (51).mdx"
+//Frieren3Start
+set EffectID[2974]="Frieren\\wos_frieren_sign.mdl"
+set EffectID[2979]="Frieren\\wos_ulqashar.mdl"
+set EffectID[2981]="Frieren\\wos_by_wood_bashenan_juqi_2_2.mdl"
+set EffectID[2982]="Frieren\\wos_1baozha_90.mdl"
+set EffectID[2983]="Frieren\\wos_cf2.mdl"
+set EffectID[2985]="Frieren\\wos_LD2209_157.mdl"
+set EffectID[2986]="Frieren\\wos_T_dustgaraa2.mdl"
+set EffectID[2987]="Frieren\\wos_BY_Wood_Eff_Ord_YeYe_Eat_DiBanZhaKai2.mdl"
+set EffectID[2996]="Frieren\\wos_blpball.mdl"
+set EffectID[2997]="Frieren\\wos_lztx26.mdl"
+set EffectID[2998]="Frieren\\wos_SisTNld.mdl"
+set EffectID[2999]="Frieren\\wos_tentacles.mdl"
+set EffectID[2980]="Frieren\\wos_whitering.mdl"
+set EffectID[2984]="Frieren\\wos_Mikoto_DustRush01.mdl"
+set EffectID[2988]="Frieren\\wos_yc_firebeam2.mdl"
+set EffectID[2990]="Frieren\\wos_tx033_5.mdl"
+set EffectID[2995]="Frieren\\wos_YC_Shockwave_b.mdl"
+set EffectID[2989]="Frieren\\wos_[1]AtomicThunder.mdl"
+set EffectID[3001]="Frieren\\wos_afbcoyrighthdcec.mdl"
+set EffectID[3002]="Frieren\\wos_Naruto_Effect_DaiTu_ShenWei.mdl"
+set EffectID[3003]="Frieren\\wos_Satsu-RSFX-10.mdl"
+set EffectID[3004]="Frieren\\wos_PurpleShine.mdl"
+set EffectID[3005]="Frieren\\wos_PurpleExplosion.mdl"
+set EffectID[3010]="Frieren\\wos_es69.mdl"
+set EffectID[3011]="Frieren\\wos_cf2.mdl"
+set EffectID[3012]="Frieren\\wos_aurapartblue.mdl"
+set EffectID[3013]="Frieren\\wos_vfx_patchouli_quietmoon2a4.mdl"
+set EffectID[3020]="Frieren\\wos_madara-huitu-11.mdl"
+set EffectID[3021]="Frieren\\wos_YC_Shockwave_b_red.mdl"
+set EffectID[3022]="Frieren\\wos_ZarakiWCrack1.mdl"
+set EffectID[3023]="Frieren\\wos_YC_CrossFlashred.mdl"
+//Frieren3End
 //DeadMaster4end
 
 
@@ -52172,6 +53692,17 @@ call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),LoadBoolean(HH,GetHandle
 call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))+.03)
 call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))*.5+.02)
 endif
+if GetUnitTypeId(krsel)=='HFri' and GetUnitAbilityLevel(krsel,'FrQ1')>0 and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
+call ShowFrame(GetFrameByName("AbilityVarBarIcon",8),true)
+set krs=Frieren_Q_NextIcon(krsel)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,0,true)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,1,true)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,2,true)
+call SetFrameText(GetFrameByName("AbilityVarBarTooltipText",8),Lng("Ctrl+Q: сменить форму Q на "+Frieren_Q_NextName(krsel),"Ctrl+Q: switch Q form to "+Frieren_Q_NextName(krsel)))
+call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),LoadBoolean(HH,GetHandleId(GetFrameByName("AbilityVarBarIcon",8)),BUTTONHOVER))
+call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))+.03)
+call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))*.5+.02)
+endif
 if GetUnitTypeId(krsel)=='H01L' and GetUnitAbilityLevel(krsel,'A0CX')>0 and IsUnitAbilityVisible(krsel,'A0CX') and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
 call ShowFrame(GetFrameByName("AbilityVarBarIcon",11),true)
 set krs=Mayuri_RIcon(LoadInteger(HH,GetHandleId(krsel),StringHash("MayuriRMode")))
@@ -52698,6 +54229,8 @@ if cmb!=true then
         call IH('HIor',u,"ReplaceableTextures\\CommandButtons\\BTNIoriIcon.blp")
         call IH('HGai',u,"ReplaceableTextures\\CommandButtons\\BTNGuyHero.blp")
         call IH('HSak',u,"ReplaceableTextures\\CommandButtons\\BTNSakuyaHero.blp")
+call IH('HFri',u,"ReplaceableTextures\\CommandButtons\\BTNFrierenIcon.blp")
+call IH('HGen',u,"ReplaceableTextures\\CommandButtons\\BTNGengetsu_icon.blp")
         if GetUnitTypeId(u)=='HGai' then
             call ExecuteFunc("Guy_Preload")
         endif
@@ -54100,6 +55633,10 @@ if (GetUnitAbilityLevel(target,'AccG')>0 and GetRandomInt(0,100)<20) or GetUnitA
     set haveShield=true
     endif
 
+//Фрирен W / купол TW
+if GetUnitAbilityLevel(target,'FrWS')>0 or LoadInteger(HH,GetHandleId(target),StringHash("FrWF_tok"))!=0 then
+set haveShield=true
+endif
 endif
 if haveShield==true then
     call SaveBoolean(HH,GetHandleId(target),'dmb+',true)
@@ -58990,6 +60527,7 @@ function Trig_test_Actions takes nothing returns nothing
     local integer GrX=0
     local integer GrY=0
     set udg_test=true
+
     call DisplayTextToPlayer(GetLocalPlayer(),0,0,"TEST MODE ON")
     // панель героев вверху (и кнопка цвета полосок HP) — если ещё не создана выбором режима
     call HeroBarInit()
@@ -64817,7 +66355,7 @@ return 500.
 elseif id=='A0UK' then // Inori W: PrettySongCast2
 return 1700.
 elseif id=='A0UQ' then // Inori T: UltimateSongCast2
-return 2500.
+return 2250.
 elseif id=='A0UY' then // Killua T: StaticFieldCast2
 return 350.
 elseif id=='A1DJ' or id=='A1HW' or id=='A0JB' then // Shielder Q / Enkidu Q / Tousen T
@@ -65160,7 +66698,7 @@ call CBS_RngSet('Ao52',2500.,225.,1)
 call CBS_RngSet('Ao55',0.,500.,0)
 call CBS_RngSet('Ao67',0.,900.,2)
 call CBS_RngSet('Ao6W',3000.,600.,0)
-call CBS_RngSet('Ad6Q',2500.,0.,0)
+call CBS_RngSet('Ad6Q',2500.,160.,1)
 call CBS_RngSet('Ad8M',900.,500.,0)
 call CBS_RngSet('Ad9R',1100.,0.,0)
 call CBS_RngSet('Ad8T',900.,700.,0)
@@ -65301,6 +66839,43 @@ call CBS_RngSet('SkE1',900.,0.,0)
 call CBS_RngSet('SkR1',0.,1125.,2)
 call CBS_RngSet('SkT1',0.,1500.,2)
 call CBS_RngSet('SkT2',900.,0.,0)
+call CBS_RngSet('FrQ1',2000.,330.,1)
+call CBS_RngSet('FrB1',1200.,0.,0)
+call CBS_RngSet('FrC1',1000.,675.,0)
+call CBS_RngSet('FrK1',3000.,430.,1)
+call CBS_RngSet('FrW1',1000.,0.,0)
+call CBS_RngLv('FrW1',1,1100.,0.)
+call CBS_RngLv('FrW1',2,1200.,0.)
+call CBS_RngLv('FrW1',3,1300.,0.)
+call CBS_RngLv('FrW1',4,1400.,0.)
+call CBS_RngSet('FrWT',1000.,400.,0)
+call CBS_RngSet('FrE1',2000.,400.,0)
+call CBS_RngSet('FrR1',1250.,650.,0)
+call CBS_RngSet('FrTA',0.,750.,2)
+call CBS_RngSet('FrTB',2400.,450.,0)
+call CBS_RngSet('FrTD',0.,450.,0)
+call CBS_RngSet('FrD1',1000.,400.,0)
+call CBS_RngSet('FrG1',1000.,0.,0)
+call CBS_RngSet('FrG2',1500.,550.,0)
+call CBS_RngSet('FrF1',2000.,0.,0)
+call CBS_RngSet('FrQ2',2000.,330.,1)
+call CBS_RngSet('FrQ3',2000.,165.,1)
+call CBS_RngSet('FrQ4',2000.,165.,1)
+call CBS_RngSet('FrQ5',2000.,165.,1)
+call CBS_RngSet('FrE2',2000.,400.,0)
+call CBS_RngSet('FrRT',1250.,650.,0)
+call CBS_RngSet('FrD2',1000.,550.,0)
+call CBS_RngSet('FrF2',2000.,0.,0)
+call CBS_RngSet('GeQ1',1000.,75.,1)
+call CBS_RngSet('GeW1',1500.,500.,0)
+call CBS_RngSet('GeE1',1000.,1200.,0)
+call CBS_RngSet('GeR1',1500.,500.,0)
+call CBS_RngSet('GeG1',2000.,0.,1)
+call CBS_RngSet('GeD1',0.,400.,2)
+call CBS_RngSet('GeF1',0.,450.,2)
+call CBS_RngSet('GeT1',0.,800.,2)
+call CBS_RngSet('GeT2',0.,800.,2)
+call CBS_RngSet('GeG2',1000.,0.,0)
 call CBS_RngLv('A02X',3,0.,0.)
 call CBS_RngLv('A02Q',1,800.,0.)
 call CBS_RngLv('A02Q',2,900.,0.)
@@ -65767,6 +67342,7 @@ call CBS_RngSet('A2FF',1050.,650.,0)
 call CBS_RngSet('A0P7',4500.,600.,1)
 call CBS_RngSet('A0P6',700.,0.,0)
 call CBS_RngSet('A0P5',1600.,0.,0)
+call CBS_RngSet('GGG1',350.,0.,0)
 call CBS_RngSet('A1PA',4000.,300.,1)
 call CBS_RngSet('A0PG',1100.,0.,0)
 call CBS_RngSet('A0PF',3250.,180.,1)
@@ -66260,6 +67836,7 @@ endfunction
 function CBS_RangeTick takes nothing returns nothing
 local integer playerIndex=CBS_Me(PId(GetLocalPlayer()))
 local unit selectedHero=null
+local unit rangeUnit=null
 local timer finalFlashCharge=null
 local integer finalFlashChargeId
 local integer slot=-1
@@ -67124,6 +68701,78 @@ set CBS_RangeRecent=0
 set CBS_RangeRecentTicks=0
 endif
 // Reuse the attack ring for the shortest travel radius when a spell shows an interval.
+// Frieren range geometry: кольца по факту способности, а не по полям таблицы
+if id=='FrE1' then
+// луч до выбранной точки (макс. 2000), ширина 350, взрыв 400 в конце луча
+set reach=2000.
+set nearWidth=175.
+set farWidth=175.
+set area=400.
+set finalFlashRadius=0.
+if aiming and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+set areaAlongHeading=RMinBJ(2000.,SR(x,y,GetMouseWorldX(),GetMouseWorldY()))
+else
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+set areaAlongHeading=2000.
+endif
+set areaX=x+areaAlongHeading*Cos(angle)
+set areaY=y+areaAlongHeading*Sin(angle)
+elseif id=='FrTB' then
+// шар летит 2400, засасывает в радиусе 380, взрыв 450 в конце пути
+set reach=2400.
+set nearWidth=380.
+set farWidth=380.
+set area=450.
+set finalFlashRadius=0.
+if aiming and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+else
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+endif
+set areaX=x+2400.*Cos(angle)
+set areaY=y+2400.*Sin(angle)
+elseif id=='FrTD' then
+// подрыв: радиус 450 вокруг текущего центра чёрной дыры
+set reach=0.
+set nearWidth=0.
+set farWidth=0.
+set finalFlashRadius=0.
+set finalFlashCharge=LoadTimerHandle(HH,GetHandleId(selectedHero),StringHash("FrT2"))
+if finalFlashCharge!=null then
+set area=450.
+set areaX=LoadReal(HH,GetHandleId(finalFlashCharge),8)
+set areaY=LoadReal(HH,GetHandleId(finalFlashCharge),9)
+else
+set area=0.
+endif
+elseif id=='FrG2' then
+// прыжок считается от голема: дальность 1500 от него, приземление 550
+set rangeUnit=LoadUnitHandle(HH,GetHandleId(selectedHero),StringHash("FrGolem"))
+if rangeUnit!=null and GetUnitTypeId(rangeUnit)!=0 and UnitIsAlive(rangeUnit) then
+set x=GetUnitX(rangeUnit)
+set y=GetUnitY(rangeUnit)
+set reach=1500.
+set area=550.
+set nearWidth=0.
+set farWidth=0.
+set castOrAttack=0.
+set minReach=0.
+if aiming and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+set areaAlongHeading=RMinBJ(1500.,SR(x,y,GetMouseWorldX(),GetMouseWorldY()))
+else
+set angle=GetUnitFacing(rangeUnit)*bj_DEGTORAD
+set areaAlongHeading=1500.
+endif
+set areaX=x+areaAlongHeading*Cos(angle)
+set areaY=y+areaAlongHeading*Sin(angle)
+else
+set reach=0.
+set area=0.
+endif
+endif
+set rangeUnit=null
 if CBS_RangeOpt then
 call CBS_RangeDraw(0,RMaxBJ(castOrAttack,minReach),x,y)
 call CBS_RangeDraw(1,reach,x,y)
@@ -68761,6 +70410,8 @@ if cbP>9 or Hero[cbP]==null then
 return
 endif
 set cbU=Hero[cbP]
+// Канал не завершаем заранее: если квиккаст не пройдёт (кулдаун/мана/невидимость), канал не должен сгорать.
+// Реальный приказ прервёт канал через ScrChanOrder.
 if HomuraIsQ(cbId) then
 if GetUnitTypeId(cbU)!='HHom' then
 set cbU=null
@@ -71811,6 +73462,9 @@ exitwhen i>=10
         //aizen4end
 
         set DantesData=0
+if GetUnitTypeId(Hero[i])=='Ho0Z' or GetUnitTypeId(Hero[i])=='Ho0M' then
+call DantesChargeReset(Hero[i])
+endif
         call SaveInteger(HH,GetHandleId(Hero[i]),SH_VegetaDeath,1)
         call SaveBoolean(HH,GetHandleId(Hero[i]),DoflaTHash,false)
         call SaveInteger(HH, GetHandleId(Hero[i]), SH_GaeDeargP_CD, 1)
@@ -78130,7 +79784,7 @@ if (not((GetUnitAbilityLevel(u,'A0IH')==0 and GetUnitAbilityLevel(c,'A0IH')==0) 
 //call SetEventDamage(0.05)
 set nb=0
 endif
-if not ReverseBlocked(u) and ((GetUnitAbilityLevel(u,'A14J')>0  and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'A24J')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'A34J')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'JNQ2')>0 and CurrentEventAttack and SquareRootUnit(c,u)<350) or (GetUnitAbilityLevel(u,'JNE2')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'ADG2')>0 and (nb>100 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'GrGs')>0 and (nb>200 or CurrentEventAttack))) then
+if not ReverseBlocked(u) and ((GetUnitAbilityLevel(u,'A14J')>0  and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'A24J')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'A34J')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'JNQ2')>0 and CurrentEventAttack and SquareRootUnit(c,u)<350) or (GetUnitAbilityLevel(u,'GGG2')>0 and CurrentEventAttack and SquareRootUnit(c,u)<350) or (GetUnitAbilityLevel(u,'JNE2')>0 and (nb>200 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'ADG2')>0 and (nb>100 or CurrentEventAttack)) or (GetUnitAbilityLevel(u,'GrGs')>0 and (nb>200 or CurrentEventAttack))) then
     if GetUnitAbilityLevel(u,'A34J')>0 then
         if GetHeroLevel(u)>=35 and LoadBoolean(HH,PH(damagedPlayer),MUIAvailableHash)==false then
             call SaveInteger(HH,PH(damagedPlayer),MUIDodgeCountHash,LoadInteger(HH,PH(damagedPlayer),MUIDodgeCountHash)+1)
@@ -78751,6 +80405,35 @@ if nb>0 and duid=='HSui' and Sui_ShieldTake(u,c,nb) then
 set nb=0
 endif
 //Suigintou1end
+//FrierenHooksStart
+// Фрирен на каменном големе: 35% урона по ней получает голем (Frieren_G_ShareExec)
+if nb>0 and GetUnitTypeId(u)=='HFri' and LoadBoolean(HH,uid,StringHash("FrRide")) then
+call SaveUnitHandle(HH,0,StringHash("FrShareU"),u)
+call SaveReal(HH,0,StringHash("FrShareA"),nb*0.35)
+set nb=nb*0.65
+call ExecuteFunc("Frieren_G_ShareExec")
+endif
+// Полный купол Фрирен TW на цели: урон полностью блокируется
+if nb>0 and LoadInteger(HH,uid,StringHash("FrWF_tok"))!=0 then
+set nb=0
+endif
+// Щит Фрирен W: поглощает урон прочностью FrWS_hp, направление удара — для эффекта щита
+if nb>0 and GetUnitAbilityLevel(u,'FrWS')>0 then
+if c!=null and c!=u and (GetUnitX(c)-GetUnitX(u))*(GetUnitX(c)-GetUnitX(u))+(GetUnitY(c)-GetUnitY(u))*(GetUnitY(c)-GetUnitY(u))>2500 then
+call SaveReal(HH,uid,StringHash("FrWS_ang"),Atan2(GetUnitY(c)-GetUnitY(u),GetUnitX(c)-GetUnitX(u)))
+call SaveBoolean(HH,uid,StringHash("FrWS_hit"),true)
+endif
+set r=RMinBJ(nb,LoadReal(HH,uid,StringHash("FrWS_hp")))
+if r>0 then
+call SaveReal(HH,uid,StringHash("FrWS_hp"),LoadReal(HH,uid,StringHash("FrWS_hp"))-r)
+call ShieldIndicatorFunction(c,u,r)
+set nb=nb-r
+if LoadReal(HH,uid,StringHash("FrWS_hp"))<=0 then
+call SafeRemoveUnitAbility(u,'FrWS')
+endif
+endif
+endif
+//FrierenHooksEnd
         set r=LoadReal(h,uid,SH_mantello)
         if nb>0 and GetUnitAbilityLevel(u,'B00C')>0 and r>0 then
             call SaveReal(h,uid,SH_mantello,r-b)
@@ -82343,6 +84026,9 @@ if GetUnitAbilityLevel(u,'A1DG')>=1 then                  // Щит Шилдер
 endif
 if GetUnitAbilityLevel(u,'A10G')>=1 then                  // Щит Луизы
     call UnitRemoveAbility(u, 'A10G')
+endif
+if GetUnitAbilityLevel(u,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(u,'FrWS')
 endif
 if GetUnitAbilityLevel(u, 'A2DF')>0 then                      // Щит Броли
     call SaveReal(h,idu,SH_BroEtime,9)
@@ -86236,7 +87922,7 @@ local real dmg=GetHeroStr(u,true)*0.5
 if GetUnitAbilityLevel(u,'LamS')>0 then
 set dmg=1.45*dmg
 endif
-if TSE_CasterOrder(u)==OrderId("channel")then
+if ScrChanActive(u)then
 call GroupEnumUnitsInRange(G,x,y,500,Base)
 call UnitApplyTimedLife(CreateUnit(p,'e0BA',x,y,GetRandomReal(0,359)),'BTLF',0.4)
 loop
@@ -86808,7 +88494,7 @@ function Trig_X_Banner_Actions2 takes nothing returns nothing
     local real angle = AU(u, dummy)
     local real caster_facing = GetUnitFacing(u)*bj_DEGTORAD
     local real turn_speed = (36 / 13.3) // первое значение - градусы в секунду 
-    if GetUnitState(u,UNIT_STATE_MANA)>GetUnitState(u,UNIT_STATE_MAX_MANA)*0.04 and OrderId2String(TSE_CasterOrder(u))=="channel" and GetWidgetLife(LoadUnitHandle(HH, GetHandleId(u), TsunaR_Circle))>1.0 then
+    if GetUnitState(u,UNIT_STATE_MANA)>GetUnitState(u,UNIT_STATE_MAX_MANA)*0.04 and (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel")) and GetWidgetLife(LoadUnitHandle(HH, GetHandleId(u), TsunaR_Circle))>1.0 then
         //call SetUnitInvulnerable(u, true)
         //call MapPauseUnit(u, true)
         if IsLocalCtl(OwnerOf(u)) then
@@ -87331,7 +89017,7 @@ local integer njide=0
 local integer njidg=0
 set njidg=GetHandleId(g)
 call SaveReal(h,id,7,time+0.05)
-if TSE_CasterOrder(u)==OrderId("root") then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel")) then
 call SetUnitScale(LoadUnitHandle(h,id,8),1.6,1.6,1.6)
 call SetUnitVertexColor(LoadUnitHandle(h,id,8),70,70,250,220)
 call SetUnitXY_1(LoadUnitHandle(h,id,8),x,y,false)
@@ -87545,7 +89231,7 @@ local group g=LoadGroupHandle(h,id,2)
 local integer l__idg=GetHandleId(g)
 local integer l__ide
 local real dmg=(GetUnitAbilityLevel(u,'A0G2'))*(GetHeroAgi(u,true)+75)
-if TSE_CasterOrder(u)==OrderId("root")then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
 call GroupEnumUnitsInRange(g,x,y,350,Base)
 call UnitApplyTimedLife(CreateUnit(p,'h021',x,y,GetRandomReal(0,359)),'BTLF',0.1)
 set n=CreateUnit(p,'h022',x,y,GetRandomReal(0,359))
@@ -88385,7 +90071,7 @@ function Trig_Final_Shot_Actions2 takes nothing returns nothing
     local player p=OwnerOf(u)
     local real dmg=GetHeroInt(u,true)*1.0
     local real mm=GetUnitState(u,UNIT_STATE_MAX_MANA)*0.0125
-    if OrderId2String(TSE_CasterOrder(u))=="channel"and GetUnitState(u,UNIT_STATE_MANA)>20 then
+    if ScrChanActive(u)and GetUnitState(u,UNIT_STATE_MANA)>20 then
         call SetUnitXY_1(u,x1,y1, false)
         call SetUnitFacingInstant(u,f)
         call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-mm)
@@ -89119,7 +90805,7 @@ local integer id=GetHandleId(t)
 local unit nj=LoadUnitHandle(h,id,7)
 local trigger tt=LoadTriggerHandle(h,id,5)
 local trigger tt2=LoadTriggerHandle(h,id,6)
-if GetUnitCurrentOrder(nj)!=OrderId("channel")then
+if not ScrChanActive(nj)then
 if nj!=null then
 call SetUnitTimeScale(nj,1)
 call SetUnitAnimation(nj,"Stand")
@@ -89330,7 +91016,7 @@ local real shotReach
 local real lastHitDistance
 local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*(0.3+0.1*GetUnitAbilityLevel(u,'A0RX'))
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if ScrChanActive(u)then
 if GetUnitAbilityLevel(u,'LuG3')==0 then
 set r=GetRandomReal(-LUFFY_GATLING_SPREAD,LUFFY_GATLING_SPREAD)
 set x2=x+r*Cos(a+deg90)
@@ -89364,6 +91050,7 @@ endif
 else
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
+call ScrChanEnd(u,false)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 endif
@@ -89393,6 +91080,8 @@ set soundplay=SndN(878) // Sound\Music\mp3Music\Gomu Gomu No Elephant Gatling.mp
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
+call ScrChanStartEx(u,5.,false,OrderId("channel"))
+call ScrChanMarkAid(u,'A0RX')
 call TSE_TimerStart(t,0.03,true,function GatlingGunCast2)
 set u=null
 set t=null
@@ -92314,7 +94003,7 @@ local unit u=LoadUnitHandle(h,id,0)
 local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 call SetUnitInvulnerable(u,true)
-if(OrderId2String(GetUnitCurrentOrder(u))!="channel")then
+if(not ScrChanActive(u))then
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -93551,7 +95240,7 @@ call FlushChildHashtable(h,id)
 endif
 
 if i<138 then
-if(OrderId2String(TSE_CasterOrder(u))!="channel") then
+if(not ScrChanActive(u)) then
 call SaveReal(h,id,1,148)
 call SaveReal(HH,GetHandleId( u ),SH_ShanaTR,i*0.025)
 
@@ -97407,7 +99096,7 @@ local group g=LoadGroupHandle(h,id,3)
 local real dmg=GetHeroInt(u,true)+Urahara_DMG(u,0.1)
 local real time=LoadReal(h,id,4)
 call SaveReal(h,id,4,time+0.18)
-if time<2.5 and GetUnitCurrentOrder(u)==OrderId("channel") then 
+if time<2.5 and ScrChanActive(u) then 
 
 call SetUnitInvulnerable(u,true)
 
@@ -98935,7 +100624,7 @@ local player p=OwnerOf(u)
 local real dmg=GetHeroAgi(u,true)*3
 local real he=0
 local real l__d=0
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if ScrChanActive(u)then
 if GetUnitTypeId(u)!='H06N' and GetUnitTypeId(u)!='H06O' then
 set n=CreateUnit(p,'e06T',x,y,Atan2(y1-y,x1-x)*bj_RADTODEG)
 call SetUnitFlyHeight(n,475,0)
@@ -98957,6 +100646,7 @@ else
 call SetUnitFlyHeight(u,0,400)
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
+call ScrChanEnd(u,false)
 call TSE_DestroyTimer(t)
 call KillUnit(LoadUnitHandle(h,id,15))
 call FlushChildHashtable(h,id)
@@ -99006,6 +100696,8 @@ set soundplay=SndN(1079) // Sound\Music\mp3Music\DrakeT.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
+call ScrChanStartEx(u,4.,false,OrderId("channel"))
+call ScrChanMarkAid(u,'A0CB')
 call TSE_TimerStart(t,0.07,true,function SanzuFallShotCast2)
 set u=null
 set p=null
@@ -100749,7 +102441,7 @@ function DanceMCast2 takes nothing returns nothing //dante R
         if GetUnitAbilityLevel(u,'A28U')>0 then
                 set dmg=dmg+dmg*.1
         endif
-        if TSE_CasterOrder(u)==OrderId("root") or TSE_CasterOrder(u)==OrderId("rainoffire") then
+        if ScrChanActive(u) or ScrChanActive(u) then
             set n=CreateUnit(p,'e0GJ',x,y,0)
             call UnitApplyTimedLife(n,'BTLF',0.2)
             call SetUnitTimeScale(n,0)
@@ -100994,7 +102686,7 @@ local group g=LoadGroupHandle(h,id,4)
 if GetUnitAbilityLevel(u,'A28U')>0 then
         set dmg=dmg+dmg*.1
 endif
-        if TSE_CasterOrder(u)==OrderId("channel")then
+        if ScrChanActive(u)then
                 //call SetUnitInvulnerable(u, true)
         if IsTerrainPathable(x+30*Cos(a),y+30*Sin(a),PATHING_TYPE_FLYABILITY)==false then
         call SetUnitXY_1(u,x+30*Cos(a),y+30*Sin(a),false)
@@ -102307,7 +103999,7 @@ local real y1=LoadReal(h,id,9)
 local real a=Atan2(y1-y,x1-x)
 local real dmg=LoadReal(h,id,6)+(0.8+0.2*GetUnitAbilityLevel(u,0x41304658))*GetHeroAgi(u,true)*0.1
 local real l__s=LoadReal(h,id,7)+0.04
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if ScrChanActive(u)then
 call SetUnitScale(l__d,l__s,l__s,l__s)
 call SaveReal(h,id,6,dmg)
 call SaveReal(h,id,7,l__s)
@@ -102316,6 +104008,7 @@ call MissleMoveRedBomb(u,x1,y1,l__d,40,0,dmg)
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
 call UnitRemoveAbility(u,0x41304659)
+call ScrChanEnd(u,false)
 call TSE_DestroyTimer(t)
 call RemoveUnit(LoadUnitHandle(h,id,2))
 call FlushChildHashtable(h,id)
@@ -102347,6 +104040,8 @@ call SetUnitInvulnerable(u,true)
 set soundplay=SndN(1175) // Sound\Music\mp3Music\ShuRedBomb.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
+call ScrChanStartEx(u,8.,false,OrderId("channel"))
+call ScrChanMarkAid(u,'A0FX')
 call TSE_TimerStart(t,0.05,true,function RedBombCast2)
 set u=null
 set t=null
@@ -102398,7 +104093,7 @@ call SetUnitVertexColor(n,75,25,255,50)
 set n=CreateUnit(p,'e0RR',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',0.01)
 call SetUnitVertexColor(n,255,255,255,50)
-if TSE_CasterOrder(u)==OrderId("charm")then
+if ScrChanActive(u)then
 call GroupEnumUnitsInRect(G,WorldBoundsR(),Base)
 loop
 set E=FirstOfGroup(G)
@@ -108732,7 +110427,7 @@ local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)
 local player p=OwnerOf(u)
 local real r=GetUnitFacing(u)*bj_DEGTORAD
-if GetUnitCurrentOrder(u)==OrderId("channel")and UnitIsAlive(c)then
+if ScrChanActive(u)and UnitIsAlive(c)then
     if GetUnitTypeId(u)=='H12G' and GetUnitCurrentAnimationId(u)!=16 then
         call SetUnitAnimationByIndex(u,16)
     endif
@@ -108748,6 +110443,7 @@ if GetUnitCurrentOrder(u)==OrderId("channel")and UnitIsAlive(c)then
 else
 call SetUnitTimeScale(u,1)
 call PauseTimer(t)
+call ScrChanEnd(u,false)
 call TSE_DestroyTimer(t)
 call RemoveUnit(LoadUnitHandle(h,id,2))
 call RemoveUnit(LoadUnitHandle(h,id,3))
@@ -108769,6 +110465,8 @@ call SaveUnitHandle(h,id,3,CreateUnit(OwnerOf(u),'e0BG',GetUnitX(u),GetUnitY(u),
 set soundplay=SndN(1278) // Sound\Music\mp3Music\JellalQ.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
+call ScrChanStartEx(u,1.0+0.5*GetUnitAbilityLevel(u,'A0HY'),false,OrderId("channel"))
+call ScrChanMarkAid(u,'A0HY')
 call TSE_TimerStart(t,0.2,true,function HeavenlyArrowsCast2)
 set u=null
 set t=null
@@ -108943,8 +110641,11 @@ function LucoraGunCast2 takes nothing returns nothing
     local real r=GetUnitFacing(u)*bj_DEGTORAD
     local real dmg=GetHeroStr(u,true)*0.4+30
     local unit lucoraProjectile
-    if GetUnitCurrentOrder(u)==OrderId("channel")and UnitIsAlive(c)then
+    if ScrChanActive(u)and UnitIsAlive(c)then
     call SetUnitFacing(u,a*bj_RADTODEG)
+    if GetUnitCurrentAnimationName(u)=="stand" then
+        call SetUnitAnimation(u,"spell swim")
+    endif
     // в SSG урон снарядов +10%, в SSGSS +15%
     if GetUnitAbilityLevel(u,'VGH5')>0 then
         set dmg=dmg*1.1
@@ -108958,6 +110659,7 @@ function LucoraGunCast2 takes nothing returns nothing
     else
     call SetUnitTimeScale(u,1)
     call PauseTimer(t)
+call ScrChanEnd(u,false)
     call TSE_DestroyTimer(t)
     //call RemoveUnit(LoadUnitHandle(h,id,2))
     //call RemoveUnit(LoadUnitHandle(h,id,3))
@@ -108978,12 +110680,41 @@ function LucoraGunCast takes nothing returns nothing
     //call SaveUnitHandle(h,id,2,CreateUnit(GetOwningPlayer(u),'e0BH',GetUnitX(u),GetUnitY(u),0))
     //call SaveUnitHandle(h,id,3,CreateUnit(GetOwningPlayer(u),'e0BG',GetUnitX(u),GetUnitY(u),0))
     call SndPlayLocalizedPair(1283,1285)
+call ScrChanStartEx(u,2.0+0.5*GetUnitAbilityLevel(u,'A2HY'),false,OrderId("channel"))
+call ScrChanMarkAid(u,'A2HY')
     call TSE_TimerStart(t,0.15,true,function LucoraGunCast2)
     set u=null
     set t=null
 endfunction
 function InitLucoraGun takes nothing returns nothing
 endfunction
+function Frieren_FHas takes string src,string w returns boolean
+// есть ли слово w в строке src (без учёта регистра)
+local integer i=0
+local integer wl=StringLength(w)
+set src=StringCase(src,false)
+loop
+exitwhen i+wl>StringLength(src)
+if SubString(src,i,i+wl)==w then
+return true
+endif
+set i=i+1
+endloop
+return false
+endfunction
+
+function Frieren_FAnim takes unit u returns nothing
+// F: стоит — анимация 17, движется — 18 (вместо обычных stand/walk); анимации способностей не перебиваем
+local integer want=17
+local integer cur=GetUnitCurrentAnimationId(u)
+if LoadBoolean(h,GetHandleId(u),StringHash("firewalkcond")) then
+set want=18
+endif
+if cur!=want and (cur==17 or cur==18 or Frieren_FHas(GetUnitCurrentAnimationName(u),"stand") or Frieren_FHas(GetUnitCurrentAnimationName(u),"walk")) then
+call SetUnitAnimationByIndex(u,want)
+endif
+endfunction
+
 function MeteorFuncCond takes nothing returns boolean
 return GetSpellAbilityId()=='A0HX' or GetSpellAbilityId()=='A2HX'
 endfunction
@@ -108997,6 +110728,9 @@ if m>mx*.02 and GetUnitAbilityLevel(u,'JlF1')>0 and GetWidgetLife(u)>0.5 and Loa
 if IsUnitPaused(u)==false and IsUnitHidden(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
 call SetUnitState(u,UNIT_STATE_MANA,m-mx*0.0018)
 endif
+if GetUnitTypeId(u)=='HFri' then
+call Frieren_FAnim(u)
+endif
 else
 call SaveBoolean(HH,GetHandleId(u),SS,false)
 call SaveBoolean(HH,GetHandleId(u),SST,false)
@@ -109008,6 +110742,9 @@ call UnitRemoveAbility(u,'B03A')
 call UnitRemoveAbility(u,'B005')
 call UnitRemoveAbility(u,'B035')
 call SetUnitFlyHeight(u,0,0)
+if GetUnitTypeId(u)=='HFri' then
+call SetUnitAnimation(u,"stand")
+endif
 call ShowAbility2('A2HX',false)
 call ShowAbility2('A0HX',true)
 call StartAbilityCooldown(GetUnitAbility(u,'A0HX'),5)
@@ -119341,7 +121078,7 @@ local real x1=LoadReal(h,id,2)
 local real y1=LoadReal(h,id,3)
 local player p=OwnerOf(u)
 local real dmg=(0.7+0.3*GetUnitAbilityLevel(u,'A0JD'))*GetHeroStr(u,true)
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
 call SetUnitAnimation(u,"Spell channel throw one")
 set n=CreateUnit(p,'e0E5',x,y,Atan2(y1-y,x1-x)*bj_RADTODEG)
 call EraserCannonMissleMovePoint(n,50,0,x1+GetRandomReal(-400,400),y1+GetRandomReal(-400,400),dmg)
@@ -121440,7 +123177,7 @@ local real dmg=LoadReal(h,id,6)+(0.8+0.2*GetUnitAbilityLevel(u,'A0KH'))*GetHeroI
 local real time=LoadReal(h, id, TIME_HASH)+0.04
 local player p=OwnerOf(u)
 call SaveReal(h, id, TIME_HASH, time)
-if TSE_CasterOrder(u)==OrderId("channel") and time<4 then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel")) and time<4 then
 call SetUnitInvulnerable(u, true)
 call GroupEnumUnitsInRange(G,x1,y1,450,Base)
 set n=CreateUnit(p,0x65304650,x1,y1,GetRandomReal(0,359))
@@ -122587,6 +124324,7 @@ local real x1=LoadReal(HH,idu,3)
 local real y1=LoadReal(HH,idu,4)
 local real a=Atan2(y1-y,x1-x)
 if SquareRootPoint(x,y,x1,y1)>35 then
+call SaveBoolean(HH,GetHandleId(u),StringHash("ScrChanSuppressStop"),true)
 call IssueImmediateOrder(u,"stop")
 call SetUnitXY_1(u,x+30*Cos(a),y+30*Sin(a),false)
 else
@@ -122665,7 +124403,21 @@ set soundplay=SndN(1466) // Sound\Music\mp3Music\YsakaniNoMagatama.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
-if time>1 and time<=6 then
+if time<=1 and not ScrChanActive(u) then
+if (GetLocalPlayer()==p or GetPlayerAlliance(p,GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and GetUnitSelected(GetLocalPlayer())==l__d then
+call ClearSelection()
+call SelectUnit(u,true)
+endif
+call RemoveUnit(l__d)
+call SetUnitFlyHeight(u,0,400)
+call SetUnitInvulnerable(u,false)
+call MapPauseUnit(u,false)
+call TriggerClearActions(tt)
+call DestroyTrigger(tt)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(h,id)
+elseif time>1 and time<=6 then
 call MapPauseUnit(u,true)
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 set n=CreateUnit(p,'e0G7',x+GetRandomReal(-150,150),y+GetRandomReal(-150,150),Atan2(y1-y,x1-x)*bj_RADTODEG)
@@ -124876,7 +126628,7 @@ local real a=0
 local group g=LoadGroupHandle(h,id,2)
 local integer l__idg=GetHandleId(g)
 local integer l__ide
-if TSE_CasterOrder(u)==OrderId("heal")then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
 call GroupEnumUnitsInRange(g,x,y,275,Base)
 call SetUnitFacing(u,GetRandomReal(0,359))
 call UnitApplyTimedLife(CreateUnit(p,'e0H0',x,y,GetRandomReal(0,359)),'BTLF',0.2)
@@ -124950,7 +126702,7 @@ function TorandoBeeLoop takes nothing returns nothing
                 call SetUnitAnimation(LoadUnitHandle(HH,MUIHandle(),CasterHash), "spell channel")
         endif
         
-        if GetUnitCurrentOrder(LoadUnitHandle(HH,MUIHandle(),CasterHash)) == OrderId("heal") and GetUnitTypeId(LoadUnitHandle(HH,MUIHandle(),CasterHash)) == 'H03I' then
+        if ScrChanActive(LoadUnitHandle(HH,MUIHandle(),CasterHash)) and GetUnitTypeId(LoadUnitHandle(HH,MUIHandle(),CasterHash)) == 'H03I' then
                 call SetUnitInvulnerable(LoadUnitHandle(HH,MUIHandle(),CasterHash),true)
                 set EFF = AddSpecialEffect("war3mapImported\\DustWave.mdx",x,y)
                 call SetSpecialEffectFacing(EFF , GetRandomReal(0,359))
@@ -127850,7 +129602,7 @@ local real r=LoadReal(h,id,10)
 local real f=LoadReal(h,id,11)
 local integer i=0
 local lightning l=LoadLightningHandle(h,id,2)
-if(OrderId2String(TSE_CasterOrder(u))=="channel")then
+if(ScrChanActive(u))then
 call GroupEnumUnitsInRange(G,x,y,100000000,Base)
 set n=CreateUnit(p,'e019',x,y,GetRandomReal(0,359))
 call SetUnitScale(n,2+r,2+r,2+r)
@@ -127937,7 +129689,7 @@ local real y=LoadReal(h,id,2)
 local player p=OwnerOf(u)
 local real a=GetRandomReal(0,359)
 local real dmg=GetHeroAgi(u,true)*1
-if TSE_CasterOrder(u)==OrderId("curse")then
+if ScrChanActive(u)then
     set x=x+GetRandomReal(-600,600)
     set y=y+GetRandomReal(-600,600)
     call DestroyEffect(AddSpecialEffect("war3mapImported\\BlackBlink.mdx",x,y))
@@ -128035,7 +129787,7 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local player p=OwnerOf(u)
 local real dmg=(1.5+.3*GetUnitAbilityLevel(u,'A0MC'))*(GetHeroAgi(u,true))*0.2
-if TSE_CasterOrder(u)==OrderId("curse")then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
 call GroupEnumUnitsInRange(G,x,y,800,Base)
 call SetUnitInvulnerable(u,true)
 call UnitApplyTimedLife(CreateUnit(p,'e0J9',x,y,GetRandomReal(0,359)),'BTLF',1)
@@ -131469,7 +133221,7 @@ local real y1=LoadReal(h,id,3)
 local real a=Atan2(y1-y,x1-x)
 local player p=OwnerOf(u)
 local real dmg=(0.3+0.3*GetUnitAbilityLevel(u,'A0N6'))*GetHeroAgi(u,true)
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if ScrChanActive(u)then
     if GetUnitAnimationOffsetPercent(u)<0.7 then
         call SetUnitAnimationOffsetPercent(u,0.4)
     endif
@@ -131483,6 +133235,7 @@ if GetUnitCurrentOrder(u)==OrderId("channel")then
 else
     call SetUnitTimeScale(u,1)
     call PauseTimer(t)
+call ScrChanEnd(u,false)
     call TSE_DestroyTimer(t)
     call FlushChildHashtable(h,id)
 endif
@@ -131499,6 +133252,8 @@ call SaveReal(h,id,2,GetSpellTargetX())
 call SaveReal(h,id,3,GetSpellTargetY())
 call SetUnitTimeScale(u,2)
 call SetUnitAnimationByIndex(u,38)
+call ScrChanStartEx(u,3.,false,OrderId("channel"))
+call ScrChanMarkAid(u,'A0N6')
 call TSE_TimerStart(t,0.1,true,function DieDieMissleCast2)
 call SndPlayLocalizedPair(1654,1656)
 set u=null
@@ -135010,7 +136765,7 @@ function ImmitadeBodyCast2 takes nothing returns nothing
 		if GetUnitCurrentOrder(l__d)==OrderId("stop") then
 			call SetUnitFacingInstant(l__d,GetUnitFacing(u)*bj_DEGTORAD)
 		endif
-		if SR1(x,y,x1,y1)<800 and GetUnitCurrentOrder(u)!=OrderId("channel") and GetUnitCurrentOrder(u)!=OrderId("avatar")and GetUnitCurrentOrder(u)!=OrderId("absorb") and GetUnitCurrentOrder(u)!=OrderId("berserk") and IsUnitPaused(u)==false then
+		if SR1(x,y,x1,y1)<800 and not ScrChanActive(u) and GetUnitCurrentOrder(u)!=OrderId("avatar")and GetUnitCurrentOrder(u)!=OrderId("absorb") and GetUnitCurrentOrder(u)!=OrderId("berserk") and IsUnitPaused(u)==false then
 			if SR1(x2,y2,x1,y1)>250 and GetUnitCurrentOrder(l__d)!=OrderId("move") and GetUnitCurrentOrder(u)!=OrderId("attack")and not(x2-30<X1 and X1<x2+30)and not(y2-30<Y1 and Y1<y2+30)then
 				call IssuePointOrder(l__d,"move",x2,y2)
 			elseif GetUnitCurrentOrder(l__d)==OrderId("stop") and GetUnitCurrentOrder(u)!=OrderId("attack") then
@@ -138422,7 +140177,7 @@ local real sc=GetRandomReal(1,4)
 local real time=LoadReal(h,id,6)
 local real f=GetUnitFacing(u)*bj_DEGTORAD
 local integer random_i=0
-if GetUnitCurrentOrder(u)==OrderId("root")then
+if ScrChanActive(u)then
 set n=CreateUnit(p,'e0U7',x,y,0)
 call SetUnitScale(n,sc,sc,sc)
 call UnitApplyTimedLife(n,'BTLF',0.4)
@@ -139413,7 +141168,7 @@ local unit u=LoadUnitHandle(h,id,0)
 local unit l__d=LoadUnitHandle(h,id,3)
 local real x=GetUnitX(u)
 local real y=GetUnitY(u)
-if GetUnitCurrentOrder(u)!=OrderId("channel")then
+if not ScrChanActive(u)then
 call SetUnitInvulnerable(u,false)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
@@ -142307,6 +144062,12 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 if time>0 then
 call SaveReal(h,id,16,time-0.05)
+if LoadReal(h,id,18)>0 then
+call SaveReal(h,id,18,LoadReal(h,id,18)-0.05)
+if LoadReal(h,id,18)<=0 then
+call MapPauseUnit(u,true)
+endif
+endif
 call SaveReal(h,id,17,scale2+.1)
 call SetUnitScale(l__d,scale2,scale2,scale2)
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
@@ -142343,7 +144104,8 @@ local real dmg=LoadReal(h,id,4)
 local real dist=LoadReal(h,id,2)
 local real scale=LoadReal(h,id,10)
 local real lvl=LoadReal(h,id,13)
-if GetUnitAbilityLevel(u,'cbc9')>0 then
+if GetUnitAbilityLevel(u,'cbc9')>0 or LoadInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"))==2 then
+    // Контроль/таргет-пауза: заряд отменяется, а не бросается. Бросок — только по приказу игрока или по истечении канала.
     call StopSound(LoadSoundHandle(h,id,16),false,true)
     call RemoveUnit(l__d)
     call DestroyGroup(LoadGroupHandle(h,id,12))
@@ -142354,7 +144116,7 @@ if GetUnitAbilityLevel(u,'cbc9')>0 then
     call RemoveSavedHandle(HH,GetHandleId(u),StringHash("FinalFlashCharge"))
     call FlushChildHashtable(h,id)
     call TSE_DestroyTimer(t)
-elseif GetUnitCurrentOrder(u)==OrderId("curse") then
+elseif ScrChanActive(u) then
 set n=CreateUnit(p,'e0B2',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',.01)
 call SetUnitVertexColor(n,255,220,40,50)
@@ -142370,7 +144132,7 @@ call DestroyEffect(AddSpecialEffect("Abilities\\Weapons\\FarseerMissile\\Farseer
 else
 call RemoveSavedHandle(HH,GetHandleId(u),StringHash("FinalFlashCharge"))
 call IssueImmediateOrder(u,"stop")
-call MapPauseUnit(u,true)
+call MapPauseUnit(u,false) // W throw: unpause so Spell Throw animation plays
 call StopSound(LoadSoundHandle(h,id,16),false,true) // звук из массива — останавливаем, не удаляем
 if dist>5250 then
 if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE)==true then
@@ -142392,9 +144154,9 @@ endif
 call SetUnitInvulnerable(u,true)
 call SetUnitTimeScale(u,1)
 if GetUnitAbilityLevel(u,'VGH4')==0 then
-call SetUnitAnimation(u,"Spell Throw")
+call SetUnitAnimationByIndex(u,48)
 else
-call SetUnitAnimation(u,"Spell Throw Alternate")
+call SetUnitAnimationByIndex(u,48)
 endif
 if dist>5250 then
 call SaveReal(h,id,16,3)
@@ -142404,6 +144166,7 @@ endif
 call SaveReal(h,id,17,scale)
 call SetUnitScale(l__d,scale+0.3,scale+0.3,scale+0.3)
 call PauseTimer(t)
+call SaveReal(h,id,18,1.25)
 call TSE_TimerStart(t,0.05,true,function FinalFlashCast3)
 endif
 set l__d=null
@@ -142678,7 +144441,7 @@ call TriggerAddCondition(gg_trg_SpiritSwordVegito,Condition(function SpiritSword
 call TriggerAddAction(gg_trg_SpiritSwordVegito,function SpiritSwordVegitoCast)
 endfunction
 function SpiritExcaliburVegitoCond takes nothing returns boolean
-return GetSpellAbilityId()=='VgR1' and udg_B==true
+return GetSpellAbilityId()=='VgR1' and udg_B==true and DU2==true
 endfunction
 function SpiritExcaliburVegitoCast2 takes nothing returns nothing
 local timer t=GetExpiredTimer()
@@ -142690,16 +144453,29 @@ local real a=LoadReal(h,id,4)
 local real l__d=LoadReal(h,id,5)
 local group g=LoadGroupHandle(h,id,6)
 local integer tick=LoadInteger(h,id,7)
+local effect blade=LoadEffectHandle(h,id,9)
+local effect slash=LoadEffectHandle(h,id,10)
+local effect ghost1=LoadEffectHandle(h,id,12)
+local effect ghost2=LoadEffectHandle(h,id,13)
+local real gp=0.
+local real gz=150.
+local real gd=0.
+local real gfFade=0.
+local integer glag=0
+local real bp=0.
+local real bz=120.
+local real bd=0.
+local real bf=0.
+local real gs=1.
 local player p=OwnerOf(u)
 local unit c=null
 local real dmg=0.
-if not udg_B or u==null or not UnitIsAlive(u) then
+if not udg_B or not DU2 or u==null or not UnitIsAlive(u) then
     if u!=null then
         if LoadBoolean(h,id,8) then
             call MapPauseUnit(u,false)
             call SetUnitInvulnerable(u,false)
         endif
-        call UnitRemoveAbility(u,'A0RG')
         call SetUnitTimeScale(u,1)
         call SetUnitAnimation(u,"stand")
     endif
@@ -142709,48 +144485,321 @@ if not udg_B or u==null or not UnitIsAlive(u) then
     call DestroyGroup(g)
     call FlushChildHashtable(h,id)
     call FlushChildHashtable(h,idg)
-elseif tick<80 then
+elseif tick<78 then
     set tick=tick+1
     call SaveInteger(h,id,7,tick)
+    if blade!=null then
+        if tick<40 then
+            set bp=0.
+            set bz=120.
+        elseif tick<64 then
+            set bp=0.
+            set bz=120.+1.25*(tick-40)
+        elseif tick<=76 then
+            set bf=I2R(tick-64)/12.
+            set bp=-90.*bf*bf
+            set bz=150.-130.*bf*bf
+            set bd=70.*bf*bf
+        else
+            set bp=-90.
+            set bz=20.
+            set bd=70.
+        endif
+        call SetSpecialEffectPosition(blade,x+bd*Cos(a),y+bd*Sin(a))
+        call SetSpecialEffectZ(blade,bz)
+        call SetSpecialEffectOrientation(blade,a*bj_RADTODEG,bp,0.)
+        if tick<8 then
+            call SetSpecialEffectAlpha(blade,0)
+        elseif tick<28 then
+            call SetSpecialEffectAlpha(blade,255*(tick-8)/20)
+        else
+            if tick>74 then
+            if tick<77 then
+                call SetSpecialEffectAlpha(blade,255)
+            else
+                call SetSpecialEffectAlpha(blade,255)
+            endif
+        else
+            call SetSpecialEffectAlpha(blade,255)
+        endif
+        endif
+        if tick==32 then
+            call SetSpecialEffectAnimation(blade,"stand")
+        endif
+    endif
+    if tick==67 and ghost1==null then
+set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburBlade.mdx",x,y)
+call SetSpecialEffectZ(EFF,150.)
+call SetSpecialEffectOrientation(EFF,a*bj_RADTODEG,0.,0.)
+call SetSpecialEffectMatrixScale(EFF,0.74,0.74,1.06)
+call SetSpecialEffectVertexColour(EFF,255,214,120,255)
+call SetSpecialEffectAlpha(EFF,85)
+call SetSpecialEffectAnimation(EFF,"stand")
+call SetSpecialEffectTimeScale(EFF,1.25)
+call SaveEffectHandle(h,id,12,EFF)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,0.86,false,CreateTimer())
+set ghost1=EFF
+endif
+if tick==70 and ghost2==null then
+set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburBlade.mdx",x,y)
+call SetSpecialEffectZ(EFF,150.)
+call SetSpecialEffectOrientation(EFF,a*bj_RADTODEG,0.,0.)
+call SetSpecialEffectMatrixScale(EFF,0.74,0.74,1.06)
+call SetSpecialEffectVertexColour(EFF,255,214,120,255)
+call SetSpecialEffectAlpha(EFF,50)
+call SetSpecialEffectAnimation(EFF,"stand")
+call SetSpecialEffectTimeScale(EFF,1.25)
+call SaveEffectHandle(h,id,13,EFF)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,0.92,false,CreateTimer())
+set ghost2=EFF
+endif
+if ghost1!=null then
+set glag=tick
+if glag<=64 then
+set gfFade=0.
+elseif glag<=76 then
+set gfFade=I2R(glag-64)/12.
+else
+set gfFade=1.
+endif
+set gp=-90.*gfFade*gfFade
+set gz=150.-130.*gfFade*gfFade
+set gd=70.*gfFade*gfFade
+call SetSpecialEffectPosition(ghost1,x+(gd-55.)*Cos(a),y+(gd-55.)*Sin(a))
+call SetSpecialEffectZ(ghost1,gz)
+call SetSpecialEffectOrientation(ghost1,a*bj_RADTODEG,gp+6.,0.)
+call SetSpecialEffectAlpha(ghost1,125)
+endif
+if ghost2!=null then
+set glag=tick
+if glag<=64 then
+set gfFade=0.
+elseif glag<=76 then
+set gfFade=I2R(glag-64)/12.
+else
+set gfFade=1.
+endif
+set gp=-90.*gfFade*gfFade
+set gz=150.-130.*gfFade*gfFade
+set gd=70.*gfFade*gfFade
+call SetSpecialEffectPosition(ghost2,x+(gd-110.)*Cos(a),y+(gd-110.)*Sin(a))
+call SetSpecialEffectZ(ghost2,gz)
+call SetSpecialEffectOrientation(ghost2,a*bj_RADTODEG,gp+12.,0.)
+call SetSpecialEffectAlpha(ghost2,80)
+endif
+    if tick==69 then
+        // Additional side-visible animated slash: custom multi-level arc with scrolling textures.
+        set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburSideSlash6.mdx",x,y)
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,0.82,1.00,0.82)
+        call SetSpecialEffectZ(EFF,15.)
+        call SetSpecialEffectVertexColour(EFF,255,255,255,255)
+        call SetSpecialEffectAnimation(EFF,"birth")
+        call SetSpecialEffectTimeScale(EFF,1.85)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.42,false,CreateTimer())
+    endif
+    if tick==10000 then
+        set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburSlash.mdx",x,y)
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,1.58,0.62,1.58)
+        call SetSpecialEffectAnimation(EFF,"birth")
+        call SetSpecialEffectTimeScale(EFF,0.95)
+        call SetSpecialEffectVertexColour(EFF,255,214,140,155)
+        call SaveEffectHandle(h,id,10,EFF)
+        set slash=EFF
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.12,false,CreateTimer())
+    endif
+    if slash!=null then
+        if tick==74 then
+            call SetSpecialEffectVertexColour(slash,255,240,198,80)
+        elseif tick>74 then
+            call SetSpecialEffectVertexColour(slash,255,240,198,20)
+        endif
+    endif
     if tick==40 then
         call SetUnitAnimationByIndex(u,31)
-    elseif tick==70 then
+    elseif tick==76 then
         call SetUnitAnimationByIndex(u,32)
-    elseif tick==80 then
+    elseif tick==78 then
         call MapPauseUnit(u,false)
         call SetUnitInvulnerable(u,false)
         call SaveBoolean(h,id,8,false)
-        call SetUnitTimeScale(u,1)
+        call SetUnitTimeScale(u,1.1)
     endif
 elseif l__d<1800 then
+    if blade!=null then
+        if l__d<=400.0 then
+            call SetSpecialEffectAlpha(blade,255)
+        elseif l__d<1800.0 then
+            call SetSpecialEffectAlpha(blade,R2I(255.*(1.-(l__d-400.0)/2200.0)))
+        else
+            call SetSpecialEffectAlpha(blade,0)
+        endif
+    endif
     set dmg=(GetUnitAbilityLevel(u,'VgR1')+3)*GetHeroStr(u,true)
+    if ghost1!=null then
+call SetSpecialEffectPosition(ghost1,x+15*Cos(a),y+15*Sin(a))
+call SetSpecialEffectZ(ghost1,20.)
+call SetSpecialEffectOrientation(ghost1,a*bj_RADTODEG,-90.,0.)
+if l__d<=500. then
+call SetSpecialEffectAlpha(ghost1,125)
+elseif l__d<1800. then
+call SetSpecialEffectAlpha(ghost1,R2I(125.*(1.-(l__d-500.)/1800.)))
+else
+call SetSpecialEffectAlpha(ghost1,0)
+endif
+endif
+if ghost2!=null then
+call SetSpecialEffectPosition(ghost2,x-40*Cos(a),y-40*Sin(a))
+call SetSpecialEffectZ(ghost2,20.)
+call SetSpecialEffectOrientation(ghost2,a*bj_RADTODEG,-90.,0.)
+if l__d<=700. then
+call SetSpecialEffectAlpha(ghost2,80)
+elseif l__d<1800. then
+call SetSpecialEffectAlpha(ghost2,R2I(80.*(1.-(l__d-700.)/1600.)))
+else
+call SetSpecialEffectAlpha(ghost2,0)
+endif
+endif
     set x=x+l__d*Cos(a)
     set y=y+l__d*Sin(a)
     if l__d<1 then
+if blade!=null then
+call SetSpecialEffectAnimation(blade,"death")
+call SetSpecialEffectTimeScale(blade,0.85)
+endif
+if ghost1!=null then
+call SetSpecialEffectAnimation(ghost1,"death")
+call SetSpecialEffectTimeScale(ghost1,0.85)
+endif
+if ghost2!=null then
+call SetSpecialEffectAnimation(ghost2,"death")
+call SetSpecialEffectTimeScale(ghost2,0.85)
+endif
+        if not LoadBoolean(h,id,11) then
+            call SaveBoolean(h,id,11,true)
+            call StartSound(SndN(5387)) // Sound\\Music\\mp3Music\\Vegitto\\SpiritExcaliburFall.mp3
+        endif
         call ShakeCamera(0.45,18)
-        set EFF=AddSpecialEffect("LightPillarYellow.mdx",x,y)
-        call SetSpecialEffectOrientation(EFF,a*bj_RADTODEG,90.,0.)
-        call SetSpecialEffectScale(EFF,0.58)
-        call SetSpecialEffectZ(EFF,55.)
-        call SetSpecialEffectTimeScale(EFF,1.5)
-        call RemoveEffect(EFF,0.85,true,CreateTimer())
-        set EFF=AddSpecialEffect("AZ_BNPF_V_yellow.mdx",x,y)
-        call SetSpecialEffectScale(EFF,1.35)
-        call RemoveEffect(EFF,0.9,true,CreateTimer())
+        set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburImpact6.mdx",x,y)
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,1.16,0.92,0.76)
+        call SetSpecialEffectAnimation(EFF,"birth")
+        call SetSpecialEffectTimeScale(EFF,1.35)
+        call SetSpecialEffectVertexColour(EFF,255,232,175,255)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,1.05,false,CreateTimer())
+        set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburGroundScarClean8.mdx",x+69*Cos(a),y+69*Sin(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,0.85,0.60,1.00)
+        call SetSpecialEffectAnimation(EFF,"birth")
+        call SetSpecialEffectTimeScale(EFF,1.00)
+        call SetSpecialEffectVertexColour(EFF,255,255,255,255)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,3.15,false,CreateTimer())
+        set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburDarkGround.mdx",x+69*Cos(a),y+69*Sin(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,0.85,0.60,1.00)
+        call SetSpecialEffectZ(EFF,1.)
+        call SetSpecialEffectAnimation(EFF,"birth")
+        call SetSpecialEffectTimeScale(EFF,1.00)
+        call SetSpecialEffectVertexColour(EFF,255,255,255,255)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,3.15,false,CreateTimer())
+        set EFF=AddSpecialEffect("war3mapImported\\YellowBoom.mdl",x,y)
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,1.22,1.22,0.62)
+        call SetSpecialEffectZ(EFF,30.)
+        call SetSpecialEffectVertexColour(EFF,255,228,145,185)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.28,false,CreateTimer())
+        set EFF=AddSpecialEffect("war3mapImported\\Slam.mdl",x+120*Cos(a),y+120*Sin(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+        call SetSpecialEffectMatrixScale(EFF,1.15,1.05,0.55)
+        call SetSpecialEffectZ(EFF,10.)
+        call SetSpecialEffectVertexColour(EFF,255,230,165,165)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.24,false,CreateTimer())
+        set EFF=AddSpecialEffect("war3mapImported\\LightningBoltMissileYellow.mdx",x-150*Sin(a),y+150*Cos(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG+38.)
+        call SetSpecialEffectMatrixScale(EFF,0.52,0.52,0.42)
+        call SetSpecialEffectZ(EFF,45.)
+        call SetSpecialEffectAnimation(EFF,"stand")
+        call SetSpecialEffectTimeScale(EFF,1.6)
+        call SetSpecialEffectVertexColour(EFF,255,230,150,150)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.18,false,CreateTimer())
+        set EFF=AddSpecialEffect("war3mapImported\\LightningBoltMissileYellow.mdx",x+150*Sin(a),y-150*Cos(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG-38.)
+        call SetSpecialEffectMatrixScale(EFF,0.52,0.52,0.42)
+        call SetSpecialEffectZ(EFF,45.)
+        call SetSpecialEffectAnimation(EFF,"stand")
+        call SetSpecialEffectTimeScale(EFF,1.6)
+        call SetSpecialEffectVertexColour(EFF,255,230,150,150)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.18,false,CreateTimer())
     endif
-    call DestroyEffect(AddSpecialEffect("war3mapImported\\Slam.mdl",x,y))
-    set EFF=AddSpecialEffect("Kenshiro\\Kira-zhendi-yellow-qiquan.MDX",x,y)
-    call SetSpecialEffectScale(EFF,1.15)
-    call RemoveEffect(EFF,0.85,true,CreateTimer())
-    if ModuloReal(l__d,200.)<1. then
-        set EFF=AddSpecialEffect("BlackGoku\\EarthCrachLightYellow.mdx",x,y)
-        call SetSpecialEffectFacing(EFF,a*bj_RADTODEG)
-        call SetSpecialEffectScale(EFF,0.9)
-        call SetSpecialEffectTimeScale(EFF,1.4)
-        call RemoveEffect(EFF,1.2,true,CreateTimer())
-    else
-        call DestroyEffect(AddSpecialEffect("Aizen\\white-shandian-qiquan-yellow.mdx",x,y))
+    if l__d>1. then
+        if ModuloReal(l__d,10000.)<1. then
+            set EFF=AddSpecialEffect("war3mapImported\\Slam.mdl",x,y)
+            call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+            call SetSpecialEffectMatrixScale(EFF,0.90,0.90,0.40)
+            call SetSpecialEffectZ(EFF,10.)
+            call SetSpecialEffectVertexColour(EFF,255,226,150,105)
+            if TSE_On then
+                call TSE_EffFreeze(EFF)
+            endif
+            call RemoveEffect(EFF,0.07,false,CreateTimer())
+        endif
+        if ModuloReal(l__d,200.)<1. then
+            set gs=1.
+        else
+            set gs=-1.
+        endif
+        set EFF=AddSpecialEffect("war3mapImported\\LightningBoltMissileYellow.mdx",x-gs*120*Sin(a),y+gs*120*Cos(a))
+        call SetSpecialEffectYaw(EFF,a*bj_RADTODEG+gs*38.)
+        call SetSpecialEffectMatrixScale(EFF,0.28,0.28,0.2)
+        call SetSpecialEffectZ(EFF,40.)
+        call SetSpecialEffectAnimation(EFF,"stand")
+        call SetSpecialEffectTimeScale(EFF,1.6)
+        call SetSpecialEffectVertexColour(EFF,255,225,120,45)
+        if TSE_On then
+            call TSE_EffFreeze(EFF)
+        endif
+        call RemoveEffect(EFF,0.07,false,CreateTimer())
     endif
+    // VgR1 line vision: invisible e200 dummies along the strike line for 1 sec.
+    set n=CreateUnit(p,'e200',x,y,a*bj_RADTODEG)
+    call SetUnitRealField(n,UNIT_RF_SIGHT_RADIUS,300)
+    call SetUnitVertexColor(n,255,255,255,0)
+    call UnitApplyTimedLife(n,'BTLF',1.)
+    set n=null
     call SaveReal(h,id,5,l__d+100)
     call GroupEnumUnitsInRange(g,x,y,300,Base)
     set idg=GetHandleId(g)
@@ -142761,11 +144810,12 @@ elseif l__d<1800 then
         if Condition_Base(p,c) and c!=LoadUnitHandle(h,idg,GetHandleId(c)) then
             call SaveUnitHandle(h,idg,GetHandleId(c),c)
             call myCustomDamage(u,c,dmg,false,false,null,null,null)
-            call SetControlToUnit(u,c,2,"stun")
+            if not (ReverseActiveId(GetHandleId(c)) and not ReverseBlocked(c)) then
+                call SetControlToUnit(u,c,2,"stun")
+            endif
         endif
     endloop
 else
-    call UnitRemoveAbility(u,'A0RG')
     call SetUnitTimeScale(u,1)
     set idg=GetHandleId(g)
     call PauseTimer(t)
@@ -142777,6 +144827,10 @@ endif
 set c=null
 set n=null
 set EFF=null
+set blade=null
+set ghost1=null
+set ghost2=null
+set slash=null
 set p=null
 set u=null
 set g=null
@@ -142790,7 +144844,7 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real tx=GetSpellTargetX()
 local real ty=GetSpellTargetY()
-local real a
+local real a=0.
 if tx==x and ty==y then
     set a=GetUnitFacing(u)*bj_DEGTORAD
 else
@@ -142804,33 +144858,56 @@ call SaveReal(h,id,4,a)
 call SaveReal(h,id,5,0)
 call SaveInteger(h,id,7,0)
 call SaveBoolean(h,id,8,true)
+call SaveBoolean(h,id,11,false)
 set n=CreateUnit(OwnerOf(u),'e0Y7',x+100*Cos(a),y+100*Sin(a),a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',1)
-call SetUnitVertexColor(n,255,220,70,210)
-set EFF=AddSpecialEffect("LightPillarYellow.mdx",x,y)
-call SetSpecialEffectScale(EFF,0.30)
-call SetSpecialEffectTimeScale(EFF,0.75)
-call RemoveEffect(EFF,0.85,true,CreateTimer())
-set EFF=AddSpecialEffect("GokuAuraBurstYellow.mdx",x,y)
-call SetSpecialEffectScale(EFF,0.35)
-call SetSpecialEffectTimeScale(EFF,1.2)
-call RemoveEffect(EFF,0.85,true,CreateTimer())
-set EFF=AddSpecialEffect("Others\\ChuShou_BY_Wood_yellow_XuLi.mdx",x,y)
-call SetSpecialEffectScale(EFF,1.6)
-call SetSpecialEffectZ(EFF,60.)
-call RemoveEffect(EFF,0.8,true,CreateTimer())
+if GetUnitAbilityLevel(u,'A176')>0 then
+    call SetUnitVertexColor(n,80,170,255,210)
+elseif GetUnitAbilityLevel(u,'A174')>0 then
+    call SetUnitVertexColor(n,255,220,70,210)
+else
+    call SetUnitVertexColor(n,220,240,255,210)
+endif
+if GetUnitAbilityLevel(u,'A176')>0 then
+    set EFF=AddSpecialEffect("GokuAuraBurstBlue.mdl",x,y)
+    call SetSpecialEffectScale(EFF,0.34)
+elseif GetUnitAbilityLevel(u,'A174')>0 then
+    set EFF=AddSpecialEffect("GokuAuraBurstYellow.mdx",x,y)
+    call SetSpecialEffectScale(EFF,0.32)
+else
+    set EFF=AddSpecialEffect("GokuAuraBurstYellow.mdx",x,y)
+    call SetSpecialEffectScale(EFF,0.32)
+endif
+if GetUnitAbilityLevel(u,'A176')>0 then
+    call SetSpecialEffectVertexColour(EFF,80,170,255,165)
+elseif GetUnitAbilityLevel(u,'A174')>0 then
+    call SetSpecialEffectVertexColour(EFF,255,220,70,165)
+else
+    call SetSpecialEffectVertexColour(EFF,255,220,70,165)
+endif
+call SetSpecialEffectTimeScale(EFF,1.35)
+if TSE_On then
+    call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,0.9,true,CreateTimer())
+set EFF=AddSpecialEffect("Vegito\\SpiritExcaliburBlade.mdx",x+50*Cos(a),y+50*Sin(a))
+call SetSpecialEffectZ(EFF,120.)
+call SetSpecialEffectOrientation(EFF,a*bj_RADTODEG,0.,0.)
+call SetSpecialEffectMatrixScale(EFF,0.74,0.74,1.06)
+call SetSpecialEffectVertexColour(EFF,255,226,170,235)
+call SetSpecialEffectAnimation(EFF,"birth")
+call SetSpecialEffectTimeScale(EFF,1.25)
+call SaveEffectHandle(h,id,9,EFF)
+if TSE_On then
+    call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,1.45,false,CreateTimer())
 call MapPauseUnit(u,true)
 call SetUnitInvulnerable(u,true)
-call UnitAddAbility(u,'A0RG')
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
-call SetUnitTimeScale(u,1)
+call SetUnitTimeScale(u,1.1)
 call SetUnitAnimationByIndex(u,30)
-if LoadBoolean(HH,PH(GetLocalPlayer()),SOUND_LANGUAGE)==true then
-    set soundplay=SndN(5383) // Sound\Music\mp3Music\Vegitto\SpiritExcalibur.mp3
-else
-    set soundplay=SndN(5385) // Sound\Music\mp3Music\Vegitto\SpiritExcalibur-jap.mp3
-endif
-call StartSound(soundplay)
+call SndPlayLocalizedPair(5383,5385)
 call TSE_TimerStart(t,0.01,true,function SpiritExcaliburVegitoCast2)
 set n=null
 set EFF=null
@@ -150603,8 +152680,6 @@ call SaveStr(HH,SH_ShnChanO,'A0RE',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'A0RE',1)
 call SaveStr(HH,SH_ShnChanO,'A0RH',"ancestralspirittarget")
 call SaveInteger(HH,SH_ShnChanT,'A0RH',1)
-call SaveStr(HH,SH_ShnChanO,'VgR1',"shockwave")
-call SaveInteger(HH,SH_ShnChanT,'VgR1',2)
 call SaveStr(HH,SH_ShnChanO,'A0RI',"flare")
 call SaveInteger(HH,SH_ShnChanT,'A0RI',1)
 call SaveStr(HH,SH_ShnChanO,'A0RJ',"curse")
@@ -151570,8 +153645,55 @@ call SaveStr(HH,SH_ShnChanO,'FlW1',"shadowstrike")
 call SaveInteger(HH,SH_ShnChanT,'FlW1',1)
 call SaveStr(HH,SH_ShnChanO,'FlW2',"breathoffrost")
 call SaveInteger(HH,SH_ShnChanT,'FlW2',2)
+call SaveStr(HH,SH_ShnChanO,'FrB1',"vengeance")
+call SaveInteger(HH,SH_ShnChanT,'FrB1',1)
+call SaveStr(HH,SH_ShnChanO,'FrC1',"locustswarm")
+call SaveInteger(HH,SH_ShnChanT,'FrC1',1)
+call SaveStr(HH,SH_ShnChanO,'FrD1',"monsoon")
+call SaveInteger(HH,SH_ShnChanT,'FrD1',3)
+call SaveStr(HH,SH_ShnChanO,'FrD2',"mindrot")
+call SaveInteger(HH,SH_ShnChanT,'FrD2',3)
+call SaveStr(HH,SH_ShnChanO,'FrE1',"avengerform")
+call SaveInteger(HH,SH_ShnChanT,'FrE1',2)
+call SaveStr(HH,SH_ShnChanO,'FrE2',"healingspray")
+call SaveInteger(HH,SH_ShnChanT,'FrE2',2)
+call SaveStr(HH,SH_ShnChanO,'FrF1',"tranquility")
+call SaveInteger(HH,SH_ShnChanT,'FrF1',2)
+call SaveStr(HH,SH_ShnChanO,'FrF2',"elementalfury")
+call SaveInteger(HH,SH_ShnChanT,'FrF2',2)
+call SaveStr(HH,SH_ShnChanO,'FrG1',"starfall")
+call SaveInteger(HH,SH_ShnChanT,'FrG1',2)
+call SaveStr(HH,SH_ShnChanO,'FrG2',"forkedlightning")
+call SaveInteger(HH,SH_ShnChanT,'FrG2',2)
+call SaveStr(HH,SH_ShnChanO,'FrK1',"stampede")
+call SaveInteger(HH,SH_ShnChanT,'FrK1',3)
+call SaveStr(HH,SH_ShnChanO,'FrQ1',"shadowstrike")
+call SaveInteger(HH,SH_ShnChanT,'FrQ1',3)
+call SaveStr(HH,SH_ShnChanO,'FrQ2',"fingerofdeath")
+call SaveInteger(HH,SH_ShnChanT,'FrQ2',2)
+call SaveStr(HH,SH_ShnChanO,'FrQ3',"volcano")
+call SaveInteger(HH,SH_ShnChanT,'FrQ3',2)
+call SaveStr(HH,SH_ShnChanO,'FrQ4',"lavamonster")
+call SaveInteger(HH,SH_ShnChanT,'FrQ4',2)
+call SaveStr(HH,SH_ShnChanO,'FrQ5',"clusterrockets")
+call SaveInteger(HH,SH_ShnChanT,'FrQ5',2)
+call SaveStr(HH,SH_ShnChanO,'FrR1',"rainoffire")
+call SaveInteger(HH,SH_ShnChanT,'FrR1',2)
+call SaveStr(HH,SH_ShnChanO,'FrRT',"breathoffire")
+call SaveInteger(HH,SH_ShnChanT,'FrRT',2)
+call SaveStr(HH,SH_ShnChanO,'FrT1',"avengerform")
+call SaveStr(HH,SH_ShnChanO,'FrTA',"howlofterror")
+call SaveStr(HH,SH_ShnChanO,'FrTB',"blizzard")
+call SaveInteger(HH,SH_ShnChanT,'FrTB',2)
+call SaveStr(HH,SH_ShnChanO,'FrTD',"stasistrap")
+call SaveStr(HH,SH_ShnChanO,'FrTT',"howlofterror")
+call SaveStr(HH,SH_ShnChanO,'FrW1',"innerfire")
+call SaveInteger(HH,SH_ShnChanT,'FrW1',1)
+call SaveStr(HH,SH_ShnChanO,'FrWT',"flamestrike")
+call SaveInteger(HH,SH_ShnChanT,'FrWT',3)
 call SaveStr(HH,SH_ShnChanO,'GGBB',"earthquake")
 call SaveStr(HH,SH_ShnChanO,'GGBS',"hex")
+call SaveStr(HH,SH_ShnChanO,'GGG1',"blackarrow")
 call SaveStr(HH,SH_ShnChanO,'GGS4',"breathoffrost")
 call SaveStr(HH,SH_ShnChanO,'GGSG',"creepanimatedead")
 call SaveStr(HH,SH_ShnChanO,'GGSS',"faeriefire")
@@ -151643,6 +153765,29 @@ call SaveStr(HH,SH_ShnChanO,'GTBB',"earthquake")
 call SaveStr(HH,SH_ShnChanO,'GTBS',"mindrot")
 call SaveStr(HH,SH_ShnChanO,'GTS3',"breathoffrost")
 call SaveStr(HH,SH_ShnChanO,'GTSS',"faeriefire")
+call SaveStr(HH,SH_ShnChanO,'GeD1',"berserk")
+call SaveStr(HH,SH_ShnChanO,'GeE1',"rainoffire")
+call SaveInteger(HH,SH_ShnChanT,'GeE1',2)
+call SaveStr(HH,SH_ShnChanO,'GeG1',"acidbomb")
+call SaveInteger(HH,SH_ShnChanT,'GeG1',2)
+call SaveStr(HH,SH_ShnChanO,'GeG2',"thunderbolt")
+call SaveInteger(HH,SH_ShnChanT,'GeG2',1)
+call SaveStr(HH,SH_ShnChanO,'GeM2',"channel")
+call SaveInteger(HH,SH_ShnChanT,'GeM2',3)
+call SaveStr(HH,SH_ShnChanO,'GeM3',"blizzard")
+call SaveInteger(HH,SH_ShnChanT,'GeM3',2)
+call SaveStr(HH,SH_ShnChanO,'GeM4',"flamestrike")
+call SaveInteger(HH,SH_ShnChanT,'GeM4',2)
+call SaveStr(HH,SH_ShnChanO,'GeM5',"acidbomb")
+call SaveInteger(HH,SH_ShnChanT,'GeM5',2)
+call SaveStr(HH,SH_ShnChanO,'GeQ1',"channel")
+call SaveInteger(HH,SH_ShnChanT,'GeQ1',3)
+call SaveStr(HH,SH_ShnChanO,'GeR1',"flamestrike")
+call SaveInteger(HH,SH_ShnChanT,'GeR1',2)
+call SaveStr(HH,SH_ShnChanO,'GeT1',"roar")
+call SaveStr(HH,SH_ShnChanO,'GeT2',"stomp")
+call SaveStr(HH,SH_ShnChanO,'GeW1',"blizzard")
+call SaveInteger(HH,SH_ShnChanT,'GeW1',2)
 call SaveStr(HH,SH_ShnChanO,'GinD',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'GinD',2)
 call SaveStr(HH,SH_ShnChanO,'GinG',"purge")
@@ -152217,6 +154362,8 @@ call SaveStr(HH,SH_ShnChanO,'VTSS',"faeriefire")
 call SaveStr(HH,SH_ShnChanO,'VerG',"curse")
 call SaveStr(HH,SH_ShnChanO,'VerW',"charm")
 call SaveInteger(HH,SH_ShnChanT,'VerW',1)
+call SaveStr(HH,SH_ShnChanO,'VgR1',"shockwave")
+call SaveInteger(HH,SH_ShnChanT,'VgR1',2)
 call SaveStr(HH,SH_ShnChanO,'WE01',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'WE01',2)
 call SaveStr(HH,SH_ShnChanO,'WE02',"rainoffire")
@@ -152826,7 +154973,6 @@ call SaveStr(HH,SH_AbOrd,'A0RD',"web")
 call SaveStr(HH,SH_AbOrd,'A0RE',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'A0RF',"berserk")
 call SaveStr(HH,SH_AbOrd,'A0RH',"ancestralspirittarget")
-call SaveStr(HH,SH_AbOrd,'VgR1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'A0RI',"flare")
 call SaveStr(HH,SH_AbOrd,'A0RJ',"curse")
 call SaveStr(HH,SH_AbOrd,'A0RL',"absorb")
@@ -153962,9 +156108,36 @@ call SaveStr(HH,SH_AbOrd,'FlR1',"roar")
 call SaveStr(HH,SH_AbOrd,'FlT1',"blizzard")
 call SaveStr(HH,SH_AbOrd,'FlW1',"shadowstrike")
 call SaveStr(HH,SH_AbOrd,'FlW2',"breathoffrost")
+call SaveStr(HH,SH_AbOrd,'FrB1',"vengeance")
+call SaveStr(HH,SH_AbOrd,'FrC1',"locustswarm")
+call SaveStr(HH,SH_AbOrd,'FrD1',"monsoon")
+call SaveStr(HH,SH_AbOrd,'FrD2',"mindrot")
+call SaveStr(HH,SH_AbOrd,'FrE1',"avengerform")
+call SaveStr(HH,SH_AbOrd,'FrE2',"healingspray")
+call SaveStr(HH,SH_AbOrd,'FrF1',"tranquility")
+call SaveStr(HH,SH_AbOrd,'FrF2',"elementalfury")
+call SaveStr(HH,SH_AbOrd,'FrG1',"starfall")
+call SaveStr(HH,SH_AbOrd,'FrG2',"forkedlightning")
+call SaveStr(HH,SH_AbOrd,'FrK1',"stampede")
+call SaveStr(HH,SH_AbOrd,'FrQ1',"shadowstrike")
+call SaveStr(HH,SH_AbOrd,'FrQ2',"fingerofdeath")
+call SaveStr(HH,SH_AbOrd,'FrQ3',"volcano")
+call SaveStr(HH,SH_AbOrd,'FrQ4',"lavamonster")
+call SaveStr(HH,SH_AbOrd,'FrQ5',"clusterrockets")
+call SaveStr(HH,SH_AbOrd,'FrR1',"rainoffire")
+call SaveStr(HH,SH_AbOrd,'FrRT',"breathoffire")
+call SaveStr(HH,SH_AbOrd,'FrSl',"cripple")
+call SaveStr(HH,SH_AbOrd,'FrT1',"avengerform")
+call SaveStr(HH,SH_AbOrd,'FrTA',"howlofterror")
+call SaveStr(HH,SH_AbOrd,'FrTB',"blizzard")
+call SaveStr(HH,SH_AbOrd,'FrTD',"stasistrap")
+call SaveStr(HH,SH_AbOrd,'FrTT',"howlofterror")
+call SaveStr(HH,SH_AbOrd,'FrW1',"innerfire")
+call SaveStr(HH,SH_AbOrd,'FrWT',"flamestrike")
 call SaveStr(HH,SH_AbOrd,'GFGS',"attributemodskill")
 call SaveStr(HH,SH_AbOrd,'GGBB',"earthquake")
 call SaveStr(HH,SH_AbOrd,'GGBS',"hex")
+call SaveStr(HH,SH_AbOrd,'GGG1',"blackarrow")
 call SaveStr(HH,SH_AbOrd,'GGS4',"breathoffrost")
 call SaveStr(HH,SH_AbOrd,'GGSG',"creepanimatedead")
 call SaveStr(HH,SH_AbOrd,'GGSS',"faeriefire")
@@ -154019,6 +156192,20 @@ call SaveStr(HH,SH_AbOrd,'GTBB',"earthquake")
 call SaveStr(HH,SH_AbOrd,'GTBS',"mindrot")
 call SaveStr(HH,SH_AbOrd,'GTS3',"breathoffrost")
 call SaveStr(HH,SH_AbOrd,'GTSS',"faeriefire")
+call SaveStr(HH,SH_AbOrd,'GeD1',"berserk")
+call SaveStr(HH,SH_AbOrd,'GeE1',"rainoffire")
+call SaveStr(HH,SH_AbOrd,'GeF1',"windwalk")
+call SaveStr(HH,SH_AbOrd,'GeG1',"acidbomb")
+call SaveStr(HH,SH_AbOrd,'GeG2',"thunderbolt")
+call SaveStr(HH,SH_AbOrd,'GeM2',"channel")
+call SaveStr(HH,SH_AbOrd,'GeM3',"blizzard")
+call SaveStr(HH,SH_AbOrd,'GeM4',"flamestrike")
+call SaveStr(HH,SH_AbOrd,'GeM5',"acidbomb")
+call SaveStr(HH,SH_AbOrd,'GeQ1',"channel")
+call SaveStr(HH,SH_AbOrd,'GeR1',"flamestrike")
+call SaveStr(HH,SH_AbOrd,'GeT1',"roar")
+call SaveStr(HH,SH_AbOrd,'GeT2',"stomp")
+call SaveStr(HH,SH_AbOrd,'GeW1',"blizzard")
 call SaveStr(HH,SH_AbOrd,'Gf01',"slow")
 call SaveStr(HH,SH_AbOrd,'Gf02',"slow")
 call SaveStr(HH,SH_AbOrd,'Gf03',"silence")
@@ -154477,6 +156664,7 @@ call SaveStr(HH,SH_AbOrd,'VTSG',"creepanimatedead")
 call SaveStr(HH,SH_AbOrd,'VTSS',"faeriefire")
 call SaveStr(HH,SH_AbOrd,'VerG',"curse")
 call SaveStr(HH,SH_AbOrd,'VerW',"charm")
+call SaveStr(HH,SH_AbOrd,'VgR1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'WE01',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'WE02',"rainoffire")
 call SaveStr(HH,SH_AbOrd,'WE03',"unsubmerge")
@@ -160296,14 +162484,14 @@ local real cof=LoadReal(h,id,5)
 local real heal=0.1*GetHeroInt(u,true)*cof+2.5
 local sound l__s=LoadSoundHandle(h,id,4)
 local player p=OwnerOf(u)
-if(OrderId2String(GetUnitCurrentOrder(u))!="channel")or GetUnitState(u,UNIT_STATE_MANA)<20 then
+if(not ScrChanActive(u))or GetUnitState(u,UNIT_STATE_MANA)<20 then
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 call StopSound(l__s,false,true) // звук из массива — останавливаем, не удаляем
 call SetUnitTimeScale(u,1)
 call UnitRemoveAbility(u,'A0UL')
-elseif(OrderId2String(GetUnitCurrentOrder(u))=="channel")and GetUnitState(u,UNIT_STATE_MANA)>25 then
+elseif(ScrChanActive(u))and GetUnitState(u,UNIT_STATE_MANA)>25 then
 call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-GetUnitState(u,UNIT_STATE_MAX_MANA)*0.002)
 if cof<1 then
 call SaveReal(h,id,5,cof+0.05)
@@ -160379,10 +162567,12 @@ loop
 set E=FirstOfGroup(g)
 set ip=PId(OwnerOf(E))
 exitwhen E==null
-call SetHeroAgi(E,GetHeroAgi(E,false)-inoristat[ip],true)
-call SetHeroStr(E,GetHeroStr(E,false)-inoristat[ip],true)
-call SetHeroInt(E,GetHeroInt(E,false)-inoristat[ip],true)
-set inoristat[ip]=0
+call SetHeroAgi(E,GetHeroAgi(E,false)-inoriBonusAgi[ip],true)
+call SetHeroStr(E,GetHeroStr(E,false)-inoriBonusStr[ip],true)
+call SetHeroInt(E,GetHeroInt(E,false)-inoriBonusInt[ip],true)
+set inoriBonusStr[ip]=0
+set inoriBonusAgi[ip]=0
+set inoriBonusInt[ip]=0
 call GroupRemoveUnit(g,E)
 endloop
 call PauseTimer(t)
@@ -160407,6 +162597,11 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,6)
 local integer st=0
 local real time = LoadReal(h,id,10)
+local integer tick=LoadInteger(h,id,12)+1
+local integer gainStr=0
+local integer gainAgi=0
+local integer gainInt=0
+call SaveInteger(h,id,12,tick)
 if GetUnitAbilityLevel(u,'cbc9')>0 or GetUnitCurrentOrder(u)!=OrderId("doom") or time==0 then
     if LoadBoolean(h,id,11)==false then
         call SetUnitInvulnerable(u,false)
@@ -160417,10 +162612,12 @@ if GetUnitAbilityLevel(u,'cbc9')>0 or GetUnitCurrentOrder(u)!=OrderId("doom") or
             set ip=PId(OwnerOf(E))
             exitwhen E==null
             if E!=u then
-                call SetHeroAgi(E,GetHeroAgi(E,false)-inoristat[ip],true)
-                call SetHeroStr(E,GetHeroStr(E,false)-inoristat[ip],true)
-                call SetHeroInt(E,GetHeroInt(E,false)-inoristat[ip],true)
-                set inoristat[ip]=0
+                call SetHeroAgi(E,GetHeroAgi(E,false)-inoriBonusAgi[ip],true)
+                call SetHeroStr(E,GetHeroStr(E,false)-inoriBonusStr[ip],true)
+                call SetHeroInt(E,GetHeroInt(E,false)-inoriBonusInt[ip],true)
+                set inoriBonusStr[ip]=0
+                set inoriBonusAgi[ip]=0
+                set inoriBonusInt[ip]=0
             endif
             call GroupRemoveUnit(g,E)
         endloop
@@ -160429,14 +162626,16 @@ if GetUnitAbilityLevel(u,'cbc9')>0 or GetUnitCurrentOrder(u)!=OrderId("doom") or
     endif
     if time > 0 then
         if IsUnitPaused(u)==false and IsUnitHidden(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
-            call SaveReal(h,id,10, time - 0.2)
+            call SaveReal(h,id,10, time - 0.25)
         endif
     else
         set ip=PId(OwnerOf(u))
-        call SetHeroAgi(u,GetHeroAgi(u,false)-inoristat[ip],true)
-        call SetHeroStr(u,GetHeroStr(u,false)-inoristat[ip],true)
-        call SetHeroInt(u,GetHeroInt(u,false)-inoristat[ip],true)
-        set inoristat[ip]=0
+        call SetHeroAgi(u,GetHeroAgi(u,false)-inoriBonusAgi[ip],true)
+        call SetHeroStr(u,GetHeroStr(u,false)-inoriBonusStr[ip],true)
+        call SetHeroInt(u,GetHeroInt(u,false)-inoriBonusInt[ip],true)
+        set inoriBonusStr[ip]=0
+        set inoriBonusAgi[ip]=0
+        set inoriBonusInt[ip]=0
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
@@ -160450,19 +162649,33 @@ else
     if LoadBoolean(h,id,11)==true then
         call SaveReal(h,id,10, 0)
     endif
-    call GroupEnumUnitsInRange(G,x,y,2500,Base)
+    call GroupEnumUnitsInRange(G,x,y,2250,Base)
     call SetUnitInvulnerable(u,true)
     loop
         set E=FirstOfGroup(G)
         set ip=PId(OwnerOf(E))
         exitwhen E==null
         if IsUnitAlly(E,p)and IsUnitType(E,UNIT_TYPE_HERO)and E==Hero[ip]and GetUnitTypeId(E)!='H007' and GetUnitTypeId(E)!='H035' then
-            call SetHeroAgi(E,GetHeroAgi(E,false)+1,true)
-            call SetHeroStr(E,GetHeroStr(E,false)+1,true)
-            call SetHeroInt(E,GetHeroInt(E,false)+1,true)
-            set inoristat[ip]=inoristat[ip]+1
+            set gainStr=0
+            set gainAgi=0
+            set gainInt=0
             if IsUnitInGroup(E,g)==false then
+                set gainStr=10
+                set gainAgi=10
+                set gainInt=10
                 call GroupAddUnit(g,E)
+            elseif ModuloInteger(tick,8)==0 then
+                set gainStr=IMaxBJ(1,R2I((GetHeroStr(E,true)-inoriBonusStr[ip])*0.01+0.5))
+                set gainAgi=IMaxBJ(1,R2I((GetHeroAgi(E,true)-inoriBonusAgi[ip])*0.01+0.5))
+                set gainInt=IMaxBJ(1,R2I((GetHeroInt(E,true)-inoriBonusInt[ip])*0.01+0.5))
+            endif
+            if gainStr>0 then
+                call SetHeroStr(E,GetHeroStr(E,false)+gainStr,true)
+                call SetHeroAgi(E,GetHeroAgi(E,false)+gainAgi,true)
+                call SetHeroInt(E,GetHeroInt(E,false)+gainInt,true)
+                set inoriBonusStr[ip]=inoriBonusStr[ip]+gainStr
+                set inoriBonusAgi[ip]=inoriBonusAgi[ip]+gainAgi
+                set inoriBonusInt[ip]=inoriBonusInt[ip]+gainInt
             endif
         endif
         call GroupRemoveUnit(G,E)
@@ -160509,15 +162722,19 @@ local unit u=GetTriggerUnit()
 local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 local integer ip=0
-call SaveGroupHandle(h,id,6,CreateGroup())
+local group g=CreateGroup()
+local player p=OwnerOf(u)
+call SaveGroupHandle(h,id,6,g)
 call SaveUnitHandle(h,id,0,u)
 call SetUnitInvulnerable(u,true)
 if GetUnitAbilityLevel(u,'A0UL')>0 then
 set ip=PId(OwnerOf(u))
-call SetHeroAgi(u,GetHeroAgi(u,false)-inoristat[ip],true)
-call SetHeroStr(u,GetHeroStr(u,false)-inoristat[ip],true)
-call SetHeroInt(u,GetHeroInt(u,false)-inoristat[ip],true)
-set inoristat[ip]=0
+call SetHeroAgi(u,GetHeroAgi(u,false)-inoriBonusAgi[ip],true)
+call SetHeroStr(u,GetHeroStr(u,false)-inoriBonusStr[ip],true)
+call SetHeroInt(u,GetHeroInt(u,false)-inoriBonusInt[ip],true)
+set inoriBonusStr[ip]=0
+set inoriBonusAgi[ip]=0
+set inoriBonusInt[ip]=0
 else
 call UnitAddAbility(u,'A0UL')
 endif
@@ -160534,8 +162751,27 @@ call StartSound(soundplay)
 call SaveSoundHandle(h,id,4,soundplay)
 endif
 call SetUnitTimeScale(u,0.20)
+call GroupEnumUnitsInRange(G,GetUnitX(u),GetUnitY(u),2250,Base)
+loop
+    set E=FirstOfGroup(G)
+    exitwhen E==null
+    set ip=PId(OwnerOf(E))
+    if IsUnitAlly(E,p) and IsUnitType(E,UNIT_TYPE_HERO) and E==Hero[ip] and GetUnitTypeId(E)!='H007' and GetUnitTypeId(E)!='H035' then
+        call SetHeroAgi(E,GetHeroAgi(E,false)+10,true)
+        call SetHeroStr(E,GetHeroStr(E,false)+10,true)
+        call SetHeroInt(E,GetHeroInt(E,false)+10,true)
+        set inoriBonusStr[ip]=inoriBonusStr[ip]+10
+        set inoriBonusAgi[ip]=inoriBonusAgi[ip]+10
+        set inoriBonusInt[ip]=inoriBonusInt[ip]+10
+        call GroupAddUnit(g,E)
+    endif
+    call GroupRemoveUnit(G,E)
+endloop
 call SaveReal(h,id,10, 6.)
-call TSE_TimerStart(t,0.2,true,function UltimateSongCast2)
+call SaveInteger(h,id,12,0)
+set g=null
+set p=null
+call TSE_TimerStart(t,0.25,true,function UltimateSongCast2)
 set u=null
 set t=null
 endfunction
@@ -160845,7 +163081,7 @@ local real y=GetUnitY(u)
 local real dmg=GetHeroAgi(u,true)*0.6
 local sound l__s=LoadSoundHandle(h,id,4)
 local player p=OwnerOf(u)
-if(OrderId2String(TSE_CasterOrder(u))!="channel")then
+if(not ScrChanActive(u))then
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -165185,6 +167421,8 @@ call UnitColor(n0,100,100,100,60)
 call UnitSpeed(n0,1)
 call SaveUnitHandle(HH,id,20,n0)
 call WaveRegister(n0,GetExpiredTimer(),gr,null)
+call SaveHashtableHandle(HH,GetHandleId(n0),StringHash("WaveData"),HH)
+call WaveTrackCastEffect(n0,LoadEffectHandle(HH,id,41),1.5)
 call SaveHashtableHandle(HH,GetHandleId(n0),StringHash("WaveData"),HH)
 set n0=null
 call UnitSpeed(caster,1)
@@ -170650,7 +172888,7 @@ local real a2=0
 local real a=0
 local player p=OwnerOf(u)
 local integer idn='e003'
-if TSE_CasterOrder(u)==OrderId("channel") and UnitIsAlive(c) and ReverseActiveId(GetHandleId(E))==false then
+if ScrChanActive(u) and UnitIsAlive(c) and ReverseActiveId(GetHandleId(E))==false then
 if GetUnitAbilityLevel(u,'S004')>0 then
 set idn='e0N3'
 endif
@@ -174350,6 +176588,7 @@ call SetUnitState(u,UNIT_STATE_MANA,mm-mana)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Weapons\\MurgulMagicMissile\\MurgulMagicMissile.mdl",u,"right hand"))
 call SaveReal(h,id,10,scale+0.015)
 else
+call ScrChanEnd(u,false)
 call SetUnitInvulnerable(u,true)
 call MapPauseUnit(u,true)
 call SetUnitTimeScale(u,1)
@@ -177192,6 +179431,9 @@ endif
 if GetUnitAbilityLevel(c,'A10G')>=1 then                  // Щит Луизы
     call UnitRemoveAbility(c, 'A10G')
 endif
+if GetUnitAbilityLevel(c,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(c,'FrWS')
+endif
 if GetUnitAbilityLevel(c, 'A2DF')>0 then                      // Щит Броли
     call SaveReal(h,idc,SH_BroEtime,9)
 endif
@@ -177348,6 +179590,9 @@ if GetUnitAbilityLevel(c,'A1DG')>=1 then                  // Щит Шилдер
 endif
 if GetUnitAbilityLevel(c,'A10G')>=1 then                  // Щит Луизы
     call UnitRemoveAbility(c, 'A10G')
+endif
+if GetUnitAbilityLevel(c,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(c,'FrWS')
 endif
 if GetUnitAbilityLevel(c, 'A2DF')>0 then                      // Щит Броли
     call SaveReal(h,idc,SH_BroEtime,9)
@@ -199144,6 +201389,9 @@ endif
 if GetUnitAbilityLevel(E,'A10G')>=1 then                  // Щит Луизы
     call UnitRemoveAbility(E, 'A10G')
 endif
+if GetUnitAbilityLevel(E,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(E,'FrWS')
+endif
 if GetUnitAbilityLevel(E, 'A2DF')>0 then                      // Щит Броли
     call SaveReal(h,ide,SH_BroEtime,9)
 endif
@@ -204801,7 +207049,7 @@ local real y=GetUnitY(u)
 local real x1=0
 local real y1=0
 local real ig=30*bj_DEGTORAD
-if GetUnitCurrentOrder(u)==OrderId("channel")then
+if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
 call SaveReal(h,id,2,time+0.05)
 call SaveReal(h,id,3,te+0.05)
 if te>0.3 then
@@ -206072,6 +208320,439 @@ set gg_trg_GogetaE=CreateTrigger()
 call TriggerRegisterAnyUnitEventBJ(gg_trg_GogetaE,EVENT_PLAYER_UNIT_SPELL_EFFECT)
 call TriggerAddCondition(gg_trg_GogetaE,Condition(function GogetaECond))
 call TriggerAddAction(gg_trg_GogetaE,function GogetaECast)
+endfunction
+function GogetaGCond takes nothing returns boolean
+return GetSpellAbilityId()=='GGG1' and udg_B==true and DU2==true
+endfunction
+function GogetaG_Alt takes unit ggU returns boolean
+return GetUnitAbilityLevel(ggU,'A170')>0
+endfunction
+function GogetaG_Fx takes string ggModel,real ggX,real ggY,real ggZ,real ggYaw,real ggPitch,real ggRoll,real ggScale,real ggSpeed,integer ggR,integer ggG,integer ggB,integer ggAlpha,real ggLife returns nothing
+    set EFF=AddSpecialEffect(ggModel,ggX,ggY)
+    call SetSpecialEffectOrientation(EFF,ggYaw,ggPitch,ggRoll)
+    call SetSpecialEffectScale(EFF,ggScale)
+    call SetSpecialEffectTimeScale(EFF,ggSpeed)
+    call SetSpecialEffectVertexColour(EFF,ggR,ggG,ggB,ggAlpha)
+    call SetSpecialEffectZ(EFF,ggZ)
+    if TSE_On then
+        call TSE_EffFreeze(EFF)
+    endif
+    if ggLife>0 then
+        call RemoveEffect(EFF,ggLife,false,CreateTimer())
+    else
+        call DestroyEffect(EFF)
+    endif
+    set EFF=null
+endfunction
+function GogetaG_Ghost takes unit ggU,real ggX,real ggY,real ggZ,real ggFacing,integer ggAnim,real ggSpeed,integer ggAlpha,real ggLife,integer ggR,integer ggG,integer ggB returns nothing
+    local unit ggGhost=CreateUnit(OwnerOf(ggU),'e200',ggX,ggY,ggFacing)
+    local integer ggHead='A16X'
+    call SetUnitModel(ggGhost,"GogetaFull.mdl")
+    call UnitAddAbility(ggGhost,'Amrf')
+    call UnitRemoveAbility(ggGhost,'Amrf')
+    if GogetaG_Alt(ggU) then
+        set ggHead='A170'
+    elseif GetUnitAbilityLevel(ggU,'A16Y')>0 then
+        set ggHead='A16Y'
+    elseif GetUnitAbilityLevel(ggU,'A171')>0 then
+        set ggHead='A171'
+    endif
+    call UnitAddAbility(ggGhost,ggHead)
+    call UnitMakeAbilityPermanent(ggGhost,true,ggHead)
+    call SetUnitScale(ggGhost,1.15,1.15,1.15)
+    call SetUnitVertexColor(ggGhost,ggR,ggG,ggB,ggAlpha)
+    call SetUnitFlyHeight(ggGhost,ggZ,0)
+    call SetUnitAnimationByIndex(ggGhost,ggAnim)
+    call SetUnitTimeScale(ggGhost,ggSpeed)
+    call MyRemoveUnit(ggGhost,ggLife)
+    set ggGhost=null
+endfunction
+function GogetaG_Cleanup takes unit ggU,unit ggC returns nothing
+    if ggU!=null then
+        call UnitMakeAbilityPermanent(ggU,false,'GGG2')
+        call UnitRemoveAbility(ggU,'GGG2')
+        call ReverseEnd(GetHandleId(ggU))
+        call MapPauseUnit(ggU,false)
+        call SetUnitInvulnerable(ggU,false)
+        call SetUnitPathing(ggU,true)
+        call SetUnitTimeScale(ggU,1)
+        if UnitIsAlive(ggU) then
+            if GogetaG_Alt(ggU) then
+                call SetUnitAnimationByIndex(ggU,45)
+            else
+                call SetUnitAnimationByIndex(ggU,0)
+            endif
+        endif
+    endif
+    if ggC!=null then
+        call SaveBoolean(HH,GetHandleId(ggC),TARGET_ABILITY,false)
+        call MapPauseUnit(ggC,false)
+        call SetUnitInvulnerable(ggC,false)
+        call SetUnitPathing(ggC,true)
+        call UnitEnableAutoOrientation(ggC,true)
+        call SetUnitOrientation(ggC,GetUnitFacing(ggC),0,0)
+        call SetUnitFlyHeight(ggC,0,600)
+        call SetUnitTimeScale(ggC,1)
+    endif
+endfunction
+function GogetaG_Cast3 takes nothing returns nothing
+    local timer ggT=GetExpiredTimer()
+    local integer ggId=GetHandleId(ggT)
+    local unit ggU=LoadUnitHandle(HH,ggId,0)
+    local unit ggC=LoadUnitHandle(HH,ggId,1)
+    local real ggTime=LoadReal(HH,ggId,2)
+    local real ggA=LoadReal(HH,ggId,9)
+    local integer ggStage=LoadInteger(HH,ggId,4)
+    local integer ggTick=LoadInteger(HH,ggId,12)+1
+    local boolean ggAlt=LoadInteger(HH,ggId,10)>0
+    local real ggSx=LoadReal(HH,ggId,5)
+    local real ggSy=LoadReal(HH,ggId,6)
+    local real ggEx0=LoadReal(HH,ggId,7)
+    local real ggEy0=LoadReal(HH,ggId,8)
+    local real ggUx=Cos(ggA)
+    local real ggUy=Sin(ggA)
+    local real ggPx=-ggUy
+    local real ggPy=ggUx
+    local real ggP=0
+    local real ggE=0
+    local real ggF=0
+    local real ggSide=0
+    local real ggH=0
+    local real ggPitch=0
+    local real ggRoll=0
+    local real ggEx=ggEx0
+    local real ggEy=ggEy0
+    local real ggCx=ggSx
+    local real ggCy=ggSy
+    local real ggTx=ggSx
+    local real ggTy=ggSy
+    local real ggSpeed=2.5
+    local real ggDmg=0
+    local integer ggR=140
+    local integer ggG=215
+    local integer ggB=255
+    local integer ggI=0
+    local real ggAng=0
+    if ggAlt then
+        set ggR=255
+        set ggG=150
+        set ggB=70
+    endif
+    call SaveInteger(HH,ggId,12,ggTick)
+    if ggU==null or ggC==null or not UnitIsAlive(ggU) or (ggStage<4 and not UnitIsAlive(ggC)) or udg_B==false or DU2==false then
+        if ggStage>=4 then
+            call GogetaG_Cleanup(ggU,null)
+        else
+            call GogetaG_Cleanup(ggU,ggC)
+        endif
+        call PauseTimer(ggT)
+        call TSE_DestroyTimer(ggT)
+        call FlushChildHashtable(HH,ggId)
+    elseif ggTime<1.62 then
+        call SaveReal(HH,ggId,2,ggTime+0.02)
+        call MapPauseUnit(ggU,true)
+        if ggTime<1.18 then
+            call MapPauseUnit(ggC,true)
+            call SaveBoolean(HH,GetHandleId(ggC),TARGET_ABILITY,true)
+            call SetUnitInvulnerable(ggU,true)
+            call SetUnitInvulnerable(ggC,true)
+            call SetUnitPathing(ggU,false)
+            call SetUnitPathing(ggC,false)
+        endif
+        if ggTime<0.34 then
+            set ggP=ggTime/0.34
+            set ggE=1-Pow(1-ggP,2)
+            set ggF=-6*ggE
+            set ggSide=14*ggE
+            set ggH=0
+            set ggPitch=0
+            set ggRoll=6*ggE
+            set ggSpeed=3.2
+            set ggTx=ggEx0-95*ggUx+38*ggPx
+            set ggTy=ggEy0-95*ggUy+38*ggPy
+            set ggCx=ggSx
+            set ggCy=ggSy
+        elseif ggTime<0.62 then
+            set ggP=(ggTime-0.34)/0.28
+            set ggE=1-Pow(1-ggP,3)
+            set ggF=-6+2*ggE
+            set ggSide=14+58*ggE
+            set ggH=0
+            set ggPitch=0
+            set ggRoll=6+10*ggE
+            set ggSpeed=2.2
+        elseif ggTime<0.84 then
+            set ggP=(ggTime-0.62)/0.22
+            set ggE=ggP*ggP*(3-2*ggP)
+            set ggF=-4+14*ggE
+            set ggSide=72-44*ggE
+            set ggH=0
+            set ggPitch=-4*ggE
+            set ggRoll=16-8*ggE
+            set ggSpeed=2.2
+        elseif ggTime<1.18 then
+            set ggP=(ggTime-0.84)/0.34
+            set ggE=1-Pow(1-ggP,2)
+            set ggF=10+18*ggE
+            set ggSide=28-20*ggE
+            set ggH=58*ggE
+            set ggPitch=-4-34*ggE
+            set ggRoll=8+8*Sin(bj_PI*ggP)
+            set ggSpeed=1.6
+
+        else
+            set ggSpeed=1.8
+        endif
+        if ggTime<1.18 then
+            set ggEx=ggEx0+ggF*ggUx+ggSide*ggPx
+            set ggEy=ggEy0+ggF*ggUy+ggSide*ggPy
+            if ggTime>=0.34 and ggTime<0.62 then
+                set ggCx=ggSx
+                set ggCy=ggSy
+            elseif ggTime>=0.62 and ggTime<0.84 then
+                set ggCx=ggSx
+                set ggCy=ggSy
+            elseif ggTime>=0.84 then
+                set ggCx=ggSx
+                set ggCy=ggSy
+            endif
+            if RectContainsCoords(GetWorldBounds(),ggEx,ggEy) then
+                call SetUnitXY_1(ggC,ggEx,ggEy,false)
+            endif
+            call SetUnitFlyHeight(ggC,ggH,0)
+            call SetUnitOrientation(ggC,ggA*bj_RADTODEG,ggPitch,ggRoll)
+            if RectContainsCoords(GetWorldBounds(),ggCx,ggCy) then
+                call SetUnitXY_1(ggU,ggCx,ggCy,false)
+            endif
+            if ggTime<0.34 then
+                call SetUnitFacingInstant(ggU,ggA*bj_RADTODEG)
+            else
+                call SetUnitFacingInstant(ggU,Atan2(ggEy-ggCy,ggEx-ggCx)*bj_RADTODEG)
+            endif
+        else
+            set ggCx=ggSx
+            set ggCy=ggSy
+            if RectContainsCoords(GetWorldBounds(),ggCx,ggCy) then
+                call SetUnitXY_1(ggU,ggCx,ggCy,false)
+            endif
+            call SetUnitFacingInstant(ggU,ggA*bj_RADTODEG)
+        endif
+        call SetUnitTimeScale(ggU,ggSpeed)
+        if ggStage==0 and ggTime==0 then
+            set ggStage=1
+            call SaveInteger(HH,ggId,4,ggStage)
+            if ggAlt then
+                call SetUnitAnimationByIndex(ggU,83)
+            else
+                call SetUnitAnimationByIndex(ggU,39)
+            endif
+            call UnitAddAbility(ggC,'Amrf')
+            call SafeRemoveUnitAbility(ggC,'Amrf')
+            call UnitEnableAutoOrientation(ggC,false)
+            set ggI=0
+            loop
+                exitwhen ggI>=8
+                set ggAng=(ggI*45+18)*bj_DEGTORAD
+                call GogetaG_Fx("war3mapImported\\wind3.mdl",ggCx+92*Cos(ggAng),ggCy+92*Sin(ggAng),28+ggI*11,ggI*45+108,-55,25,0.55,1.7,ggR,ggG,ggB,175,0.34)
+                set ggI=ggI+1
+            endloop
+        endif
+        if ModuloInteger(ggTick,2)==0 and ggTime<1.18 then
+            if ggAlt then
+            else
+            endif
+        endif
+        if ModuloInteger(ggTick,3)==0 and ggTime>=0.84 and ggTime<1.18 then
+            set ggAng=ggTick*47*bj_DEGTORAD
+            call GogetaG_Fx("war3mapImported\\wind3.mdl",ggEx+70*Cos(ggAng),ggEy+70*Sin(ggAng),ggH+55,ggTick*47+90,-65,30,0.55,1.8,ggR,ggG,ggB,165,0.28)
+        endif
+        if ggStage==1 and ggTime>=0.34 then
+            set ggStage=2
+            call SaveInteger(HH,ggId,4,ggStage)
+            call StartSound(SndN(5393))
+            call GogetaG_Fx("war3mapImported\\wind3.mdl",ggEx+24*ggPx,ggEy+24*ggPy,ggH+58,ggA*bj_RADTODEG+90,-18,62,0.82,1.65,ggR,ggG,ggB,150,0.36)
+            call GogetaG_Fx("Objects\\Spawnmodels\\Undead\\ImpaleTargetDust\\ImpaleTargetDust.mdl",ggEx,ggEy,0,ggA*bj_RADTODEG+90,0,0,0.7,1.4,ggR,ggG,ggB,120,0.42)
+        endif
+        if ggStage==2 and ggTime>=0.84 then
+            set ggStage=3
+            call SaveInteger(HH,ggId,4,ggStage)
+            call StartSound(SndN(5395))
+            call GogetaG_Fx("war3mapImported\\wind4.mdl",ggEx,ggEy,ggH+30,ggA*bj_RADTODEG+55,0,0,1.15,1.5,ggR,ggG,ggB,190,0.5)
+            call GogetaG_Fx("HitEnergy.mdx",ggEx,ggEy,ggH+62,ggA*bj_RADTODEG,0,0,0.72,1.8,ggR,ggG,ggB,225,0.34)
+            call GogetaG_Fx("WindVectorPush.mdx",ggEx+36*ggUx,ggEy+36*ggUy,ggH+48,ggA*bj_RADTODEG,0,0,0.9,1.7,ggR,ggG,ggB,185,0.34)
+            call GogetaG_Fx("Objects\\Spawnmodels\\Undead\\ImpaleTargetDust\\ImpaleTargetDust.mdl",ggEx,ggEy,0,ggA*bj_RADTODEG,0,0,0.85,1.5,ggR,ggG,ggB,145,0.46)
+            set ggI=0
+            loop
+                exitwhen ggI>=6
+                set ggAng=(ggI*60+24)*bj_DEGTORAD
+                call GogetaG_Fx("war3mapImported\\wind3.mdl",ggEx+58*Cos(ggAng),ggEy+58*Sin(ggAng),ggH+35+ggI*13,ggI*60+114,-70,20,0.48,1.9,ggR,ggG,ggB,180,0.3)
+                set ggI=ggI+1
+            endloop
+        endif
+        if ggStage==3 and ggTime>=1.18 then
+            set ggStage=4
+            call SaveInteger(HH,ggId,4,ggStage)
+            set ggDmg=GetHeroStr(ggU,true)*(1+GetUnitAbilityLevel(ggU,'GGG1'))+50
+            call StartSound(SndN(5397))
+            call SndPlayLocalizedPair(5401,5403)
+            set ggF=28
+            set ggSide=8
+            set ggH=58
+            set ggEx=ggEx0+ggF*ggUx+ggSide*ggPx
+            set ggEy=ggEy0+ggF*ggUy+ggSide*ggPy
+            call GogetaG_Fx("HitEnergy.mdx",ggEx,ggEy,ggH+18,ggA*bj_RADTODEG,0,0,1,1.7,ggR,ggG,ggB,240,0.5)
+            call GogetaG_Fx("Others\\ShockwaveBlack.mdx",ggEx,ggEy,ggH+8,ggA*bj_RADTODEG,0,0,1.25,1.6,ggR,ggG,ggB,190,0.46)
+            call GogetaG_Fx("war3mapImported\\wind3.mdl",ggEx,ggEy,ggH,ggA*bj_RADTODEG,-90,0,1.45,1.9,ggR,ggG,ggB,220,0.52)
+            call GogetaG_Fx("WindVectorPush.mdx",ggEx+48*ggUx,ggEy+48*ggUy,ggH+42,ggA*bj_RADTODEG,0,0,1.25,1.8,ggR,ggG,ggB,215,0.42)
+            call GogetaG_Fx("Objects\\Spawnmodels\\Undead\\ImpaleTargetDust\\ImpaleTargetDust.mdl",ggEx,ggEy,0,ggA*bj_RADTODEG,0,0,1.15,1.6,ggR,ggG,ggB,185,0.55)
+            call SaveBoolean(HH,GetHandleId(ggC),TARGET_ABILITY,false)
+            call MapPauseUnit(ggC,false)
+            call SetUnitInvulnerable(ggC,false)
+            call SetUnitPathing(ggC,true)
+            call UnitEnableAutoOrientation(ggC,true)
+            call SetUnitOrientation(ggC,GetUnitFacing(ggC),0,0)
+            call SetUnitFlyHeight(ggC,0,1400)
+            call Push(ggC,58,ggA,850)
+            call myCustomDamage(ggU,ggC,ggDmg,false,false,null,null,null)
+            if UnitIsAlive(ggC) then
+                call SetControlToUnit(ggU,ggC,1,"stun")
+            endif
+        endif
+
+    else
+        if ggStage>=4 then
+            call GogetaG_Cleanup(ggU,null)
+        else
+            call GogetaG_Cleanup(ggU,ggC)
+        endif
+        call PauseTimer(ggT)
+        call TSE_DestroyTimer(ggT)
+        call FlushChildHashtable(HH,ggId)
+    endif
+    set ggC=null
+    set ggU=null
+    set ggT=null
+endfunction
+function GogetaG_Cast2 takes nothing returns nothing
+    local timer ggT=GetExpiredTimer()
+    local integer ggId=GetHandleId(ggT)
+    local unit ggU=LoadUnitHandle(HH,ggId,0)
+    local real ggTime=LoadReal(HH,ggId,2)
+    local integer ggTick=LoadInteger(HH,ggId,7)+1
+    local integer ggIdu=0
+    local unit ggC=null
+    local real ggAng=0
+    local real ggRad=0
+    call SaveInteger(HH,ggId,7,ggTick)
+    if ggU!=null then
+        set ggIdu=GetHandleId(ggU)
+        set ggC=LoadUnitHandle(HH,ggIdu,REVERSE_TARGET)
+        if ggC!=null and (not UnitIsAlive(ggC) or SquareRootUnit(ggU,ggC)>=350) then
+            call RemoveSavedHandle(HH,ggIdu,REVERSE_TARGET)
+            set ggC=null
+        endif
+    endif
+    if ggU==null or not UnitIsAlive(ggU) or udg_B==false or DU2==false then
+        call GogetaG_Cleanup(ggU,null)
+        if ggU!=null then
+            call RemoveSavedHandle(HH,ggIdu,REVERSE_TARGET)
+        endif
+        call PauseTimer(ggT)
+        call TSE_DestroyTimer(ggT)
+        call FlushChildHashtable(HH,ggId)
+    elseif ggTime<1 and ggC==null then
+        call MapPauseUnit(ggU,true)
+        if ModuloInteger(ggTick,8)==2 then
+            set EFF=AddSpecialEffect("war3mapImported\\wind4.mdl",GetUnitX(ggU),GetUnitY(ggU))
+            call SetSpecialEffectScale(EFF,1.3)
+            call SetSpecialEffectVertexColour(EFF,235,225,235,190)
+            call SetSpecialEffectTimeScale(EFF,0.6)
+            call SetSpecialEffectFacing(EFF,GetRandomReal(0,359))
+            call DestroyEffect(EFF)
+        endif
+        if LoadBoolean(HH,ggIdu,TARGET_ABILITY)==false then
+            call SaveReal(HH,ggId,2,ggTime+0.04)
+        endif
+    else
+        call UnitMakeAbilityPermanent(ggU,false,'GGG2')
+        call UnitRemoveAbility(ggU,'GGG2')
+        call UnitRemoveBuffs(ggU,false,true)
+        call SetUnitTimeScale(ggU,1)
+        call ReverseEnd(ggIdu)
+        if ggC!=null and UnitIsAlive(ggC) and SquareRootUnit(ggU,ggC)<350 then
+            set ggAng=Atan2(GetUnitY(ggC)-GetUnitY(ggU),GetUnitX(ggC)-GetUnitX(ggU))
+            set ggRad=SquareRootUnit(ggU,ggC)
+            if ggRad>85 then
+                call DestroyEffect(AddSpecialEffect("war3mapImported\\BlackBlink.mdx",GetUnitX(ggU),GetUnitY(ggU)))
+                if RectContainsCoords(GetWorldBounds(),GetUnitX(ggC)-62*Cos(ggAng)-20*Sin(ggAng),GetUnitY(ggC)-62*Sin(ggAng)+20*Cos(ggAng)) then
+                    call SetUnitXY_1(ggU,GetUnitX(ggC)-62*Cos(ggAng)-20*Sin(ggAng),GetUnitY(ggC)-62*Sin(ggAng)+20*Cos(ggAng),false)
+                endif
+                call SetUnitFacingInstant(ggU,ggAng*bj_RADTODEG)
+                call DestroyEffect(AddSpecialEffect("war3mapImported\\BlackBlink.mdx",GetUnitX(ggU),GetUnitY(ggU)))
+            endif
+            call SaveUnitHandle(HH,ggId,1,ggC)
+            call SaveReal(HH,ggId,5,GetUnitX(ggU))
+            call SaveReal(HH,ggId,6,GetUnitY(ggU))
+            call SaveReal(HH,ggId,7,GetUnitX(ggC))
+            call SaveReal(HH,ggId,8,GetUnitY(ggC))
+            call SaveReal(HH,ggId,9,ggAng)
+            if GogetaG_Alt(ggU) then
+                call SaveInteger(HH,ggId,10,1)
+            else
+                call SaveInteger(HH,ggId,10,0)
+            endif
+            call SaveInteger(HH,ggId,12,0)
+            call RemoveSavedHandle(HH,ggIdu,REVERSE_TARGET)
+            call PauseTimer(ggT)
+            call SaveReal(HH,ggId,2,0)
+            call SaveInteger(HH,ggId,4,0)
+            call SndPlayLocalizedPair(5389,5391)
+            call SetAbilityRemainingCooldown(GetUnitAbility(ggU,'GGG1'),GetAbilityRemainingCooldown(GetUnitAbility(ggU,'GGG1'))+7)
+            call TSE_TimerStart(ggT,0.02,true,function GogetaG_Cast3)
+        else
+            call RemoveSavedHandle(HH,ggIdu,REVERSE_TARGET)
+            if ggC==null then
+                call SetControlToUnit(ggU,ggU,0.5,"doomdebug")
+            endif
+            call GogetaG_Cleanup(ggU,null)
+            call PauseTimer(ggT)
+            call TSE_DestroyTimer(ggT)
+            call FlushChildHashtable(HH,ggId)
+        endif
+    endif
+    set ggC=null
+    set ggU=null
+    set ggT=null
+endfunction
+function GogetaG_Cast takes nothing returns nothing
+    local timer ggT=CreateTimer()
+    local integer ggId=GetHandleId(ggT)
+    local unit ggU=GetTriggerUnit()
+    call SetUnitAbilityLevel(ggU,'GGG1',IMaxBJ(1,GetUnitAbilityLevel(ggU,'A0P6')))
+    call SaveUnitHandle(HH,ggId,0,ggU)
+    call SaveReal(HH,ggId,2,0)
+    call SaveInteger(HH,ggId,7,0)
+    call UnitAddAbility(ggU,'GGG2')
+    call UnitMakeAbilityPermanent(ggU,true,'GGG2')
+    call MapPauseUnit(ggU,true)
+    call ReverseBegin(ggU)
+    call SetAbilityRemainingCooldown(GetUnitAbility(ggU,'GGG1'),13)
+    if GogetaG_Alt(ggU) then
+        call SetUnitAnimationByIndex(ggU,49)
+    else
+        call SetUnitAnimationByIndex(ggU,4)
+    endif
+    call SetUnitTimeScale(ggU,1.35)
+    call StartSound(SndN(5399))
+    call TSE_TimerStart(ggT,0.04,true,function GogetaG_Cast2)
+    set ggU=null
+    set ggT=null
+endfunction
+function InitTrig_GogetaG takes nothing returns nothing
+    set gg_trg_GogetaG=CreateTrigger()
+    call TriggerRegisterAnyUnitEventBJ(gg_trg_GogetaG,EVENT_PLAYER_UNIT_SPELL_EFFECT)
+    call TriggerAddCondition(gg_trg_GogetaG,Condition(function GogetaGCond))
+    call TriggerAddAction(gg_trg_GogetaG,function GogetaG_Cast)
 endfunction
 function GogetaTCond takes nothing returns boolean
 return GetSpellAbilityId()=='A0P9' and udg_B==true
@@ -211167,6 +213848,9 @@ endif
 if GetUnitAbilityLevel(c,'A10G')>=1 then                  // Щит Луизы
     call UnitRemoveAbility(c, 'A10G')
 endif
+if GetUnitAbilityLevel(c,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(c,'FrWS')
+endif
 if GetUnitAbilityLevel(c, 'A2DF')>0 then                      // Щит Броли
     call SaveReal(h,idc,SH_BroEtime,9)
 endif
@@ -212205,6 +214889,7 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real a=Atan2(GetSpellTargetY()-y,GetSpellTargetX()-x)
 local player p=OwnerOf(u)
+call DantesQChargeSpend(u)
 set x=x+75*Cos(a)
 set y=y+75*Sin(a)
         set soundplay=SndN(2956) // Sound\war3mapImported\EdmondQ.mp3
@@ -222321,12 +225006,11 @@ endloop
 endif
 
 if time >= 22 then
-if DantesData == 0 then
-set DantesData = 1
-call IssueImmediateOrder(u, "stop")
-call UnitRemoveAbility(u, 'CS01')
-call UnitAddAbility(u, 'CS01')
-call SetUnitAbilityLevel(u,'CS01', LoadInt("lvl"))
+if DantesChargesLeft(u,'CS01')>0 then
+call IssueImmediateOrder(u,"stop")
+call DantesChargeSetCooldown(u,'CS01',0.)
+else
+call DantesChargeSetCooldown(u,'CS01',DantesChargeRechargeRemaining(u,'CS01'))
 endif
 call MapPauseUnit(u,false)
 if GetUnitAbilityLevel(u, 'CB01') > 0 and LoadBoolean(HH,id,SH_IsDamaged) == false then
@@ -222352,16 +225036,12 @@ function EDantesStart takes unit a returns nothing
 local integer hId = PId(TrigP())
 local integer id = NewTimer(hId)
 local real ang = Atan2(GetUnitY(GetTriggerUnit())-GetSpellTargetY(),GetUnitX(GetTriggerUnit())-GetSpellTargetX())
-if DantesData == 1 then
-set DantesData = 2
-set soundplay=SndN(3182) // Sound\war3mapImported\EdmondE1.mp3
+if DantesChargeSpend(a,'CS01')<=0 then
+set soundplay=SndN(3182)
 call StartSound(soundplay)
-//call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
-call TSE_TimerStart(CreateTimer(), 28 - (2 * GetUnitAbilityLevel(a,'CS01')),false, function EdmondResetData)
 else
-set soundplay=SndN(3184) // Sound\war3mapImported\EdmondE.mp3
+set soundplay=SndN(3184)
 call StartSound(soundplay)
-//call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
 call SaveAgentHandle(HH,id,CasterHash,a)
 call SaveInteger(HH,id,TIME_HASH, 0)
@@ -223260,7 +225940,7 @@ function BelfW_Periodic takes nothing returns nothing
         endif
         call SaveInteger(h,id,TIME_HASH,time+1)
     else
-        if TSE_CasterOrder(LoadUnitHandle(h,id,CasterHash))==OrderId("charm")then
+        if ScrChanActive(LoadUnitHandle(h,id,CasterHash))then
             set bjLCU=LoadUnitHandle(h,id,DummyHash)
             call BelfW_Push(LoadUnitHandle(h,id,CasterHash),GetUnitX(bjLCU),GetUnitY(bjLCU))
             call IssueImmediateOrder(LoadUnitHandle(h,id,CasterHash),"stop")
@@ -224285,7 +226965,7 @@ local real full_dmg=LoadReal(h,id,SH_Damage)+add_dmg
 local real stun_dur=LoadReal(h,id,SH_StunDur)+1.25*0.01
 local integer eff_period=LoadInteger(h,id,SH_EffPeriod)
 call SaveReal(h,id,SH_StunDur,stun_dur)
-if time<=2.0 and TSE_CasterOrder(LoadUnitHandle(h,id,CasterHash))==OrderId("channel")then
+if time<=2.0 and ScrChanActive(LoadUnitHandle(h,id,CasterHash))then
 call SaveReal(h,id,TIME_HASH,time)
 call SaveReal(h,id,SH_Damage,full_dmg)
 set bjLCE=LoadEffectHandle(h,id,Effect1Hash)
@@ -226184,7 +228864,7 @@ function RengokuQ_Periodic takes nothing returns nothing
     local real time= LoadReal(h, id, c_TIME)
     local integer eff_period= LoadInteger(h, id, c_EFFPERIOD)
     local string combination= LoadStr(h, id, 15)
-    if GetUnitCurrentOrder(LoadUnitHandle(h, id, c_CASTER)) == OrderId("channel") then
+    if ScrChanActive(LoadUnitHandle(h, id, c_CASTER)) then
         call SaveReal(h, id, c_TIME, time + 0.05)
         if eff_period == 0 then
             set bjLCU=CreateUnit(OwnerOf(LoadUnitHandle(h, id, c_CASTER)), 'dR50', caster_x, caster_y, GetRandomInt(0, 360))
@@ -229368,6 +232048,9 @@ function GaeDearg_Active takes unit newCaster, unit newTarget, real newAngle, ti
         if GetUnitAbilityLevel(newTarget,'A10G')>=1 then                  // Щит Луизы
                 call UnitRemoveAbility(newTarget, 'A10G')
         endif
+if GetUnitAbilityLevel(newTarget,'FrWS')>=1 then // Щит Фрирен W (диспел)
+call SafeRemoveUnitAbility(newTarget,'FrWS')
+endif
         if GetUnitAbilityLevel(newTarget, 'A2DF')>0 then                      // Щит Броли
                 call SaveReal(h,GetHandleId(newTarget),SH_BroEtime,9)
         endif
@@ -231220,7 +233903,7 @@ function JirenF1_Periodic takes nothing returns nothing
 	local unit u=LoadUnitHandle(h,id,0)
 	local real x=GetUnitX(u)
 	local real y=GetUnitY(u)
-	if GetUnitCurrentOrder(u)==OrderId("charm")then
+	if ScrChanActive(u)then
 		call SetUnitAnimationByIndex(u,37)
         set EFF=AddSpecialEffect("war3mapImported\\wind4.mdl",x,y)
         call SetSpecialEffectScale(EFF,1.3)
@@ -235418,7 +238101,7 @@ function YujiE_AOE_Periodic takes nothing returns nothing
         local real target_y= LoadReal(h, id, c_POINT_Y)
         local real angle= 0
         local real time= LoadReal(h, id, c_TIME)
-        if GetUnitCurrentOrder(LoadUnitHandle(h, id, c_CASTER)) == OrderId("acidbomb") or time<8.0 then
+        if ScrChanActive(LoadUnitHandle(h, id, c_CASTER)) or time<8.0 then
         call SaveReal(h, id, c_TIME, time + 0.02)
         if LoadInteger(h, id, c_EFFPERIOD) == 0 then
                         set n=CreateUnit(OwnerOf(LoadUnitHandle(h,id,c_CASTER)), 'dR52', target_x, target_y, GetRandomInt(0,360))
@@ -262735,7 +265418,7 @@ function IchigoShikaiF_Periodic takes nothing returns nothing
     local real caster_y = GetUnitY(caster)
     local real time     = LoadReal(h, id, 1)+0.05
         call SaveReal(h, id, 1, time)
-    if time<10 and GetUnitCurrentOrder(caster) == OrderId("channel") then
+    if time<10 and ScrChanActive(caster) then
                 if GetWidgetMana(caster)<50 then
                         call IssueImmediateOrder(caster, "stop")
                 else
@@ -265145,7 +267828,7 @@ function IchigoVasterE_Periodic takes nothing returns nothing
 	local real y=GetUnitY(u)
 	local player p=OwnerOf(u)
 	local real dmg=(1.3+.2*5)*(GetHeroStr(u,true))*0.2
-	if TSE_CasterOrder(u)==OrderId("curse")then
+	if ScrChanActive(u)then
 		call GroupEnumUnitsInRange(G,x,y,800,Base)
 		call SetUnitInvulnerable(u,true)
 		call SetUnitAnimation(u,"stand")
@@ -269645,7 +272328,7 @@ function SinonW_Periodic takes nothing returns nothing
     local real    turn_speed = (180 / 50) // первое значение - градусы в секунду 
     local trigger newTrigger = LoadTriggerHandle(h, id, 100)
 
-    if duration>=0 and GetUnitCurrentOrder(caster)==OrderId("channel") then
+    if duration>=0 and ScrChanActive(caster) then
 
         if OwnerOf(caster)==GetLocalPlayer() and ModuloReal(duration,0.07)<0.02 then
             call ClearSelection()
@@ -288078,7 +290761,7 @@ local real facing=LoadReal(HH,id,3)
 local real damage=LoadReal(HH,id,15)
 set time=time+0.02
 call SaveReal(HH,id,5,time)
-if time>1.5 then
+if time>1.5 or not ScrChanActive(caster) then
 call SetUnitFlyHeight(target,0,GetUnitFlyHeight(target))
 call MapPauseUnit(caster,false)
 call SetUnitInvulnerable(caster,false)
@@ -289015,7 +291698,8 @@ function AbilitiesForChoice_Cond takes nothing returns boolean
     local boolean condSuigintou=GetSpellAbilityId()=='SuQ1' or GetSpellAbilityId()=='SuW1' or GetSpellAbilityId()=='SuE1' or GetSpellAbilityId()=='SuE2' or GetSpellAbilityId()=='SuR1' or GetSpellAbilityId()=='SuD1' or GetSpellAbilityId()=='SuD2' or GetSpellAbilityId()=='SuF1' or GetSpellAbilityId()=='SuF2' or GetSpellAbilityId()=='SuG1' or GetSpellAbilityId()=='SuT1' //Suigintou1start//Suigintou1end
     local boolean condMei=GetSpellAbilityId()=='MeiQ' or GetSpellAbilityId()=='MeiW' or GetSpellAbilityId()=='MeiE' or GetSpellAbilityId()=='MeiR' or GetSpellAbilityId()=='MeiT' or GetSpellAbilityId()=='MeiG'
     local boolean condDM=GetSpellAbilityId()=='DMQ1' or GetSpellAbilityId()=='DMQ2' or GetSpellAbilityId()=='DMW1' or GetSpellAbilityId()=='DME1' or GetSpellAbilityId()=='DMR1' or GetSpellAbilityId()=='DMT1' or GetSpellAbilityId()=='DMD1' or GetSpellAbilityId()=='DMF1' or GetSpellAbilityId()=='DMG1' //DeadMaster
-    if cond1 or cond2 or condEscanor or condFlandre or condRemilia or condSuigintou or condMei or condDM then
+    local boolean condFrieren=GetSpellAbilityId()=='FrQ1' or GetSpellAbilityId()=='FrQ2' or GetSpellAbilityId()=='FrQ3' or GetSpellAbilityId()=='FrQ4' or GetSpellAbilityId()=='FrQ5' or GetSpellAbilityId()=='FrB1' or GetSpellAbilityId()=='FrC1' or GetSpellAbilityId()=='FrK1' or GetSpellAbilityId()=='FrW1' or GetSpellAbilityId()=='FrWT' or GetSpellAbilityId()=='FrE1' or GetSpellAbilityId()=='FrE2' or GetSpellAbilityId()=='FrR1' or GetSpellAbilityId()=='FrRT' or GetSpellAbilityId()=='FrTA' or GetSpellAbilityId()=='FrTB' or GetSpellAbilityId()=='FrTD' or GetSpellAbilityId()=='FrG1' or GetSpellAbilityId()=='FrG2' or GetSpellAbilityId()=='FrF1' or GetSpellAbilityId()=='FrF2' or GetSpellAbilityId()=='FrD1' or GetSpellAbilityId()=='FrD2' or GetSpellAbilityId()=='FrTT'
+if cond1 or cond2 or condEscanor or condFlandre or condRemilia or condSuigintou or condMei or condDM or condFrieren then
         return true
     else
         return false
@@ -292597,7 +295281,7 @@ local real y0=GetUnitY(caster)
 local real damage=LoadReal(HH,id,15)
 set time=time+0.02
 call SaveReal(HH,id,5,time)
-if TSE_CasterOrder(caster)!=OrderId("channel")then
+if not ScrChanActive(caster)then
 call RemoveUnit(LoadUnitHandle(HH,id,20))
 call GroupClear(G)
 call GroupEnumUnitsInRange(G,x0,y0,350,Base)
@@ -294126,7 +296810,7 @@ call SaveReal(HH,id,6,time0+0.02)
 
 
 
-if OrderId2String(GetUnitCurrentOrder(caster))!="channel"then
+if not ScrChanActive(caster)then
 
 if SignumGBuff==true then
 call StunAoeOneTime(caster,x1,y1,range+50,1)
@@ -300376,6 +303060,5081 @@ set t=null
 endfunction
 //Roshi_end
 
+//FrierenStart
+// Отражение луча Q1 через текущую Wave-систему: отражающий ставит DeflectWaveSource/Angle на дамми головы луча.
+function Frieren_Q1_ApplyRedirect takes integer id,unit caster,unit dummy returns boolean
+local unit newCaster=WaveRedirectedSource(dummy)
+local real dist=0
+if dummy==null or newCaster==null or LoadBoolean(HH,id,StringHash("FixReflect")) then
+set newCaster=null
+return false
+endif
+call SaveBoolean(HH,id,StringHash("FixReflect"),true)
+call SaveUnitHandle(HH,id,StringHash("FixReflectOrig"),caster)
+call PauseUnit(caster,false)
+call SetUnitInvulnerable(caster,false)
+set dist=LoadReal(HH,id,8)+SquareRoot((GetUnitX(dummy)-GetUnitX(caster))*(GetUnitX(dummy)-GetUnitX(caster))+(GetUnitY(dummy)-GetUnitY(caster))*(GetUnitY(dummy)-GetUnitY(caster)))
+if dist>4000 then
+set dist=4000
+endif
+call SaveReal(HH,id,8,dist)
+call SaveUnitHandle(HH,id,1,newCaster)
+call SaveReal(HH,id,3,WaveRedirectedAngle(dummy)*bj_RADTODEG)
+if HaveSavedHandle(HH,id,4) then
+call GroupClear(LoadGroupHandle(HH,id,4))
+endif
+set newCaster=null
+return true
+endfunction
+// Frieren: зависимости из исходной карты, адаптированные под Choice Battle
+function Frieren_ChangeAbilityTimeAct takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local integer ab2=LoadInteger(HH,id,22)
+if caster!=null and LoadInteger(HH,GetHandleId(caster),StringHash("FrCatTok_"+I2S(ab2)))==id then
+call SaveInteger(HH,GetHandleId(caster),StringHash("FrCatTok_"+I2S(ab2)),0)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),ab2,false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),LoadInteger(HH,id,21),true)
+endif
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set caster=null
+set t=null
+endfunction
+function Frieren_ChangeAbilityTime takes unit caster0,real time0,integer idAbil,integer idAbil2 returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster0)
+call SaveInteger(HH,GetHandleId(caster0),StringHash("FrCatTok_"+I2S(idAbil2)),id)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster0),idAbil,false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster0),idAbil2,true)
+call SaveInteger(HH,id,21,idAbil)
+call SaveInteger(HH,id,22,idAbil2)
+call TSE_TimerStart(t,time0,false,function Frieren_ChangeAbilityTimeAct)
+set caster0=null
+set t=null
+endfunction
+function Frieren_VisionUnitEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+call DestroyFogModifier(LoadFogModifierHandle(HH,id,1))
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set t=null
+endfunction
+function Frieren_VisionUnit takes unit caster,real x,real y,real r,real dur returns nothing
+local timer t=CreateTimer()
+local fogmodifier fm=CreateFogModifierRadius(GetOwningPlayer(caster),FOG_OF_WAR_VISIBLE,x,y,r,true,false)
+call FogModifierStart(fm)
+call SaveFogModifierHandle(HH,GetHandleId(t),1,fm)
+call TSE_TimerStart(t,dur,false,function Frieren_VisionUnitEnd)
+set caster=null
+set fm=null
+set t=null
+endfunction
+function Frieren_VisionPlayer takes player p,real x,real y,real r,real dur returns nothing
+local timer t=CreateTimer()
+local fogmodifier fm=CreateFogModifierRadius(p,FOG_OF_WAR_VISIBLE,x,y,r,true,true)
+call FogModifierStart(fm)
+call SaveFogModifierHandle(HH,GetHandleId(t),1,fm)
+call TSE_TimerStart(t,dur,false,function Frieren_VisionUnitEnd)
+set p=null
+set fm=null
+set t=null
+endfunction
+function Frieren_Hit takes unit caster,unit target,real dmg,real stun returns nothing
+call myCustomDamage(caster,target,dmg,false,false,null,null,null)
+if stun>0. then
+call SetControlToUnit(caster,target,stun,"stun")
+endif
+set caster=null
+set target=null
+endfunction
+function Frieren_OrigCaster takes hashtable ht,integer id,integer kc returns unit
+if HaveSavedHandle(ht,id,StringHash("FixReflectOrig")) then
+return LoadUnitHandle(ht,id,StringHash("FixReflectOrig"))
+endif
+return LoadUnitHandle(ht,id,kc)
+endfunction
+
+// source lines 72189-72202
+
+// source lines 72203-72213
+
+// source lines 72214-72235
+function Frieren_FCircleTick takes nothing returns nothing
+// круг F (знак Фрирен из Q) держится под Фрирен 2 с, затем исчезает
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local unit c=LoadUnitHandle(HH,id,2)
+local real time=LoadReal(HH,id,3)+0.03
+call SaveReal(HH,id,3,time)
+if time<2. and UnitIsAlive(u) then
+call SetUnitX(c,GetUnitX(u))
+call SetUnitY(c,GetUnitY(u))
+call SetUnitFlyHeight(c,GetUnitFlyHeight(u)+5,0)
+else
+call MyRemoveUnit(c,0.)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set u=null
+set c=null
+set t=null
+endfunction
+
+// source lines 179179-179189
+function Frieren_DomeReg takes integer old,integer new returns nothing
+local integer i=1
+loop
+exitwhen i>32
+if LoadInteger(HH,StringHash("FrDomeReg"),i)==old then
+call SaveInteger(HH,StringHash("FrDomeReg"),i,new)
+return
+endif
+set i=i+1
+endloop
+endfunction
+
+// source lines 227561-227565
+function Frieren_VisionEnd takes nothing returns nothing
+call DestroyFogModifier(LoadFogModifierHandle(HH,GetHandleId(GetExpiredTimer()),1))
+call FlushChildHashtable(HH,GetHandleId(GetExpiredTimer()))
+call TSE_DestroyTimer(GetExpiredTimer())
+endfunction
+
+// source lines 227566-227572
+function Frieren_Vision takes unit caster,real x,real y,real r,real dur returns nothing
+local timer t=CreateTimer()
+call SaveFogModifierHandle(HH,GetHandleId(t),1,CreateFogModifierRadius(GetOwningPlayer(caster),FOG_OF_WAR_VISIBLE,x,y,r,true,false))
+call FogModifierStart(LoadFogModifierHandle(HH,GetHandleId(t),1))
+call TSE_TimerStart(t,dur,false,function Frieren_VisionEnd)
+set t=null
+endfunction
+
+// source lines 227574-227581
+function Frieren_VisionLine takes unit caster,real x,real y,real facing,real dist,real dur returns nothing
+local real step=0.
+loop
+exitwhen step>dist
+call Frieren_Vision(caster,x+step*CosBJ(facing),y+step*SinBJ(facing),400.,dur)
+set step=step+400.
+endloop
+endfunction
+
+// source lines 227582-227589
+function Frieren_W_Z takes real x,real y returns real
+// высота рельефа (копия Frieren_Q1_Z: та объявлена ниже по файлу, а JASS требует объявления до вызова)
+local location l=Location(x,y)
+local real z=GetLocationZ(l)
+call RemoveLocation(l)
+set l=null
+return z
+endfunction
+
+// source lines 227590-227595
+function Frieren_W_Effect takes string path,real x,real y,real scale,real high returns effect
+local effect e=AddSpecialEffect(path,x,y)
+call SetSpecialEffectScale(e,scale)
+call SetSpecialEffectHeight(e,Frieren_W_Z(x,y)+high)
+return e
+endfunction
+
+// source lines 227596-227602
+function Frieren_W_PreloadHidden takes string path,real x,real y returns nothing
+local effect e=AddSpecialEffect(path,x,y)
+call SetSpecialEffectScale(e,0.01)
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+set e=null
+endfunction
+
+// source lines 227603-227612
+function Frieren_W_Preload takes real x,real y returns nothing
+// прогрузка модели купола при изучении, чтобы первый каст не подвисал
+call DestroyEffect(Frieren_W_Effect("Frieren\\wos_shielddome2.mdl",x,y,0.01,0))
+call DestroyEffect(Frieren_W_Effect("Frieren\\frieren_halfbarrier.mdl",x,y,0.01,0))
+call DestroyEffect(Frieren_W_Effect("Frieren\\ak_six1.mdl",x,y,0.01,0))
+call Frieren_W_PreloadHidden("Frieren\\frieren_ballshield.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_ballbreak.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_domebreak.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_wbreak.mdl",x,y)
+endfunction
+
+// source lines 227613-227616
+function Frieren_W_RemoveEffect takes effect e returns nothing
+call SetSpecialEffectTimeScale(e,2)
+call DestroyEffect(e)
+endfunction
+
+// source lines 227619-227637
+function Frieren_W_Place takes effect e,integer kind,unit u,real ang returns nothing
+local real dist=0
+local real high=0
+if kind==0 then
+// у ak_six1 сама пластина смещена вперёд на 26-47 и опущена на 37 ниже нуля
+set dist=40
+set high=40
+endif
+call SetSpecialEffectX(e,GetUnitX(u)+dist*Cos(ang))
+call SetSpecialEffectY(e,GetUnitY(u)+dist*Sin(ang))
+call SetSpecialEffectHeight(e,GetUnitFlyHeight(u)+high)
+call SetSpecialEffectFacing(e,ang*bj_RADTODEG)
+// невидимую цель щит не выдаёт противнику (только локальная прозрачность)
+if IsUnitVisible(u,GetLocalPlayer()) then
+call SetSpecialEffectAlpha(e,255)
+else
+call SetSpecialEffectAlpha(e,0)
+endif
+endfunction
+
+// source lines 227638-227649
+function Frieren_W_Spawn takes integer kind,unit u,real ang returns effect
+local effect e
+if kind==0 then
+set e=AddSpecialEffect("Frieren\\ak_six1.mdl",GetUnitX(u),GetUnitY(u))
+call SetSpecialEffectScale(e,1.0)
+else
+set e=AddSpecialEffect("Frieren\\frieren_halfbarrier.mdl",GetUnitX(u),GetUnitY(u))
+call SetSpecialEffectScale(e,0.9)
+endif
+call Frieren_W_Place(e,kind,u,ang)
+return e
+endfunction
+
+// source lines 227651-227656
+function Frieren_W_Hide takes effect e,boolean broken returns nothing
+if broken==false then
+call SetSpecialEffectVisible(e,false)
+endif
+call DestroyEffect(e)
+endfunction
+
+// source lines 227658-227669
+function Frieren_W_Shatter takes string path,real x,real y,real high,real ang,boolean visible returns nothing
+local effect e=AddSpecialEffect(path,x,y)
+// v145: звук разбитого стекла (щит W сломан, купол TW или щит TW на цели исчез)
+call sound_play("Sound\\Frieren\\fr_glass.mp3",127)
+call SetSpecialEffectHeight(e,high)
+call SetSpecialEffectFacing(e,ang*bj_RADTODEG)
+if visible==false then
+call SetSpecialEffectAlpha(e,0)
+endif
+call DestroyEffect(e)
+set e=null
+endfunction
+
+// source lines 227673-227790
+function Frieren_W_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local integer kind=LoadInteger(HH,id,9)
+local effect e=LoadEffectHandle(HH,id,2)
+local effect other=LoadEffectHandle(HH,id,11)
+local real swap=LoadReal(HH,id,12)-0.02
+local real left=LoadReal(HH,id,3)
+local integer uid=GetHandleId(u)
+local boolean inRound=LoadBoolean(HH,id,4)
+local boolean own=LoadInteger(HH,uid,StringHash("FrWS_tok"))==id
+local real hold=LoadReal(HH,id,5)-0.02
+local boolean side=LoadBoolean(HH,id,6)
+local real wait=LoadReal(HH,id,7)-0.02
+local real sideAng=LoadReal(HH,id,8)
+local real cur=LoadReal(HH,id,10)
+local real face=GetUnitFacing(u)*bj_DEGTORAD
+local real ang=0
+local real diff=0
+local boolean over=inRound and udg_B==false
+// щит сняли раньше времени (пробили уроном или разрушили способностью) - это поломка
+local boolean broken=own and over==false and GetUnitAbilityLevel(u,'FrWS')==0
+// e - щит, который сейчас виден, other - скрытый
+if kind==1 then
+set e=other
+set other=LoadEffectHandle(HH,id,2)
+endif
+// в паузах и под неуязвимостью время щита не расходуется (как у щита Луизы)
+if IsUnitPaused(u)==false and GetUnitAbilityLevel(u,'Avul')==0 then
+set left=left-0.02
+call SaveReal(HH,id,3,left)
+endif
+// own==false: щит на этой цели наложен заново, старый таймер убирает только свой эффект
+if own==false or broken or over or left<=0 or UnitIsAlive(u)==false then
+// v145: щит W исчез сам (время вышло) — тоже звук стекла; при поломке звук даёт Frieren_W_Shatter
+if own and broken==false and over==false then
+call sound_play("Sound\\Frieren\\fr_glass.mp3",127)
+endif
+if broken then
+// красная вспышка с той стороны, откуда пришёл последний удар
+if LoadBoolean(HH,uid,StringHash("FrWS_hit")) then
+set cur=LoadReal(HH,uid,StringHash("FrWS_ang"))
+endif
+call Frieren_W_Place(e,kind,u,cur)
+// кроме красной вспышки самой пластины - осколки красного стекла
+call Frieren_W_Shatter("Frieren\\frieren_wbreak.mdl",GetUnitX(u),GetUnitY(u),GetUnitFlyHeight(u),cur,IsUnitVisible(u,GetLocalPlayer()))
+endif
+if own then
+call SafeRemoveUnitAbility(u,'FrWS')
+call RemoveSavedReal(HH,uid,StringHash("FrWS_hp"))
+call RemoveSavedInteger(HH,uid,StringHash("FrWS_tok"))
+call RemoveSavedBoolean(HH,uid,StringHash("FrWS_hit"))
+call RemoveSavedReal(HH,uid,StringHash("FrWS_ang"))
+endif
+call Frieren_W_Hide(e,broken)
+call Frieren_W_Hide(other,false)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+else
+// удар по щиту: отметку и направление записывает обработчик урона
+if LoadBoolean(HH,uid,StringHash("FrWS_hit")) then
+call SaveBoolean(HH,uid,StringHash("FrWS_hit"),false)
+set ang=LoadReal(HH,uid,StringHash("FrWS_ang"))
+if side and Acos(Cos(ang-sideAng))<=0.79 then
+// удар с той же стороны (в пределах 45 градусов): щит держится там дальше
+set hold=1.0
+elseif wait<=0 then
+// новая сторона не чаще раза в 0.25 сек, чтобы щит не метался при уроне с двух сторон
+set side=true
+set sideAng=ang
+set hold=1.0
+set wait=0.25
+endif
+endif
+// секунду без ударов с этой стороны - щит возвращается на лицевую сторону
+if side and hold<=0 then
+set side=false
+endif
+if side then
+set ang=sideAng
+else
+set ang=face
+endif
+// щит облетает героя до нужной стороны (20 градусов за тик); перед лицом следует за поворотом сразу
+set diff=Atan2(Sin(ang-cur),Cos(ang-cur))
+if diff>0.35 then
+set cur=cur+0.35
+elseif diff<-0.35 then
+set cur=cur-0.35
+else
+set cur=ang
+endif
+// раз в секунду два вида щита сменяют друг друга
+if swap<=0 then
+set swap=1.0
+set kind=1-kind
+call SetSpecialEffectVisible(e,false)
+set e=other
+call Frieren_W_Place(e,kind,u,cur)
+call SetSpecialEffectVisible(e,true)
+else
+call Frieren_W_Place(e,kind,u,cur)
+endif
+call SaveInteger(HH,id,9,kind)
+call SaveReal(HH,id,12,swap)
+call SaveReal(HH,id,5,hold)
+call SaveBoolean(HH,id,6,side)
+call SaveReal(HH,id,7,wait)
+call SaveReal(HH,id,8,sideAng)
+call SaveReal(HH,id,10,cur)
+endif
+set e=null
+set other=null
+set u=null
+set t=null
+endfunction
+
+// source lines 227793-227823
+function Frieren_SyncLevels takes unit u returns nothing
+local integer q=GetUnitAbilityLevel(u,'FrQ1')
+local integer i=0
+if q>0 then
+loop
+exitwhen i>3
+if GetUnitAbilityLevel(u,'FrQ2'+i)>0 then
+call SetUnitAbilityLevel(u,'FrQ2'+i,q)
+endif
+set i=i+1
+endloop
+if GetUnitAbilityLevel(u,'FrB1')>0 then
+call SetUnitAbilityLevel(u,'FrB1',q)
+endif
+if GetUnitAbilityLevel(u,'FrC1')>0 then
+call SetUnitAbilityLevel(u,'FrC1',q)
+endif
+if GetUnitAbilityLevel(u,'FrK1')>0 then
+call SetUnitAbilityLevel(u,'FrK1',q)
+endif
+endif
+if GetUnitAbilityLevel(u,'FrW1')>0 and GetUnitAbilityLevel(u,'FrWT')>0 then
+call SetUnitAbilityLevel(u,'FrWT',GetUnitAbilityLevel(u,'FrW1'))
+endif
+if GetUnitAbilityLevel(u,'FrR1')>0 and GetUnitAbilityLevel(u,'FrRT')>0 then
+call SetUnitAbilityLevel(u,'FrRT',GetUnitAbilityLevel(u,'FrR1'))
+endif
+if GetUnitAbilityLevel(u,'FrE1')>0 and GetUnitAbilityLevel(u,'FrE2')>0 then
+call SetUnitAbilityLevel(u,'FrE2',GetUnitAbilityLevel(u,'FrE1'))
+endif
+endfunction
+
+// source lines 227824-227828
+function Frieren_SoundLaterAct takes nothing returns nothing
+call sound_play(LoadStr(HH,GetHandleId(GetExpiredTimer()),1),-1)
+call FlushChildHashtable(HH,GetHandleId(GetExpiredTimer()))
+call TSE_DestroyTimer(GetExpiredTimer())
+endfunction
+
+// source lines 227829-227835
+function Frieren_SoundLater takes string path,real delay returns nothing
+// озвучка через delay сек (как задержанные звуки в WOS2)
+local timer t=CreateTimer()
+call SaveStr(HH,GetHandleId(t),1,path)
+call TSE_TimerStart(t,delay,false,function Frieren_SoundLaterAct)
+set t=null
+endfunction
+
+// source lines 227836-227847
+function Frieren_AnimAgain takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+if u!=null and UnitIsAlive(u) then
+call SetUnitAnimationByIndex(u,LoadInteger(HH,id,2))
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set u=null
+set t=null
+endfunction
+
+// source lines 227848-227857
+function Frieren_Anim takes unit u,integer idx returns nothing
+// анимация по номеру; повторно через 0 с, т.к. движок сразу после каста ставит свою анимацию заклинания
+local timer t=CreateTimer()
+call SetUnitTimeScale(u,1)
+call SetUnitAnimationByIndex(u,idx)
+call SaveUnitHandle(HH,GetHandleId(t),1,u)
+call SaveInteger(HH,GetHandleId(t),2,idx)
+call TSE_TimerStart(t,0.,false,function Frieren_AnimAgain)
+set t=null
+endfunction
+
+// source lines 227858-227872
+function Frieren_W_Pose takes nothing returns nothing
+// конец позы W: скорость анимации обратно, Фрирен возвращается в обычную стойку
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+if u!=null and UnitIsAlive(u) then
+call SetUnitTimeScale(u,1)
+call SetUnitAnimation(u,"stand")
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+set u=null
+set t=null
+endfunction
+
+// source lines 227873-227905
+function Frieren_W_Act takes unit caster,unit target returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local integer uid=GetHandleId(target)
+local integer lvl=GetUnitAbilityLevel(caster,'FrW1')
+local real hp=(1.5+0.5*lvl)*GetHeroInt(caster,true)+100
+local real dur=RMinBJ(6.,I2R(3+lvl))
+local integer kind=GetRandomInt(0,1)
+call Frieren_Anim(caster,6)
+// v145: звук появления щита — как у щита в WOS2 (FrierenG: Hero_Frieren_G)
+call sound_play("Sound\\Frieren\\Hero_Frieren_G.mp3",127)
+call UnitAddAbility(target,'FrWS')
+call UnitMakeAbilityPermanent(target,true,'FrWS')
+call SaveReal(HH,uid,StringHash("FrWS_hp"),hp)
+call SaveInteger(HH,uid,StringHash("FrWS_tok"),id)
+call SaveBoolean(HH,uid,StringHash("FrWS_hit"),false)
+call SaveUnitHandle(HH,id,1,target)
+call SaveEffectHandle(HH,id,2,Frieren_W_Spawn(0,target,GetUnitFacing(target)*bj_DEGTORAD))
+call SaveEffectHandle(HH,id,11,Frieren_W_Spawn(1,target,GetUnitFacing(target)*bj_DEGTORAD))
+if kind==0 then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,11),false)
+else
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,2),false)
+endif
+call SaveReal(HH,id,12,1.0)
+call SaveReal(HH,id,3,dur)
+call SaveBoolean(HH,id,4,udg_B)
+call SaveInteger(HH,id,9,kind)
+call SaveReal(HH,id,10,GetUnitFacing(target)*bj_DEGTORAD)
+call CreateModeIndicatorWithPauseFormAbility(target,"ReplaceableTextures\\CommandButtons\\BTNNeutralManaShield.blp",dur,'FrWS')
+call TSE_TimerStart(t,0.02,true,function Frieren_W_Tick)
+set t=null
+endfunction
+
+// source lines 227906-227915
+function Frieren_TW_Clear takes group g returns nothing
+local unit u
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call SaveBoolean(h,GetHandleId(u),Shield_YujiE,false)
+call GroupRemoveUnit(g,u)
+endloop
+set u=null
+endfunction
+
+// source lines 227916-227971
+function Frieren_TW_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local player p=LoadPlayerHandle(HH,id,1)
+local effect e=LoadEffectHandle(HH,id,2)
+local real left=LoadReal(HH,id,3)-0.02
+local real x=LoadReal(HH,id,4)
+local real y=LoadReal(HH,id,5)
+local group inside=LoadGroupHandle(HH,id,6)
+local boolean inRound=LoadBoolean(HH,id,7)
+local group g
+local unit u
+local real a
+call SaveReal(HH,id,3,left)
+// сначала снимаем защиту со всех, кто был внутри, затем выдаём заново: вышедший из купола её не уносит
+call Frieren_TW_Clear(inside)
+if left<=0 or (inRound and udg_B==false) then
+if inRound and udg_B==false then
+call Frieren_W_RemoveEffect(e)
+else
+// время вышло: купол прячем и на его месте разлетаются осколки
+call Frieren_W_Hide(e,false)
+call Frieren_W_Shatter("Frieren\\frieren_domebreak.mdl",x,y,35,0,true)
+endif
+call DestroyGroup(inside)
+call Frieren_DomeReg(id,0)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+else
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,600,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if UnitIsAlive(u) and GetUnitAbilityLevel(u,'Aloc')==0 and SR(x,y,GetUnitX(u),GetUnitY(u))<=400 then
+if IsUnitAlly(u,p) then
+call SaveBoolean(h,GetHandleId(u),Shield_YujiE,true)
+call GroupAddUnit(inside,u)
+elseif IsUnitEnemy(u,p) and IsUnitType(u,UNIT_TYPE_STRUCTURE)==false and GetUnitTypeId(u)!='dumm' and GetUnitTypeId(u)!='cdm1' and GetUnitTypeId(u)!='e16T' then
+// выталкиваем за край купола (как купол Юджи)
+set a=Atan2(GetUnitY(u)-y,GetUnitX(u)-x)
+call SetUnitXY_1(u,x+401*Cos(a),y+401*Sin(a),false)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+endif
+set inside=null
+set e=null
+set p=null
+set u=null
+set t=null
+endfunction
+
+// source lines 227972-228019
+function Frieren_TWU_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local effect e=LoadEffectHandle(HH,id,2)
+local real left=LoadReal(HH,id,3)
+local boolean inRound=LoadBoolean(HH,id,4)
+local integer uid=GetHandleId(u)
+local boolean current=LoadInteger(HH,uid,StringHash("FrWF_tok"))==id
+// 6 - купол разбит способностью D (токен уже снят, но осколки показать нужно)
+local boolean own=current or LoadBoolean(HH,id,6)
+local real z=0
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+// в паузах время купола не расходуется (как у щита Луизы). Неуязвимость здесь не проверяется:
+// купол сам даёт мгновенную неуязвимость при каждом уроне
+if IsUnitPaused(u)==false then
+set left=left-0.03
+call SaveReal(HH,id,3,left)
+endif
+if own==false or left<=0 or UnitIsAlive(u)==false or (inRound and udg_B==false) then
+if current then
+call RemoveSavedInteger(HH,uid,StringHash("FrWF_tok"))
+endif
+// сам шар прячем сразу. Если время вышло или цель умерла - на его месте разлетаются осколки
+call Frieren_W_Hide(e,false)
+if own and (inRound and udg_B==false)==false then
+call Frieren_W_Shatter("Frieren\\frieren_ballbreak.mdl",x,y,GetUnitFlyHeight(u)+135,0,IsUnitVisible(u,GetLocalPlayer()))
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+else
+// центр шара на высоте 135 над землёй под целью: низ шара у земли, верх над головой
+set z=GetUnitFlyHeight(u)+135
+call SetSpecialEffectX(e,x)
+call SetSpecialEffectY(e,y)
+call SetSpecialEffectHeight(e,z)
+if IsUnitVisible(u,GetLocalPlayer()) then
+call SetSpecialEffectAlpha(e,255)
+else
+call SetSpecialEffectAlpha(e,0)
+endif
+endif
+set e=null
+set u=null
+set t=null
+endfunction
+
+// source lines 228020-228037
+function Frieren_TWU_Act takes unit caster,unit target returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local effect e
+// токен: пока он записан на цели, обработчик урона гасит весь урон по ней
+call SaveInteger(HH,GetHandleId(target),StringHash("FrWF_tok"),id)
+call SaveUnitHandle(HH,id,1,target)
+// цельный шар вокруг героя: две сцепленные половины модели большого купола в одном эффекте, вращаются вместе
+set e=AddSpecialEffect("Frieren\\frieren_ballshield.mdl",GetUnitX(target),GetUnitY(target))
+call SetSpecialEffectScale(e,0.5)
+call SetSpecialEffectHeight(e,GetUnitFlyHeight(target)+135)
+call SaveEffectHandle(HH,id,2,e)
+call SaveReal(HH,id,3,2+GetUnitAbilityLevel(caster,'FrWT'))
+call SaveBoolean(HH,id,4,udg_B)
+call TSE_TimerStart(t,0.03,true,function Frieren_TWU_Tick)
+set e=null
+set t=null
+endfunction
+
+// source lines 228038-228053
+function Frieren_TW_Act takes unit caster,real x,real y returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SavePlayerHandle(HH,id,1,GetOwningPlayer(caster))
+// масштаб 1.31: радиус модели около 306, нужный радиус 400 (в WOS2 1.475 на 450)
+call SaveEffectHandle(HH,id,2,Frieren_W_Effect("Frieren\\wos_shielddome2.mdl",x,y,1.31,35))
+call SaveReal(HH,id,3,2+GetUnitAbilityLevel(caster,'FrWT'))
+call SaveReal(HH,id,4,x)
+call SaveReal(HH,id,5,y)
+call SaveGroupHandle(HH,id,6,CreateGroup())
+call SaveBoolean(HH,id,7,udg_B)
+call SaveBoolean(HH,id,StringHash("FrDome_mine"),true)
+call Frieren_DomeReg(0,id)
+call TSE_TimerStart(t,0.02,true,function Frieren_TW_Tick)
+set t=null
+endfunction
+
+// source lines 228055-228080
+function Frieren_TW_Pick takes unit caster,real x,real y returns unit
+local player p=GetOwningPlayer(caster)
+local group g=CreateGroup()
+local unit u
+local unit best=null
+local real frDist
+local real frBestDist=150
+call GroupEnumUnitsInRange(g,x,y,150,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if UnitIsAlive(u) and IsUnitType(u,UNIT_TYPE_HERO) and IsUnitAlly(u,p) and IsUnitHidden(u)==false and GetUnitAbilityLevel(u,'Aloc')==0 then
+set frDist=SR(x,y,GetUnitX(u),GetUnitY(u))
+if frDist<=frBestDist then
+set frBestDist=frDist
+set best=u
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set p=null
+set u=null
+return best
+endfunction
+
+// source lines 228081-228093
+function Frieren_TW_Cast takes unit caster,unit target,real x,real y returns nothing
+call Frieren_Anim(caster,6)
+call sound_play("Sound\\Frieren\\Hero_Frieren_G.mp3",127)
+call Frieren_Vision(caster,x,y,500.,3.+GetUnitAbilityLevel(caster,'FrWT'))
+if target==null then
+set target=Frieren_TW_Pick(caster,x,y)
+endif
+if target!=null then
+call Frieren_TWU_Act(caster,target)
+else
+call Frieren_TW_Act(caster,x,y)
+endif
+endfunction
+
+// source lines 228095-228122
+function Frieren_R_Swap takes unit u,boolean on returns nothing
+local player p=GetOwningPlayer(u)
+local integer from='FrRT'
+local integer to='FrR1'
+local ability a
+local real cd=0
+if on then
+set from='FrR1'
+set to='FrRT'
+endif
+if GetUnitAbilityLevel(u,'FrR1')>0 and GetUnitAbilityLevel(u,'FrRT')>0 then
+set a=GetUnitAbility(u,from)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(p,from,false)
+call SetPlayerAbilityAvailable(p,to,true)
+set a=GetUnitAbility(u,to)
+if a!=null then
+if cd>0 then
+call StartAbilityCooldown(a,cd)
+endif
+call SetAbilityRemainingCooldown(a,cd)
+endif
+endif
+set a=null
+set p=null
+endfunction
+
+// source lines 228124-228137
+function Frieren_R_Learn takes unit caster,player skillPlayer returns nothing
+if GetLearnedSkill()=='FrR1' then
+if GetUnitAbilityLevel(caster,'FrRT')==0 then
+call UnitAddAbility(caster,'FrRT')
+call UnitMakeAbilityPermanent(caster,true,'FrRT')
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode"))==false then
+call SetPlayerAbilityAvailable(skillPlayer,'FrRT',false)
+else
+call SetPlayerAbilityAvailable(skillPlayer,'FrR1',false)
+endif
+endif
+call SetUnitAbilityLevel(caster,'FrRT',GetUnitAbilityLevel(caster,'FrR1'))
+endif
+endfunction
+
+// source lines 228138-228148
+function Frieren_E_Learn takes unit caster,player skillPlayer returns nothing
+// выдача скрытой FrE2 при изучении FrE1
+if GetLearnedSkill()=='FrE1' then
+if GetUnitAbilityLevel(caster,'FrE2')==0 then
+call UnitAddAbility(caster,'FrE2')
+call UnitMakeAbilityPermanent(caster,true,'FrE2')
+call SetPlayerAbilityAvailable(skillPlayer,'FrE2',false)
+endif
+call SetUnitAbilityLevel(caster,'FrE2',GetUnitAbilityLevel(caster,'FrE1'))
+endif
+endfunction
+
+// source lines 228150-228229
+function Frieren_SetTMode takes unit u,boolean on returns nothing
+local player p=GetOwningPlayer(u)
+local integer from='FrWT'
+local integer to='FrW1'
+local ability a
+local real cd=0
+// повторный вызов того же режима ничего не делает, иначе он затёр бы перезарядку пустой
+if LoadBoolean(HH,GetHandleId(u),StringHash("FrTmode"))==on then
+set p=null
+return
+endif
+call SaveBoolean(HH,GetHandleId(u),StringHash("FrTmode"),on)
+call Frieren_SyncLevels(u)
+// Q4 есть только в T: по окончании T выбранная Q4 меняется на Q1, перезарядка переносится
+if on==false and LoadInteger(HH,GetHandleId(u),StringHash("FrQ_form"))=='FrK1' then
+set a=GetUnitAbility(u,'FrK1')
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(p,'FrK1',false)
+call SetPlayerAbilityAvailable(p,'FrQ1',true)
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ_form"),'FrQ1')
+set a=GetUnitAbility(u,'FrQ1')
+if a!=null then
+if cd>0 then
+call StartAbilityCooldown(a,cd)
+endif
+call SetAbilityRemainingCooldown(a,cd)
+endif
+set cd=0
+endif
+// T не заменяет Q автоматически: Killing Magic - следующий шаг цикла Q после Enhanced Zoltraak (Frieren_Q_NextForm); по окончании T последняя Q возвращается на первую (блок выше).
+if on then
+set from='FrW1'
+set to='FrWT'
+endif
+if GetUnitAbilityLevel(u,'FrW1')>0 and GetUnitAbilityLevel(u,'FrWT')>0 then
+set a=GetUnitAbility(u,from)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(p,from,false)
+call SetPlayerAbilityAvailable(p,to,true)
+set a=GetUnitAbility(u,to)
+if a!=null then
+if cd>0 then
+call StartAbilityCooldown(a,cd)
+endif
+call SetAbilityRemainingCooldown(a,cd)
+endif
+endif
+call Frieren_R_Swap(u,on)
+if on==false and GetUnitAbilityLevel(u,'FrE2')>0 then
+call SaveInteger(HH,GetHandleId(u),StringHash("FrCatTok_"+I2S('FrE2')),0)
+call SetPlayerAbilityAvailable(p,'FrE2',false)
+call SetPlayerAbilityAvailable(p,'FrE1',true)
+endif
+set a=null
+set p=null
+endfunction
+
+// source lines 228231-228239
+function Frieren_TestT_Act takes unit caster returns nothing
+local boolean on=LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode"))==false
+call Frieren_SetTMode(caster,on)
+if on then
+call DisplayTimedTextToPlayer(GetOwningPlayer(caster),0,0,4,"Режим T: ВКЛ (W - купол, E - щупальца молнии, R - огненный шторм)")
+else
+call DisplayTimedTextToPlayer(GetOwningPlayer(caster),0,0,4,"Режим T: ВЫКЛ")
+endif
+endfunction
+
+// source lines 228242-228246
+function Frieren_D_Preload takes real x,real y returns nothing
+call Frieren_W_PreloadHidden("Frieren\\wos_452.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_blood impact.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_bloodex-special-23.mdl",x,y)
+endfunction
+
+// source lines 228248-228255
+function Frieren_D_Effect takes string path,real x,real y,real facing,real ts,real scale,real high returns effect
+local effect e=AddSpecialEffect(path,x,y)
+call SetSpecialEffectScale(e,scale)
+call SetSpecialEffectTimeScale(e,ts)
+call SetSpecialEffectHeight(e,high)
+call SetSpecialEffectFacing(e,facing)
+return e
+endfunction
+
+// source lines 228257-228350
+function Frieren_D_BreakShields takes unit u returns nothing
+local integer uid=GetHandleId(u)
+local integer tok=LoadInteger(HH,uid,StringHash("FrWF_tok"))
+// Фрирен TW на цели: защита снимается сразу, чтобы урон D прошёл
+if tok!=0 then
+call SaveReal(HH,tok,3,0)
+call SaveBoolean(HH,tok,6,true)
+call RemoveSavedInteger(HH,uid,StringHash("FrWF_tok"))
+endif
+// v142: D работает как «Сапфир» карты (NewSaphireCast4 + Clear_Buff_Enemy), но снимает только щиты и барьеры
+// (у Сапфира — его список щитов и щиты-баффы, которые он снимает чисткой баффов) + щиты из UnitHaveShield.
+// Не трогает неуязвимость и трансформации/стойки: Сусано Мадары, Итачи G, T Гаммы и Магнуса, Альбедо T, Реги T,
+// режим и блок Томы / Саске FR, Шилдер T, Энкиду F/E, Текай Луччи, Хаширама F / Селл T, Гарп T
+call SafeRemoveUnitAbility(u,'FrWS') // Фрирен W
+if LoadReal(h,uid,SH_ShieldBelfF)>0 then // Бельфегор
+call SaveReal(h,uid,SH_ShieldBelfF,0)
+call RemoveSavedReal(h,uid,SH_ShieldBelfF)
+endif
+if LoadReal(h,uid,SH_YujiE_Shield)>0 then // щит Юджи на юните
+call SaveReal(h,uid,SH_YujiE_Shield,0)
+call RemoveSavedReal(h,uid,SH_YujiE_Shield)
+endif
+if GetUnitAbilityLevel(u,'A1DF')>0 then // Шилдер Q
+call SafeRemoveUnitAbility(u,'A1DF')
+call SaveReal(h,uid,SH_shi1,0)
+call SaveReal(h,uid,SH_shi2,0)
+endif
+call SafeRemoveUnitAbility(u,'A1DG') // Шилдер E
+call SafeRemoveUnitAbility(u,'A10G') // Луиза W
+if GetUnitAbilityLevel(u,'A2DF')>0 then // Броли
+call SaveReal(h,uid,SH_BroEtime,9)
+endif
+call SafeRemoveUnitAbility(u,'A0VJ') // кольцо Вонголы «Гроза» (Сапфир снимает)
+call SafeRemoveUnitAbility(u,'A1HG') // Орихиме
+call SafeRemoveUnitAbility(u,'A1H1') // ульта Жанны Рулер
+call SafeRemoveUnitAbility(u,'A0VV') // броня Бороса
+call SafeRemoveUnitAbility(u,'A28W') // броня Бороса
+call SafeRemoveUnitAbility(u,'A3DF') // Вивер
+call SafeRemoveUnitAbility(u,'SiTS') // Сигнум
+call SafeRemoveUnitAbility(u,'AI01') // посох Западного ветра
+call SafeRemoveUnitAbility(u,'A4WT') // Хакка но Тогаме (Сапфир снимает)
+call SafeRemoveUnitAbility(u,'B034')
+call SafeRemoveUnitAbility(u,'A1G0') // Рин Q
+if GetUnitAbilityLevel(u,'B022')>0 then // Урахара E
+call SafeRemoveUnitAbility(u,'B022')
+call RemoveSavedReal(HH,uid,Shield_UraharaE)
+endif
+call SafeRemoveUnitAbility(u,'B06Y') // разовое поглощение удара
+call RemoveSavedBoolean(h,uid,Shield_YujiE)
+call RemoveSavedBoolean(h,uid,Shield_RengokuE)
+call RemoveSavedBoolean(h,uid,SH_MeiT_Shield)
+// щиты-баффы и щиты-способности из проверки карты UnitHaveShield ("Сапфир" снимает баффы все разом, здесь только щиты)
+// мана-щит выключается приказом, как в "Сапфире" (в паузе приказ не проходит, поэтому пауза на миг снимается)
+if GetUnitAbilityLevel(u,'BNms')>0 or GetUnitAbilityLevel(u,'BGSG')>0 then
+if IsUnitPaused(u) then
+call PauseUnit(u,false)
+call IssueImmediateOrder(u,"manashieldoff")
+call PauseUnit(u,true)
+else
+call IssueImmediateOrder(u,"manashieldoff")
+endif
+call SafeRemoveUnitAbility(u,'BNms')
+call SafeRemoveUnitAbility(u,'BGSG') // Годжо G
+endif
+call SafeRemoveUnitAbility(u,'GMR3') // Мория R
+call SafeRemoveUnitAbility(u,'BSaE') // Сабрак E
+call SafeRemoveUnitAbility(u,'A0PC') // Нел W
+// щиты-баффы: Сапфир снимает их общей чисткой баффов, D — по одному (остальные баффы не трогает)
+call SafeRemoveUnitAbility(u,'B01G') // Гокудера E
+call SafeRemoveUnitAbility(u,'B04E') // Веджитто E
+call SafeRemoveUnitAbility(u,'B049') // Кацура E
+call SafeRemoveUnitAbility(u,'B04H') // Ома Q
+call SafeRemoveUnitAbility(u,'B02U') // Гамма E (ледяной щит)
+call SafeRemoveUnitAbility(u,'B06I') // Тома W
+call SafeRemoveUnitAbility(u,'B05J') // Широ E (Ро Айас)
+call SafeRemoveUnitAbility(u,'B02E') // Джирайя F
+call SafeRemoveUnitAbility(u,'B06P') // Жальтер F
+call SafeRemoveUnitAbility(u,'B06V') // защита от Soul Eater E
+call SafeRemoveUnitAbility(u,'B011') // Хибари F
+call SafeRemoveUnitAbility(u,'A00J') // Тсуна E
+call SafeRemoveUnitAbility(u,'Acc0') // Акселератор G
+if GetUnitAbilityLevel(u,'STF1')>0 then // Тсуна F (плащ с запасом прочности)
+call SaveReal(h,uid,SH_mantello,0)
+call SafeRemoveUnitAbility(u,'BSTF')
+call SafeRemoveUnitAbility(u,'STF1')
+endif
+if LoadReal(h,uid,Shield_KarnaD)>0 then // Карна D: его таймер сам уберёт эффект
+call SaveReal(h,uid,Shield_KarnaD,0)
+endif
+call RemoveSavedBoolean(HH,uid,SH_GaaraTshield) // Гаара TG
+call RemoveSavedBoolean(HH,uid,SH_MadaraG) // Мадара G — разовый блок удара
+// v140: флаги Сусано Мадары (MadaraSusR/SusT/SusT2) больше не снимаются: это не щит, а сама форма — по ним работают атаки Сусано,
+// его анимации и конец формы; «Сапфир» карты их тоже не трогает
+endfunction
+
+// source lines 228352-228403
+function Frieren_D_BreakDomes takes unit caster,real x,real y returns nothing
+local player p=GetOwningPlayer(caster)
+local integer i=1
+local integer tid
+local unit owner
+local group g
+local group copy
+local unit u
+loop
+exitwhen i>32
+set tid=LoadInteger(HH,StringHash("FrDomeReg"),i)
+if tid!=0 then
+if LoadBoolean(HH,tid,StringHash("FrDome_mine")) then
+if IsPlayerEnemy(LoadPlayerHandle(HH,tid,1),p) and SR(x,y,LoadReal(HH,tid,4),LoadReal(HH,tid,5))<=800 then
+call SaveReal(HH,tid,3,0)
+call Frieren_TW_Clear(LoadGroupHandle(HH,tid,6))
+endif
+elseif LoadBoolean(h,tid,StringHash("FrD_yuji")) then
+set owner=LoadUnitHandle(h,tid,c_CASTER)
+if IsUnitEnemy(owner,p) and SR(x,y,LoadReal(h,tid,c_POINT_X),LoadReal(h,tid,c_POINT_Y))<=800 then
+call SaveBoolean(h,tid,StringHash("FrD_broken"),true)
+// защиту внутри снимаем сразу (группу купола не опустошаем: её дочистит сам купол)
+set g=LoadGroupHandle(h,tid,c_GROUP2)
+set copy=CreateGroup()
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+call GroupAddUnit(copy,u)
+call RemoveSavedBoolean(h,GetHandleId(u),Shield_YujiE)
+endloop
+loop
+set u=FirstOfGroup(copy)
+exitwhen u==null
+call GroupRemoveUnit(copy,u)
+call GroupAddUnit(g,u)
+endloop
+call DestroyGroup(copy)
+if GetUnitCurrentOrder(owner)==OrderId("cloudoffog") then
+call IssueImmediateOrder(owner,"stop")
+endif
+endif
+endif
+endif
+set i=i+1
+endloop
+set p=null
+set owner=null
+set g=null
+set copy=null
+set u=null
+endfunction
+
+// source lines 228423-228446
+function Frieren_D_SwitchAct takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local integer from=LoadInteger(HH,id,2)
+local integer to=LoadInteger(HH,id,3)
+local ability a=GetUnitAbility(u,from)
+// переключение бесплатное: перезарядку «от» снимаем, ману возвращаем; у «к» остаётся своя перезарядка
+if a!=null then
+call SetAbilityRemainingCooldown(a,0.)
+endif
+call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+LoadReal(HH,id,4))
+if GetUnitAbilityLevel(u,to)==0 then
+call UnitAddAbility(u,to)
+call UnitMakeAbilityPermanent(u,true,to)
+endif
+call SetPlayerAbilityAvailable(GetOwningPlayer(u),from,false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(u),to,true)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set a=null
+set u=null
+set t=null
+endfunction
+
+// source lines 228447-228457
+function Frieren_D_Switch takes unit caster,integer from,integer to returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveInteger(HH,id,2,from)
+call SaveInteger(HH,id,3,to)
+call SaveReal(HH,id,4,I2R(GetAbilityBaseIntegerLevelFieldById(from,ABILITY_ILF_MANA_COST,GetUnitAbilityLevel(caster,from)-1)))
+call IssueImmediateOrder(caster,"stop")
+call TSE_TimerStart(t,0.,false,function Frieren_D_SwitchAct)
+set t=null
+endfunction
+
+// source lines 228458-228464
+function Frieren_D2_Act takes unit c,real x,real y returns nothing
+// поле цветов (flower circle zone): появление 1.5 с, стоит до 10 с, затем своя анимация увядания (Death)
+call RemoveEffect(AddSpecialEffect("Frieren\\frieren_flowers.mdl",x,y),10.,true,CreateTimer())
+call Frieren_Vision(c,x,y,700.,10.)
+// звук: магия поиска из WOS2 (R: FrierenRSearch)
+call sound_play("Sound\\Frieren\\Hero_Frieren_R.mp3",127)
+endfunction
+
+// source lines 228465-228493
+function Frieren_D_Act takes unit caster,real x,real y returns nothing
+local player p=GetOwningPlayer(caster)
+local real dmg=GetHeroInt(caster,true)*2
+local group g=CreateGroup()
+local unit u
+call Frieren_Anim(caster,5)
+call sound_play("Sound\\Frieren\\Hero_Frieren_F2.mp3",127)
+call sound_play("Sound\\Frieren\\Hero_Frieren_F.mp3",127)
+call Frieren_SoundLater("Sound\\Frieren\\Hero_Frieren_F3.mp3",0.4)
+call RemoveEffect(Frieren_D_Effect("Frieren\\wos_452.mdl",x,y,0,1,0.85,0),1.2,false,CreateTimer())
+call DestroyEffect(Frieren_D_Effect("Frieren\\wos_blood impact.mdl",x,y,GetUnitFacing(caster),1,2.5,0))
+call RemoveEffect(Frieren_D_Effect("Frieren\\wos_bloodex-special-23.mdl",x,y,GetRandomReal(0,359),2.5,2,80),2.4,true,CreateTimer())
+call Frieren_D_BreakDomes(caster,x,y)
+call Frieren_Vision(caster,x,y,500.,2.)
+call GroupEnumUnitsInRange(g,x,y,400,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if UnitIsAlive(u) and IsUnitEnemy(u,p) and IsUnitHidden(u)==false and IsUnitType(u,UNIT_TYPE_STRUCTURE)==false and GetUnitAbilityLevel(u,'Aloc')==0 and GetUnitAbilityLevel(u,'B05G')==0 and GetUnitTypeId(u)!='dumm' and GetUnitTypeId(u)!='cdm1' and GetUnitTypeId(u)!='e16T' then
+call Frieren_D_BreakShields(u)
+call myCustomDamage(caster,u,dmg,false,false,null,null,null)
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set p=null
+set u=null
+endfunction
+
+// source lines 228494-228520
+function Frieren_Q_Preload takes real x,real y returns nothing
+call Frieren_W_PreloadHidden("Frieren\\wos_Windwalk Blue Soul.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_SasukeYh-41.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_obr08 (426)1.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_1lanse_99.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_OPm (513).mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_blue--zhendi31_3_x2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_by_wood_effect_order_dange_yueyun_2withoutblue2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_AZ_D073.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\wos_ChuShou_BY_Wood_Effect_Glow_GuiPaiQiGong_XuLiblue.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_darkbeam.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_r.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_f.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_0.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_1.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_3.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_4.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_5.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_6.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_rib_7.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_bwbeam.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_ring.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_bwdisc.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_bwimp.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_bigsign.mdl",x,y)
+endfunction
+
+// source lines 322825-322856
+function Frieren_Q_SwitchAct takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local integer from=LoadInteger(HH,id,2)
+local integer to=LoadInteger(HH,id,3)
+local player p=GetOwningPlayer(u)
+local ability a=GetUnitAbility(u,from)
+// переключение бесплатное: убираем перезарядку и возвращаем ману
+if a!=null then
+call SetAbilityRemainingCooldown(a,0.)
+endif
+call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+LoadReal(HH,id,4))
+// T могла закончиться, пока ждали таймер
+if to=='FrK1' and LoadBoolean(HH,GetHandleId(u),StringHash("FrTmode"))==false then
+set to='FrQ1'
+endif
+call SetPlayerAbilityAvailable(p,from,false)
+call SetPlayerAbilityAvailable(p,to,true)
+call Frieren_SyncLevels(u)
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ_form"),to)
+set a=GetUnitAbility(u,to)
+if a!=null then
+call SetAbilityRemainingCooldown(a,0.)
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set a=null
+set p=null
+set u=null
+set t=null
+endfunction
+
+// source lines 322857-322868
+function Frieren_Q_Switch takes unit caster,integer from,integer to returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveInteger(HH,id,2,from)
+call SaveInteger(HH,id,3,to)
+// стоимость Q: 100\120\140\160\180
+call SaveReal(HH,id,4,80+20*GetUnitAbilityLevel(caster,from))
+call IssueImmediateOrder(caster,"stop")
+call TSE_TimerStart(t,0.,false,function Frieren_Q_SwitchAct)
+set t=null
+endfunction
+
+// source lines 322869-322871
+function Frieren_Q_Valid takes unit caster,unit u returns boolean
+return u!=null and Condition_Base_Random(caster,u) and IsUnitHidden(u)==false and GetUnitAbilityLevel(u,'Aloc')==0 and GetUnitAbilityLevel(u,'B05G')==0 and IsUnitVisible(u,GetOwningPlayer(caster)) and GetUnitTypeId(u)!='dumm' and GetUnitTypeId(u)!='cdm1' and GetUnitTypeId(u)!='e16T'
+endfunction
+
+// source lines 322873-322903
+function Frieren_Q_Pick takes unit caster,unit target,real x,real y returns unit
+local group g
+local unit u
+local unit best=null
+local real frW
+local real frBestW=999999
+if Frieren_Q_Valid(caster,target) then
+return target
+endif
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,300,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Frieren_Q_Valid(caster,u) then
+set frW=SR(x,y,GetUnitX(u),GetUnitY(u))
+if IsUnitType(u,UNIT_TYPE_HERO)==false then
+set frW=frW+1000
+endif
+if frW<frBestW then
+set frBestW=frW
+set best=u
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+return best
+endfunction
+
+// source lines 322905-322908
+function Frieren_Q_Cancel takes unit caster,integer aid returns nothing
+call DisplayTimedTextToPlayer(GetOwningPlayer(caster),0,0,2,Lng("|cff0077ffРядом с точкой нет врага|r","|cff0077ffNo enemy near target point|r"))
+call Frieren_Q_Switch(caster,aid,aid)
+endfunction
+
+// source lines 322916-322925
+function Frieren_Q2_Hit takes real x,real y,real hh,real f returns nothing
+local effect e=Frieren_D_Effect("Frieren\\frieren_q2hit.mdl",x,y,f,1,2.4,hh)
+call SetSpecialEffectOrientation(e,f+GetRandomReal(-30,30),GetRandomReal(-25,25),0)
+call DestroyEffect(e)
+set e=Frieren_D_Effect("Frieren\\frieren_q2hit.mdl",x,y,f,1,1.9,hh+GetRandomReal(-20,20))
+call SetSpecialEffectOrientation(e,f+GetRandomReal(-70,70),GetRandomReal(-40,40),0)
+call DestroyEffect(e)
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,0.6,hh),0.6,true,CreateTimer())
+set e=null
+endfunction
+
+// source lines 322926-322942
+function Frieren_Q2_Boom takes real x,real y returns nothing
+local effect e
+local integer k=0
+loop
+exitwhen k>=4
+set e=Frieren_D_Effect("Frieren\\frieren_q2hit.mdl",x,y,k*90+GetRandomReal(-20,20),1,4.5-k*0.5,100.+GetRandomReal(-30,30))
+call SetSpecialEffectOrientation(e,k*90+GetRandomReal(-20,20),GetRandomReal(-30,30),0)
+call DestroyEffect(e)
+set k=k+1
+endloop
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,2.6,110.),0.6,true,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,1.6,110.),0.6,true,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,2.2,110.),0.6,true,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,1.4,110.),0.6,true,CreateTimer())
+// v140: голос Q3_2 отсюда убран — он звучал на каждом попадании Q2 (8 раз) и в конце каждого луча Q1
+set e=null
+endfunction
+
+// source lines 322943-322946
+function Frieren_Q2_Star takes real x,real y,real hh,real size returns nothing
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,size,hh),0.6,true,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,size,hh),0.6,true,CreateTimer())
+endfunction
+
+// source lines 322950-322959
+function Frieren_Q2_Bez takes integer id,real u returns nothing
+local real w=1.-u
+local real a=w*w*w
+local real b=3.*u*w*w
+local real c=3.*u*u*w
+local real d0=u*u*u
+call SaveReal(HH,id,40,a*LoadReal(HH,id,10)+b*LoadReal(HH,id,21)+c*LoadReal(HH,id,27)+d0*LoadReal(HH,id,24))
+call SaveReal(HH,id,41,a*LoadReal(HH,id,11)+b*LoadReal(HH,id,22)+c*LoadReal(HH,id,28)+d0*LoadReal(HH,id,25))
+call SaveReal(HH,id,42,a*LoadReal(HH,id,12)+b*LoadReal(HH,id,23)+c*LoadReal(HH,id,29)+d0*LoadReal(HH,id,26))
+endfunction
+
+// source lines 322960-322965
+function Frieren_Q2_Dist takes integer id,integer a,integer b returns real
+local real dx=LoadReal(HH,id,b)-LoadReal(HH,id,a)
+local real dy=LoadReal(HH,id,b+1)-LoadReal(HH,id,a+1)
+local real dz=LoadReal(HH,id,b+2)-LoadReal(HH,id,a+2)
+return SquareRoot(dx*dx+dy*dy+dz*dz)
+endfunction
+
+// source lines 322966-323065
+function Frieren_Q2_Shot takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer mid=LoadInteger(HH,id,20)
+local real time=LoadReal(HH,id,5)+0.02
+local real tx=GetUnitX(target)+LoadReal(HH,id,17)
+local real ty=GetUnitY(target)+LoadReal(HH,id,18)
+local real x0=LoadReal(HH,id,10)
+local real y0=LoadReal(HH,id,11)
+local real z0=LoadReal(HH,id,12)
+local real ang=Atan2(ty-y0,tx-x0)
+local real chord=SquareRoot((tx-x0)*(tx-x0)+(ty-y0)*(ty-y0))
+local real lc
+local real uh
+local real sd
+local real cx
+local real cy
+local real px=LoadReal(HH,id,43)
+local real py=LoadReal(HH,id,44)
+local real pz=LoadReal(HH,id,45)
+local real x
+local real y
+local real z
+local real f
+local integer j=1
+local effect e
+local unit dum=LoadUnitHandle(HH,id,48)
+local unit refSrc=null
+local real dt=0.02
+local boolean done=udg_B!=LoadBoolean(HH,id,7) or UnitIsAlive(target)==false or time>1.5 or (dum!=null and (WaveCancelled(dum) or GetUnitTypeId(dum)==0))
+if dum!=null and LoadBoolean(HH,GetHandleId(dum),StringHash("SakDSlowed")) then
+set dt=0.01
+endif
+set time=LoadReal(HH,id,5)+dt
+call SaveReal(HH,id,5,time)
+if done==false and dum!=null and not LoadBoolean(HH,id,49) then
+set refSrc=WaveRedirectedSource(dum)
+if refSrc!=null then
+call SaveBoolean(HH,id,49,true)
+set target=caster
+set caster=refSrc
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+call SaveReal(HH,id,10,px)
+call SaveReal(HH,id,11,py)
+call SaveReal(HH,id,12,pz)
+set x0=px
+set y0=py
+set z0=pz
+set tx=GetUnitX(target)+LoadReal(HH,id,17)
+set ty=GetUnitY(target)+LoadReal(HH,id,18)
+set ang=Atan2(ty-y0,tx-x0)
+set chord=SquareRoot((tx-x0)*(tx-x0)+(ty-y0)*(ty-y0))
+set time=0.02
+call SaveReal(HH,id,5,time)
+call SetUnitOwner(dum,GetOwningPlayer(caster),false)
+if UnitIsAlive(target)==false then
+set done=true
+endif
+endif
+endif
+if done==false then
+// точки дуги (кубическая кривая): P0 — белый шар; P1 — широко в сторону и вверх (луч сначала уходит вбок);
+// P2 — впереди, всё ещё сбоку; P3 — цель. Под конец луч круто доворачивает на цель
+// плоскость дуги наклонена на угол 13: 0° — вбок вправо, 90° — через верх (луч падает на цель сверху вниз), 180° — вбок влево
+set sd=RMaxBJ(300.,chord*LoadReal(HH,id,19))
+set cx=Cos(ang+bj_PI/2)*Cos(LoadReal(HH,id,13))*sd
+set cy=Sin(ang+bj_PI/2)*Cos(LoadReal(HH,id,13))*sd
+set sd=Sin(LoadReal(HH,id,13))*sd+LoadReal(HH,id,14)
+call SaveReal(HH,id,21,x0+Cos(ang)*chord*0.1+cx)
+call SaveReal(HH,id,22,y0+Sin(ang)*chord*0.1+cy)
+call SaveReal(HH,id,23,z0+sd)
+call SaveReal(HH,id,27,x0+Cos(ang)*chord*LoadReal(HH,id,46)+cx*LoadReal(HH,id,47))
+call SaveReal(HH,id,28,y0+Sin(ang)*chord*LoadReal(HH,id,46)+cy*LoadReal(HH,id,47))
+call SaveReal(HH,id,29,z0+sd*LoadReal(HH,id,47))
+call SaveReal(HH,id,24,tx)
+call SaveReal(HH,id,25,ty)
+call SaveReal(HH,id,26,90.)
+set lc=RMaxBJ(100.,(Frieren_Q2_Dist(id,10,21)+Frieren_Q2_Dist(id,21,27)+Frieren_Q2_Dist(id,27,24)+Frieren_Q2_Dist(id,10,24))/2.)
+// плавный вылет: первые 0.08 сек луч разгоняется, дальше летит со скоростью 6000
+if time<0.08 then
+set uh=RMinBJ(1.,6000.*time*time/0.16/lc)
+else
+set uh=RMinBJ(1.,6000.*(time-0.04)/lc)
+endif
+call Frieren_Q2_Bez(id,uh)
+set x=LoadReal(HH,id,40)
+set y=LoadReal(HH,id,41)
+set z=LoadReal(HH,id,42)
+set f=Atan2(y-py,x-px)*bj_RADTODEG
+// снаряд из Q2 WOS2, перекрашенный в чисто белый (frieren_q2soul) — за ним сам тянется светящийся след-луч
+call SetSpecialEffectX(LoadEffectHandle(HH,id,3),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,3),y)
+call SetSpecialEffectHeight(LoadEffectHandle(HH,id,3),z)
+call SetSpecialEffectFacing(LoadEffectHandle(HH,id,3),f)
+if dum!=null and RectContainsCoords(GetWorldBounds(),x,y) then
+call SetUnitX(dum,x)
+call SetUnitY(dum,y)
+endif
+call SaveReal(HH,id,43,x)
+call SaveReal(HH,id,44,y)
+call SaveReal(HH,id,45,z)
+if uh>=1. then
+set done=true
+call SaveBoolean(HH,id,9,true)
+if Condition_Base_Random(caster,target) then
+call DamageU(false,caster,target,LoadReal(HH,id,15))
+if not (ReverseActiveId(GetHandleId(target)) and not ReverseBlocked(target)) then
+call SetControlToUnit(caster,target,0.09,"stun")
+endif
+endif
+call Frieren_Q2_Hit(tx,ty,90.,f)
+// каждое 10-е попадание — большой взрыв на цели
+if LoadUnitHandle(HH,mid,1)==caster then
+call SaveInteger(HH,mid,12,LoadInteger(HH,mid,12)+1)
+if ModuloInteger(LoadInteger(HH,mid,12),10)==0 then
+call Frieren_Q2_Boom(tx,ty)
+endif
+endif
+endif
+endif
+if done then
+if dum!=null then
+call WaveUnregister(dum,false)
+if GetUnitTypeId(dum)!=0 then
+call RemoveUnit(dum)
+endif
+endif
+call DestroyEffect(LoadEffectHandle(HH,id,3))
+// круг свободен: через 0.06 сек из него вылетит следующий луч
+if LoadUnitHandle(HH,mid,1)==caster then
+call SaveBoolean(HH,mid,500+LoadInteger(HH,id,16),false)
+call SaveInteger(HH,mid,700+LoadInteger(HH,id,16),LoadInteger(HH,mid,6)+2)
+endif
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set dum=null
+set refSrc=null
+set e=null
+set caster=null
+set target=null
+set t=null
+endfunction
+
+// source lines 323066-323109
+function Frieren_Q2_Fire takes unit caster,unit target,integer mid,integer k,real x,real y,real hh,real damage returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local effect e
+local unit dum=CreateUnit(GetOwningPlayer(caster),'e000',x,y,Atan2(GetUnitY(target)-y,GetUnitX(target)-x)*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(HH,id,48,dum)
+call WaveRegisterShared(dum,t)
+call SaveEffectHandle(HH,id,3,Frieren_D_Effect("Frieren\\frieren_q2soul.mdl",x,y,Atan2(GetUnitY(target)-y,GetUnitX(target)-x)*bj_RADTODEG,1,1.3,hh))
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,0.3,hh),0.6,true,CreateTimer())
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+call SaveBoolean(HH,id,7,udg_B)
+call SaveReal(HH,id,10,x)
+call SaveReal(HH,id,11,y)
+call SaveReal(HH,id,12,hh)
+call SaveReal(HH,id,43,x)
+call SaveReal(HH,id,44,y)
+call SaveReal(HH,id,45,hh)
+// дуга: размах 60..85% расстояния до цели (не меньше 300); плоскость дуги случайная — вбок, наискосок или через верх
+// чаще через верх (7 из 10), иначе вбок; размах 70..100% расстояния
+if GetRandomInt(1,10)<=7 then
+call SaveReal(HH,id,13,GetRandomReal(50.,130.)*bj_DEGTORAD)
+elseif GetRandomInt(0,1)==0 then
+call SaveReal(HH,id,13,GetRandomReal(15.,50.)*bj_DEGTORAD)
+else
+call SaveReal(HH,id,13,GetRandomReal(130.,165.)*bj_DEGTORAD)
+endif
+call SaveReal(HH,id,19,GetRandomReal(0.7,1.))
+// половина лучей облетает цель по эллипсу и бьёт с дальней стороны — вокруг цели складывается «атом»
+if GetRandomInt(0,1)==0 then
+call SaveReal(HH,id,46,1.25)
+call SaveReal(HH,id,47,0.6)
+else
+call SaveReal(HH,id,46,0.75)
+call SaveReal(HH,id,47,0.75)
+endif
+call SaveReal(HH,id,14,GetRandomReal(60.,150.))
+call SaveReal(HH,id,15,damage)
+call SaveInteger(HH,id,16,k)
+call SaveReal(HH,id,17,GetRandomReal(-30.,30.))
+call SaveReal(HH,id,18,GetRandomReal(-30.,30.))
+call SaveInteger(HH,id,20,mid)
+call SaveReal(HH,id,5,0.)
+call TSE_TimerStart(t,0.02,true,function Frieren_Q2_Shot)
+set dum=null
+set e=null
+set t=null
+endfunction
+
+// source lines 323110-323129
+function Frieren_Q2_End takes integer id returns nothing
+local unit caster=LoadUnitHandle(HH,id,1)
+local integer i=0
+loop
+exitwhen i>=6
+if HaveSavedHandle(HH,id,30+i) then
+call DestroyEffect(LoadEffectHandle(HH,id,30+i))
+call DestroyEffect(LoadEffectHandle(HH,id,60+i))
+call DestroyEffect(LoadEffectHandle(HH,id,70+i))
+endif
+if HaveSavedHandle(HH,id,50+i) then
+call DestroyEffect(LoadEffectHandle(HH,id,50+i))
+endif
+set i=i+1
+endloop
+if HaveSavedHandle(HH,id,13) then
+call DestroyEffect(LoadEffectHandle(HH,id,13))
+endif
+set caster=null
+endfunction
+
+// source lines 323130-323299
+function Frieren_Q2_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit target=LoadUnitHandle(HH,id,2)
+local real facing=LoadReal(HH,id,3)
+local integer step=LoadInteger(HH,id,6)+1
+local integer shot=LoadInteger(HH,id,8)
+local integer i=0
+local integer k
+local real a
+local real x
+local real y
+local real hh
+local real sc
+local effect e
+local integer dsteps=LoadInteger(HH,id,10)
+local boolean done=udg_B!=LoadBoolean(HH,id,7) or UnitIsAlive(caster)==false or step>dsteps+14 or (LoadInteger(HH,id,9)>0 and step>LoadInteger(HH,id,9)+8)
+call SaveInteger(HH,id,6,step)
+if done==false then
+// канал, как Q Исиды: пока Фрирен держит заклинание (приказ "vengeance"), круги стреляют.
+// Сдвинулась или получила другой приказ — обстрел прекращается, круги гаснут
+if step>=3 and step<dsteps-1 and LoadInteger(HH,id,9)==0 and GetUnitCurrentOrder(caster)!=OrderId("vengeance") then
+call SaveInteger(HH,id,9,step)
+set i=0
+loop
+exitwhen i>=6
+if HaveSavedHandle(HH,id,30+i) and LoadInteger(HH,id,900+i)==0 then
+call SaveInteger(HH,id,900+i,step)
+endif
+if HaveSavedHandle(HH,id,50+i) then
+call DestroyEffect(LoadEffectHandle(HH,id,50+i))
+call RemoveSavedHandle(HH,id,50+i)
+endif
+set i=i+1
+endloop
+set i=0
+endif
+if step==1 then
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q2_1.mp3",127)
+endif
+// круги появляются волной: по одному каждые 0.06 сек, под разными углами
+if step<=11 and ModuloInteger(step-1,2)==0 then
+set i=(step-1)/2
+if ModuloInteger(i,2)==0 then
+set a=facing+80+(i/2)*38
+else
+set a=facing-80-(i/2)*38
+endif
+set x=PolX(GetUnitX(caster),140+GetRandomReal(0,50),a)
+set y=PolY(GetUnitY(caster),140+GetRandomReal(0,50),a)
+set hh=GetUnitFlyHeight(caster)+110+ModuloInteger(i,3)*65
+set e=Frieren_D_Effect("Frieren\\wos_frieren_sign.mdl",x,y,facing,1,0.02,hh)
+// магический круг из Q2 WOS2: стоит вертикально и смотрит прямо на цель, как в WOS2; модель сама вращается
+call SetSpecialEffectOrientation(e,facing,-90,0)
+call SetSpecialEffectVertexColour(e,255,255,255,255)
+call Frieren_Q2_Star(x,y,hh,0.5)
+call SaveEffectHandle(HH,id,30+i,e)
+// второй такой же круг поверх — круг ярче и заметнее
+set e=Frieren_D_Effect("Frieren\\wos_frieren_sign.mdl",x,y,facing,1,0.02,hh)
+call SetSpecialEffectOrientation(e,facing,-90,0)
+call SetSpecialEffectVertexColour(e,255,255,255,255)
+call SaveEffectHandle(HH,id,60+i,e)
+// мягкое белое пятно света на земле под кругом
+set e=Frieren_D_Effect("Frieren\\frieren_q2glow.mdl",x,y,0,1,1.5,2.)
+call SaveEffectHandle(HH,id,70+i,e)
+// белый шар появится в центре круга, когда круг вырастет; из него вылетают лучи
+set x=PolX(x,20,facing)
+set y=PolY(y,20,facing)
+call SaveInteger(HH,id,800+i,step+6)
+call SaveReal(HH,id,100+i,x)
+call SaveReal(HH,id,200+i,y)
+call SaveReal(HH,id,300+i,hh)
+endif
+if shot>0 and HaveSavedHandle(HH,id,13)==false and UnitIsAlive(target) then
+call SaveEffectHandle(HH,id,13,Frieren_D_Effect("Frieren\\frieren_q2ring.mdl",GetUnitX(target),GetUnitY(target),0,1,1.,2.))
+endif
+if HaveSavedHandle(HH,id,13) then
+set e=LoadEffectHandle(HH,id,13)
+call SetSpecialEffectX(e,GetUnitX(target))
+call SetSpecialEffectY(e,GetUnitY(target))
+call SetSpecialEffectHeight(e,2.)
+call SetSpecialEffectScale(e,1.+0.06*IMinBJ(30,LoadInteger(HH,id,12)))
+endif
+// круги плавно вырастают за 0.3 сек и вращаются (без пульсации); в конце плавно сжимаются
+set i=0
+loop
+exitwhen i>=6
+if HaveSavedHandle(HH,id,30+i) then
+if LoadInteger(HH,id,900+i)>0 then
+set sc=0.6*(1.-I2R(step-LoadInteger(HH,id,900+i))/6.)
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,30+i),RMaxBJ(0.02,sc))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,60+i),RMaxBJ(0.02,sc))
+if sc<=0.02 then
+call DestroyEffect(LoadEffectHandle(HH,id,30+i))
+call RemoveSavedHandle(HH,id,30+i)
+call DestroyEffect(LoadEffectHandle(HH,id,60+i))
+call RemoveSavedHandle(HH,id,60+i)
+call DestroyEffect(LoadEffectHandle(HH,id,70+i))
+call RemoveSavedHandle(HH,id,70+i)
+endif
+else
+set sc=0.6*RMinBJ(1.,I2R(step-LoadInteger(HH,id,800+i)+7)/10.)
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,30+i),sc)
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,60+i),sc)
+endif
+if step==LoadInteger(HH,id,800+i) then
+set e=Frieren_D_Effect("Frieren\\frieren_q2orb.mdl",LoadReal(HH,id,100+i),LoadReal(HH,id,200+i),0,1,0.05,LoadReal(HH,id,300+i))
+call SetSpecialEffectVertexColour(e,255,255,255,255)
+call SaveEffectHandle(HH,id,50+i,e)
+endif
+// шар плавно вырастает из круга за 0.18 сек, при выстреле вспыхивает
+if HaveSavedHandle(HH,id,50+i) and LoadInteger(HH,id,900+i)==0 then
+// v143: шары чуть меньше (было 1.2, вспышка *2)
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,50+i),1.*RMinBJ(1.,I2R(step-LoadInteger(HH,id,800+i))/6.)+LoadReal(HH,id,400+i)*1.67)
+endif
+call SaveReal(HH,id,400+i,LoadReal(HH,id,400+i)*0.7)
+endif
+set i=i+1
+endloop
+// обстрел: ровно 30 лучей, один каждые 0.06 сек, круги стреляют по очереди;
+// круг стреляет снова, только когда его прошлый луч уже долетел. Пока длится канал
+if step>=9 and shot<30 and step<=dsteps-2 and ModuloInteger(step,2)==0 and LoadInteger(HH,id,9)==0 and UnitIsAlive(target) and IsUnitHidden(target)==false then
+set k=0
+loop
+exitwhen k>=6
+set i=ModuloInteger(LoadInteger(HH,id,11)+k,6)
+if HaveSavedHandle(HH,id,30+i) and HaveSavedHandle(HH,id,50+i) and LoadBoolean(HH,id,500+i)==false then
+call SaveInteger(HH,id,11,i+1)
+set k=6
+call SaveBoolean(HH,id,500+i,true)
+call Frieren_Q2_Fire(caster,target,id,i,LoadReal(HH,id,100+i),LoadReal(HH,id,200+i),LoadReal(HH,id,300+i),LoadReal(HH,id,15))
+call SaveReal(HH,id,400+i,0.3)
+// v145: голос один раз в начале, дальше — звук выстрела на каждый 3-й выстрел (выстрелы идут каждые 0.06 с);
+// повторный «Зольтраак» (Q1_2 каждые 5 выстрелов) убран
+if shot==0 then
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q2_3.mp3",127)
+endif
+if ModuloInteger(shot,3)==0 then
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q2_2.mp3",127)
+endif
+set shot=shot+1
+call SaveInteger(HH,id,8,shot)
+endif
+set k=k+1
+endloop
+endif
+// круги гаснут по очереди
+if step>=dsteps-2 and ModuloInteger(step-dsteps+2,2)==0 then
+set i=(step-dsteps+2)/2
+if i<6 and HaveSavedHandle(HH,id,30+i) then
+call SaveInteger(HH,id,900+i,step)
+if HaveSavedHandle(HH,id,50+i) then
+call DestroyEffect(LoadEffectHandle(HH,id,50+i))
+call RemoveSavedHandle(HH,id,50+i)
+endif
+endif
+endif
+endif
+if done then
+call Frieren_Q2_End(id)
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set e=null
+set caster=null
+set target=null
+set t=null
+endfunction
+
+// source lines 323300-323326
+function Frieren_Q2_Act takes unit caster,unit picked,real x,real y returns nothing
+local unit target=Frieren_Q_Pick(caster,picked,x,y)
+local timer t
+local integer id
+local real facing
+if target==null then
+call Frieren_Q_Cancel(caster,'FrB1')
+return
+endif
+set t=CreateTimer()
+set id=GetHandleId(t)
+set facing=Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target))
+call Frieren_Vision(caster,GetUnitX(target),GetUnitY(target),500.,3.5)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+call SaveReal(HH,id,3,facing)
+call SaveBoolean(HH,id,7,udg_B)
+// канал 2.4 сек (можно прервать); 30 лучей, по одному каждые 0.06 сек; урон луча 0.3 x INT, оглушение 0.09 сек
+call SaveInteger(HH,id,10,R2I(2.4/0.03+0.5))
+// v147: урон растёт с уровнем Q (0.06/0.12/0.18/0.24/0.3 * INT за луч); раньше на всех уровнях было значение 5 уровня
+call SaveReal(HH,id,15,0.07*IMaxBJ(1,GetUnitAbilityLevel(caster,'FrB1'))*GetHeroInt(caster,true))
+call SetUnitFacing(caster,facing)
+call SetUnitAnimationByIndex(caster,13)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q2_Tick)
+set target=null
+set t=null
+endfunction
+
+// source lines 323328-323336
+function Frieren_Q3_Fx takes string path,real x,real y,real facing,real ts,real scale,real high,real life returns nothing
+local effect e=Frieren_D_Effect(path,x,y,facing,ts,scale,high)
+if life>0 then
+call RemoveEffect(e,life,true,CreateTimer())
+else
+call DestroyEffect(e)
+endif
+set e=null
+endfunction
+
+// source lines 323337-323343
+function Frieren_Q3_Pillar takes real x,real y,real facing,real scale,real high,integer r,integer g,integer b returns nothing
+local effect e=Frieren_D_Effect(EffectID[2979],x,y,facing,1,scale,high)
+call SetSpecialEffectVertexColour(e,r,g,b,255)
+call SetSpecialEffectAlpha(e,145)
+call RemoveEffect(e,0.6,true,CreateTimer())
+set e=null
+endfunction
+
+// source lines 323344-323371
+function Frieren_Q3_RingTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local effect e=LoadEffectHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+0.03
+local real hh=LoadReal(HH,id,3)
+// первые 0.6 сек кольцо поднимается по лучу, дальше висит на месте
+if time<=0.6 then
+set hh=hh+55.
+endif
+call SaveReal(HH,id,2,time)
+call SaveReal(HH,id,3,hh)
+call SetSpecialEffectHeight(e,RMaxBJ(-400.,hh))
+// всё время медленно сужается (к концу — вдвое), с 0.85 сек гаснет и исчезает вместе с лучом (1.15 сек)
+call SetSpecialEffectScale(e,LoadReal(HH,id,4)*(1.-time*0.45))
+if time>0.85 then
+call SetSpecialEffectAlpha(e,R2I(255.*RMaxBJ(0.,(1.15-time)/0.3)))
+endif
+if time>=1.15 then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set e=null
+set t=null
+endfunction
+
+// source lines 323372-323380
+function Frieren_Q3_Ring takes real x,real y,real h0,real size returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveEffectHandle(HH,id,1,Frieren_D_Effect("Frieren\\frieren_ring.mdl",x,y,0,6.,size,RMaxBJ(-400.,h0)))
+call SaveReal(HH,id,3,h0)
+call SaveReal(HH,id,4,size)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q3_RingTick)
+set t=null
+endfunction
+
+// source lines 323382-323414
+function Frieren_Q3_DotTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local integer k=LoadInteger(HH,id,2)+1
+local group g
+local unit u
+call SaveInteger(HH,id,2,k)
+if udg_B==LoadBoolean(HH,id,7) and UnitIsAlive(caster) then
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,LoadReal(HH,id,3),LoadReal(HH,id,4),675,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+call DamageU(false,caster,u,0.1*GetUnitAbilityLevel(caster,'FrC1')*GetHeroInt(caster,true))
+endif
+endloop
+call DestroyGroup(g)
+else
+set k=99
+endif
+if k>=8 then
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set g=null
+set u=null
+set caster=null
+set t=null
+endfunction
+
+// source lines 323415-323424
+function Frieren_Q3_Dot takes unit caster,real x,real y returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveBoolean(HH,id,7,udg_B)
+call SaveReal(HH,id,3,x)
+call SaveReal(HH,id,4,y)
+call TSE_TimerStart(t,0.15,true,function Frieren_Q3_DotTick)
+set t=null
+endfunction
+
+// source lines 323426-323448
+function Frieren_Q3_Ring2Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local effect e=LoadEffectHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+0.03
+local real hh=LoadReal(HH,id,3)+60.
+call SaveReal(HH,id,2,time)
+call SaveReal(HH,id,3,hh)
+call SetSpecialEffectHeight(e,hh)
+call SetSpecialEffectScale(e,LoadReal(HH,id,4)*(1.-time*0.4))
+if time>0.45 then
+call SetSpecialEffectAlpha(e,R2I(255.*RMaxBJ(0.,(0.7-time)/0.25)))
+endif
+if time>=0.7 then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set e=null
+set t=null
+endfunction
+
+// source lines 323449-323457
+function Frieren_Q3_Ring2 takes real x,real y,real size returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveEffectHandle(HH,id,1,Frieren_D_Effect("Frieren\\frieren_ring.mdl",x,y,0,6.,size,20.))
+call SaveReal(HH,id,3,20.)
+call SaveReal(HH,id,4,size)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q3_Ring2Tick)
+set t=null
+endfunction
+
+// source lines 323459-323473
+function Frieren_Q3_U takes player p,integer ut,string mdl,real x,real y,real facing,real size,real speed,integer r,integer g,integer b,real vis,real high,integer anim,real life returns unit
+local unit u=CreateUnit(p,ut,x,y,facing)
+call SetUnitModel(u,mdl)
+call UnitAddAbility(u,'Amrf')
+call SafeRemoveUnitAbility(u,'Amrf')
+call SetUnitFlyHeight(u,high,0)
+call UnitSize(u,size,size,size)
+call UnitSpeed(u,speed)
+call UnitColor(u,r,g,b,vis)
+if anim>=0 then
+call SetUnitAnimationByIndex(u,anim)
+endif
+call MyRemoveUnit(u,life)
+return u
+endfunction
+
+// source lines 323475-323485
+function Frieren_Q3_VBurst takes player p,real x,real y,real facing,group gr returns nothing
+local real k=0.6
+call GroupAddUnit(gr,Frieren_Q3_U(p,'090e',EffectID[82],x,y,GetRandomReal(0,360),GetRandomReal(4,4.5)*k,1.5,100,100,100,85,200,-1,2))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[48],x,y,GetRandomReal(0,360),5*k,1,100,100,100,40,50,-1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[44],x,y,GetRandomReal(0,360),3.25*k,1,100,100,100,40,0,-1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[23],x,y,GetRandomReal(0,360),2*k,1,60,60,100,20,0,-1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[292],x,y,GetRandomReal(0,360),6*0.8,2.,100,100,100,0,150,-1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[753],x,y,facing,4.5*k,0.5,100,100,100,70,150,1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[1416],x,y,facing,2*k,0.75,80,80,100,60,0,-1,1))
+call GroupAddUnit(gr,Frieren_Q3_U(p,'e200',EffectID[574],x,y,GetRandomReal(0,360),4*0.8,3.,100,100,100,60,150,-1,2))
+endfunction
+
+// source lines 323488-323496
+function Frieren_Q3_Beam takes unit caster,real x,real y,real facing returns nothing
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_2.mp3",127)
+// взрыв по земле (разломы, без молний) идёт, пока стоит луч (1.05 сек), и гаснет вместе с ним
+// разломы уменьшены: 0.3 и 0.2 (были 0.42 и 0.28)
+call Frieren_Q3_Fx("Frieren\\frieren_q3crack.mdl",x,y,GetRandomReal(0,359),0.857,0.3,1,0)
+call Frieren_Q3_Fx("Frieren\\frieren_q3crack.mdl",x,y,GetRandomReal(0,359),0.857,0.2,1,0)
+call Frieren_Q3_Dot(caster,x,y)
+endfunction
+
+// source lines 323497-323522
+function Frieren_Q3_Explode takes unit caster,unit target,real x,real y,real facing,real damage returns nothing
+local group g=CreateGroup()
+local unit u
+local integer k=0
+// финал: цель упала — вспышка и главный урон
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q3_2.mp3",127)
+call Frieren_Q2_Star(x,y,60.,2.2)
+call GroupEnumUnitsInRange(g,x,y,675,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+// цель: уровень*INT+150; остальные враги в радиусе взрыва: 0.6*уровень*INT (3*INT на 5 уровне)
+if u==target then
+call DamageU(false,caster,u,damage)
+else
+call DamageU(false,caster,u,0.7*GetUnitAbilityLevel(caster,'FrC1')*GetHeroInt(caster,true))
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+
+// source lines 323525-323529
+function Frieren_Q3_KsCharge takes unit caster,real f returns nothing
+call EffectCreateAndMove(true,EffectID[23],GetRandomReal(0,360),1.5,1,0.5,60,80,100,20,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[19],GetRandomReal(0,360),1.5,1,1,60,80,100,40,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[20],GetRandomReal(0,360),1.5,1,1.5,100,100,100,60,0,caster,0,f)
+endfunction
+
+// source lines 323531-323553
+function Frieren_Q3_KsLaunch takes unit caster,real f,integer id returns nothing
+local unit u
+call EffectCreateAndMove(true,EffectID[19],GetRandomReal(0,360),1.5,1,1,60,80,100,40,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[949],f,1,1,0.75,100,100,100,0,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[23],GetRandomReal(0,360),1.5,1,0.5,60,80,100,20,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[20],GetRandomReal(0,360),1.5,1,1.5,100,100,100,20,0,caster,0,f)
+call EffectCreateAndMoveAn(true,EffectID[307],f,1,1.25,1.5,100,100,100,0,100,caster,0,f,3)
+call EffectCreateAndMove90(true,EffectID[12],f,1,1.25,1.5,60,80,100,20,100,caster,-50,f)
+call EffectCreateAndMove(true,EffectID[15],f,1,1,1.25,100,100,100,30,0,caster,100,f)
+set u=CreateUnit(GetOwningPlayer(caster),'e000',GetUnitX(caster),GetUnitY(caster),f)
+call SetUnitModel(u,EffectID[1811])
+call UnitAddAbility(u,'Amrf')
+call SafeRemoveUnitAbility(u,'Amrf')
+call UnitSize(u,1.5,1,1)
+call UnitSpeed(u,1)
+call UnitColor(u,100,100,100,0)
+call SetUnitFlyHeight(u,100,0)
+call SetUnitAnimationByIndex(u,0)
+call SaveUnitHandle(HH,id,34,u)
+call SaveEffectHandle(HH,id,35,AddSpecialEffectTarget("Frieren\\frieren_ks_kisameribbon.mdl",u,"origin"))
+call SaveEffectHandle(HH,id,36,AddSpecialEffectTarget("Frieren\\frieren_ks_lcdarkbuff.mdl",u,"origin"))
+set u=null
+endfunction
+
+// source lines 323555-323559
+function Frieren_Q3_KsTrail takes unit caster,real f returns nothing
+call EffectCreateAndMove(true,EffectID[66],f,1,1,1.5,60,80,100,0,0,caster,-50,f)
+call EffectCreateAndMove(true,EffectID[6],f,1,0.3,0.5,60,80,100,0,50,caster,0,f)
+call EffectCreateAndMove90(true,EffectID[20],f,1,0.75,1.75,100,100,100,60,0,caster,-50,f)
+endfunction
+
+// source lines 323560-323567
+function Frieren_Q3_KsTrailStop takes integer id returns nothing
+if HaveSavedHandle(HH,id,34) then
+call DestroyEffect(LoadEffectHandle(HH,id,35))
+call DestroyEffect(LoadEffectHandle(HH,id,36))
+call MyRemoveUnit(LoadUnitHandle(HH,id,34),1)
+call RemoveSavedHandle(HH,id,34)
+endif
+endfunction
+
+// source lines 323569-323581
+function Frieren_Q3_KsHit takes unit caster,unit target,real f returns nothing
+call EffectCreateAndMove(true,"Frieren\\frieren_ks_circle.mdl",f,1.5,1.5,1.5,60,80,100,40,100,caster,0,f)
+call EffectCreateAndMove(true,"Frieren\\frieren_ks_lizi.mdl",f,1.5,1.5,1,60,80,100,0,100,caster,0,f)
+call EffectCreateAndMove(true,EffectID[20],GetRandomReal(0,360),1.5,1,1.5,60,80,100,60,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[23],GetRandomReal(0,360),1.5,1,0.5,60,80,100,60,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[19],GetRandomReal(0,360),1.5,1,1,60,80,100,40,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[949],f,1,1,0.75,100,100,100,0,0,caster,0,f)
+call EffectCreateAndMove(true,EffectID[768],f,1.5,1.25,1.5,60,80,100,60,0,target,0,f)
+call EffectCreateAndMove(true,"Frieren\\frieren_ks_star.mdl",f+180,1.5,0.75,1,60,80,100,0,100,target,0,f)
+call EffectCreateAndMove(true,"Frieren\\frieren_ks_lizi.mdl",f,1.5,2,1,60,80,100,0,100,target,0,f)
+call EffectCreateAndMove(true,EffectID[292],f+90,1.5,2,0.6,100,100,100,0,100,target,0,f)
+call EffectCreateAndMove(true,EffectID[292],f-90,1.5,2,0.6,100,100,100,0,100,target,0,f)
+endfunction
+
+// source lines 323583-323590
+function Frieren_Q3_KenRun takes unit caster,real f returns nothing
+call EffectCreateAndMove(true,EffectID[1774],f,1,0.7,0.85,100,100,100,60,50,caster,0,f)
+call EffectCreateAndMove90(true,EffectID[417],f,1,0.5,0.6,100,100,100,20,50,caster,0,f)
+call EffectCreateAndMove(true,EffectID[66],f,1,1.35,1.5,100,100,100,30,0,caster,-50,f)
+call EffectCreateAndMove(true,EffectID[6],f,1,0.4,0.5,100,100,100,30,50,caster,0,f)
+call EffectCreateAndMove(true,EffectID[47],f,1,1,0.6,100,100,100,30,0,caster,0,f)
+call EffectCreateAndMove90(true,EffectID[12],f,1,1.25,1.5,100,100,100,60,100,caster,-50,f)
+endfunction
+
+// source lines 323592-323602
+function Frieren_Q3_KenHit takes unit caster,unit target,real f returns nothing
+call EffectCreateAndMove(true,EffectID[40],f,1,1.5,0.4,70,85,100,0,100,target,0,f)
+call EffectCreateAndMove(true,EffectID[1775],f,1,1,0.75,70,85,100,0,100,target,100,f)
+call EffectCreateAndMove(true,EffectID[0],f+180,1,2.5,0.75,70,85,100,70,100,target,0,f)
+call EffectCreateAndMove(true,EffectID[1],f,1,0.5,0.75,70,85,100,60,50,target,0,f)
+call EffectCreateAndMove90(true,EffectID[20],f,1,1,1.5,70,85,100,50,150,target,0,f)
+call EffectCreateAndMove90(true,EffectID[27],f,1,1.5,0.75,70,85,100,20,100,target,0,f)
+call EffectCreateAndMoveAn(true,EffectID[42],f,1,1.5,0.6,70,85,100,0,100,target,100,f,1)
+call EffectCreateAndMove90(true,EffectID[12],f,1,1.25,1.5,70,85,100,60,150,target,0,f)
+call Frieren_Q2_Hit(GetUnitX(target),GetUnitY(target),100.,f)
+endfunction
+
+// source lines 323604-323621
+function Frieren_Q3_ClearBurst takes integer id returns nothing
+local group g
+local unit u
+if HaveSavedHandle(HH,id,30) then
+set g=LoadGroupHandle(HH,id,30)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+call ShowUnit(u,false)
+call RemoveUnit(u)
+endloop
+call DestroyGroup(g)
+call RemoveSavedHandle(HH,id,30)
+endif
+set g=null
+set u=null
+endfunction
+
+// source lines 323623-323629
+function Frieren_Q3_Off takes integer id,integer k returns nothing
+if HaveSavedHandle(HH,id,k) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,k),false)
+call DestroyEffect(LoadEffectHandle(HH,id,k))
+call RemoveSavedHandle(HH,id,k)
+endif
+endfunction
+
+// source lines 323630-323809
+function Frieren_Q3_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer phase=LoadInteger(HH,id,6)
+local real time=LoadReal(HH,id,5)+0.03
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real dist
+local real a=LoadReal(HH,id,3)
+local boolean done=udg_B!=LoadBoolean(HH,id,7) or UnitIsAlive(caster)==false or (phase<2 and (UnitIsAlive(target)==false or IsUnitHidden(target)))
+call SaveReal(HH,id,5,time)
+if done==false then
+call PauseUnit(caster,true)
+if phase<2 then
+set a=Angle2(x,y,GetUnitX(target),GetUnitY(target))
+call SaveReal(HH,id,3,a)
+call SetUnitFacing(caster,a)
+endif
+if phase==0 then
+// зарядка: вихрь W Кеншина каждые 0.2 сек
+if time>=LoadReal(HH,id,33)+0.2 then
+call SaveReal(HH,id,33,time)
+call Frieren_Q3_KsCharge(caster,a)
+endif
+if time>=0.8 then
+// с начала рывка и до нанесения урона Фрирен неуязвима
+call SetUnitInvulnerable(caster,true)
+call SetUnitPathing(caster,false)
+// во время рывка — анимация 18; вылет и шлейф W Кеншина
+call SetUnitAnimationByIndex(caster,18)
+call Frieren_Q3_KsLaunch(caster,a,id)
+call SaveInteger(HH,id,6,1)
+call SaveReal(HH,id,5,0)
+call SaveReal(HH,id,33,-1.)
+endif
+elseif phase==1 then
+call SetUnitInvulnerable(caster,true)
+set dist=SR(x,y,GetUnitX(target),GetUnitY(target))
+// раньше рывок обрывался, если цель дальше 2500 или рывок дольше 1.5 с; теперь догоняет цель (страховка 6 с)
+if time>6. then
+set done=true
+elseif dist>175 then
+// почти долетела — анимация 1 (один раз)
+if dist<420 and LoadBoolean(HH,id,26)==false then
+call SaveBoolean(HH,id,26,true)
+call SetUnitAnimationByIndex(caster,1)
+endif
+call SetUnitX(caster,PolX(x,RMinBJ(105,dist-170),a))
+call SetUnitY(caster,PolY(y,RMinBJ(105,dist-170),a))
+// шлейф W Кеншина (юнит с лентами) идёт за Фрирен; след каждые 0.08 сек
+if HaveSavedHandle(HH,id,34) then
+call SetUnitX(LoadUnitHandle(HH,id,34),GetUnitX(caster))
+call SetUnitY(LoadUnitHandle(HH,id,34),GetUnitY(caster))
+call SetUnitFacing(LoadUnitHandle(HH,id,34),a)
+endif
+if time>=LoadReal(HH,id,33)+0.08 then
+call SaveReal(HH,id,33,time)
+call Frieren_Q3_KsTrail(caster,a)
+endif
+elseif ReverseIntercept(caster,target) then
+set done=true
+else
+// след рывка гаснет
+if HaveSavedHandle(HH,id,21) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,21),false)
+call DestroyEffect(LoadEffectHandle(HH,id,21))
+call RemoveSavedHandle(HH,id,21)
+endif
+call Frieren_Q3_Off(id,22)
+// столкновение с врагом: щупальца на посохе сразу пропадают (скрываем, иначе частицы ещё висят)
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,20),false)
+call DestroyEffect(LoadEffectHandle(HH,id,20))
+call RemoveSavedHandle(HH,id,20)
+call Frieren_Q3_Fx("Frieren\\wos_YC_CrossFlash.mdl",GetUnitX(target),GetUnitY(target),0,1.15,1.675,125,0.85)
+// касание: шлейф гаснет, эффекты захвата и удара W Кеншина (без слеша); Фрирен держит цель — анимация 11
+call Frieren_Q3_KsTrailStop(id)
+call Frieren_Q3_KsHit(caster,target,a)
+call SetUnitAnimationByIndex(caster,11)
+// v140: цель в паузе на всё удержание (было оглушение 2.1 с) и подлетает вверх (как добивание Вегеты)
+call PauseUnit(target,true)
+call SaveBoolean(HH,id,35,true)
+call SaveReal(HH,id,10,GetUnitX(target))
+call SaveReal(HH,id,11,GetUnitY(target))
+call UnitAddAbility(target,'Amrf')
+call SafeRemoveUnitAbility(target,'Amrf')
+call SaveReal(HH,id,12,GetUnitFlyHeight(target))
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",GetUnitX(target),GetUnitY(target),0,1,1.6,90.),0.6,true,CreateTimer())
+// «сфера → взрыв → луч» (purple sphere explosion into beam, перекрашен в сине-белый — frieren_q3nuke), анимация 6 сек ускорена в 2 раза:
+// 0-0.13 вспышка, 0.13-0.95 энергетическая сфера, ~0.9 сфера взрывается, 0.9-1.95 луч вверх с кольцами, до 3 сек оседают искры
+call SaveEffectHandle(HH,id,27,Frieren_D_Effect("Frieren\\frieren_q3nuke.mdl",GetUnitX(target),GetUnitY(target),a,2.,0.9,0.))
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q3_1.mp3",127)
+call SaveInteger(HH,id,6,2)
+call SaveReal(HH,id,5,0)
+endif
+else
+if UnitIsAlive(target) and IsUnitHidden(target)==false and SR(x,y,GetUnitX(target),GetUnitY(target))<600 then
+call SaveReal(HH,id,10,GetUnitX(target))
+call SaveReal(HH,id,11,GetUnitY(target))
+endif
+// добивание ~2 сек: 0-0.3 цель взлетает (до +400) внутри растущей сферы, 0.9 сфера взрывается и бьёт луч,
+// цель медленно поднимается в луче, 1.8-2.0 цель падает, 2.0 — финальный удар
+if UnitIsAlive(target) then
+if time<=0.3 then
+call SetUnitFlyHeight(target,GetUnitFlyHeight(target)+40.,0)
+elseif time>0.9 and time<1.8 then
+call SetUnitFlyHeight(target,GetUnitFlyHeight(target)+5.,0)
+elseif time>=1.8 then
+call SetUnitFlyHeight(target,RMaxBJ(LoadReal(HH,id,12),GetUnitFlyHeight(target)-75.),0)
+endif
+endif
+if time>=0.9 and LoadBoolean(HH,id,28)==false then
+call SaveBoolean(HH,id,28,true)
+call Frieren_Q3_Beam(caster,LoadReal(HH,id,10),LoadReal(HH,id,11),a)
+// Фрирен держит цель (анимация 11); вокруг неё синяя волна, как у Вегеты, когда он поднимает руку при добивании
+// (BlueStrikeArray в начале, затем синие вихри каждые 0.3 сек — ниже в фазе); на цели — лучи
+call SetUnitAnimationByIndex(caster,11)
+call Frieren_Q3_U(GetOwningPlayer(caster),'e200',EffectID[1407],GetUnitX(caster),GetUnitY(caster),a,2.,1,100,100,100,0,0,-1,1.05)
+call Frieren_Q3_U(GetOwningPlayer(caster),'225e',EffectID[6],GetUnitX(target),GetUnitY(target),a+180.,0.4,1,100,100,100,0,GetUnitFlyHeight(target),-1,1.05)
+endif
+// синяя волна-вихрь вокруг Фрирен, пока стоит луч (как у Вегеты: каждые 0.3 сек)
+if time>=0.9 and time<1.8 and LoadReal(HH,id,32)<=time then
+call SaveReal(HH,id,32,time+0.3)
+call Frieren_Q3_U(GetOwningPlayer(caster),'e200',EffectID[23],GetUnitX(caster),GetUnitY(caster),GetRandomReal(0,360),1.5,1.5,60,60,100,40,0,-1,0.6)
+endif
+if time>=2. then
+// эффект доигрывает (оседают искры) и убирается через 1 сек после финала
+call RemoveEffect(LoadEffectHandle(HH,id,27),1.,false,CreateTimer())
+call RemoveSavedHandle(HH,id,27)
+call SetUnitFlyHeight(target,LoadReal(HH,id,12),0)
+// v140: перед финальным уроном пауза снимается с цели и с Фрирен — урон проходит полностью; после — оглушение 1.5 с
+call PauseUnit(target,false)
+call RemoveSavedBoolean(HH,id,35)
+call PauseUnit(caster,false)
+call Frieren_Q3_Explode(caster,target,LoadReal(HH,id,10),LoadReal(HH,id,11),a,LoadReal(HH,id,15))
+if UnitIsAlive(target) then
+call SetControlToUnit(caster,target,1.5,"stun")
+endif
+set done=true
+endif
+endif
+endif
+if done then
+if HaveSavedHandle(HH,id,20) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,20),false)
+call DestroyEffect(LoadEffectHandle(HH,id,20))
+endif
+if HaveSavedHandle(HH,id,21) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,21),false)
+call DestroyEffect(LoadEffectHandle(HH,id,21))
+endif
+call Frieren_Q3_Off(id,22)
+call Frieren_Q3_Off(id,23)
+call Frieren_Q3_Off(id,24)
+call Frieren_Q3_Off(id,25)
+call Frieren_Q3_Off(id,27)
+if phase==2 and target!=null then
+call SetUnitFlyHeight(target,LoadReal(HH,id,12),0)
+endif
+// захват прервался раньше финала — снимаем паузу с цели
+if LoadBoolean(HH,id,35) and target!=null then
+call PauseUnit(target,false)
+endif
+call Frieren_Q3_KsTrailStop(id)
+call Frieren_Q3_ClearBurst(id)
+if phase>=1 then
+call SetUnitInvulnerable(caster,false)
+call SetUnitPathing(caster,true)
+// выталкиваем из непроходимого места, если рывок закончился там
+call SetUnitPosition(caster,GetUnitX(caster),GetUnitY(caster))
+endif
+call PauseUnit(caster,false)
+call IssueImmediateOrder(caster,"stop")
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set caster=null
+set target=null
+set t=null
+endfunction
+
+// source lines 323810-323840
+function Frieren_Q3_Act takes unit caster,unit target returns nothing
+local timer t
+local integer id
+// только по врагу; если цель не подходит - возвращаем ману и перезарядку
+if Frieren_Q_Valid(caster,target)==false then
+call DisplayTimedTextToPlayer(GetOwningPlayer(caster),0,0,2,Lng("|cff0077ffНужна цель - враг|r","|cff0077ffMust target an enemy|r"))
+call Frieren_Q_Switch(caster,'FrC1','FrC1')
+return
+endif
+call Frieren_Vision(caster,GetUnitX(target),GetUnitY(target),600.,4.)
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+call SaveReal(HH,id,3,Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target)))
+call SaveBoolean(HH,id,7,udg_B)
+// урон по цели: (1+уровень) x INT (2-6 x INT) + 50 x уровень (статик 50-250); врагам рядом - чистый множитель INT
+call SaveReal(HH,id,15,(1+GetUnitAbilityLevel(caster,'FrC1'))*GetHeroInt(caster,true)+50*GetUnitAbilityLevel(caster,'FrC1'))
+// заряд в посохе: голубые щупальца энергии (light blue tentacles — frieren_q3charge); модель уменьшена в 0.035 раза
+// прямо в файле (у прикреплённого эффекта размер из кода не работает) — теперь размером как эффект в WOS2
+call SaveEffectHandle(HH,id,20,AddSpecialEffectTarget("Frieren\\frieren_q3charge.mdl",caster,"weapon"))
+// зарядка: голубой вихрь W Кеншина — первая волна сразу, дальше каждые 0.2 сек в фазе 0
+call Frieren_Q3_KsCharge(caster,Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target)))
+call sound_play("Sound\\Frieren\\Hero_Frieren_W3.mp3",127)
+call PauseUnit(caster,true)
+// до вылета — анимация 6
+call SetUnitAnimationByIndex(caster,6)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q3_Tick)
+set target=null
+set t=null
+endfunction
+
+// source lines 323843-323857
+function Frieren_Q4_StopAct takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+if LoadBoolean(HH,GetHandleId(u),StringHash("FrQ4_on")) then
+call SaveBoolean(HH,GetHandleId(u),StringHash("FrQ4_self"),true)
+call IssueImmediateOrder(u,"stop")
+call SaveBoolean(HH,GetHandleId(u),StringHash("FrQ4_self"),false)
+call SetUnitAnimationByIndex(u,6)
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set u=null
+set t=null
+endfunction
+
+// source lines 323858-323863
+function Frieren_Q4_Stop takes unit u returns nothing
+local timer t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,u)
+call TSE_TimerStart(t,0.,false,function Frieren_Q4_StopAct)
+set t=null
+endfunction
+
+// source lines 323864-323895
+function Frieren_Q4_Order takes nothing returns nothing
+local integer id=LoadInteger(HH,GetHandleId(GetTriggeringTrigger()),StringHash("FrQ4_timer"))
+local unit u=GetTriggerUnit()
+local unit w=null
+local integer o=GetIssuedOrderId()
+local real x
+local real y
+if o==OrderId("smart") or o==OrderId("move") or o==OrderId("attack") or o==OrderId("patrol") then
+if GetTriggerEventId()==EVENT_UNIT_ISSUED_POINT_ORDER then
+set x=GetOrderPointX()
+set y=GetOrderPointY()
+else
+set w=GetOrderTargetUnit()
+if w==null or w==u then
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+else
+set x=GetUnitX(w)
+set y=GetUnitY(w)
+endif
+endif
+if SR(GetUnitX(u),GetUnitY(u),x,y)>40 then
+call SaveReal(HH,id,4,Angle2(GetUnitX(u),GetUnitY(u),x,y))
+endif
+call Frieren_Q4_Stop(u)
+else
+// любая другая способность или предмет по цели/точке прерывает луч
+call SaveBoolean(HH,id,8,true)
+endif
+set u=null
+set w=null
+endfunction
+
+// source lines 323897-323905
+function Frieren_Q4_ImmOrder takes nothing returns nothing
+local integer id=LoadInteger(HH,GetHandleId(GetTriggeringTrigger()),StringHash("FrQ4_timer"))
+local unit u=GetTriggerUnit()
+if LoadBoolean(HH,GetHandleId(u),StringHash("FrQ4_self"))==false then
+call SaveBoolean(HH,id,8,true)
+endif
+set u=null
+endfunction
+
+// source lines 323906-323908
+function Frieren_Q4_Disabled takes unit u returns boolean
+return IsUnitPaused(u) or IsUnitHidden(u) or GetUnitAbilityLevel(u,'CBC2')>0 or GetUnitAbilityLevel(u,'cbc3')>0 or GetUnitAbilityLevel(u,'cbc5')>0 or GetUnitAbilityLevel(u,'BPSE')>0 or GetUnitAbilityLevel(u,'BSTN')>0
+endfunction
+
+// source lines 323911-323919
+function Frieren_Q4_Depth takes real px,real py,real pz returns real
+return 1650.0
+endfunction
+
+// source lines 323920-323929
+function Frieren_Q4_Sin takes nothing returns real
+return 0.829
+endfunction
+
+// source lines 323930-323945
+function Frieren_Q4_G takes real facing returns real
+local real bx=PolX(0,1,facing)
+local real by=PolY(0,1,facing)
+local real sa=Frieren_Q4_Sin()
+return SquareRoot(bx*bx+sa*sa*by*by)
+endfunction
+
+// source lines 323947-323949
+function Frieren_Q4_C takes real facing returns real
+return Frieren_Q4_G(facing)/Frieren_Q4_Sin()
+endfunction
+
+// source lines 323951-323953
+function Frieren_Q4_LenOn takes nothing returns boolean
+return true
+endfunction
+
+// source lines 323954-323963
+function Frieren_Q4_F takes real facing returns real
+local real g=Frieren_Q4_G(facing)
+if Frieren_Q4_LenOn()==false then
+return 1.0
+endif
+if g<0.6 then
+set g=0.6
+endif
+return 1.0/g
+endfunction
+
+// source lines 323965-323978
+function Frieren_Q4_K takes real dd,real d0 returns real
+local real k=1
+if d0>50 then
+set k=dd/d0
+endif
+if k<0.55 then
+set k=0.55
+endif
+if k>1.35 then
+set k=1.35
+endif
+set k=1+(k-1)*0.2
+return k
+endfunction
+
+// source lines 323979-324020
+function Frieren_Q4_Beam takes integer id,real x,real y,real zc,real facing returns nothing
+local integer j=0
+local real sa
+local real sm
+local real kk
+local real f=Frieren_Q4_F(facing)
+local real cc=Frieren_Q4_C(facing)
+local real d0=Frieren_Q4_Depth(x,y,zc)
+local string m
+local effect seg
+loop
+exitwhen j>9
+set seg=LoadEffectHandle(HH,id,500+j)
+if j==0 then
+set sa=530
+set sm=470
+set m="Frieren\\frieren_rib_r.mdl"
+elseif j==9 then
+set sa=2700
+set sm=2850
+set m="Frieren\\frieren_rib_f.mdl"
+else
+set sa=530+271.25*(j-1)
+set sm=sa+135.625
+set m="Frieren\\frieren_rib_"+I2S(j-1)+".mdl"
+endif
+set sa=sa*f
+set sm=sm*f
+if seg==null then
+set seg=Frieren_D_Effect(m,PolX(x,sa,facing),PolY(y,sa,facing),facing,1,1,300)
+call SaveEffectHandle(HH,id,500+j,seg)
+else
+call SetSpecialEffectX(seg,PolX(x,sa,facing))
+call SetSpecialEffectY(seg,PolY(y,sa,facing))
+call SetSpecialEffectFacing(seg,facing)
+endif
+set kk=Frieren_Q4_K(Frieren_Q4_Depth(PolX(x,sm,facing),PolY(y,sm,facing),zc),d0)
+call SetSpecialEffectMatrixScale(seg,f,kk*cc,1)
+set j=j+1
+endloop
+set seg=null
+endfunction
+
+// source lines 324022-324035
+function Frieren_Q4_Mdl takes unit caster,string m,real x,real y,real facing,real size,real ts,real fh returns unit
+local unit u=CreateUnit(GetOwningPlayer(caster),'090e',x,y,facing)
+call SetUnitModel(u,m)
+call UnitAddAbility(u,'Amrf')
+call SafeRemoveUnitAbility(u,'Amrf')
+call SetUnitFlyHeight(u,fh,0)
+call UnitSize(u,size,size,size)
+call UnitSpeed(u,ts)
+call UnitColor(u,100,100,100,0)
+call SetUnitFacing(u,facing)
+call SetUnitOrientation(u,facing,0,0)
+call SetUnitAnimationByIndex(u,0)
+return u
+endfunction
+
+// source lines 324036-324048
+function Frieren_Q4_Ring takes unit caster,real x,real y,real facing,real size returns unit
+local unit u=CreateUnit(GetOwningPlayer(caster),'090e',x,y,facing)
+call SetUnitModel(u,"Frieren\\frieren_ring.mdl")
+call UnitAddAbility(u,'Amrf')
+call SafeRemoveUnitAbility(u,'Amrf')
+call SetUnitFlyHeight(u,300,0)
+call SetUnitOrientation(u,facing,-90,0)
+call UnitSize(u,size,size,size)
+call UnitSpeed(u,3.75)
+call UnitColor(u,100,100,100,0)
+call SetUnitAnimationByIndex(u,0)
+return u
+endfunction
+
+// source lines 324050-324078
+function Frieren_Q4_Damage takes unit caster,real x,real y,real facing,real length,real damage,real stun returns nothing
+local group g=CreateGroup()
+local unit u
+local real dx=PolX(0,1,facing)
+local real dy=PolY(0,1,facing)
+local real px
+local real py
+local real along
+call GroupEnumUnitsInRange(g,PolX(x,(200+length)*0.5,facing),PolY(y,(200+length)*0.5,facing),(length-200)*0.5+450,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) and IsUnitHidden(u)==false and GetUnitAbilityLevel(u,'Aloc')==0 and GetUnitAbilityLevel(u,'B05G')==0 and GetUnitTypeId(u)!='dumm' and GetUnitTypeId(u)!='cdm1' and GetUnitTypeId(u)!='e16T' then
+set px=GetUnitX(u)-x
+set py=GetUnitY(u)-y
+set along=px*dx+py*dy
+if along>=150 and along<=length+60 and RAbsBJ(px*dy-py*dx)<=430 then
+call DamageU(false,caster,u,damage)
+if stun>0 then
+call SetControlToUnit(caster,u,stun,"stun")
+endif
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+
+// source lines 324079-324211
+function Frieren_Q4_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit circle=LoadUnitHandle(HH,id,2)
+local trigger tr=LoadTriggerHandle(HH,id,9)
+local real facing=LoadReal(HH,id,3)
+local real aim=LoadReal(HH,id,4)
+local real time=LoadReal(HH,id,5)+0.03
+local integer step=LoadInteger(HH,id,6)+1
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real diff
+local integer j
+local integer k
+local unit ru
+local real rd
+local unit mu
+local effect seg
+local real sc
+local boolean done=udg_B!=LoadBoolean(HH,id,7) or UnitIsAlive(caster)==false or LoadBoolean(HH,id,8) or Frieren_Q4_Disabled(caster) or (time>=0.85 and GetUnitState(caster,UNIT_STATE_MANA)<=20) or time>=4.85
+call SaveReal(HH,id,5,time)
+call SaveInteger(HH,id,6,step)
+if done==false then
+// поворот к последнему клику: не быстрее 75 градусов в секунду
+set diff=ModuloReal(aim-facing+540,360)-180
+if diff>0.6 then
+set diff=0.6
+elseif diff<-0.6 then
+set diff=-0.6
+endif
+set facing=facing+diff
+call SaveReal(HH,id,3,facing)
+call SetUnitFacing(caster,facing)
+call SetUnitX(circle,PolX(x,350,facing))
+call SetUnitY(circle,PolY(y,350,facing))
+call SetUnitFacing(circle,facing)
+call SetUnitOrientation(circle,facing,-90,0)
+// порядок: стойка и круг, затем вспышка (0.55 с), затем луч (0.85 с)
+if time>=0.85 then
+if LoadBoolean(HH,id,10)==false then
+call SaveBoolean(HH,id,10,true)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W5.mp3",127)
+endif
+// луч как в R Вастер Лорда: один кусок модели, масштаб 1.6, скорость анимации 0.6; живёт 2 сек, поэтому перезапускается. Юнит на той же высоте, что и круг
+// луч: круглая труба с чёрным ядром и белым рваным свечением (frieren_tuber, ось модели X идёт по лучу; одинаковая толщина с любого ракурса), стоит в точке Фрирен и поворачивается вместе с лучом
+call Frieren_Q4_Beam(id,x,y,GetUnitZ(caster)+300,facing)
+// ход колец как у Цуны в R: по кольцу каждые 0.06 сек бежит волна от круга до почти конца луча (9 позиций), кольцо живёт 0.5 сек
+if ModuloInteger(step,2)==0 then
+set k=ModuloInteger(LoadInteger(HH,id,16),9)
+call SaveInteger(HH,id,16,LoadInteger(HH,id,16)+1)
+call RemoveUnit(LoadUnitHandle(HH,id,300+k))
+set ru=Frieren_Q4_Ring(caster,PolX(x,(400+285*k)*Frieren_Q4_F(facing),facing),PolY(y,(400+285*k)*Frieren_Q4_F(facing),facing),facing,2.4)
+call UnitSpeed(ru,3)
+call SaveUnitHandle(HH,id,300+k,ru)
+call SaveInteger(HH,id,340+k,step)
+endif
+set j=0
+loop
+exitwhen j>8
+set ru=LoadUnitHandle(HH,id,300+j)
+if ru!=null then
+if step-LoadInteger(HH,id,340+j)>=17 then
+call RemoveUnit(ru)
+call RemoveSavedHandle(HH,id,300+j)
+else
+call SetUnitX(ru,PolX(x,(400+285*j)*Frieren_Q4_F(facing),facing))
+call SetUnitY(ru,PolY(y,(400+285*j)*Frieren_Q4_F(facing),facing))
+call SetUnitOrientation(ru,facing,-90,0)
+endif
+endif
+set j=j+1
+endloop
+// как у Бьякурана T: удар каждые 0.24 сек (шаг 8), расход маны 1.25% максимума за удар, оглушение 0.3 сек на каждый удар
+if ModuloInteger(step,8)==1 then
+call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)-GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.0125)
+call Frieren_VisionLine(caster,x,y,facing,3000.,0.5)
+call Frieren_Q4_Damage(caster,x,y,facing,3000,LoadReal(HH,id,15),0.3)
+endif
+endif
+endif
+if done then
+call RemoveUnit(LoadUnitHandle(HH,id,17))
+call DestroyEffect(LoadEffectHandle(HH,id,500))
+call DestroyEffect(LoadEffectHandle(HH,id,501))
+call DestroyEffect(LoadEffectHandle(HH,id,502))
+call DestroyEffect(LoadEffectHandle(HH,id,503))
+call DestroyEffect(LoadEffectHandle(HH,id,504))
+call DestroyEffect(LoadEffectHandle(HH,id,505))
+set j=506
+loop
+exitwhen j>611
+call DestroyEffect(LoadEffectHandle(HH,id,j))
+set j=j+1
+if j==520 then
+set j=600
+endif
+endloop
+set j=0
+loop
+exitwhen j>15
+call DestroyEffect(LoadEffectHandle(HH,id,520+j))
+set j=j+1
+endloop
+set j=0
+loop
+exitwhen j>39
+set ru=LoadUnitHandle(HH,id,300+j)
+if ru!=null then
+call RemoveUnit(ru)
+endif
+set j=j+1
+endloop
+call RemoveUnit(circle)
+call FlushChildHashtable(HH,GetHandleId(tr))
+call DestroyTrigger(tr)
+call FlushChildHashtable(HH,GetHandleId(LoadTriggerHandle(HH,id,21)))
+call DestroyTrigger(LoadTriggerHandle(HH,id,21))
+call RemoveSavedBoolean(HH,GetHandleId(caster),StringHash("FrQ4_on"))
+call SetUnitInvulnerable(caster,false)
+call SetUnitTimeScale(caster,1)
+call SetUnitAcquireRange(caster,LoadReal(HH,id,12))
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set caster=null
+set circle=null
+set ru=null
+set mu=null
+set seg=null
+set tr=null
+set t=null
+endfunction
+
+// source lines 324212-324262
+function Frieren_Q4_Act takes unit caster,real x,real y returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local trigger tr=CreateTrigger()
+local trigger tr2
+local real facing=GetUnitFacing(caster)
+local unit circle
+if SR(GetUnitX(caster),GetUnitY(caster),x,y)>40 then
+set facing=Angle2(GetUnitX(caster),GetUnitY(caster),x,y)
+endif
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,3,facing)
+call SaveReal(HH,id,4,facing)
+call SaveBoolean(HH,id,7,udg_B)
+call SaveTriggerHandle(HH,id,9,tr)
+call SaveReal(HH,id,12,GetUnitAcquireRange(caster))
+// как у Бьякурана T: урон удара = INT
+call SaveReal(HH,id,15,GetHeroInt(caster,true)*1.15+GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.015)
+set circle=CreateUnit(GetOwningPlayer(caster),'090e',PolX(GetUnitX(caster),350,facing),PolY(GetUnitY(caster),350,facing),facing)
+call SetUnitModel(circle,"Frieren\\frieren_bigsign.mdl")
+call UnitAddAbility(circle,'Amrf')
+call SafeRemoveUnitAbility(circle,'Amrf')
+call SetUnitFlyHeight(circle,360,0)
+call SetUnitOrientation(circle,facing,-90,0)
+call UnitSize(circle,2.1,2.1,2.1)
+call UnitSpeed(circle,1)
+call UnitColor(circle,100,100,100,0)
+call SaveUnitHandle(HH,id,2,circle)
+call SaveBoolean(HH,GetHandleId(caster),StringHash("FrQ4_on"),true)
+call SaveInteger(HH,GetHandleId(tr),StringHash("FrQ4_timer"),id)
+call TriggerRegisterUnitEvent(tr,caster,EVENT_UNIT_ISSUED_POINT_ORDER)
+call TriggerRegisterUnitEvent(tr,caster,EVENT_UNIT_ISSUED_TARGET_ORDER)
+call TriggerAddAction(tr,function Frieren_Q4_Order)
+set tr2=CreateTrigger()
+call SaveInteger(HH,GetHandleId(tr2),StringHash("FrQ4_timer"),id)
+call TriggerRegisterUnitEvent(tr2,caster,EVENT_UNIT_ISSUED_ORDER)
+call TriggerAddAction(tr2,function Frieren_Q4_ImmOrder)
+call SaveTriggerHandle(HH,id,21,tr2)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W4.mp3",127)
+call SetUnitAcquireRange(caster,51)
+call SetUnitInvulnerable(caster,true)
+call SetUnitTimeScale(caster,0.25)
+call SetUnitFacing(caster,facing)
+call SetUnitAnimationByIndex(caster,6)
+call Frieren_Q4_Stop(caster)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q4_Tick)
+set circle=null
+set tr=null
+set tr2=null
+set t=null
+endfunction
+
+// source lines 324265-324272
+function Frieren_Q1_Z takes real x,real y returns real
+// высота рельефа в точке: BlzGetLocalSpecialEffectZ сразу после создания эффекта может вернуть 0 — тогда слой луча уходит под землю там, где рельеф выше
+local location l=Location(x,y)
+local real z=GetLocationZ(l)
+call RemoveLocation(l)
+set l=null
+return z
+endfunction
+
+// source lines 324273-324284
+function Frieren_Q1_Eff takes integer eid,real x,real y,real facing,real ts,real scale,real high,real pitch,integer r,integer g,integer b,integer a returns effect
+// аналог EffectSpawnColor3 из WOS2: AddSpecialEffect + таймскейл/высота/масштаб/yaw/pitch/цвет/альфа (facing и pitch в градусах)
+local effect e=AddSpecialEffect(EffectID[eid],x,y)
+call SetSpecialEffectTimeScale(e,ts)
+call SetSpecialEffectHeight(e,Frieren_Q1_Z(x,y)+high)
+call SetSpecialEffectScale(e,scale)
+call SetSpecialEffectYaw(e,(facing*bj_DEGTORAD)*bj_RADTODEG)
+call SetSpecialEffectPitch(e,(pitch*bj_DEGTORAD)*bj_RADTODEG)
+call SetSpecialEffectVertexColour(e,r,g,b,255)
+call SetSpecialEffectAlpha(e,a)
+return e
+endfunction
+
+// source lines 324285-324288
+function Frieren_Q1_Step takes real r,real scale returns real
+// шаг снаряда за подшаг (как в WOS2): первые 0.09 с медленнее
+return 83.0 //постоянная скорость (в WOS2 шаг рос со временем, из-за чего луч «ускорялся»)
+endfunction
+
+// source lines 324289-324297
+function Frieren_Q1_Preload takes real x,real y returns nothing
+// прогрузка моделей луча на время зарядки: первый показ модели в игре даёт подвисание посреди полёта
+local integer i=2979
+loop
+exitwhen i>2987
+call DestroyEffect(Frieren_Q1_Eff(i,x,y,0,1,0.01,0,0,255,255,255,0))
+set i=i+1
+endloop
+endfunction
+
+// source lines 324298-324312
+function Frieren_Q1_Ring takes unit caster,real x,real y,real facing,real size returns nothing
+// вращающееся кольцо (whitering) на луче: ставится так же, как магический круг — юнит 090e, плоскость кольца вертикальна и перпендикулярна лучу
+local unit u=CreateUnit(GetOwningPlayer(caster),'090e',x,y,facing)
+call SetUnitModel(u,EffectID[2980])
+call UnitAddAbility(u,'Amrf')
+call SafeRemoveUnitAbility(u,'Amrf')
+call SetUnitFlyHeight(u,265,0)
+call SetUnitOrientation(u,facing,-90,0)
+call UnitSize(u,size,size,size)
+call UnitSpeed(u,3.75)
+call UnitColor(u,0,29,100,0)
+call SetUnitAnimationByIndex(u,0)
+call MyRemoveUnit(u,0.5)
+set u=null
+endfunction
+
+// source lines 324313-324462
+function Frieren_Q1_Act2 takes nothing returns nothing
+local integer id=GetHandleId(GetExpiredTimer())
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit uo=Frieren_OrigCaster(HH,id,1) //FixReflect: исходный кастер (для паузы/анимации/статов урона после отражения)
+local unit Dummy=LoadUnitHandle(HH,id,20)
+local unit sg=LoadUnitHandle(HH,id,21)
+local real facing=LoadReal(HH,id,3)
+local group gr=LoadGroupHandle(HH,id,4)
+local real time=LoadReal(HH,id,5)
+local real r3=LoadReal(HH,id,19)
+local real scale=LoadReal(HH,id,22)
+local real scale2=LoadReal(HH,id,23)
+local real r=LoadReal(HH,id,24)
+local real damage=LoadReal(HH,id,15)
+local real dist=LoadReal(HH,id,8)
+local real cx=LoadReal(HH,id,10)
+local real cy=LoadReal(HH,id,11)
+local real x0
+local real y0
+local real qstep
+local integer k
+set time=time+0.03
+call SaveReal(HH,id,5,time)
+if (LoadBoolean(HH,id,45) and not udg_B) or (Dummy==null and not UnitIsAlive(uo)) then
+if time<0.29 or Dummy==null then
+call UnitSpeed(uo,1)
+call PauseUnit(uo,false)
+call SetUnitPathing(uo,true)
+endif
+if sg!=null then
+call MyRemoveUnit(sg,0.)
+endif
+if HaveSavedHandle(HH,id,41) then
+call DestroyEffect(LoadEffectHandle(HH,id,41))
+endif
+call DestroyGroup(gr)
+call SaveBoolean(HH,GetHandleId(uo),9701,false)
+if Dummy!=null then
+call WaveUnregister(Dummy,false)
+call MyRemoveUnit(Dummy,0.)
+endif
+call PauseTimer(GetExpiredTimer())
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+set uo=null
+set caster=null
+set Dummy=null
+set sg=null
+set gr=null
+return
+endif
+if time<0.29 then
+call PauseUnit(uo,true)
+call SetUnitPathing(uo,false)
+endif
+if LoadBoolean(HH,id,31)==false then
+call SaveBoolean(HH,id,31,true)
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_1.mp3",127)
+call SetUnitAnimationByIndex(uo,13)
+call UnitSpeed(uo,0.5)
+endif
+if time>=0.06 and sg==null and Dummy==null then
+// магический круг (тип 090e: у e200 maxPitch=10): вертикально перед Фрирен, нормаль вдоль направления каста
+set sg=CreateUnit(GetOwningPlayer(caster),'090e',PolX(GetUnitX(uo),220,facing),PolY(GetUnitY(uo),220,facing),facing)
+// sg — только точка круга (невидимый дамми); сам круг, заряд и луч — одна модель Зольтраака (frieren_zoltraak):
+// круг вырастает, в центре копится свет, затем из круга выходит луч. Модель смотрит по направлению каста.
+call UnitColor(sg,100,100,100,100)
+call SaveUnitHandle(HH,id,21,sg)
+set n0=null
+// размер 1.25; скорость анимации 2.6 — луч в модели выходит из круга ровно в момент выстрела (0.29 сек)
+// и растёт вперёд с той же скоростью, что голова Q1 (5533/сек, дальность 2000) — растяжка луча заложена в саму модель
+call SaveEffectHandle(HH,id,41,Frieren_D_Effect("Frieren\\frieren_zoltraak.mdl",GetUnitX(sg),GetUnitY(sg),facing,2.6,1.25,GetUnitFlyHeight(uo)+135))
+endif
+if time>=0.29 and Dummy==null then
+// вспышка заряда в круге; луч стартует из круга (в WOS2: старт 150 + первый шаг 70 = ~220)
+call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_2.mp3",127)
+call Frieren_VisionLine(caster,GetUnitX(uo),GetUnitY(uo),facing,2000.,2.)
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",GetUnitX(sg),GetUnitY(sg),0,1,1.6,GetUnitFlyHeight(uo)+135),0.6,true,CreateTimer())
+// полная длина пути луча (от круга): нужна, чтобы растягивать модель вслед за головой
+call SaveReal(HH,id,44,LoadReal(HH,id,8))
+set n0=CreateUnit(GetOwningPlayer(caster),'e000',GetUnitX(sg),GetUnitY(sg),facing)
+call UnitSize(n0,1,1,1)
+call SetUnitFlyHeight(n0,0,0)
+call UnitColor(n0,100,100,100,100)
+call UnitSpeed(n0,1)
+call SaveUnitHandle(HH,id,20,n0)
+call WaveRegister(n0,GetExpiredTimer(),gr,null)
+call SaveHashtableHandle(HH,GetHandleId(n0),StringHash("WaveData"),HH)
+call WaveTrackCastEffect(n0,LoadEffectHandle(HH,id,41),1.5)
+call SaveReal(HH,id,10,PolX(GetUnitX(sg),120,facing)) //координаты головы луча хранятся отдельно: не зависят от состояния дамми
+call SaveReal(HH,id,11,PolY(GetUnitY(sg),120,facing))
+set cx=PolX(GetUnitX(sg),120,facing)
+set cy=PolY(GetUnitY(sg),120,facing)
+set Dummy=n0
+set n0=null
+call MyRemoveUnit(sg,0.9)
+call UnitSpeed(uo,1)
+call PauseUnit(uo,false)
+call SetUnitPathing(uo,true)
+call SaveBoolean(HH,GetHandleId(uo),9701,false)
+call IssueImmediateOrder(uo,"stop") //без кд приказ каста оставался и спелл повторялся, пока не кончится мана
+endif
+if Dummy!=null then
+set r=r+0.03
+if Frieren_Q1_ApplyRedirect(id,caster,Dummy) then //FixReflect: луч отбит (метка MyRf) — летит обратно от имени отразившего
+set dist=LoadReal(HH,id,8)
+set caster=LoadUnitHandle(HH,id,1)
+set facing=LoadReal(HH,id,3)
+// луч отбит: модель Зольтраака стоит у круга и не может развернуться — гасим её
+if HaveSavedHandle(HH,id,41) then
+call DestroyEffect(LoadEffectHandle(HH,id,41))
+call RemoveSavedHandle(HH,id,41)
+endif
+endif
+set k=0
+loop
+exitwhen k>1
+set qstep=Frieren_Q1_Step(r,scale)
+if qstep>dist then
+set qstep=dist //последний шаг обрезается: снаряд, эффект и урон не уходят дальше дальности
+endif
+set dist=dist-qstep
+// MoveUnit тут не годится: он не двигает юнита по непроходимой для полёта земле, голова застревала и луч «обрывался»
+set cx=PolX(cx,qstep,facing)
+set cy=PolY(cy,qstep,facing)
+set x0=cx
+set y0=cy
+if not RectContainsCoords(GetWorldBounds(),x0,y0) then
+set dist=0
+exitwhen true
+endif
+call SetUnitX(Dummy,x0)
+call SetUnitY(Dummy,y0)
+set scale=scale+0.01
+// урон в той же точке, где стоит эффект; радиус = видимая ширина луча (модель ±43.5 x масштаб)
+call GroupClear(G)
+call GroupEnumUnitsInRange(G,x0,y0,45.0*scale,Base)
+loop
+set n0=FirstOfGroup(G)
+exitwhen n0==null
+if IsUnitInGroup(n0,gr)==false and Condition_Base_Random(caster,n0)then
+call GroupAddUnit(gr,n0)
+call DamageU(false,caster,n0,damage)
+endif
+call GroupRemoveUnit(G,n0)
+endloop
+call GroupClear(G)
+exitwhen dist<=0 //дальность исчерпана: второй подшаг не делаем, конец пути в этой же точке
+set k=k+1
+endloop
+if r3>0.03 then
+// по краям луча мерцают белые искры (как в аниме)
+set r3=0
+set scale2=scale2+0.005
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x0,y0,GetRandomReal(0,359),1,1.1,135+GetRandomReal(-60,60)),0.5,true,CreateTimer())
+else
+set r3=r3+0.03
+endif
+if dist<=0 then
+// конец пути: луч держится 0.15 сек и гаснет (анимация смерти модели), большой белый взрыв
+if HaveSavedHandle(HH,id,41) then
+call RemoveEffect(LoadEffectHandle(HH,id,41),0.15,true,CreateTimer())
+endif
+call Frieren_Q2_Boom(x0,y0)
+call DestroyGroup(gr)
+call SaveBoolean(HH,GetHandleId(uo),9701,false)
+call WaveUnregister(Dummy,false)
+call MyRemoveUnit(Dummy,1)
+call PauseTimer(GetExpiredTimer())
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+else
+call SaveReal(HH,id,8,dist)
+call SaveReal(HH,id,10,cx)
+call SaveReal(HH,id,11,cy)
+call SaveReal(HH,id,19,r3)
+call SaveReal(HH,id,22,scale)
+call SaveReal(HH,id,23,scale2)
+call SaveReal(HH,id,24,r)
+endif
+endif
+set uo=null
+set caster=null
+set Dummy=null
+set sg=null
+set gr=null
+endfunction
+
+// source lines 324464-324488
+function Frieren_Q1_CdTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local real left=LoadReal(HH,id,2)-0.1
+local boolean inRound=LoadBoolean(HH,id,4)
+if left>0. and LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==LoadInteger(HH,id,3) and (not inRound or udg_B) then
+call SaveReal(HH,id,2,left)
+if IsUnitSelected(u,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),GetOwningPlayer(u)) then
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0),Lng("|c0077FFFFЗольтраак [Q]|r: "+R2SW(left,1,1)+" сек","|c0077FFFFZoltraak [Q]|r: "+R2SW(left,1,1)+" sec"))
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),true)
+call SetFrameSize(GetFrameByName("CustomLeaderboard",0),.1775,GetFrameHeight(GetFrameByName("CustomLeaderboardText",0))+0.016)
+call SetFrameTextAlignment(GetFrameByName("CustomLeaderboardText",0),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+endif
+else
+if IsUnitSelected(u,GetLocalPlayer()) and IsPlayerAlly(GetLocalPlayer(),GetOwningPlayer(u)) then
+call SetFrameText(GetFrameByName("CustomLeaderboardText",0)," ")
+call ShowFrame(GetFrameByName("CustomLeaderboard",0),false)
+endif
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endif
+set u=null
+set t=null
+endfunction
+
+// source lines 324489-324496
+function Frieren_Q1_CdStart takes unit u,real dur,integer tok returns nothing
+local timer t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,u)
+call SaveReal(HH,GetHandleId(t),2,dur)
+call SaveInteger(HH,GetHandleId(t),3,tok)
+call SaveBoolean(HH,GetHandleId(t),4,udg_B)
+call TSE_TimerStart(t,0.1,true,function Frieren_Q1_CdTick)
+set t=null
+endfunction
+
+// source lines 324498-324514
+function Frieren_Q1_Finish takes unit u returns nothing
+local integer i=1
+local ability a
+local player p=GetOwningPlayer(u)
+loop
+exitwhen i>4
+call SetPlayerAbilityAvailable(p,'FrQ1'+i,false)
+set i=i+1
+endloop
+call SetPlayerAbilityAvailable(p,'FrQ1',true)
+set a=GetUnitAbility(u,'FrQ1')
+if a!=null then
+call StartAbilityCooldown(a,20.)
+call SetAbilityRemainingCooldown(a,20.)
+endif
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ1t"),0)
+set a=null
+set p=null
+endfunction
+
+// source lines 324516-324529
+function Frieren_Q1_Window takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+// серия могла закончиться раньше (5 применений) — тогда метка окна уже сброшена, второй КД не ставим
+if LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==id then
+call Frieren_Q1_Finish(u)
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+set u=null
+set t=null
+endfunction
+
+// source lines 324531-324588
+function Frieren_Q1_Act takes unit caster,real x1,real y1,integer aid returns nothing
+local timer t
+local timer tw
+local integer id
+local integer cnt=aid-'FrQ1'+1
+local integer lvl=GetUnitAbilityLevel(caster,'FrQ1')
+local integer i=1
+local real facing=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local real damage
+if LoadBoolean(HH,GetHandleId(caster),9701) then
+return //уже летит луч этого героя: повторный вызов события не создаёт второй луч (как в v33)
+endif
+call SaveBoolean(HH,GetHandleId(caster),9701,true)
+set t=CreateTimer()
+set id=GetHandleId(t)
+if cnt==1 then
+// первое применение: страховка (если скрытые FrQ2-FrQ5 не выданы при изучении), окно на 10 с
+loop
+exitwhen i>4
+if GetUnitAbilityLevel(caster,'FrQ1'+i)==0 then
+call UnitAddAbility(caster,'FrQ1'+i)
+call UnitMakeAbilityPermanent(caster,true,'FrQ1'+i)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrQ1'+i,false)
+endif
+call SetUnitAbilityLevel(caster,'FrQ1'+i,lvl)
+set i=i+1
+endloop
+set tw=CreateTimer()
+call SaveInteger(HH,GetHandleId(caster),StringHash("FrQ1t"),GetHandleId(tw))
+call SaveUnitHandle(HH,GetHandleId(tw),1,caster)
+call TSE_TimerStart(tw,10.,false,function Frieren_Q1_Window)
+call Frieren_Q1_CdStart(caster,10.,GetHandleId(tw))
+set tw=null
+endif
+if cnt>=5 then
+// 5-е применение: сразу КД 20 с, кнопка меняется на FrQ1 без пропадания
+call Frieren_Q1_Finish(caster)
+else
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),aid,false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),aid+1,true)
+// 1.5 с перезарядки перед каждым следующим применением серии
+call StartAbilityCooldown(GetUnitAbility(caster,aid+1),1.5)
+call SetAbilityRemainingCooldown(GetUnitAbility(caster,aid+1),1.5)
+endif
+// урон серии Q: (0.75+0.15*номер применения) x уровень x INT; каждое следующее применение сильнее
+set damage=(0.75+0.15*cnt)*lvl*GetHeroInt(caster,true)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,3,facing)
+call SaveGroupHandle(HH,id,4,CreateGroup())
+call SaveReal(HH,id,8,2000)
+call SaveReal(HH,id,15,damage)
+call SaveReal(HH,id,22,7.25)
+call SaveReal(HH,id,23,1.765)
+call SaveBoolean(HH,id,45,udg_B)
+call SetUnitFacing(caster,facing)
+call PauseUnit(caster,true)
+call TSE_TimerStart(t,0.03,true,function Frieren_Q1_Act2)
+set t=null
+endfunction
+
+// source lines 324595-324644
+function Frieren_E1_Clean takes integer id returns nothing
+local unit u=LoadUnitHandle(HH,id,1)
+if HaveSavedHandle(HH,id,8) then
+call DestroyEffect(LoadEffectHandle(HH,id,8))
+call RemoveSavedHandle(HH,id,8)
+endif
+if HaveSavedHandle(HH,id,12) then
+call DestroyEffect(LoadEffectHandle(HH,id,12))
+call RemoveSavedHandle(HH,id,12)
+endif
+if HaveSavedHandle(HH,id,20) then
+call DestroyEffect(LoadEffectHandle(HH,id,20))
+call RemoveSavedHandle(HH,id,20)
+endif
+if HaveSavedHandle(HH,id,21) then
+call DestroyEffect(LoadEffectHandle(HH,id,21))
+call RemoveSavedHandle(HH,id,21)
+endif
+if HaveSavedHandle(HH,id,22) then
+call DestroyEffect(LoadEffectHandle(HH,id,22))
+call RemoveSavedHandle(HH,id,22)
+endif
+if HaveSavedHandle(HH,id,23) then
+call DestroyEffect(LoadEffectHandle(HH,id,23))
+call RemoveSavedHandle(HH,id,23)
+endif
+if HaveSavedHandle(HH,id,24) then
+call DestroyEffect(LoadEffectHandle(HH,id,24))
+call RemoveSavedHandle(HH,id,24)
+endif
+if HaveSavedHandle(HH,id,14) then
+call DestroyLightning(LoadLightningHandle(HH,id,14))
+call RemoveSavedHandle(HH,id,14)
+endif
+if HaveSavedHandle(HH,id,15) then
+call DestroyLightning(LoadLightningHandle(HH,id,15))
+call RemoveSavedHandle(HH,id,15)
+endif
+if HaveSavedHandle(HH,id,9) then
+call GroupClear(LoadGroupHandle(HH,id,9))
+call DestroyGroup(LoadGroupHandle(HH,id,9))
+endif
+if u!=null then
+if LoadBoolean(HH,id,25) then
+call SetUnitTimeScale(u,1)
+call SetUnitInvulnerable(u,false)
+call PauseUnit(u,false)
+endif
+call SaveBoolean(HH,GetHandleId(u),9702,false)
+endif
+set u=null
+endfunction
+
+// source lines 324645-324660
+function Frieren_E1_Hit takes unit u,group gr,real x,real y,real r,real dmg returns nothing
+// урон и оглушение один раз по каждому противнику (группа gr хранит уже задетых)
+local player p=GetOwningPlayer(u)
+call GroupEnumUnitsInRange(G,x,y,r,Base)
+loop
+set E=FirstOfGroup(G)
+exitwhen E==null
+if Condition_Base(p,E) and IsUnitInGroup(E,gr)==false then
+call GroupAddUnit(gr,E)
+call myCustomDamage(u,E,dmg,false,false,null,null,null)
+call SetControlToUnit(E,E,1.5,"stun")
+endif
+call GroupRemoveUnit(G,E)
+endloop
+set p=null
+endfunction
+
+// source lines 324661-324675
+function Frieren_E1_Zap takes unit u,real x,real y,real r,real dmg returns nothing
+// удар в точку зоны: урон и микро-оглушение (как R Луизы); визуал — эффект «щупалец молнии» на всю зону
+local player p=GetOwningPlayer(u)
+call GroupEnumUnitsInRange(G,x,y,r,Base)
+loop
+set E=FirstOfGroup(G)
+exitwhen E==null
+if Condition_Base(p,E) then
+call myCustomDamage(u,E,dmg,false,false,null,null,null)
+call SetControlToUnit(E,E,0.15,"stun")
+endif
+call GroupRemoveUnit(G,E)
+endloop
+set p=null
+endfunction
+
+// source lines 324676-324704
+function Frieren_E1_Len takes unit u,real x,real y,real f returns real
+// длина луча: останавливается на первом задетом противнике (как Q Мисаки), иначе 2800
+local player p=GetOwningPlayer(u)
+local real elen=100
+local real r=0
+local boolean found=false
+loop
+exitwhen elen>2800 or found
+call GroupEnumUnitsInRange(G,PolX(x,elen,f*bj_RADTODEG),PolY(y,elen,f*bj_RADTODEG),110,Base)
+loop
+set E=FirstOfGroup(G)
+exitwhen E==null
+if Condition_Base(p,E) then
+set found=true
+endif
+call GroupRemoveUnit(G,E)
+endloop
+if found==false then
+set elen=elen+60
+endif
+endloop
+if found then
+set r=elen
+else
+set r=2800
+endif
+set p=null
+return r
+endfunction
+
+// source lines 324705-324717
+function Frieren_E1_Piece takes unit a,integer eid,real face,real sc,real high,real x,real y,real life,real vis returns nothing
+// кусок луча на дамми-юните (как EffectCreateAndMove у Энеля), в точке x,y
+local unit b=CreateUnit(GetOwningPlayer(a),'e200',x,y,face)
+call SetUnitModel(b,EffectID[eid])
+call UnitAddAbility(b,'Amrf')
+call SafeRemoveUnitAbility(b,'Amrf')
+call SetUnitFlyHeight(b,GetUnitFlyHeight(a)+high,0)
+call UnitSize(b,sc,sc,sc)
+call UnitSpeed(b,1)
+call UnitColor(b,100,100,100,vis)
+call MyRemoveUnit(b,life)
+set b=null
+endfunction
+
+// source lines 324718-324851
+function Frieren_E1_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local real x1=LoadReal(HH,id,2)
+local real y1=LoadReal(HH,id,3)
+local real dmg=LoadReal(HH,id,4)
+local real f=LoadReal(HH,id,7)
+local group gr=LoadGroupHandle(HH,id,9)
+local integer c=LoadInteger(HH,id,5)+1
+local real tx
+local real ty
+local real tz
+local real ex
+local effect be
+local real sc
+local integer k
+local real ey
+local real r
+local real edist
+local boolean strong=LoadBoolean(HH,id,17)
+local effect lbe
+local integer i
+local real px
+local real py
+call SaveInteger(HH,id,5,c)
+if (GetWidgetLife(u)<0.405 or (LoadBoolean(HH,id,26) and not udg_B)) and c<500 then
+set c=500
+call SaveInteger(HH,id,5,500)
+endif
+set tx=PolX(GetUnitX(u),75,f*bj_RADTODEG)
+set ty=PolY(GetUnitY(u),75,f*bj_RADTODEG)
+set tz=Frieren_Q1_Z(tx,ty)+GetUnitFlyHeight(u)+125
+if c<36 then
+call SetUnitFacing(u,f*bj_RADTODEG)
+endif
+if c==9 then
+// посох поднят: держим позу до выстрела
+call SetUnitTimeScale(u,0)
+endif
+if c==10 then
+// начало накопления: шар у посоха
+call SaveEffectHandle(HH,id,8,Frieren_Q1_Eff(2996,tx,ty,f*bj_RADTODEG,1,0.13,tz-Frieren_Q1_Z(tx,ty),0,255,255,255,255))
+set sc=tz-Frieren_Q1_Z(tx,ty)-GetUnitFlyHeight(u)-210
+if sc<0 then
+set sc=0
+endif
+call Frieren_E1_Piece(u,2997,f*bj_RADTODEG,4.2,sc,tx,ty,0.85,0)
+endif
+if c>10 and c<36 and HaveSavedHandle(HH,id,8) then
+// накопление: шар растёт и следует за посохом
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,8),0.13+0.32*(c-10)/26.)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,8),tx,ty,tz)
+endif
+if c==36 then
+// выстрел: Фрирен свободна, цельный луч
+call SaveBoolean(HH,id,25,false)
+call SetUnitTimeScale(u,1)
+call SetUnitInvulnerable(u,false)
+call PauseUnit(u,false)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W3.mp3",127)
+call DestroyEffect(LoadEffectHandle(HH,id,8))
+call RemoveSavedHandle(HH,id,8)
+// длина луча: до указанной точки (но не больше 2000 и не меньше 200)
+set ex=SR(tx,ty,x1,y1)
+if ex>2000 then
+set ex=2000
+endif
+if ex<200 then
+set ex=200
+endif
+call SaveReal(HH,id,16,ex)
+// выстрел: модель Purple_lightning (SisTNld): куски растянуты по длине так, чтобы встык покрыть путь от шара до точки удара; толщина всегда одна (1.8)
+// масштаб юнита у WC3 единый (по X), поэтому ширина = масштаб; один кусок на всю дальность
+// модель пересобрана (сжата по длине в 3 раза вместе с анимацией сдвига): видимый луч (по замеру) начинается через ~18*масштаб от начала модели и тянется ~369*масштаб
+set sc=(ex-75)/369.
+call Frieren_E1_Piece(u,2998,f*bj_RADTODEG,sc,125,PolX(tx,-18*sc,f*bj_RADTODEG),PolY(ty,-18*sc,f*bj_RADTODEG),1.5,0)
+// обзор по всему пути выстрела и в конце
+set edist=250
+loop
+exitwhen edist>ex
+call Frieren_VisionUnit(u,PolX(tx,edist,f*bj_RADTODEG),PolY(ty,edist,f*bj_RADTODEG),500,3)
+set edist=edist+500
+endloop
+call Frieren_VisionUnit(u,PolX(tx,ex,f*bj_RADTODEG),PolY(ty,ex,f*bj_RADTODEG),900,3)
+endif
+if c==38 then
+// урон по линии луча (один раз по каждому) и небольшой взрыв в конце луча
+set r=LoadReal(HH,id,16)
+set edist=0
+loop
+exitwhen edist>r
+call Frieren_E1_Hit(u,gr,PolX(tx,edist,f*bj_RADTODEG),PolY(ty,edist,f*bj_RADTODEG),170,dmg)
+set edist=edist+150
+endloop
+set ex=PolX(tx,r,f*bj_RADTODEG)
+set ey=PolY(ty,r,f*bj_RADTODEG)
+call DestroyEffect(Frieren_Q1_Eff(2982,ex,ey,f*bj_RADTODEG,1,2.8,40,0,200,120,255,255))
+call DestroyEffect(Frieren_Q1_Eff(2989,ex,ey,GetRandomReal(0,359),1,2.8,0,0,255,255,255,255))
+call DestroyEffect(Frieren_Q1_Eff(2995,ex,ey,f*bj_RADTODEG+180,1.25,5.6,30,0,255,255,255,255))
+// v144: взрыв молнии в конце луча — purple lightning cosmic explosion (frieren_pce), перекрашен в фиолетовый цвет луча E;
+// анимация 1 с (Stand), затем эффект убирается
+set lbe=AddSpecialEffect("Frieren\\frieren_pce.mdl",ex,ey)
+call SetSpecialEffectYaw(lbe,(f)*bj_RADTODEG)
+call RemoveEffect(lbe,1.,false,CreateTimer())
+set lbe=null
+call Frieren_E1_Hit(u,gr,ex,ey,400,dmg)
+call SaveReal(HH,id,18,ex)
+call SaveReal(HH,id,19,ey)
+if strong then
+call SaveEffectHandle(HH,id,20,Frieren_Q1_Eff(2999,ex,ey,0,1,0.8,60,0,200,80,255,255))
+endif
+endif
+if strong and c>=64 and c<164 and ModuloInteger(c,8)==0 then
+// усиление T: щупальца молнии в области взрыва 3 сек — урон каждые ~0.25 сек и микро-оглушение
+set ex=LoadReal(HH,id,18)
+set ey=LoadReal(HH,id,19)
+call Frieren_E1_Zap(u,ex,ey,400,dmg*0.05)
+endif
+if strong==false and c>=64 and c<500 then
+set c=500
+endif
+if strong and c>=164 and c<500 then
+set c=500
+endif
+if c>=500 then
+call Frieren_E1_Clean(id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(HH,id)
+endif
+set gr=null
+set u=null
+set t=null
+set be=null
+set lbe=null
+endfunction
+
+// source lines 324852-324886
+function Frieren_E1_Go takes unit caster,real x1,real y1,boolean strong returns nothing
+local timer t
+local integer id
+local real f=Atan2(y1-GetUnitY(caster),x1-GetUnitX(caster))
+if LoadBoolean(HH,GetHandleId(caster),9702) then
+return
+endif
+call SaveBoolean(HH,GetHandleId(caster),9702,true)
+set t=CreateTimer()
+set id=GetHandleId(t)
+// прогрузка моделей, чтобы не было подвисания в момент выстрела (у самой Фрирен, невидимо)
+call DestroyEffect(Frieren_Q1_Eff(2982,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call DestroyEffect(Frieren_Q1_Eff(2996,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call DestroyEffect(Frieren_Q1_Eff(2997,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call DestroyEffect(Frieren_Q1_Eff(2998,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call DestroyEffect(Frieren_Q1_Eff(2999,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,2,x1)
+call SaveReal(HH,id,3,y1)
+call SaveReal(HH,id,4,(3+GetUnitAbilityLevel(caster,'FrE1'))*GetHeroInt(caster,true))
+call SaveBoolean(HH,id,17,strong)
+call SaveReal(HH,id,7,f)
+call SaveGroupHandle(HH,id,9,CreateGroup())
+call SaveInteger(HH,id,5,0)
+call SaveBoolean(HH,id,25,true)
+call SaveBoolean(HH,id,26,udg_B)
+call SetUnitFacing(caster,f*bj_RADTODEG)
+call SetUnitInvulnerable(caster,true)
+call PauseUnit(caster,true)
+call SetUnitAnimationByIndex(caster,13)
+call SetUnitTimeScale(caster,1)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W.mp3",127)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W2.mp3",127)
+call Frieren_VisionLine(caster,GetUnitX(caster),GetUnitY(caster),f*bj_RADTODEG,SR(GetUnitX(caster),GetUnitY(caster),x1,y1)+400.,3.)
+call TSE_TimerStart(t,0.03,true,function Frieren_E1_Act2)
+set t=null
+endfunction
+
+// source lines 324887-324925
+function Frieren_E2_Tick takes nothing returns nothing
+// E2: щупальца молнии в точке 3 сек — урон каждые ~0.25 сек и микро-оглушение (раньше появлялись в конце луча E1 в режиме T)
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit u=LoadUnitHandle(HH,id,1)
+local real ex=LoadReal(HH,id,2)
+local real ey=LoadReal(HH,id,3)
+local real dmg=LoadReal(HH,id,4)
+local integer c=LoadInteger(HH,id,5)+1
+call SaveInteger(HH,id,5,c)
+if c==1 then
+call SaveEffectHandle(HH,id,20,Frieren_Q1_Eff(2999,ex,ey,0,1,0.8,60,0,200,80,255,255))
+// чёрно-фиолетовый шар молний в центре щупалец, держится всё время E2
+call SaveEffectHandle(HH,id,21,Frieren_D_Effect("Frieren\\frieren_blackball.mdl",ex,ey,0,1,1,100))
+call Frieren_VisionUnit(u,ex,ey,700,3.5)
+// v145: звук начала молний
+call sound_play("Sound\\Frieren\\Hero_Frieren_W.mp3",127)
+endif
+// v145: треск молний до конца E2 (3 с) — W3 (цикл молний W в WOS2) каждые 0.75 с
+if c<100 and ModuloInteger(c,25)==1 then
+call sound_play("Sound\\Frieren\\Hero_Frieren_W3.mp3",127)
+endif
+if c>=8 and c<=96 and ModuloInteger(c,8)==0 and UnitIsAlive(u) and (not LoadBoolean(HH,id,6) or udg_B) then
+call Frieren_E1_Zap(u,ex,ey,400,dmg*0.05)
+endif
+if c>=100 or not UnitIsAlive(u) or (LoadBoolean(HH,id,6) and not udg_B) then
+if HaveSavedHandle(HH,id,20) then
+call DestroyEffect(LoadEffectHandle(HH,id,20))
+endif
+if HaveSavedHandle(HH,id,21) then
+call DestroyEffect(LoadEffectHandle(HH,id,21))
+endif
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(HH,id)
+endif
+set u=null
+set t=null
+endfunction
+
+// source lines 324926-324939
+function Frieren_E2_Act takes unit caster,real x1,real y1 returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,2,x1)
+call SaveReal(HH,id,3,y1)
+call SaveReal(HH,id,4,(3+GetUnitAbilityLevel(caster,'FrE1'))*GetHeroInt(caster,true))
+call SaveInteger(HH,id,5,0)
+call SaveBoolean(HH,id,6,udg_B)
+call TSE_TimerStart(t,0.03,true,function Frieren_E2_Tick)
+// E2 использована: кнопка возвращается к E1
+call SaveInteger(HH,GetHandleId(caster),StringHash("FrCatTok_"+I2S('FrE2')),0)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrE2',false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrE1',true)
+set t=null
+endfunction
+
+// source lines 324940-324947
+function Frieren_E1_Act takes unit caster,real x1,real y1 returns nothing
+call Frieren_E1_Go(caster,x1,y1,false)
+// в режиме T на 6 сек вместо E1 доступна E2 (как у Саске E1/E2)
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) and GetUnitAbilityLevel(caster,'FrE2')>0 then
+call Frieren_ChangeAbilityTime(caster,6.,'FrE1','FrE2')
+call Frieren_SyncLevels(caster)
+endif
+endfunction
+
+// source lines 324948-324972
+function Frieren_R_Fade takes nothing returns nothing
+// гашение столба как в WOS2: 0.3 с полная яркость, затем 0.5 с плавного исчезновения, после чего эффект скрывается целиком
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local effect e=LoadEffectHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+0.03
+local integer a
+call SaveReal(HH,id,2,time)
+if time>=0.8 then
+// у модели нет анимации смерти: без скрытия она доигрывает анимацию и частицы остаются на карте
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+elseif time>0.3 then
+set a=R2I(255*(0.8-time)/0.5)
+if a<0 then
+set a=0
+endif
+call SetSpecialEffectAlpha(e,a)
+endif
+set e=null
+set t=null
+endfunction
+
+// source lines 324973-324981
+function Frieren_R_Slow takes unit caster,unit target returns nothing
+// замедление 60% (v144, было 40%): FrSl — копия GrSl (Cripple) с 60%; GrSl не трогаем, он общий с Гарпом.
+// Через дамми h019 — тот же приём, что Garp_Slow
+local unit slw=CreateUnit(GetOwningPlayer(caster),'h019',GetUnitX(target),GetUnitY(target),0.)
+call UnitAddAbility(slw,'FrSl')
+call IssueTargetOrder(slw,"cripple",target)
+call UnitApplyTimedLife(slw,'BTLF',1.)
+set slw=null
+endfunction
+
+// source lines 324982-325020
+function Frieren_R_Burn takes nothing returns nothing
+// горение на месте столба: каждые 0.3 сек урон и замедление всем врагам в радиусе, 6 тиков (1.8 сек), затем столб гаснет
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local real x=LoadReal(HH,id,2)
+local real y=LoadReal(HH,id,3)
+local real aoe=LoadReal(HH,id,4)
+local real dmg=LoadReal(HH,id,5)
+local integer k=LoadInteger(HH,id,6)+1
+local group g
+local unit u
+call SaveInteger(HH,id,6,k)
+if UnitIsAlive(caster) and (not LoadBoolean(HH,id,8) or udg_B) then
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,aoe,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+call DamageU(false,caster,u,dmg)
+call Frieren_R_Slow(caster,u)
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+endif
+if k>=6 or UnitIsAlive(caster)==false or (LoadBoolean(HH,id,8) and not udg_B) then
+// столб гаснет своей анимацией смерти
+call DestroyEffect(LoadEffectHandle(HH,id,7))
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set caster=null
+set u=null
+set t=null
+endfunction
+
+// source lines 325021-325026
+function Frieren_R_BeamStart takes nothing returns nothing
+// горение начинается сразу после выхода столба
+local timer t=GetExpiredTimer()
+call TSE_TimerStart(t,0.3,true,function Frieren_R_Burn)
+set t=null
+endfunction
+
+// source lines 325027-325074
+function Frieren_R_Column takes unit caster,real x,real y,real aoe,real dmg,real ts,boolean dark returns nothing
+// один столб «Фольцанбель» (eruption, как на гифке): из земли бьёт столб огня с кратером и обломками, горит/палит ~1.5 сек
+// (фаза «заморожена»), затем втягивается, кратер и обломки гаснут; жжёт 6 тиков по 4% урона удара
+local group g=CreateGroup()
+local unit u
+local real a
+local real k=aoe/650.
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+// столб и огонь: яркий столб держится ~2 сек, резко сжимается в полосы за 0.1 сек и убирается
+// кратер (обломки разломом на месте, искры вокруг): после столба потихоньку гаснет ~0.9 сек; убирается до конца анимации (иначе плиты собирались обратно в диск)
+set a=GetRandomReal(0,359)
+// v140: обзор над столбом на время его жизни
+call Frieren_Vision(caster,x,y,aoe,3.)
+// v145: взрыв столба (E3) и горение огня до конца столба (E2 через 0.51 с, длится ~2.6 с)
+call sound_play("Sound\\Frieren\\Hero_Frieren_E3.mp3",127)
+call Frieren_SoundLater("Sound\\Frieren\\Hero_Frieren_E2.mp3",0.51)
+if dark then
+// R и R2 (v139): луч — dark_fire_breath (струя вверх, размер как у прежнего луча); снизу всё как было (огонь, дым, искры, кратер, обломки).
+// Смерть как у прежнего луча: на 2.3 с луч резко пропадает, в этот момент — полосы сжатия (эмиттер в frieren_r1erupt_nobeam)
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_r1erupt_nobeam.mdl",x,y,a,1.,1.*k,0.),2.75,false,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_r2dfire.mdl",x,y,a,1.,1.*k,0.),2.35,false,CreateTimer())
+else
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_r1erupt.mdl",x,y,a,1.,1.*k,0.),2.75,false,CreateTimer())
+endif
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_r1eground.mdl",x,y,a,1.,1.*k,0.),3.35,false,CreateTimer())
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,2,x)
+call SaveReal(HH,id,3,y)
+call SaveReal(HH,id,4,aoe)
+call SaveReal(HH,id,5,dmg*0.04)
+call SaveInteger(HH,id,6,0)
+call SaveBoolean(HH,id,8,udg_B)
+call TSE_TimerStart(t,0.1,false,function Frieren_R_BeamStart)
+call GroupEnumUnitsInRange(g,x,y,aoe,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+call DamageU(false,caster,u,dmg)
+call Frieren_R_Slow(caster,u)
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set t=null
+endfunction
+
+// source lines 325075-325164
+function Frieren_R_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local boolean et=LoadBoolean(HH,id,2)
+local real time=LoadReal(HH,id,3)+0.03
+local real dmg=LoadReal(HH,id,4)
+local integer k=LoadInteger(HH,id,5)
+local real nxt=LoadReal(HH,id,6)
+local boolean inRound=LoadBoolean(HH,id,8)
+local real cx=LoadReal(HH,id,9)
+local real cy=LoadReal(HH,id,10)
+local boolean done=false
+local integer j
+local integer tries
+local real x
+local real y
+local real a
+local real dist
+local boolean ok
+call SaveReal(HH,id,3,time)
+// раскалённое пятно на земле (как в аниме перед ударом): растёт до первого столба (0.51 сек), затем исчезает
+if HaveSavedHandle(HH,id,13) then
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,13),0.5+8.*RMinBJ(1.,time/0.51))
+if time>=0.51 then
+call DestroyEffect(LoadEffectHandle(HH,id,13))
+call RemoveSavedHandle(HH,id,13)
+endif
+endif
+if UnitIsAlive(caster)==false or (inRound and udg_B==false) then
+set done=true
+else
+// v145: звуки взрыва (E3) и горения (E2) перенесены в Frieren_R_Column — у каждого столба свои, R2 — 4 раза
+if et==false then
+// обычная R: один большой столб радиусом 650 в точке каста
+if time>=0.51 then
+call Frieren_R_Column(caster,cx,cy,650.,dmg,0.6,true)
+set done=true
+endif
+elseif time>=nxt and k<4 then
+// RT: 4 столба (v138, было 6) того же размера (650): первый строго в точке каста (через 0.51 с, как у обычной R), остальные каждые 0.42 с
+// в случайных местах кольца 300-600 вокруг точки каста, не ближе 275 друг к другу
+if k==0 then
+set x=cx
+set y=cy
+else
+set tries=0
+loop
+set a=(k*120.+GetRandomReal(-20.,20.))*bj_DEGTORAD
+set dist=GetRandomReal(300.,600.)
+set x=cx+dist*Cos(a)
+set y=cy+dist*Sin(a)
+set ok=true
+set j=0
+loop
+exitwhen j>=k
+if SR(x,y,LoadReal(HH,id,20+2*j),LoadReal(HH,id,21+2*j))<275. then
+set ok=false
+exitwhen true
+endif
+set j=j+1
+endloop
+set tries=tries+1
+exitwhen ok or tries>=20
+endloop
+endif
+call SaveReal(HH,id,20+2*k,x)
+call SaveReal(HH,id,21+2*k,y)
+set k=k+1
+set nxt=nxt+0.42
+call SaveInteger(HH,id,5,k)
+call SaveReal(HH,id,6,nxt)
+// урон столба серии — половина от обычной R
+call Frieren_R_Column(caster,x,y,650.,dmg,0.6,true)
+if k>=4 then
+set done=true
+endif
+endif
+endif
+if done then
+if HaveSavedHandle(HH,id,13) then
+call DestroyEffect(LoadEffectHandle(HH,id,13))
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set caster=null
+set t=null
+endfunction
+
+// source lines 325165-325211
+function Frieren_R_Act takes unit caster,real x1,real y1,boolean et returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local integer lvl=GetUnitAbilityLevel(caster,'FrR1')
+local effect ae
+local real dmg
+if lvl<=0 then
+set lvl=GetUnitAbilityLevel(caster,'FrRT')
+endif
+if lvl<=0 then
+set lvl=1
+endif
+// урон как у R Джерара: INT x (6 + уровень) = 7/8/9/10/11 INT
+set dmg=GetHeroInt(caster,true)*(4+lvl)
+call SetUnitFacing(caster,Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1))
+// прогрузка моделей, чтобы первый столб не подвисал; временные эффекты скрываются и удаляются через RemoveEffect (у столба нет анимации смерти)
+// Фрирен: анимация 1
+call Frieren_Anim(caster,1)
+// видно, что кастит она (по образцу G Луизы): вспышка на ней и огненная аура ровно вокруг неё;
+// аура гаснет через 0.5 сек
+call EffectCreateAndMove(true,"Others\\HakkeStart2.mdl",GetUnitFacing(caster),1,1,1.5,100,100,100,60,0,caster,0,GetUnitFacing(caster))
+// огненный вихрь az_axe_ef1 (как у G Луизы, красный), прикреплён к модели Фрирен (точка origin) — стоит по центру и двигается вместе с ней; гаснет через 0.5 сек
+set ae=AddSpecialEffectTarget("Izayoi\\[A]az_axe_ef1.mdl",caster,"origin")
+call SetSpecialEffectVertexColour(ae,255,90,51,255)
+call SetSpecialEffectAlpha(ae,204)
+call SetSpecialEffectTimeScale(ae,0.5)
+call RemoveEffect(ae,0.5,false,CreateTimer())
+set ae=null
+call sound_play("Sound\\Frieren\\Hero_Frieren_E.mp3",127)
+// v140: E3 (0.51 с) и E2 (1.02 с) играет Frieren_R_Tick; второй запуск отсюда убран — в R2 они звучали дважды
+call SaveUnitHandle(HH,id,1,caster)
+call SaveBoolean(HH,id,2,et)
+call SaveReal(HH,id,3,0)
+if et then
+set dmg=dmg*0.5
+call SaveReal(HH,id,6,0.51)
+endif
+call SaveReal(HH,id,4,dmg)
+call SaveInteger(HH,id,5,0)
+call SaveBoolean(HH,id,8,udg_B)
+call SaveReal(HH,id,9,x1)
+call SaveReal(HH,id,10,y1)
+call SaveEffectHandle(HH,id,13,Frieren_D_Effect("Frieren\\frieren_q2glow.mdl",x1,y1,0,1,0.5,3.))
+call SetSpecialEffectVertexColour(LoadEffectHandle(HH,id,13),255,110,20,255)
+call TSE_TimerStart(t,0.03,true,function Frieren_R_Tick)
+set t=null
+endfunction
+
+// source lines 325221-325229
+function Frieren_G_Now takes nothing returns real
+local timer c=LoadTimerHandle(HH,0,StringHash("FrGClock"))
+local real frNow=0.
+if c==null then
+set c=CreateTimer()
+call TSE_TimerStart(c,1000000.,false,null)
+call SaveTimerHandle(HH,0,StringHash("FrGClock"),c)
+endif
+set frNow=TimerGetElapsed(c)
+set c=null
+return frNow
+endfunction
+
+// source lines 325231-325248
+function Frieren_G_Button takes unit fr returns nothing
+local unit dcGolem
+if fr==null then
+return
+endif
+if GetUnitAbilityLevel(fr,'FrG2')==0 then
+call UnitAddAbility(fr,'FrG2')
+call UnitMakeAbilityPermanent(fr,true,'FrG2')
+endif
+set dcGolem=LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+if LoadBoolean(HH,GetHandleId(fr),StringHash("FrTmode")) and LoadBoolean(HH,GetHandleId(fr),StringHash("FrG2on")) and dcGolem!=null and GetUnitTypeId(dcGolem)!=0 and UnitIsAlive(dcGolem) then
+call SetPlayerAbilityAvailable(GetOwningPlayer(fr),'FrG1',false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(fr),'FrG2',true)
+else
+call SetPlayerAbilityAvailable(GetOwningPlayer(fr),'FrG2',false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(fr),'FrG1',true)
+endif
+set dcGolem=null
+endfunction
+function Frieren_G_Dismount takes unit fr returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(fr),StringHash("FrRideT"))
+local unit golem=LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+local boolean wasMounted=LoadBoolean(HH,GetHandleId(fr),StringHash("FrRide"))
+local boolean inRound=false
+if t!=null then
+if LoadInteger(HH,GetHandleId(t),3)>=1 then
+set wasMounted=true
+endif
+set inRound=LoadBoolean(HH,GetHandleId(t),7)
+call FlushChildHashtable(HH,GetHandleId(t))
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+call RemoveSavedHandle(HH,GetHandleId(fr),StringHash("FrRideT"))
+call SaveBoolean(HH,GetHandleId(fr),StringHash("FrRide"),false)
+call Frieren_G_Button(fr)
+if wasMounted then
+call SetUnitFlyHeight(fr,0.,0.)
+call SetUnitPathing(fr,true)
+if UnitIsAlive(fr) and (not inRound or udg_B) and golem!=null and GetUnitTypeId(golem)!=0 then
+call SetUnitPosition(fr,GetUnitX(golem)-90.*Cos(GetUnitFacing(golem)*bj_DEGTORAD),GetUnitY(golem)-90.*Sin(GetUnitFacing(golem)*bj_DEGTORAD))
+endif
+endif
+set t=null
+set golem=null
+endfunction
+
+// source lines 325251-325259
+function Frieren_G_Give takes unit fr returns nothing
+if GetUnitAbilityLevel(fr,'FrG2')==0 then
+call UnitAddAbility(fr,'FrG2')
+call UnitMakeAbilityPermanent(fr,true,'FrG2')
+endif
+call SaveBoolean(HH,GetHandleId(fr),StringHash("FrG2on"),true)
+call Frieren_G_Button(fr)
+endfunction
+
+// source lines 325261-325267
+function Frieren_G_Restore takes unit fr returns nothing
+if fr!=null and LoadBoolean(HH,GetHandleId(fr),StringHash("FrG2on")) then
+call SaveBoolean(HH,GetHandleId(fr),StringHash("FrG2on"),false)
+call Frieren_G_Button(fr)
+endif
+endfunction
+
+// source lines 325268-325282
+function Frieren_G_Crumble takes unit golem returns nothing
+local unit fr=LoadUnitHandle(HH,GetHandleId(golem),StringHash("FrGolemOwner"))
+if fr!=null and LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))==golem then
+call Frieren_G_Restore(fr)
+if HaveSavedHandle(HH,GetHandleId(fr),StringHash("FrRideT")) then
+call Frieren_G_Dismount(fr)
+endif
+call RemoveSavedHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+endif
+call DestroyEffect(Frieren_Q1_Eff(3022,GetUnitX(golem),GetUnitY(golem),GetRandomReal(0,359),1.25,1.6,5.,0.,255,255,255,255))
+call DestroyEffect(Frieren_Q1_Eff(3023,GetUnitX(golem),GetUnitY(golem),GetUnitFacing(golem),1.15,1.2,60.,0.,255,255,255,255))
+call FlushChildHashtable(HH,GetHandleId(golem))
+call RemoveUnit(golem)
+set fr=null
+endfunction
+
+// source lines 325284-325297
+function Frieren_G_ShareExec takes nothing returns nothing
+local unit fr=LoadUnitHandle(HH,0,StringHash("FrShareU"))
+local real a=LoadReal(HH,0,StringHash("FrShareA"))
+local unit golem=LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+if golem!=null and GetUnitTypeId(golem)!=0 and UnitIsAlive(golem) then
+if GetWidgetLife(golem)-a<=1. then
+call Frieren_G_Crumble(golem)
+else
+call SetWidgetLife(golem,GetWidgetLife(golem)-a)
+endif
+endif
+set fr=null
+set golem=null
+endfunction
+
+// source lines 325299-325355
+function Frieren_G_RideTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit fr=LoadUnitHandle(HH,id,1)
+local unit golem=LoadUnitHandle(HH,id,2)
+local integer ph=LoadInteger(HH,id,3)
+local real time=LoadReal(HH,id,4)+0.03
+local real gx
+local real gy
+local real gfa
+local real k
+call SaveReal(HH,id,4,time)
+if golem==null or GetUnitTypeId(golem)==0 or not UnitIsAlive(golem) or not UnitIsAlive(fr) or (LoadBoolean(HH,id,7) and not udg_B) then
+call Frieren_G_Dismount(fr)
+set t=null
+set fr=null
+set golem=null
+return
+endif
+set gfa=GetUnitFacing(golem)*bj_DEGTORAD
+// правое плечо голема: 27 вперёд, 157 вправо, высота 395 (по модели Golem.mdx при размере 0.54)
+set gx=GetUnitX(golem)+27.*Cos(gfa)+157.*Sin(gfa)
+set gy=GetUnitY(golem)+27.*Sin(gfa)-157.*Cos(gfa)
+if ph==0 then
+if SR(GetUnitX(fr),GetUnitY(fr),gx,gy)<=300. then
+call SaveInteger(HH,id,3,1)
+call SaveReal(HH,id,4,0.)
+call SaveReal(HH,id,5,GetUnitX(fr))
+call SaveReal(HH,id,6,GetUnitY(fr))
+call IssueImmediateOrder(fr,"stop")
+call UnitAddAbility(fr,'Amrf')
+call SafeRemoveUnitAbility(fr,'Amrf')
+call SetUnitPathing(fr,false)
+elseif time>=5. then
+call Frieren_G_Dismount(fr)
+endif
+elseif ph==1 then
+set k=RMinBJ(time/.35,1.)
+call SetUnitX(fr,LoadReal(HH,id,5)+(gx-LoadReal(HH,id,5))*k)
+call SetUnitY(fr,LoadReal(HH,id,6)+(gy-LoadReal(HH,id,6))*k)
+call SetUnitFlyHeight(fr,GetUnitFlyHeight(golem)+395.*k+120.*Sin(k*bj_PI),0.)
+if k>=1. then
+call SaveInteger(HH,id,3,2)
+call SaveBoolean(HH,GetHandleId(fr),StringHash("FrRide"),true)
+endif
+else
+call SetUnitX(fr,gx)
+call SetUnitY(fr,gy)
+call SetUnitFlyHeight(fr,GetUnitFlyHeight(golem)+395.,0.)
+if GetUnitCurrentOrder(fr)==0 then
+call SetUnitFacing(fr,GetUnitFacing(golem))
+endif
+endif
+set t=null
+set fr=null
+set golem=null
+endfunction
+
+// source lines 325356-325369
+function Frieren_G_Mount takes unit fr,unit golem returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveTimerHandle(HH,GetHandleId(fr),StringHash("FrRideT"),t)
+call SaveUnitHandle(HH,id,1,fr)
+call SaveUnitHandle(HH,id,2,golem)
+call SaveInteger(HH,id,3,0)
+call SaveReal(HH,id,4,0.)
+call SaveBoolean(HH,id,7,udg_B)
+call Frieren_G_Button(fr)
+if SR(GetUnitX(fr),GetUnitY(fr),GetUnitX(golem),GetUnitY(golem))>300. then
+call IssuePointOrder(fr,"move",GetUnitX(golem),GetUnitY(golem))
+endif
+call TSE_TimerStart(t,0.03,true,function Frieren_G_RideTick)
+set t=null
+endfunction
+
+// source lines 325371-325393
+function Frieren_G_Select takes nothing returns nothing
+local unit golem=GetTriggerUnit()
+local unit fr
+local real now
+if GetUnitTypeId(golem)!='HFrG' or GetOwningPlayer(golem)!=GetTriggerPlayer() then
+set golem=null
+return
+endif
+set fr=LoadUnitHandle(HH,GetHandleId(golem),StringHash("FrGolemOwner"))
+set now=Frieren_G_Now()
+if fr!=null and UnitIsAlive(fr) and LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))==golem and now-LoadReal(HH,GetHandleId(golem),StringHash("FrGSel"))<=.45 and not LoadBoolean(HH,GetHandleId(golem),StringHash("FrGBusy")) then
+call SaveReal(HH,GetHandleId(golem),StringHash("FrGSel"),-10.)
+if HaveSavedHandle(HH,GetHandleId(fr),StringHash("FrRideT")) then
+call Frieren_G_Dismount(fr)
+else
+call Frieren_G_Mount(fr,golem)
+endif
+else
+call SaveReal(HH,GetHandleId(golem),StringHash("FrGSel"),now)
+endif
+set golem=null
+set fr=null
+endfunction
+
+// source lines 325394-325400
+function Frieren_G_StopLater takes nothing returns nothing
+local timer t=GetExpiredTimer()
+call IssueImmediateOrder(LoadUnitHandle(HH,GetHandleId(t),1),"stop")
+call FlushChildHashtable(HH,GetHandleId(t))
+call TSE_DestroyTimer(t)
+set t=null
+endfunction
+
+// source lines 325401-325406
+function Frieren_G_Forwarded takes unit fr returns nothing
+local timer t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,fr)
+call TSE_TimerStart(t,0.,false,function Frieren_G_StopLater)
+set t=null
+endfunction
+
+// source lines 325408-325416
+function Frieren_G_OrderPoint takes nothing returns nothing
+local unit fr=GetTriggerUnit()
+local integer o=GetIssuedOrderId()
+if GetUnitTypeId(fr)=='HFri' and LoadBoolean(HH,GetHandleId(fr),StringHash("FrRide")) and (o==851986 or o==851971 or o==851983 or o==851990) then
+call IssuePointOrderById(LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem")),o,GetOrderPointX(),GetOrderPointY())
+call Frieren_G_Forwarded(fr)
+endif
+set fr=null
+endfunction
+
+// source lines 325418-325431
+function Frieren_G_RedirectExec takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit golem=LoadUnitHandle(HH,id,3)
+if golem!=null and GetUnitTypeId(golem)!=0 and UnitIsAlive(golem) then
+call IssueTargetOrderById(LoadUnitHandle(HH,id,1),LoadInteger(HH,id,2),golem)
+else
+call IssueImmediateOrder(LoadUnitHandle(HH,id,1),"stop")
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set t=null
+set golem=null
+endfunction
+
+// source lines 325433-325465
+function Frieren_G_OrderTarget takes nothing returns nothing
+local unit fr=GetTriggerUnit()
+local integer o=GetIssuedOrderId()
+local unit tu=GetOrderTargetUnit()
+local timer t
+// пока Фрирен на големе, враги не могут взять её целью: приказ уходит на голема
+if tu!=null and GetUnitTypeId(tu)=='HFri' and LoadBoolean(HH,GetHandleId(tu),StringHash("FrRide")) and IsUnitEnemy(tu,GetOwningPlayer(fr)) then
+set t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,fr)
+call SaveInteger(HH,GetHandleId(t),2,o)
+call SaveUnitHandle(HH,GetHandleId(t),3,LoadUnitHandle(HH,GetHandleId(tu),StringHash("FrGolem")))
+call TSE_TimerStart(t,0.,false,function Frieren_G_RedirectExec)
+set t=null
+set fr=null
+set tu=null
+return
+endif
+// Q3 (FrC1, по цели) — Фрирен спрыгивает с голема и выполняет её сама
+if GetUnitTypeId(fr)=='HFri' and LoadBoolean(HH,GetHandleId(fr),StringHash("FrRide")) and o==OrderId("locustswarm") and tu!=fr then
+call Frieren_G_Dismount(fr)
+set fr=null
+set tu=null
+return
+endif
+set tu=null
+if GetUnitTypeId(fr)=='HFri' and LoadBoolean(HH,GetHandleId(fr),StringHash("FrRide")) and (o==851986 or o==851971 or o==851983) then
+call IssueTargetOrderById(LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem")),o,GetOrderTarget())
+if o!=851983 and not IsUnitEnemy(GetOrderTargetUnit(),GetOwningPlayer(fr)) then
+call Frieren_G_Forwarded(fr)
+endif
+endif
+set fr=null
+endfunction
+
+// source lines 325466-325497
+function Frieren_G_Init takes nothing returns nothing
+local trigger t
+local integer i=0
+if LoadBoolean(HH,0,StringHash("FrGInit")) then
+return
+endif
+call SaveBoolean(HH,0,StringHash("FrGInit"),true)
+set t=CreateTrigger()
+loop
+exitwhen i==bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(t,Player(i),EVENT_PLAYER_UNIT_SELECTED,null)
+set i=i+1
+endloop
+call TriggerAddAction(t,function Frieren_G_Select)
+set t=CreateTrigger()
+set i=0
+loop
+exitwhen i==bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(t,Player(i),EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER,null)
+set i=i+1
+endloop
+call TriggerAddAction(t,function Frieren_G_OrderPoint)
+set t=CreateTrigger()
+set i=0
+loop
+exitwhen i==bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(t,Player(i),EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER,null)
+set i=i+1
+endloop
+call TriggerAddAction(t,function Frieren_G_OrderTarget)
+set t=null
+endfunction
+
+// source lines 325498-325529
+function Frieren_G_Life takes nothing returns nothing
+// жизнь голема 20 с: в конце он рассыпается (камни) и убирается через RemoveUnit, без события смерти (иначе писало, что игрок умер)
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit golem=LoadUnitHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+0.03
+local real k
+local boolean done=false
+call SaveReal(HH,id,2,time)
+if golem==null or GetUnitTypeId(golem)==0 or UnitIsAlive(golem)==false then
+// голем погиб: G2 больше нельзя нажать
+if LoadUnitHandle(HH,id,3)!=null and LoadUnitHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrGolem"))==golem then
+call Frieren_G_Restore(LoadUnitHandle(HH,id,3))
+if HaveSavedHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrRideT")) then
+call Frieren_G_Dismount(LoadUnitHandle(HH,id,3))
+endif
+call RemoveSavedHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrGolem"))
+endif
+if golem!=null then
+call FlushChildHashtable(HH,GetHandleId(golem))
+endif
+set done=true
+elseif (LoadBoolean(HH,id,4) and not udg_B) or time>=21.2 then
+call Frieren_G_Crumble(golem)
+set done=true
+elseif time>=20.7 then
+// последние 0.5 с голем рассыпается: темнеет, проседает и исчезает
+set k=(21.2-time)/0.5
+call SetUnitVertexColor(golem,255,255,255,R2I(255.*k))
+call SetUnitScale(golem,0.54*(0.87+0.13*k),0.54*(0.87+0.13*k),0.54*(0.87+0.13*k))
+endif
+if done then
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set golem=null
+set t=null
+endfunction
+
+// source lines 325531-325606
+function Frieren_G_Assemble takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit golem=LoadUnitHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+0.03
+local real x=LoadReal(HH,id,3)
+local real y=LoadReal(HH,id,4)
+local integer nr=LoadInteger(HH,id,5)
+local integer k=0
+local real a
+local real r
+local real f
+local effect e
+call SaveReal(HH,id,2,time)
+if golem==null or GetUnitTypeId(golem)==0 or not UnitIsAlive(golem) or (LoadBoolean(HH,id,6) and not udg_B) then
+set time=99.
+endif
+// новый камень каждый тик до 0.7 с
+if time<.7 and nr<24 then
+set a=GetRandomReal(0,6.2832)
+set r=GetRandomReal(380.,520.)
+set e=AddSpecialEffect("Abilities\\Weapons\\AncientProtectorMissile\\AncientProtectorMissile.mdl",x+r*Cos(a),y+r*Sin(a))
+call SetSpecialEffectScale(e,GetRandomReal(1.2,1.9))
+call SetSpecialEffectYaw(e,(GetRandomReal(0,6.28))*bj_RADTODEG)
+call SaveEffectHandle(HH,id,100+nr,e)
+call SaveReal(HH,id,200+nr,x+r*Cos(a))
+call SaveReal(HH,id,300+nr,y+r*Sin(a))
+call SaveReal(HH,id,400+nr,x+GetRandomReal(-30.,30.))
+call SaveReal(HH,id,500+nr,y+GetRandomReal(-30.,30.))
+call SaveReal(HH,id,600+nr,GetRandomReal(40.,210.))
+call SaveReal(HH,id,700+nr,time)
+set nr=nr+1
+call SaveInteger(HH,id,5,nr)
+endif
+// полёт камней: 0.45 с по дуге
+loop
+exitwhen k>=nr
+if HaveSavedHandle(HH,id,100+k) then
+set f=RMinBJ((time-LoadReal(HH,id,700+k))/.45,1.)
+set e=LoadEffectHandle(HH,id,100+k)
+set a=LoadReal(HH,id,200+k)+(LoadReal(HH,id,400+k)-LoadReal(HH,id,200+k))*f
+set r=LoadReal(HH,id,300+k)+(LoadReal(HH,id,500+k)-LoadReal(HH,id,300+k))*f
+call SetSpecialEffectPositionWithZ(e,a,r,Frieren_Q1_Z(a,r)+15.+LoadReal(HH,id,600+k)*f+160.*Sin(f*bj_PI))
+if f>=1. or time>=99. then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call RemoveSavedHandle(HH,id,100+k)
+endif
+endif
+set k=k+1
+endloop
+// голем проявляется с 0.25 с и растёт до 1.05 с
+if time<99. then
+set f=RMaxBJ(RMinBJ((time-.25)/.8,1.),0.)
+call SetUnitVertexColor(golem,255,255,255,R2I(255.*f))
+call SetUnitScale(golem,0.54*(0.45+0.55*f),0.54*(0.45+0.55*f),0.54*(0.45+0.55*f))
+endif
+if time>=1.2 then
+if time<99. then
+call DestroyEffect(Frieren_Q1_Eff(3022,x,y,GetRandomReal(0,359),1.25,1.6,5.,0.,255,255,255,255))
+call DestroyEffect(Frieren_Q1_Eff(3021,x,y,GetRandomReal(0,359),1.25,2.,60.,0.,255,255,255,255))
+call sound_play("Sound\\Frieren\\Hero_Frieren_R4.mp3",127)
+call PauseUnit(golem,false)
+call SetUnitInvulnerable(golem,false)
+call SetUnitVertexColor(golem,255,255,255,255)
+call SetUnitScale(golem,0.54,0.54,0.54)
+call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),false)
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set golem=null
+set t=null
+set e=null
+endfunction
+
+// source lines 325608-325650
+function Frieren_G_Summon takes unit caster,real x,real y,real ang returns nothing
+local unit old=LoadUnitHandle(HH,GetHandleId(caster),StringHash("FrGolem"))
+local unit golem
+local timer t
+local integer id
+call Frieren_G_Init()
+if old!=null and GetUnitTypeId(old)!=0 then
+call Frieren_G_Crumble(old)
+endif
+// голем-помощник (по образцу собаки Пейна): 25 с, уровень героя; сила x1.25, ловкость x0.5 (бьёт медленнее), интеллект x2 (бьёт сильнее)
+set golem=CreateUnit(GetOwningPlayer(caster),'HFrG',x,y,ang*bj_RADTODEG)
+call SaveUnitHandle(HH,GetHandleId(caster),StringHash("FrGolem"),golem)
+call SaveUnitHandle(HH,GetHandleId(golem),StringHash("FrGolemOwner"),caster)
+call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),true)
+call SetHeroLevel(golem,GetHeroLevel(caster),false)
+call SetHeroStr(golem,R2I(GetHeroStr(caster,true)*1.25),true)
+call SetHeroAgi(golem,R2I(GetHeroAgi(caster,true)*0.5),true)
+call SetHeroInt(golem,R2I(GetHeroInt(caster,true)*2.),true)
+call SetUnitVertexColor(golem,255,255,255,0)
+call SetUnitScale(golem,0.24,0.24,0.24)
+call PauseUnit(golem,true)
+call SetUnitInvulnerable(golem,true)
+call UnitAddAbility(golem,'Amrf')
+call SafeRemoveUnitAbility(golem,'Amrf')
+call DestroyEffect(Frieren_Q1_Eff(3022,x,y,GetRandomReal(0,359),1.25,1.2,5.,0.,255,255,255,255))
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,golem)
+call SaveReal(HH,id,2,0)
+call SaveReal(HH,id,3,x)
+call SaveReal(HH,id,4,y)
+call SaveInteger(HH,id,5,0)
+call SaveBoolean(HH,id,6,udg_B)
+call TSE_TimerStart(t,0.03,true,function Frieren_G_Assemble)
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,golem)
+call SaveReal(HH,id,2,0)
+call SaveUnitHandle(HH,id,3,caster)
+call SaveBoolean(HH,id,4,udg_B)
+call TSE_TimerStart(t,0.03,true,function Frieren_G_Life)
+set old=null
+set golem=null
+set t=null
+endfunction
+
+// source lines 325651-325662
+function Frieren_G_Act takes unit caster,real x1,real y1 returns nothing
+local real ang=Atan2(y1-GetUnitY(caster),x1-GetUnitX(caster))
+call SetUnitFacing(caster,ang*bj_RADTODEG)
+// анимация 10
+call Frieren_Anim(caster,10)
+call sound_play("Sound\\Frieren\\Hero_Frieren_R3.mp3",127)
+call Frieren_G_Summon(caster,x1,y1,ang)
+// в режиме T после G кнопка G становится G2 (своя перезарядка) — пока жив голем и идёт режим T
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) then
+call Frieren_G_Give(caster)
+endif
+endfunction
+
+// source lines 325664-325722
+function Frieren_G_JumpTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit golem=LoadUnitHandle(HH,id,2)
+local real time=LoadReal(HH,id,3)+0.03
+local real sx=LoadReal(HH,id,4)
+local real sy=LoadReal(HH,id,5)
+local real tx=LoadReal(HH,id,6)
+local real ty=LoadReal(HH,id,7)
+local real k=RMinBJ(time/.6,1.)
+local real ang=Atan2(ty-sy,tx-sx)
+local group g
+local unit u
+call SaveReal(HH,id,3,time)
+if golem==null or GetUnitTypeId(golem)==0 or not UnitIsAlive(golem) or (LoadBoolean(HH,id,8) and not udg_B) then
+set k=2.
+else
+call SetUnitX(golem,sx+(tx-sx)*k)
+call SetUnitY(golem,sy+(ty-sy)*k)
+call SetUnitFlyHeight(golem,350.*4.*k*(1.-k),0.)
+endif
+if k>=1. then
+if k<2. then
+call SetUnitFlyHeight(golem,0.,0.)
+call SetUnitPosition(golem,tx,ty)
+call PauseUnit(golem,false)
+call SetUnitTimeScale(golem,1.)
+call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),false)
+call sound_play("Sound\\Frieren\\Hero_Frieren_R4.mp3",127)
+call Frieren_Vision(caster,tx,ty,650.,2.)
+call DestroyEffect(Frieren_Q1_Eff(3021,tx,ty,ang*bj_RADTODEG+180.,1.25,4.85,125.,0.,255,255,255,255))
+call DestroyEffect(Frieren_Q1_Eff(3022,tx,ty,GetRandomReal(0,359),1.25,2.,5.,0.,255,255,255,255))
+call DestroyEffect(Frieren_Q1_Eff(3023,tx+25.*Cos(ang),ty+25.*Sin(ang),1.,1.15,2.475,125.,0.,255,255,255,255))
+if UnitIsAlive(caster) then
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,tx,ty,550.,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+call DamageU(false,caster,u,GetHeroInt(caster,true)*5.)
+if not (ReverseActiveId(GetHandleId(u)) and not ReverseBlocked(u)) then
+call SetControlToUnit(u,u,1,"stun")
+endif
+endif
+endloop
+call DestroyGroup(g)
+endif
+endif
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set caster=null
+set golem=null
+set t=null
+set g=null
+set u=null
+endfunction
+
+// source lines 325727-325733
+function Frieren_F_Fx takes real x,real y,real ang returns nothing
+local effect e=AddSpecialEffect("Frieren\\frieren_aizblink.mdl",x,y)
+call SetSpecialEffectScale(e,1.3)
+call SetSpecialEffectYaw(e,(ang)*bj_RADTODEG)
+call RemoveEffect(e,1.,false,CreateTimer())
+set e=null
+endfunction
+
+// source lines 325734-325756
+function Frieren_F_Blink takes unit c,real x,real y returns nothing
+local real cx
+local real cy
+local real ang
+// на големе — сначала спрыгивает
+if HaveSavedHandle(HH,GetHandleId(c),StringHash("FrRideT")) then
+call Frieren_G_Dismount(c)
+endif
+set cx=GetUnitX(c)
+set cy=GetUnitY(c)
+set ang=Atan2(y-cy,x-cx)
+if SR(cx,cy,x,y)>1200 and RectContainsUnit(gg_rct_UBW2,c) then
+set x=cx+1200*Cos(ang)
+set y=cy+1200*Sin(ang)
+endif
+call Frieren_F_Fx(cx,cy,ang)
+// v140: звук телепорта Айзена (AnimePlagiat, A190: ZAizen2F)
+// v146: звук F из аниме (присланный файл)
+call sound_play("Sound\\Frieren\\fr_f.mp3",127)
+call SetUnitPosition(c,x,y)
+call Frieren_F_Fx(GetUnitX(c),GetUnitY(c),ang)
+endfunction
+
+// source lines 325757-325768
+function Frieren_F_End takes unit c returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(c),StringHash("FrFT"))
+if t!=null then
+call FlushChildHashtable(HH,GetHandleId(t))
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call RemoveSavedHandle(HH,GetHandleId(c),StringHash("FrFT"))
+endif
+call SafeRemoveUnitAbility(c,'FrF2')
+call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF1',true)
+set t=null
+endfunction
+
+// source lines 325769-325771
+function Frieren_F_Timeout takes nothing returns nothing
+call Frieren_F_End(LoadUnitHandle(HH,GetHandleId(GetExpiredTimer()),1))
+endfunction
+
+// source lines 325772-325784
+function Frieren_F_Act takes unit c,real x,real y returns nothing
+local timer t
+call Frieren_F_Blink(c,x,y)
+call Frieren_F_End(c)
+call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF1',false)
+call UnitAddAbility(c,'FrF2')
+call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF2',true)
+set t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,c)
+call SaveTimerHandle(HH,GetHandleId(c),StringHash("FrFT"),t)
+call TSE_TimerStart(t,10.,false,function Frieren_F_Timeout)
+set t=null
+endfunction
+
+// source lines 325785-325789
+function Frieren_F2_Act takes unit c,real x,real y returns nothing
+call Frieren_F_Blink(c,x,y)
+call IssueImmediateOrder(c,"stop")
+call Frieren_F_End(c)
+endfunction
+
+// source lines 325790-325825
+function Frieren_G2_Act takes unit caster,real x1,real y1 returns nothing
+local unit golem=LoadUnitHandle(HH,GetHandleId(caster),StringHash("FrGolem"))
+local timer t
+local integer id
+local real gx
+local real gy
+local real dd
+local real ang
+if golem==null or GetUnitTypeId(golem)==0 or not UnitIsAlive(golem) or LoadBoolean(HH,GetHandleId(golem),StringHash("FrGBusy")) then
+set golem=null
+return
+endif
+set gx=GetUnitX(golem)
+set gy=GetUnitY(golem)
+set ang=Atan2(y1-gy,x1-gx)
+set dd=RMinBJ(SR(gx,gy,x1,y1),1500.)
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),true)
+call SetUnitFacing(golem,ang*bj_RADTODEG)
+call PauseUnit(golem,true)
+call SetUnitAnimation(golem,"attack")
+call SetUnitTimeScale(golem,.6)
+call UnitAddAbility(golem,'Amrf')
+call SafeRemoveUnitAbility(golem,'Amrf')
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,golem)
+call SaveReal(HH,id,3,0.)
+call SaveReal(HH,id,4,gx)
+call SaveReal(HH,id,5,gy)
+call SaveReal(HH,id,6,gx+dd*Cos(ang))
+call SaveReal(HH,id,7,gy+dd*Sin(ang))
+call SaveBoolean(HH,id,8,udg_B)
+call TSE_TimerStart(t,0.03,true,function Frieren_G_JumpTick)
+set golem=null
+set t=null
+endfunction
+
+// source lines 325828-325834
+function Frieren_T2_BoomOld takes real x,real y returns nothing
+local effect e=AddSpecialEffect(EffectID[3005],x,y)
+call SetSpecialEffectScale(e,1.8)
+call SetSpecialEffectPositionWithZ(e,x,y-550.,Frieren_Q1_Z(x,y)+1350.)
+call RemoveEffect(e,3.,false,CreateTimer())
+set e=null
+endfunction
+
+// source lines 325836-325849
+function Frieren_T2_Rays takes real x,real y returns nothing
+local integer i=0
+local effect e
+loop
+exitwhen i>2
+set e=AddSpecialEffect(EffectID[3004],x,y)
+call SetSpecialEffectScale(e,2.2)
+call SetSpecialEffectYaw(e,(i*60.*bj_DEGTORAD)*bj_RADTODEG)
+call SetSpecialEffectPositionWithZ(e,x,y,Frieren_Q1_Z(x,y)+1450.)
+call RemoveEffect(e,1.,false,CreateTimer())
+set i=i+1
+endloop
+set e=null
+endfunction
+
+// source lines 325850-325859
+function Frieren_T2_Lock takes unit caster,boolean on returns nothing
+if on then
+call UnitAddAbility(caster,'A1FU')
+call UnitAddAbility(caster,'Abun')
+else
+call SafeRemoveUnitAbility(caster,'A1FU')
+call SafeRemoveUnitAbility(caster,'B00A')
+call SafeRemoveUnitAbility(caster,'Abun')
+endif
+endfunction
+
+// source lines 325869-325872
+function Frieren_T2_Z takes real x,real y returns real
+// v138: шар выше (380 вместо 200) — не уходит в землю и не стоит в Фрирен
+return Frieren_Q1_Z(x,y)+380.
+endfunction
+
+// source lines 325873-325879
+function Frieren_T2_ShakeEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+call CameraClearNoiseForPlayer(LoadPlayerHandle(HH,GetHandleId(t),1))
+call FlushChildHashtable(HH,GetHandleId(t))
+call TSE_DestroyTimer(t)
+set t=null
+endfunction
+
+// source lines 325881-325887
+function Frieren_T2_Shake takes player p returns nothing
+local timer t=CreateTimer()
+call CameraSetEQNoiseForPlayer(p,50.)
+call SavePlayerHandle(HH,GetHandleId(t),1,p)
+call TSE_TimerStart(t,.5,false,function Frieren_T2_ShakeEnd)
+set t=null
+endfunction
+
+// source lines 325888-325894
+function Frieren_T2_FxEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+call DestroyEffect(LoadEffectHandle(HH,GetHandleId(t),1))
+call FlushChildHashtable(HH,GetHandleId(t))
+call TSE_DestroyTimer(t)
+set t=null
+endfunction
+
+// source lines 325897-325917
+function Frieren_T2_Fx takes string name,real x,real y,real size,real yaw,real high,real speed,real life returns nothing
+local effect e=AddSpecialEffect("Frieren\\t2w_"+name+".mdl",x,y)
+local timer t
+call SetSpecialEffectScale(e,size)
+call SetSpecialEffectYaw(e,(yaw)*bj_RADTODEG)
+if high>=0. then
+call SetSpecialEffectPositionWithZ(e,x,y,Frieren_Q1_Z(x,y)+high)
+endif
+if speed!=1. then
+call SetSpecialEffectTimeScale(e,speed)
+endif
+if life<=0. then
+call DestroyEffect(e)
+else
+set t=CreateTimer()
+call SaveEffectHandle(HH,GetHandleId(t),1,e)
+call TSE_TimerStart(t,life,false,function Frieren_T2_FxEnd)
+endif
+set e=null
+set t=null
+endfunction
+
+// source lines 325919-325931
+function Frieren_T2_Release takes group gr returns nothing
+local unit u
+loop
+set u=FirstOfGroup(gr)
+exitwhen u==null
+call GroupRemoveUnit(gr,u)
+call SetUnitPathing(u,true)
+// v144: если враг остался внутри стены/объекта — ставим в ближайшее проходимое место
+call SetUnitPosition(u,GetUnitX(u),GetUnitY(u))
+endloop
+call DestroyGroup(gr)
+set u=null
+endfunction
+
+// source lines 325932-325973
+function Frieren_T2_Finish takes integer id returns nothing
+local unit caster=LoadUnitHandle(HH,id,1)
+local timer t=LoadTimerHandle(HH,id,2)
+local integer k=10
+loop
+exitwhen k>12
+if HaveSavedHandle(HH,id,k) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,k),false)
+call DestroyEffect(LoadEffectHandle(HH,id,k))
+endif
+set k=k+1
+endloop
+if HaveSavedHandle(HH,id,17) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,17),false)
+call DestroyEffect(LoadEffectHandle(HH,id,17))
+endif
+if HaveSavedHandle(HH,id,23) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,23),false)
+call DestroyEffect(LoadEffectHandle(HH,id,23))
+endif
+if HaveSavedHandle(HH,id,28) then
+call WaveUnregister(LoadUnitHandle(HH,id,28),false)
+if GetUnitTypeId(LoadUnitHandle(HH,id,28))!=0 then
+call RemoveUnit(LoadUnitHandle(HH,id,28))
+endif
+endif
+if HaveSavedHandle(HH,id,26) then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,26),false)
+call DestroyEffect(LoadEffectHandle(HH,id,26))
+endif
+// враги, кружившиеся вокруг дыры, опускаются на землю (как в конце Альтариса)
+if HaveSavedHandle(HH,id,21) then
+call Frieren_T2_Release(LoadGroupHandle(HH,id,21))
+endif
+if HaveSavedHandle(HH,id,30) then
+set caster=LoadUnitHandle(HH,id,30)
+endif
+if LoadInteger(HH,id,3)==0 then
+call Frieren_T2_Lock(caster,false)
+call PauseUnit(caster,false)
+else
+call SafeRemoveUnitAbility(caster,'FrTD')
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) then
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrTB',true)
+endif
+endif
+call RemoveSavedHandle(HH,GetHandleId(caster),StringHash("FrT2"))
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+set caster=null
+set t=null
+endfunction
+
+// source lines 325976-326009
+function Frieren_T2_Boom takes integer id returns nothing
+// v140: своя группа вместо общей G — урон внутри цикла может вызвать обработчик урона, который тоже берёт G
+local group gg=CreateGroup()
+local unit caster=LoadUnitHandle(HH,id,1)
+local real hx=LoadReal(HH,id,8)
+local real hy=LoadReal(HH,id,9)
+local real f=LoadReal(HH,id,13)
+local unit u
+call Frieren_T2_Fx("Saber-13",hx,hy,1.5,0.,-1.,1.,0.)
+call Frieren_T2_Fx("Saber-15",hx,hy,1.75,0.,-1.,1.,0.)
+call Frieren_T2_Fx("Saber-16",hx,hy,1.75,0.,-1.,1.,0.)
+call Frieren_T2_Fx("Shana-16",hx,hy,1.5,0.,-1.,1.,1.)
+call Frieren_T2_Fx("Kakarotto-17",hx,hy,.75,f,-1.,1.,.3)
+call Frieren_T2_Fx("Madara-17",hx,hy,3.,f,-1.,1.,1.3)
+call Frieren_T2_Fx("Kakarotto-18",hx,hy,.75,f,-1.,1.,0.)
+call Frieren_T2_Fx("Kakarotto-19",hx,hy,1.,f,50.,.5,0.)
+call Frieren_T2_Shake(GetOwningPlayer(caster))
+// v140: звук взрыва, как в WOS2 у T2 (W3 в момент взрыва)
+call sound_play("Sound\\Frieren\\Hero_Frieren_W3.mp3",127)
+call Frieren_Vision(caster,hx,hy,700.,2.)
+call GroupEnumUnitsInRange(gg,hx,hy,450.,Base)
+loop
+set u=FirstOfGroup(gg)
+exitwhen u==null
+if Condition_Base(GetOwningPlayer(caster),u) and UnitIsAlive(u) then
+call Frieren_Hit(caster,u,6.*LoadReal(HH,id,14),1.)
+endif
+call GroupRemoveUnit(gg,u)
+endloop
+set caster=null
+set u=null
+call DestroyGroup(gg)
+set gg=null
+endfunction
+
+// source lines 326011-326056
+function Frieren_T2_Pull takes integer id,unit caster,real hx,real hy returns nothing
+// v143: возвращено засасывание как до v139 (как W Мадары): враги в радиусе 380 тянутся к центру шара на 26.7 за тик (~1300/с),
+// приказ сбивается; урон за полёт 3*ИНТ. Кружение «как у Альтариса» (v139-v142) убрано по просьбе
+// v144: пока врага тянет, проходимость у него выключена — пролетает стены, деревья и здания; вышел из радиуса или конец — включается
+local group gg=CreateGroup()
+local group gr=LoadGroupHandle(HH,id,21)
+local unit u
+local real dd
+local real f
+if gr==null then
+set gr=CreateGroup()
+call SaveGroupHandle(HH,id,21,gr)
+endif
+call GroupAddGroup(gr,gg)
+loop
+set u=FirstOfGroup(gg)
+exitwhen u==null
+call GroupRemoveUnit(gg,u)
+if UnitIsAlive(u)==false or SR(hx,hy,GetUnitX(u),GetUnitY(u))>450. then
+call GroupRemoveUnit(gr,u)
+call SetUnitPathing(u,true)
+call SetUnitPosition(u,GetUnitX(u),GetUnitY(u))
+endif
+endloop
+call GroupEnumUnitsInRange(gg,hx,hy,380.,Base)
+loop
+set u=FirstOfGroup(gg)
+exitwhen u==null
+if Condition_Base(GetOwningPlayer(caster),u) and UnitIsAlive(u) and not IsUnitInvulnerable(u) then
+set dd=SR(hx,hy,GetUnitX(u),GetUnitY(u))
+set f=Atan2(hy-GetUnitY(u),hx-GetUnitX(u))
+call IssueImmediateOrder(u,"stop")
+if IsUnitInGroup(u,gr)==false then
+call GroupAddUnit(gr,u)
+call SetUnitPathing(u,false)
+endif
+call SetUnitXY_1(u,GetUnitX(u)+RMinBJ(26.7,dd)*Cos(f),GetUnitY(u)+RMinBJ(26.7,dd)*Sin(f),true)
+call Frieren_Hit(caster,u,LoadReal(HH,id,14)*3./180.,0.)
+endif
+call GroupRemoveUnit(gg,u)
+endloop
+call DestroyGroup(gg)
+set gg=null
+set u=null
+set gr=null
+endfunction
+
+// source lines 326059-326067
+function Frieren_T2_PlaceZ takes integer id,real hx,real hy,real z returns nothing
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,10),hx,hy,z)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,12),hx,hy,z-12.)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,17),hx,hy,z)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,23),hx,hy,z-20.)
+if HaveSavedHandle(HH,id,28) then
+call WaveUnregister(LoadUnitHandle(HH,id,28),false)
+if GetUnitTypeId(LoadUnitHandle(HH,id,28))!=0 then
+call RemoveUnit(LoadUnitHandle(HH,id,28))
+endif
+endif
+if HaveSavedHandle(HH,id,26) then
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,26),hx,hy,z)
+endif
+endfunction
+
+// source lines 326068-326074
+function Frieren_T2_Place takes integer id,real hx,real hy returns nothing
+local real z=Frieren_T2_Z(hx,hy)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,10),hx,hy,z)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,12),hx,hy,z-12.)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,17),hx,hy,z)
+call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,23),hx,hy,z-20.)
+endfunction
+
+// source lines 326075-326159
+function Frieren_T2_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local real time=LoadReal(HH,id,5)+0.02
+local real hx=LoadReal(HH,id,8)
+local real hy=LoadReal(HH,id,9)
+local real f=LoadReal(HH,id,13)
+local real r
+local integer tk
+local unit dum=LoadUnitHandle(HH,id,28)
+local unit refSrc=null
+local real spdK=1.
+if dum!=null and LoadBoolean(HH,GetHandleId(dum),StringHash("SakDSlowed")) then
+set spdK=0.5
+endif
+set time=LoadReal(HH,id,5)+0.02*spdK
+call SaveReal(HH,id,5,time)
+if (LoadBoolean(HH,id,27) and not udg_B) or not UnitIsAlive(caster) or (dum!=null and (WaveCancelled(dum) or GetUnitTypeId(dum)==0)) then
+call Frieren_T2_Finish(id)
+set dum=null
+set refSrc=null
+set t=null
+set caster=null
+return
+endif
+if LoadInteger(HH,id,3)==0 then
+// v138: каст 0.4 с — Фрирен стоит (пауза), шар перед ней над головой растёт из точки до полного размера
+// v140: шар вылетает из рук Фрирен (40 вперёд, высота 110) и поднимается на своё место (150 вперёд, высота 380);
+// пока растёт — внутри сплошной оранжево-красный шар (frieren_t2orb): к концу каста он сжимается и «уходит» в чёрную дыру
+set r=RMinBJ(1.,time/.4)
+call Frieren_T2_PlaceZ(id,LoadReal(HH,id,24)+(hx-LoadReal(HH,id,24))*r,LoadReal(HH,id,25)+(hy-LoadReal(HH,id,25))*r,Frieren_Q1_Z(hx,hy)+110.+270.*r*(2.-r))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,10),1.06*(.05+.95*r))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,12),.58*(.05+.95*r))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,17),1.6*(.05+.95*r))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,23),.05+.95*r)
+if r<.7 then
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),.25+.95*r/.7)
+else
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),RMaxBJ(.01,1.2*(1.-r)/.3))
+endif
+if time>=.4 then
+call SetSpecialEffectVisible(LoadEffectHandle(HH,id,26),false)
+call DestroyEffect(LoadEffectHandle(HH,id,26))
+call RemoveSavedHandle(HH,id,26)
+call Frieren_T2_Place(id,hx,hy)
+// конец каста: шар полного размера летит
+call Frieren_T2_Lock(caster,false)
+call PauseUnit(caster,false)
+// пока шар летит, вместо T2 — кнопка подрыва
+if GetUnitAbilityLevel(caster,'FrTB')>0 then
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrTB',false)
+call UnitAddAbility(caster,'FrTD')
+endif
+set dum=CreateUnit(GetOwningPlayer(caster),'e000',hx,hy,f*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(HH,id,28,dum)
+call WaveRegisterShared(dum,t)
+call SaveInteger(HH,id,3,1)
+call SaveReal(HH,id,5,0.)
+endif
+else
+// полёт 3.6 с, ~667/с
+if dum!=null and not LoadBoolean(HH,id,29) then
+set refSrc=WaveRedirectedSource(dum)
+if refSrc!=null then
+call SaveBoolean(HH,id,29,true)
+call SaveUnitHandle(HH,id,30,caster)
+set caster=refSrc
+set f=WaveRedirectedAngle(dum)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,13,f)
+call SetUnitOwner(dum,GetOwningPlayer(caster),false)
+endif
+endif
+set tk=LoadInteger(HH,id,19)+1
+call SaveInteger(HH,id,19,tk)
+// v140: обзор вокруг летящего шара
+if ModuloInteger(tk,10)==1 then
+call Frieren_Vision(caster,hx,hy,700.,.5)
+endif
+set r=RMinBJ((20./1.5)*spdK,LoadReal(HH,id,16)-LoadReal(HH,id,15))
+call SaveReal(HH,id,15,LoadReal(HH,id,15)+r)
+set hx=hx+r*Cos(f)
+set hy=hy+r*Sin(f)
+call SaveReal(HH,id,8,hx)
+call SaveReal(HH,id,9,hy)
+if dum!=null and RectContainsCoords(GetWorldBounds(),hx,hy) then
+call SetUnitX(dum,hx)
+call SetUnitY(dum,hy)
+endif
+call Frieren_T2_Place(id,hx,hy)
+// эффекты по пути, как у Мадары (её тики 0.03 с: каждые 4 / 8 / 20 = 0.12 / 0.24 / 0.6 с)
+if ModuloInteger(tk,6)==0 then
+call Frieren_T2_Fx("Escanor-4",hx,hy,1.5,f,-1.,1.,0.)
+endif
+if ModuloInteger(tk,12)==0 then
+call Frieren_T2_Fx("Saber-15",hx,hy,1.75,0.,-1.,1.,0.)
+call Frieren_T2_Fx("Saber-16",hx,hy,1.75,0.,-1.,1.,0.)
+endif
+if ModuloInteger(tk,30)==0 then
+call Frieren_T2_Fx("2196",hx,hy,1.,0.,-1.,1.,0.)
+call Frieren_T2_Fx("Saber-18",hx,hy,1.,0.,-1.,1.,0.)
+endif
+call Frieren_T2_Pull(id,caster,hx,hy)
+if time>=3.6 then
+// v139: в конце пути шар взрывается сам (как по кнопке подрыва)
+call Frieren_T2_Boom(id)
+call Frieren_T2_Finish(id)
+endif
+endif
+set dum=null
+set refSrc=null
+set t=null
+set caster=null
+endfunction
+
+// source lines 326161-326170
+function Frieren_T2_Detonate takes unit caster returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(caster),StringHash("FrT2"))
+if t!=null then
+if LoadInteger(HH,GetHandleId(t),3)==1 then
+call Frieren_T2_Boom(GetHandleId(t))
+call Frieren_T2_Finish(GetHandleId(t))
+endif
+endif
+set t=null
+endfunction
+
+// source lines 326171-326217
+function Frieren_T2_Act takes unit caster,real x1,real y1 returns nothing
+local timer t
+local integer id
+local real f=Atan2(y1-GetUnitY(caster),x1-GetUnitX(caster))
+local real hx=GetUnitX(caster)+150.*Cos(f)
+local real hy=GetUnitY(caster)+150.*Sin(f)
+if HaveSavedHandle(HH,GetHandleId(caster),StringHash("FrT2")) then
+return
+endif
+set t=CreateTimer()
+set id=GetHandleId(t)
+call Frieren_Anim(caster,5)
+call SetUnitFacing(caster,f*bj_RADTODEG)
+call sound_play("Sound\\Frieren\\Hero_Frieren_TT1.mp3",127)
+call sound_play("Sound\\Frieren\\Hero_Frieren_TT2.mp3",127)
+call Frieren_T2_Lock(caster,true)
+// v138: Фрирен стоит и кастует 0.4 с; шар появляется сразу маленьким перед ней над головой и растёт
+call PauseUnit(caster,true)
+// шар как в v108: чёрная дыра (frieren_t2bh), красные кольца (frieren_t2bhr), красная спиральная воронка (frieren_t2bhv)
+call SaveEffectHandle(HH,id,10,AddSpecialEffect("Frieren\\frieren_t2bh.mdl",hx,hy))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,10),1.06*.05)
+call SaveEffectHandle(HH,id,12,AddSpecialEffect("Frieren\\frieren_t2bhv.mdl",hx,hy))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,12),.58*.05)
+call SaveEffectHandle(HH,id,17,AddSpecialEffect("Frieren\\frieren_t2bhr.mdl",hx,hy))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,17),1.6*.05)
+// v139: тёмная подложка под воронкой (чёрный диск с мягким краем) — дыра не выглядит прозрачной
+call SaveEffectHandle(HH,id,23,AddSpecialEffect("Frieren\\frieren_t2dark.mdl",hx,hy))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,23),.05)
+// v140: сплошной оранжево-красный шар в руках Фрирен — с ним дыра растёт и поднимается
+call SaveEffectHandle(HH,id,26,AddSpecialEffect("Frieren\\frieren_t2orb.mdl",hx,hy))
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),.25)
+call SaveReal(HH,id,24,GetUnitX(caster)+40.*Cos(f))
+call SaveReal(HH,id,25,GetUnitY(caster)+40.*Sin(f))
+call Frieren_T2_PlaceZ(id,GetUnitX(caster)+40.*Cos(f),GetUnitY(caster)+40.*Sin(f),Frieren_Q1_Z(hx,hy)+110.)
+call SaveTimerHandle(HH,GetHandleId(caster),StringHash("FrT2"),t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveTimerHandle(HH,id,2,t)
+call SaveInteger(HH,id,3,0)
+call SaveReal(HH,id,8,hx)
+call SaveReal(HH,id,9,hy)
+call SaveReal(HH,id,13,f)
+call SaveReal(HH,id,14,GetHeroInt(caster,true))
+call SaveReal(HH,id,16,2400.)
+call SaveBoolean(HH,id,27,udg_B)
+call Frieren_VisionPlayer(GetOwningPlayer(caster),GetUnitX(caster)+2450.*Cos(f),GetUnitY(caster)+2450.*Sin(f),1100.,4.5)
+call TSE_TimerStart(t,0.02,true,function Frieren_T2_Act2)
+set t=null
+endfunction
+
+// source lines 326222-326236
+function Frieren_T1_Cut takes unit u,integer aid,real amt returns nothing
+local ability ab=GetUnitAbility(u,aid)
+local real rem
+if ab!=null then
+set rem=GetAbilityRemainingCooldown(ab)
+if rem>0. then
+set rem=rem-amt
+if rem<0. then
+set rem=0.
+endif
+call SetAbilityRemainingCooldown(ab,rem)
+endif
+endif
+set ab=null
+endfunction
+
+// source lines 326237-326268
+function Frieren_T1_PushTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local group grp=LoadGroupHandle(HH,id,1)
+local real cx=LoadReal(HH,id,2)
+local real cy=LoadReal(HH,id,3)
+local integer tk=LoadInteger(HH,id,4)+1
+local integer k=0
+local unit u
+local real ang
+local real stp
+call SaveInteger(HH,id,4,tk)
+loop
+exitwhen k>=GroupGetCount(grp)
+set u=GroupGetUnitByIndex(grp,k)
+if UnitIsAlive(u) then
+set stp=LoadReal(HH,id,GetHandleId(u))
+set ang=Atan2(GetUnitY(u)-cy,GetUnitX(u)-cx)
+if RectContainsCoords(GetWorldBounds(),GetUnitX(u)+stp*Cos(ang),GetUnitY(u)+stp*Sin(ang)) then
+call SetUnitXY_1(u,GetUnitX(u)+stp*Cos(ang),GetUnitY(u)+stp*Sin(ang),false)
+endif
+endif
+set k=k+1
+endloop
+if tk>=10 then
+call DestroyGroup(grp)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endif
+set grp=null
+set u=null
+set t=null
+endfunction
+
+// source lines 326269-326273
+function Frieren_T1_Fx takes integer eid,real x,real y,real facing,real ts,real scale,real life returns nothing
+local effect fx=Frieren_Q1_Eff(eid,x,y,facing,ts,scale,0.,0.,255,255,255,255)
+call RemoveEffect(fx,life,false,CreateTimer())
+set fx=null
+endfunction
+
+// source lines 326274-326316
+function Frieren_T1_Burst takes unit c,real x,real y returns nothing
+local group gt=CreateGroup()
+local group pg=CreateGroup()
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local integer k=0
+local unit u
+local real dmg=GetHeroInt(c,true)*3.
+local real dd
+// (восстановление 1000 HP/MP убрано: HP/MP теперь даёт бонус режима T)
+// волна: эффект в центре и 12 вспышек по кругу радиуса 250 (как в WOS2)
+call Frieren_T1_Fx(3010,x,y,0.,1.2,4.,1.)
+loop
+exitwhen k>=12
+call Frieren_T1_Fx(3011,x+250.*Cos(30.*k*bj_DEGTORAD),y+250.*Sin(30.*k*bj_DEGTORAD),30.*k+180.,.35,1.65,1.)
+set k=k+1
+endloop
+call GroupEnumUnitsInRange(gt,x,y,750.,Base)
+loop
+set u=FirstOfGroup(gt)
+exitwhen u==null
+call GroupRemoveUnit(gt,u)
+if Condition_Base_Random(c,u) and UnitIsAlive(u) then
+call DamageU(false,c,u,dmg)
+call SetControlToUnit(u,u,1,"stun")
+set dd=SR(x,y,GetUnitX(u),GetUnitY(u))
+if dd<1000. then
+call GroupAddUnit(pg,u)
+call SaveReal(HH,id,GetHandleId(u),(1000.-dd)/10.)
+endif
+endif
+endloop
+call SaveGroupHandle(HH,id,1,pg)
+call SaveReal(HH,id,2,x)
+call SaveReal(HH,id,3,y)
+call SaveInteger(HH,id,4,0)
+call TSE_TimerStart(t,.03,true,function Frieren_T1_PushTick)
+call DestroyGroup(gt)
+set gt=null
+set pg=null
+set u=null
+set t=null
+endfunction
+
+// source lines 326317-326344
+function Frieren_T1_Bonus takes unit u,boolean on returns nothing
+// бонусы режима T; повторное включение/выключение ничего не делает
+local integer k=1
+local real ms
+if LoadBoolean(HH,GetHandleId(u),StringHash("FrT1bonus"))==on then
+return
+endif
+call SaveBoolean(HH,GetHandleId(u),StringHash("FrT1bonus"),on)
+if on==false then
+set k=-1
+endif
+call SetUnitMaxLife(u,GetUnitMaxLife(u)+1000*k)
+call SetUnitMaxMana(u,GetUnitMaxMana(u)+1500*k)
+if on then
+call SetWidgetLife(u,GetWidgetLife(u)+1000.)
+call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+1500.)
+endif
+call SetUnitAttackCooldownByIndex(u,0,GetUnitAttackCooldownByIndex(u,0)-0.3*k)
+// скорость: при снятии не ниже обычной (если её успели сбросить другим эффектом)
+set ms=GetUnitMoveSpeed(u)+50.*k
+if on==false and ms<GetUnitDefaultMoveSpeed(u) then
+set ms=GetUnitDefaultMoveSpeed(u)
+endif
+call SetUnitMoveSpeed(u,ms)
+endfunction
+
+// source lines 326346-326368
+function Frieren_T1_End takes integer id returns nothing
+local unit c=LoadUnitHandle(HH,id,1)
+local player pl=LoadPlayerHandle(HH,id,7)
+local timer t=LoadTimerHandle(HH,id,8)
+call DestroyEffect(LoadEffectHandle(HH,id,4))
+call DestroyEffect(LoadEffectHandle(HH,id,5))
+if LoadInteger(HH,id,3)==0 then
+call PauseUnit(c,false)
+call SetUnitInvulnerable(c,false)
+endif
+call SafeRemoveUnitAbility(c,'FrTB')
+call SafeRemoveUnitAbility(c,'FrTD')
+call Frieren_G_Restore(c)
+call SetPlayerAbilityAvailable(pl,'FrTA',true)
+call AddUnitAnimationProperties(c,"alternate",false)
+call Frieren_SetTMode(c,false)
+call Frieren_T1_Bonus(c,false)
+call FlushChildHashtable(HH,id)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+set c=null
+set pl=null
+set t=null
+endfunction
+
+// source lines 326369-326402
+function Frieren_T1_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit c=LoadUnitHandle(HH,id,1)
+local real time=LoadReal(HH,id,2)+.03
+local integer ph=LoadInteger(HH,id,3)
+call SaveReal(HH,id,2,time)
+if UnitIsAlive(c)==false or (LoadBoolean(HH,id,6) and udg_B==false) then
+call Frieren_T1_End(id)
+elseif ph==0 then
+if time>=.45 and not LoadBoolean(HH,id,21) then
+call SaveBoolean(HH,id,21,true)
+call sound_play("Sound\\Frieren\\Hero_Frieren_T3.mp3",127)
+endif
+if time>=.6 then
+// каст закончен: волна и начало отсчёта режима
+call SaveInteger(HH,id,3,1)
+call SaveReal(HH,id,2,0.)
+call PauseUnit(c,false)
+call SetUnitInvulnerable(c,false)
+call Frieren_T1_Burst(c,GetUnitX(c),GetUnitY(c))
+endif
+else
+if time>=.2 and not LoadBoolean(HH,id,22) then
+call SaveBoolean(HH,id,22,true)
+call sound_play("Sound\\Frieren\\Hero_Frieren_T2.mp3",127)
+endif
+if time>=25. then
+call Frieren_T1_End(id)
+endif
+endif
+set c=null
+set t=null
+endfunction
+
+// source lines 326403-326435
+function Frieren_T1_Act takes unit c returns nothing
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+local player pl=GetOwningPlayer(c)
+call SaveUnitHandle(HH,id,1,c)
+call SaveTimerHandle(HH,id,8,t)
+call SavePlayerHandle(HH,id,7,pl)
+call SaveReal(HH,id,2,0.)
+call SaveInteger(HH,id,3,0)
+call SaveBoolean(HH,id,6,udg_B)
+call SetUnitAnimationByIndex(c,5)
+call PauseUnit(c,true)
+call SetUnitInvulnerable(c,true)
+// режим T: W<->TW, R<->RT, голем у G; T1 прячется, выдаётся T2 (-5 с перезарядки убрано)
+call Frieren_SetTMode(c,true)
+// голем уже стоит (призван до T) — сразу G2
+if LoadUnitHandle(HH,GetHandleId(c),StringHash("FrGolem"))!=null and GetUnitTypeId(LoadUnitHandle(HH,GetHandleId(c),StringHash("FrGolem")))=='HFrG' and UnitIsAlive(LoadUnitHandle(HH,GetHandleId(c),StringHash("FrGolem"))) then
+call Frieren_G_Give(c)
+endif
+// бонусы как у формы Энеля (T): HP +1000, MP +1500, атака -0.3, MS +50
+call Frieren_T1_Bonus(c,true)
+call SaveEffectHandle(HH,id,4,AddSpecialEffectTarget(EffectID[3012],c,"origin"))
+call SaveEffectHandle(HH,id,5,AddSpecialEffectTarget(EffectID[3013],c,"origin"))
+call AddUnitAnimationProperties(c,"alternate",true)
+call UnitAddAbility(c,'FrTB')
+call UnitMakeAbilityPermanent(c,true,'FrTB')
+call SetPlayerAbilityAvailable(pl,'FrTA',false)
+call SetPlayerAbilityAvailable(pl,'FrTB',true)
+call sound_play("Sound\\Frieren\\Hero_Frieren_T1.mp3",127)
+call TSE_TimerStart(t,.03,true,function Frieren_T1_Tick)
+set t=null
+set pl=null
+endfunction
+//FrierenEnd
 function AbilitiesForChoice_Act takes nothing returns nothing//моя функция для всех абилок в чоус
     local unit caster=GetSpellAbilityUnit()//замени на каких-то юнитов
     local unit target=GetSpellTargetUnit()//
@@ -300803,6 +308562,101 @@ call Death_Master_Q1_Act(caster,x1,y1,2)
 endif
 
 
+//Frieren2Start
+// смена формы Q — только Ctrl+Q; клик по себе форму не меняет
+if GetUnitTypeId(caster)=='HFri' and GetUnitAbilityLevel(caster,'FrF1')>0 and GetHeroLevel(caster)>=6 and (target!=caster or GetSpellAbilityId()=='FrW1' or GetSpellAbilityId()=='FrWT') and (GetSpellAbilityId()=='FrQ1' or GetSpellAbilityId()=='FrQ2' or GetSpellAbilityId()=='FrQ3' or GetSpellAbilityId()=='FrQ4' or GetSpellAbilityId()=='FrQ5' or GetSpellAbilityId()=='FrB1' or GetSpellAbilityId()=='FrC1' or GetSpellAbilityId()=='FrK1' or GetSpellAbilityId()=='FrW1' or GetSpellAbilityId()=='FrWT' or GetSpellAbilityId()=='FrE1' or GetSpellAbilityId()=='FrE2' or GetSpellAbilityId()=='FrR1' or GetSpellAbilityId()=='FrRT' or GetSpellAbilityId()=='FrG1' or GetSpellAbilityId()=='FrD1' or GetSpellAbilityId()=='FrTA' or GetSpellAbilityId()=='FrTB' or GetSpellAbilityId()=='FrF1' or GetSpellAbilityId()=='FrF2' or GetSpellAbilityId()=='FrG2' or GetSpellAbilityId()=='FrTD' or GetSpellAbilityId()=='FrD2') then
+// пассивка F: за каждое применение способности максимальный запас маны навсегда растёт на 0.02%
+// (макс. мана целая: дробный остаток копится и добавляется, когда наберётся единица; текущая мана растёт на столько же)
+call SaveReal(HH,GetHandleId(caster),StringHash("FrFmana"),LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))+GetUnitMaxMana(caster)*0.0002)
+if LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))>=1. then
+call SetUnitMaxMana(caster,GetUnitMaxMana(caster)+R2I(LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))))
+call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)+R2I(LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))))
+call SaveReal(HH,GetHandleId(caster),StringHash("FrFmana"),LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))-R2I(LoadReal(HH,GetHandleId(caster),StringHash("FrFmana"))))
+endif
+endif
+if GetSpellAbilityId()=='FrQ1' or GetSpellAbilityId()=='FrQ2' or GetSpellAbilityId()=='FrQ3' or GetSpellAbilityId()=='FrQ4' or GetSpellAbilityId()=='FrQ5' then
+if target!=null then
+set x1=GetUnitX(target)
+set y1=GetUnitY(target)
+endif
+call Frieren_Q1_Act(caster,x1,y1,GetSpellAbilityId())
+endif
+if GetSpellAbilityId()=='FrB1' and target!=caster then
+call Frieren_Q2_Act(caster,target,x1,y1)
+endif
+if GetSpellAbilityId()=='FrC1' and target!=caster then
+call Frieren_Q3_Act(caster,target)
+endif
+if GetSpellAbilityId()=='FrK1' then
+if target!=null then
+set x1=GetUnitX(target)
+set y1=GetUnitY(target)
+endif
+call Frieren_Q4_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrE1' then
+call Frieren_E1_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrE2' then
+call Frieren_E2_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrW1' then
+call Frieren_W_Act(caster,target)
+endif
+if GetSpellAbilityId()=='FrWT' then
+call Frieren_TW_Cast(caster,GetSpellTargetUnit(),x1,y1)
+endif
+if GetSpellAbilityId()=='FrTT' then
+call Frieren_TestT_Act(caster)
+endif
+if GetSpellAbilityId()=='FrTA' then
+call Frieren_T1_Act(caster)
+endif
+if GetSpellAbilityId()=='FrTB' then
+call Frieren_T2_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrTD' then
+call Frieren_T2_Detonate(caster)
+endif
+if GetSpellAbilityId()=='FrG1' then
+call Frieren_G_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrG2' then
+call Frieren_G2_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrF1' then
+call Frieren_F_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrF2' then
+call Frieren_F2_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='FrD2' then
+// v145: нажатие на себя — обратно на D; по цели-юниту — поле в его точке
+if target==caster then
+call Frieren_D_Switch(caster,'FrD2','FrD1')
+elseif target!=null then
+call Frieren_D2_Act(caster,GetUnitX(target),GetUnitY(target))
+else
+call Frieren_D2_Act(caster,x1,y1)
+endif
+endif
+if GetSpellAbilityId()=='FrD1' then
+// v145: нажатие на себя — переключение на D2 (поле цветов), как формы Q
+if target==caster then
+call Frieren_D_Switch(caster,'FrD1','FrD2')
+elseif target!=null then
+call Frieren_D_Act(caster,GetUnitX(target),GetUnitY(target))
+else
+call Frieren_D_Act(caster,x1,y1)
+endif
+endif
+if GetSpellAbilityId()=='FrR1' then
+call Frieren_R_Act(caster,x1,y1,false)
+endif
+if GetSpellAbilityId()=='FrRT' then
+call Frieren_R_Act(caster,x1,y1,true)
+endif
+//Frieren2End
 //DeadMaster2End
 set caster=null
     set target=null
@@ -300825,7 +308679,7 @@ endfunction
 
 
 function AbilitiesForChoiceLearn_Cond takes nothing returns boolean
-return (GetLearnedSkill()=='DMQ1' or GetLearnedSkill()=='DME1' or GetLearnedSkill()=='DMR1' or GetLearnedSkill()=='AKR1' or GetLearnedSkill()=='A19R' or GetLearnedSkill()=='A19S' or GetLearnedSkill()=='A0QU' or GetLearnedSkill()=='RsT1' or GetLearnedSkill()=='RsR1' or GetLearnedSkill()=='RsE1' or GetLearnedSkill()=='GSE1' or GetLearnedSkill()=='A0BG' or GetLearnedSkill()=='A0K4' or GetLearnedSkill()=='JNQ1') and IsUnitIllusion(GetTriggerUnit())==false
+return (GetLearnedSkill()=='DMQ1' or GetLearnedSkill()=='DME1' or GetLearnedSkill()=='DMR1' or GetLearnedSkill()=='AKR1' or GetLearnedSkill()=='A19R' or GetLearnedSkill()=='A19S' or GetLearnedSkill()=='A0QU' or GetLearnedSkill()=='RsT1' or GetLearnedSkill()=='RsR1' or GetLearnedSkill()=='RsE1' or GetLearnedSkill()=='GSE1' or GetLearnedSkill()=='A0BG' or GetLearnedSkill()=='A0K4' or GetLearnedSkill()=='JNQ1' or GetLearnedSkill()=='A0P6' or GetLearnedSkill()=='A0P5' or GetLearnedSkill()=='FrQ1' or GetLearnedSkill()=='FrW1' or GetLearnedSkill()=='FrR1' or GetLearnedSkill()=='FrE1') and IsUnitIllusion(GetTriggerUnit())==false
 endfunction
 
 function AbilitiesForChoiceLearn_Act takes nothing returns nothing//моя прокачка абилок для всех героев разберешься
@@ -300853,6 +308707,11 @@ endif
 set lvl='JNQ1'
 if GetLearnedSkill()==lvl then
 call SetUnitAbilityLevel(caster,'JND1',GetUnitAbilityLevel(caster,lvl))
+endif
+
+set lvl='A0P6'
+if GetLearnedSkill()==lvl then
+call SetUnitAbilityLevel(caster,'GGG1',GetUnitAbilityLevel(caster,lvl))
 endif
 
 set lvl='A0BG'
@@ -300936,6 +308795,75 @@ endif
 if GetLearnedSkill()=='DMW1' or GetLearnedSkill()=='DMR1' then
 call DM_SoulProgress(caster,LoadInteger(HH,GetHandleId(caster),StringHash("DMSouls")))
 endif
+//FrierenLearnStart
+// Фрирен Q: скрытые FrQ2-FrQ5 выдаются при изучении FrQ1 и растут вместе с ним (как GuG1-GuG6 у Гатса)
+if GetLearnedSkill()=='FrQ1' then
+if GetUnitAbilityLevel(caster,'FrQ2')==0 then
+call UnitAddAbility(caster,'FrQ2')
+call UnitMakeAbilityPermanent(caster,true,'FrQ2')
+call ShowAbility2('FrQ2',false)
+call UnitAddAbility(caster,'FrQ3')
+call UnitMakeAbilityPermanent(caster,true,'FrQ3')
+call ShowAbility2('FrQ3',false)
+call UnitAddAbility(caster,'FrQ4')
+call UnitMakeAbilityPermanent(caster,true,'FrQ4')
+call ShowAbility2('FrQ4',false)
+call UnitAddAbility(caster,'FrQ5')
+call UnitMakeAbilityPermanent(caster,true,'FrQ5')
+call ShowAbility2('FrQ5',false)
+endif
+call SetUnitAbilityLevel(caster,'FrQ2',GetUnitAbilityLevel(caster,'FrQ1'))
+call SetUnitAbilityLevel(caster,'FrQ3',GetUnitAbilityLevel(caster,'FrQ1'))
+call SetUnitAbilityLevel(caster,'FrQ4',GetUnitAbilityLevel(caster,'FrQ1'))
+call SetUnitAbilityLevel(caster,'FrQ5',GetUnitAbilityLevel(caster,'FrQ1'))
+endif
+// Фрирен W: при изучении FrW1 выдаётся скрытый купол FrWT того же уровня
+if GetLearnedSkill()=='FrW1' then
+if GetUnitAbilityLevel(caster,'FrWT')==0 then
+call UnitAddAbility(caster,'FrWT')
+call UnitMakeAbilityPermanent(caster,true,'FrWT')
+call Frieren_W_Preload(GetUnitX(caster),GetUnitY(caster))
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode"))==false then
+call SetPlayerAbilityAvailable(skillPlayer,'FrWT',false)
+else
+call SetPlayerAbilityAvailable(skillPlayer,'FrW1',false)
+endif
+endif
+call SetUnitAbilityLevel(caster,'FrWT',GetUnitAbilityLevel(caster,'FrW1'))
+endif
+// Фрирен D врождённая: прогружаем её эффект заранее, при первом изучении любого умения Фрирен
+if GetUnitTypeId(caster)=='HFri' and LoadBoolean(HH,GetHandleId(caster),StringHash("FrD_preload"))==false then
+call SaveBoolean(HH,GetHandleId(caster),StringHash("FrD_preload"),true)
+call Frieren_D_Preload(GetUnitX(caster),GetUnitY(caster))
+endif
+// Фрирен R: выдача скрытой FrRT при изучении FrR1
+call Frieren_R_Learn(caster,skillPlayer)
+call Frieren_E_Learn(caster,skillPlayer)
+// Q2 и Q3 - скрытые формы на той же кнопке, растут вместе с Q
+if GetLearnedSkill()=='FrQ1' then
+// Q4 - тёмный луч, доступна только в режиме T
+if GetUnitAbilityLevel(caster,'FrK1')==0 then
+call UnitAddAbility(caster,'FrK1')
+call UnitMakeAbilityPermanent(caster,true,'FrK1')
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrK1',false)
+endif
+call SetUnitAbilityLevel(caster,'FrK1',GetUnitAbilityLevel(caster,'FrQ1'))
+if GetUnitAbilityLevel(caster,'FrB1')==0 then
+call UnitAddAbility(caster,'FrB1')
+call UnitMakeAbilityPermanent(caster,true,'FrB1')
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrB1',false)
+call UnitAddAbility(caster,'FrC1')
+call UnitMakeAbilityPermanent(caster,true,'FrC1')
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrC1',false)
+call Frieren_Q_Preload(GetUnitX(caster),GetUnitY(caster))
+endif
+call SetUnitAbilityLevel(caster,'FrB1',GetUnitAbilityLevel(caster,'FrQ1'))
+call SetUnitAbilityLevel(caster,'FrC1',GetUnitAbilityLevel(caster,'FrQ1'))
+endif
+if GetUnitTypeId(caster)=='HFri' then
+call Frieren_SyncLevels(caster)
+endif
+//FrierenLearnEnd
 //DeadMaster5End
 //Kimimaro GPass
 set lvl='AKR1'
@@ -308911,6 +316839,7 @@ call InitTrig_TKazuma()
 call InitTrig_GogetaQ()
 call InitTrig_GogetaE()
 call InitTrig_GogetaR()
+call InitTrig_GogetaG()
 call InitTrig_RyougiF()
 call InitTrig_SelectPlayerStatus()
 call InitTrig_QKiyo()
@@ -316976,6 +324905,6779 @@ function SakuyaEnter takes nothing returns nothing
     set skU=null
 endfunction
 
+function Gengetsu_Core_Alive takes unit u returns boolean
+return u!=null and GetUnitTypeId(u)!=0 and GetWidgetLife(u)>.405 and not IsUnitType(u,UNIT_TYPE_DEAD)
+endfunction
+function Gengetsu_Core_Distance takes real x,real y,real tx,real ty returns real
+return SquareRoot((tx-x)*(tx-x)+(ty-y)*(ty-y))
+endfunction
+function Gengetsu_Core_ShowSlow takes unit u,integer k returns nothing
+local integer weak=LoadInteger(Gengetsu_Core_Combat,k,2)
+local integer strong=LoadInteger(Gengetsu_Core_Combat,k,3)
+local integer old=LoadInteger(Gengetsu_Core_Combat,k,4)
+local integer id=Gengetsu_Core_LightSlow
+local real speed=.25
+local real duration=.05*I2R(weak)
+local buff b
+if strong>0 then
+set id=Gengetsu_Core_HeavySlow
+set speed=.50
+set duration=.05*I2R(strong)
+endif
+if old!=0 and id!=old then
+set b=GetUnitBuff(u,old)
+if b!=null then
+call RemoveBuff(b)
+endif
+endif
+set b=GetUnitBuff(u,id)
+if b==null then
+set b=CreateBuff(id)
+if b!=null then
+call SetBuffRealField(b,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,speed)
+call SetBuffRealField(b,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,0.)
+call SetBuffOwner(b,u)
+set b=GetUnitBuff(u,id)
+endif
+endif
+if b!=null then
+call SetBuffRemainingDuration(b,duration+.08)
+endif
+call SaveInteger(Gengetsu_Core_Combat,k,4,id)
+set b=null
+endfunction
+function Gengetsu_Core_SlowEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local integer weak=LoadInteger(Gengetsu_Core_Combat,k,2)-1
+local integer strong=LoadInteger(Gengetsu_Core_Combat,k,3)-1
+local integer id=LoadInteger(Gengetsu_Core_Combat,k,4)
+local buff b=GetUnitBuff(u,id)
+if not Gengetsu_Core_Alive(u)or b==null or(strong<=0 and weak<=0 and LoadInteger(Gengetsu_Core_Combat,GetHandleId(u),105)==0)then
+if b!=null then
+call RemoveBuff(b)
+endif
+call RemoveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),101)
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+else
+call SaveInteger(Gengetsu_Core_Combat,k,2,IMaxBJ(0,weak))
+call SaveInteger(Gengetsu_Core_Combat,k,3,IMaxBJ(0,strong))
+if strong==0 or(strong<1 and weak<=1)then
+call Gengetsu_Core_ShowSlow(u,k)
+endif
+endif
+set b=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_Core_Control takes unit u,integer slot,integer ticks returns nothing
+local integer id=GetHandleId(u)
+local timer t=LoadTimerHandle(Gengetsu_Core_Combat,id,101)
+local integer k
+if Gengetsu_Core_Alive(u)then
+if t==null then
+set t=CreateTimer()
+call SaveTimerHandle(Gengetsu_Core_Combat,id,101,t)
+call SaveUnitHandle(Gengetsu_Core_Combat,GetHandleId(t),1,u)
+call TSE_TimerStart(t,.05,true,function Gengetsu_Core_SlowEnd)
+endif
+set k=GetHandleId(t)
+if LoadInteger(Gengetsu_Core_Combat,k,4)!=0 and GetUnitBuff(u,LoadInteger(Gengetsu_Core_Combat,k,4))==null then
+call RemoveSavedInteger(Gengetsu_Core_Combat,k,2)
+call RemoveSavedInteger(Gengetsu_Core_Combat,k,3)
+endif
+call SaveInteger(Gengetsu_Core_Combat,k,slot,IMaxBJ(ticks,LoadInteger(Gengetsu_Core_Combat,k,slot)))
+call Gengetsu_Core_ShowSlow(u,k)
+endif
+set t=null
+endfunction
+function Gengetsu_Core_Protect takes unit u,integer k returns nothing
+if not IsUnitInvulnerable(u)and GetUnitAbilityLevel(u,0x4176756C)==0 and UnitAddAbility(u,0x4176756C)then
+call SaveInteger(Gengetsu_Core_Combat,k,108,GetHandleId(GetUnitAbility(u,0x4176756C)))
+endif
+endfunction
+function Gengetsu_Core_Unprotect takes unit u,integer k returns nothing
+local integer own=LoadInteger(Gengetsu_Core_Combat,k,108)
+if own!=0 then
+call RemoveSavedInteger(Gengetsu_Core_Combat,k,108)
+if GetUnitTypeId(u)!=0 and GetHandleId(GetUnitAbility(u,0x4176756C))==own then
+call SafeRemoveUnitAbility(u,0x4176756C)
+endif
+endif
+endfunction
+function Gengetsu_Core_PlaySound takes string path,real x,real y,integer volume,integer channel returns nothing
+local integer idx=LoadInteger(SND_IX,StringHash(path),0)
+local sound snd
+if idx>0 then
+set snd=SndN(idx)
+else
+set snd=CreateSound(path,false,true,false,10,10,"DefaultEAXON")
+endif
+if snd==null then
+return
+endif
+call SetSoundChannel(snd,channel)
+call SetSoundVolume(snd,volume)
+call SetSoundDistances(snd,600.,5000.)
+call SetSoundDistanceCutoff(snd,5000.)
+call SetSoundPosition(snd,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call StartSound(snd)
+if idx==0 then
+call KillSoundWhenDone(snd)
+endif
+set snd=null
+endfunction
+function Gengetsu_Core_CloseCloneTimer takes timer t returns nothing
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Clones,GetHandleId(t))
+call TSE_DestroyTimer(t)
+endfunction
+function Gengetsu_Core_HideEffect takes effect e returns nothing
+if e!=null then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+endif
+endfunction
+function Gengetsu_Core_FinishVisual takes nothing returns nothing
+local timer t=GetExpiredTimer()
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Clones,GetHandleId(t),0))
+call Gengetsu_Core_CloseCloneTimer(t)
+set t=null
+endfunction
+function Gengetsu_Core_Visual takes string path,integer seq,real x,real y,real angle,real size,real life,integer holder returns nothing
+local effect e=AddSpecialEffect(path,x,y)
+local timer t
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false))
+call SetSpecialEffectScale(e,size)
+call SetSpecialEffectFacing(e,angle)
+call SetSpecialEffectAnimationByIndex(e,seq)
+if life>0.then
+set t=CreateTimer()
+call SaveEffectHandle(Gengetsu_Core_Clones,GetHandleId(t),0,e)
+call TSE_TimerStart(t,life,false,function Gengetsu_Core_FinishVisual)
+set t=null
+else
+call SaveEffectHandle(Gengetsu_Core_Clones,holder,5,e)
+endif
+set e=null
+endfunction
+function Gengetsu_Core_CloseMistTimer takes timer t returns nothing
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Mist,GetHandleId(t))
+call TSE_DestroyTimer(t)
+endfunction
+function Gengetsu_Core_FinishFade takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local effect e=LoadEffectHandle(Gengetsu_Core_Mist,GetHandleId(t),0)
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call Gengetsu_Core_CloseMistTimer(t)
+set t=null
+set e=null
+endfunction
+function Gengetsu_Core_Fade takes effect e,integer index,real span returns nothing
+local timer t
+if e!=null then
+call SetSpecialEffectAnimationByIndex(e,index)
+set t=CreateTimer()
+call SaveEffectHandle(Gengetsu_Core_Mist,GetHandleId(t),0,e)
+call TSE_TimerStart(t,span,false,function Gengetsu_Core_FinishFade)
+set t=null
+endif
+endfunction
+function Gengetsu_Core_MistStand takes effect e returns nothing
+if e!=null and GetSpecialEffectCurrentAnimationId(e)!=1 then
+call SetSpecialEffectAnimationByIndex(e,1)
+endif
+endfunction
+function Gengetsu_Core_StopClip takes nothing returns nothing
+local timer t=GetExpiredTimer()
+call StopSound(LoadSoundHandle(Gengetsu_Core_Mist,GetHandleId(t),0),true,false)
+call Gengetsu_Core_CloseMistTimer(t)
+set t=null
+endfunction
+function Gengetsu_Core_Clip takes string path,real x,real y,integer channel,real duration returns nothing
+local sound ggx_s=CreateSound(path,false,true,false,10,10,"DefaultEAXON")
+local timer t
+if ggx_s!=null then
+set t=CreateTimer()
+call SetSoundChannel(ggx_s,channel)
+call SetSoundVolume(ggx_s,127)
+call SetSoundDistances(ggx_s,600.,5000.)
+call SetSoundDistanceCutoff(ggx_s,5000.)
+call SetSoundPosition(ggx_s,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call SaveSoundHandle(Gengetsu_Core_Mist,GetHandleId(t),0,ggx_s)
+call StartSound(ggx_s)
+call TSE_TimerStart(t,duration,false,function Gengetsu_Core_StopClip)
+endif
+set ggx_s=null
+set t=null
+endfunction
+function Gengetsu_Core_SignCue takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Core_Mist,k,1)
+local real y=LoadReal(Gengetsu_Core_Mist,k,2)
+if not LoadBoolean(Gengetsu_Core_Mist,k,3)then
+call Gengetsu_Core_PlaySound(Gengetsu_Core_SecondSeal,x,y,96,5)
+call SaveBoolean(Gengetsu_Core_Mist,k,3,true)
+call TSE_TimerStart(t,.20,false,function Gengetsu_Core_SignCue)
+else
+call Gengetsu_Core_PlaySound(LoadStr(Gengetsu_Core_Mist,k,0),x,y,127,0)
+if LoadBoolean(Gengetsu_Core_Mist,k,4)then
+call Gengetsu_Core_PlaySound(Gengetsu_Core_DragonVoiceFX,x,y,92,5)
+endif
+call Gengetsu_Core_CloseMistTimer(t)
+endif
+set t=null
+endfunction
+function Gengetsu_Core_Signs takes string line,real x,real y,boolean dragon returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+call Gengetsu_Core_PlaySound(Gengetsu_Core_FirstSeal,x,y,108,5)
+call SaveStr(Gengetsu_Core_Mist,k,0,line)
+call SaveReal(Gengetsu_Core_Mist,k,1,x)
+call SaveReal(Gengetsu_Core_Mist,k,2,y)
+call SaveBoolean(Gengetsu_Core_Mist,k,4,dragon)
+call TSE_TimerStart(t,.175,false,function Gengetsu_Core_SignCue)
+set t=null
+endfunction
+function Gengetsu_Core_StopVortex takes integer k returns nothing
+local sound snd=LoadSoundHandle(Gengetsu_Core_Water,k,81)
+if snd!=null then
+call RemoveSavedHandle(Gengetsu_Core_Water,k,81)
+call StopSound(snd,true,false)
+endif
+set snd=null
+endfunction
+function Gengetsu_Core_CloseWaterTimer takes timer t returns nothing
+call PauseTimer(t)
+call Gengetsu_Core_StopVortex(GetHandleId(t))
+call FlushChildHashtable(Gengetsu_Core_Water,GetHandleId(t))
+call TSE_DestroyTimer(t)
+endfunction
+function Gengetsu_Core_Enemy takes unit u,player p returns boolean
+return Gengetsu_Core_Alive(u)and IsUnitEnemy(u,p)and not IsUnitType(u,UNIT_TYPE_STRUCTURE)and not IsUnitType(u,UNIT_TYPE_MAGIC_IMMUNE)and not IsUnitInvulnerable(u)and GetUnitAbilityLevel(u,0x416C6F63)==0
+endfunction
+function Gengetsu_Core_Position takes effect e,real x,real y,real dz returns nothing
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+dz)
+endfunction
+function Gengetsu_Core_Effect takes string path,real x,real y,real size,integer anim,real rate returns effect
+local effect e=AddSpecialEffect(path,x,y)
+call Gengetsu_Core_Position(e,x,y,3.)
+call SetSpecialEffectScale(e,size)
+call SetSpecialEffectAnimationByIndex(e,anim)
+call SetSpecialEffectTimeScale(e,rate)
+set Gengetsu_Core_ReturnFX=e
+set e=null
+return Gengetsu_Core_ReturnFX
+endfunction
+function Gengetsu_Core_EndEffect takes effect e,integer death,real span returns nothing
+if e!=null then
+if death>=0 then
+call SetSpecialEffectTimeScale(e,1.)
+call Gengetsu_Core_Fade(e,death,span)
+else
+call Gengetsu_Core_HideEffect(e)
+endif
+endif
+endfunction
+function Gengetsu_Core_ExpireEffect takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Core_Water,k,0),LoadInteger(Gengetsu_Core_Water,k,1),LoadReal(Gengetsu_Core_Water,k,2))
+call Gengetsu_Core_CloseWaterTimer(t)
+set t=null
+endfunction
+function Gengetsu_Core_ExpireLater takes effect e,real ggx_seconds,integer death,real span returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+call SaveEffectHandle(Gengetsu_Core_Water,k,0,e)
+call SaveInteger(Gengetsu_Core_Water,k,1,death)
+call SaveReal(Gengetsu_Core_Water,k,2,span)
+call TSE_TimerStart(t,ggx_seconds,false,function Gengetsu_Core_ExpireEffect)
+set t=null
+endfunction
+function Gengetsu_Core_ClearCooldown takes unit u,integer id returns nothing
+local ability a=GetUnitAbility(u,id)
+if a!=null and IsAbilityOnCooldown(a)then
+call SetAbilityRemainingCooldown(a,0.)
+endif
+set a=null
+endfunction
+function Gengetsu_Core_RejectPatrol takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0)
+local integer id=OrderId("patrol")
+if GetUnitTypeId(u)==Gengetsu_Core_Hero or GetUnitTypeId(u)==Gengetsu_Core_Clone then
+call UnitRemoveOrderByOrderId(u,id,true)
+if GetUnitCurrentOrder(u)==id then
+call UnitForceStopOrder(u,false)
+endif
+endif
+call Gengetsu_Core_CloseWaterTimer(t)
+set u=null
+set t=null
+endfunction
+function Gengetsu_Core_Order takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+if GetIssuedOrderId()==OrderId("patrol")and(GetUnitTypeId(u)==Gengetsu_Core_Hero or GetUnitTypeId(u)==Gengetsu_Core_Clone)then
+set t=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0,u)
+call TSE_TimerStart(t,0.,false,function Gengetsu_Core_RejectPatrol)
+set t=null
+endif
+set u=null
+endfunction
+function Gengetsu_Core_SelectVoice takes nothing returns nothing
+local group g=CreateGroup()
+local unit u
+local player p
+local sound ggx_s
+call GroupEnumUnitsInRect(g,bj_mapInitialPlayableArea,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if GetUnitTypeId(u)==Gengetsu_Core_Hero then
+set p=GetOwningPlayer(u)
+if not LoadBoolean(Gengetsu_Core_JokiStateTable,GetHandleId(p),100)then
+call SaveBoolean(Gengetsu_Core_JokiStateTable,GetHandleId(p),100,true)
+set ggx_s=CreateSound(Gengetsu_Core_SelectSound,false,false,false,10,10,"DefaultEAXON")
+call SetSoundChannel(ggx_s,0)
+if GetLocalPlayer()==p then
+call SetSoundVolume(ggx_s,127)
+else
+call SetSoundVolume(ggx_s,0)
+endif
+call StartSound(ggx_s)
+call KillSoundWhenDone(ggx_s)
+set ggx_s=null
+endif
+endif
+endloop
+call DestroyGroup(g)
+call TSE_DestroyTimer(GetExpiredTimer())
+set p=null
+set g=null
+set u=null
+endfunction
+function Gengetsu_Core_JokiHalt takes integer k returns nothing
+local unit boy=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+local timer dash=LoadTimerHandle(Gengetsu_Core_JokiStateTable,k,20)
+if LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,21)!=null then
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,21))
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,21)
+call SetUnitVertexColor(boy,255,255,255,255)
+endif
+if dash!=null then
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,20)
+call PauseTimer(dash)
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,GetHandleId(dash))
+call TSE_DestroyTimer(dash)
+endif
+call UnitAttackCancel(boy)
+call IssueImmediateOrder(boy,"stop")
+call MapPauseUnit(boy,true)
+call SetUnitTimeScale(boy,1.)
+call SaveReal(Gengetsu_Core_JokiStateTable,k,1,GetUnitX(boy))
+call SaveReal(Gengetsu_Core_JokiStateTable,k,2,GetUnitY(boy))
+call SaveReal(Gengetsu_Core_JokiStateTable,k,13,GetUnitFacing(boy))
+set dash=null
+set boy=null
+endfunction
+function Gengetsu_Core_JokiState takes integer k,integer state,integer anim returns nothing
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,6,state)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,7,0)
+call SetUnitAnimationByIndex(LoadUnitHandle(Gengetsu_Core_JokiStateTable,(k),3),(anim))
+endfunction
+function Gengetsu_Core_UnlockAfterWater takes unit u,integer id returns nothing
+local timer ggx_d=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+if ggx_d==null then
+call EnableUnitAbility(u,id,false,true)
+else
+call SaveBoolean(Gengetsu_Core_Water,GetHandleId(ggx_d),id,true)
+endif
+set ggx_d=null
+endfunction
+function Gengetsu_Core_JokiLock takes unit u,integer other returns nothing
+call SetAbilityOrderEnabled(GetUnitAbility(u,Gengetsu_Core_T2Id),false)
+call SetAbilityOrderEnabled(GetUnitAbility(u,Gengetsu_Core_G2Id),false)
+call DisableUnitAbility(u,other,false,true)
+endfunction
+function Gengetsu_Core_JokiReady takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local integer state=LoadInteger(Gengetsu_Core_JokiStateTable,k,6)
+if Gengetsu_Core_Alive(u)then
+if state==8 or(state>=3 and state<=5)then
+call Gengetsu_Core_UnlockAfterWater(u,Gengetsu_Core_T2Id)
+endif
+if state==8 or state==7 then
+call Gengetsu_Core_UnlockAfterWater(u,Gengetsu_Core_G2Id)
+endif
+call SetAbilityOrderEnabled(GetUnitAbility(u,Gengetsu_Core_T2Id),true)
+call SetAbilityOrderEnabled(GetUnitAbility(u,Gengetsu_Core_G2Id),true)
+endif
+set u=null
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,5)
+call Gengetsu_Core_JokiState(k,0,0)
+call SetUnitTimeScale(LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3),1.)
+call MapPauseUnit(LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3),false)
+call IssueImmediateOrder(LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3),"stop")
+endfunction
+function Gengetsu_Core_JokiScale takes unit boy,real size returns nothing
+call SetUnitScale(boy,1.65*size,1.65*size,1.65*size)
+endfunction
+function Gengetsu_Core_JokiSmall takes integer k returns nothing
+local unit boy=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+call Gengetsu_Core_JokiHalt(k)
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,4))
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,4)
+call SetUnitVertexColor(boy,255,255,255,255)
+call Gengetsu_Core_JokiScale(boy,1.)
+call Gengetsu_Core_JokiReady(k)
+set boy=null
+endfunction
+function Gengetsu_Core_JokiHit takes unit u,unit ggx_v,real factor returns nothing
+call Bof_Dmg(u,ggx_v,factor*I2R(GetHeroInt(u,true)))
+endfunction
+function Gengetsu_Core_IsTechnique takes integer id returns boolean
+return id==Gengetsu_Core_QId or id==Gengetsu_Core_WId or id==Gengetsu_Core_GId or id==Gengetsu_Core_EId or id==Gengetsu_Core_FId or id==Gengetsu_Core_RId or id==Gengetsu_Core_DId or id==Gengetsu_Core_TId or id==Gengetsu_Core_T2Id or id==Gengetsu_Core_G2Id
+endfunction
+function Gengetsu_Core_CastBegin takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer id=GetHandleId(u)
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_IsTechnique(GetSpellAbilityId())then
+call RemoveSavedHandle(Gengetsu_Core_Combat,id,111)
+call RemoveSavedHandle(Gengetsu_Core_Combat,id,112)
+endif
+set u=null
+endfunction
+function Gengetsu_Core_ConfirmPose takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local integer id=GetHandleId(u)
+local integer index=LoadInteger(Gengetsu_Core_Combat,k,2)
+if LoadTimerHandle(Gengetsu_Core_Combat,id,111)==t then
+call RemoveSavedHandle(Gengetsu_Core_Combat,id,111)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and GetUnitCurrentAnimationId(u)==Gengetsu_Core_UnwantedSpell then
+if IsUnitPaused(u)or GetUnitCurrentOrder(u)==0 then
+call SetUnitAnimationByIndex(u,index)
+if index!=0 and GetUnitCurrentAnimationId(u)==index then
+call SetUnitAnimationOffsetPercent(u,.03/LoadReal(Gengetsu_Core_Combat,k,3))
+endif
+endif
+endif
+endif
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+set u=null
+set t=null
+endfunction
+function Gengetsu_Core_CheckPose takes unit u,integer index,real duration returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),111,t)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,1,u)
+call SaveInteger(Gengetsu_Core_Combat,k,2,index)
+call SaveReal(Gengetsu_Core_Combat,k,3,duration)
+call TSE_TimerStart(t,.03,false,function Gengetsu_Core_ConfirmPose)
+set t=null
+endfunction
+function Gengetsu_Core_Listen takes playerunitevent eventId,code action returns nothing
+local trigger listener=CreateTrigger()
+local integer i=0
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(listener,Player(i),eventId,null)
+set i=i+1
+endloop
+call TriggerAddAction(listener,action)
+set listener=null
+endfunction
+function InitTrig_GengetsuCore takes nothing returns nothing
+set Gengetsu_Core_Combat=InitHashtable()
+set Gengetsu_Core_Mist=InitHashtable()
+set Gengetsu_Core_Clones=InitHashtable()
+set Gengetsu_Core_Water=InitHashtable()
+set Gengetsu_Core_JokiStateTable=InitHashtable()
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_Core_CastBegin)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER,function Gengetsu_Core_Order)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER,function Gengetsu_Core_Order)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_ORDER,function Gengetsu_Core_Order)
+call TSE_TimerStart(CreateTimer(),.15,false,function Gengetsu_Core_SelectVoice)
+endfunction
+function Gengetsu_Clone_Track takes unit u,timer t,integer kind returns nothing
+local integer id=GetHandleId(u)
+local integer ggx_n=1
+loop
+exitwhen not HaveSavedHandle(Gengetsu_Clone_State,id,ggx_n)
+set ggx_n=ggx_n+1
+endloop
+call SaveTimerHandle(Gengetsu_Clone_State,id,ggx_n,t)
+call SaveInteger(Gengetsu_Clone_State,id,0,IMaxBJ(ggx_n,LoadInteger(Gengetsu_Clone_State,id,0)))
+call SaveInteger(Gengetsu_Clone_State,GetHandleId(t),1,id)
+call SaveInteger(Gengetsu_Clone_State,GetHandleId(t),2,ggx_n)
+call SaveInteger(Gengetsu_Clone_State,GetHandleId(t),3,kind)
+endfunction
+function Gengetsu_Clone_Close takes timer t returns nothing
+local integer k=GetHandleId(t)
+call RemoveSavedHandle(Gengetsu_Clone_State,LoadInteger(Gengetsu_Clone_State,k,1),LoadInteger(Gengetsu_Clone_State,k,2))
+call FlushChildHashtable(Gengetsu_Clone_State,k)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+endfunction
+function Gengetsu_Clone_Play takes unit u,string path,real x,real y,integer volume,integer channel returns nothing
+local integer id=GetHandleId(u)
+local integer ggx_n=-1
+local sound ggx_s=CreateSound(path,false,true,false,10,10,"DefaultEAXON")
+if ggx_s!=null then
+loop
+exitwhen not HaveSavedHandle(Gengetsu_Clone_State,id,ggx_n)
+set ggx_n=ggx_n-1
+endloop
+call SaveSoundHandle(Gengetsu_Clone_State,id,ggx_n,ggx_s)
+call SetSoundChannel(ggx_s,channel)
+call SetSoundVolume(ggx_s,volume)
+call SetSoundDistances(ggx_s,600.,5000.)
+call SetSoundDistanceCutoff(ggx_s,5000.)
+call SetSoundPosition(ggx_s,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call StartSound(ggx_s)
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_Clone_SignCue takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_State,k,4)
+local real x=LoadReal(Gengetsu_Clone_State,k,5)
+local real y=LoadReal(Gengetsu_Clone_State,k,6)
+if not LoadBoolean(Gengetsu_Clone_State,k,7)then
+call Gengetsu_Clone_Play(u,Gengetsu_Core_SecondSeal,x,y,96,5)
+call SaveBoolean(Gengetsu_Clone_State,k,7,true)
+call TSE_TimerStart(t,.20,false,function Gengetsu_Clone_SignCue)
+else
+call Gengetsu_Clone_Play(u,LoadStr(Gengetsu_Clone_State,k,8),x,y,127,0)
+call Gengetsu_Clone_Close(t)
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_Clone_Signs takes unit u,string line,real x,real y returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+call Gengetsu_Clone_Play(u,Gengetsu_Core_FirstSeal,x,y,108,5)
+call Gengetsu_Clone_Track(u,t,6)
+call SaveUnitHandle(Gengetsu_Clone_State,k,4,u)
+call SaveReal(Gengetsu_Clone_State,k,5,x)
+call SaveReal(Gengetsu_Clone_State,k,6,y)
+call SaveStr(Gengetsu_Clone_State,k,8,line)
+call TSE_TimerStart(t,.175,false,function Gengetsu_Clone_SignCue)
+set t=null
+endfunction
+function Gengetsu_Clone_Inventory takes unit u,unit ggx_h returns nothing
+local integer i=0
+local item a
+local item b
+loop
+exitwhen i>=6
+set a=null
+if ggx_h!=null then
+set a=UnitItemInSlot(ggx_h,i)
+endif
+set b=UnitItemInSlot(u,i)
+if b!=null and GetItemTypeId(b)!=0x49673030 then
+call UnitRemoveItem(u,b)
+set b=null
+endif
+if a==null then
+if b!=null then
+call RemoveItem(b)
+endif
+else
+if b==null then
+set b=CreateItem(0x49673030,GetUnitX(u),GetUnitY(u))
+call BlzSetAbilityBooleanLevelField(GetUnitAbility(u,'GeM6'),ABILITY_BLF_CAN_GET_ITEMS,0,true)
+if not UnitAddItemToSlot(u,b,i)then
+call RemoveItem(b)
+set b=null
+endif
+call BlzSetAbilityBooleanLevelField(GetUnitAbility(u,'GeM6'),ABILITY_BLF_CAN_GET_ITEMS,0,false)
+endif
+if b!=null then
+call SetItemDroppable(b,false)
+call SetItemPawnable(b,false)
+call SetItemDropOnDeath(b,false)
+if BlzGetItemIconPath(b)!=BlzGetItemIconPath(a)or GetItemName(b)!=GetItemName(a)then
+call BlzSetItemIconPath(b,BlzGetItemIconPath(a))
+call BlzSetItemName(b,GetItemName(a))
+call BlzSetItemExtendedTooltip(b,BlzGetItemExtendedTooltip(a))
+endif
+if GetItemCharges(b)!=GetItemCharges(a)then
+call SetItemCharges(b,GetItemCharges(a))
+endif
+endif
+endif
+set i=i+1
+endloop
+set a=null
+set b=null
+endfunction
+function Gengetsu_Clone_Reject takes nothing returns nothing
+if GetUnitTypeId(GetTriggerUnit())==Gengetsu_Core_Mirage and GetItemTypeId(GetManipulatedItem())!=0x49673030 then
+call UnitRemoveItem(GetTriggerUnit(),GetManipulatedItem())
+endif
+endfunction
+function Gengetsu_Clone_StopVortex takes integer k returns nothing
+local sound snd=LoadSoundHandle(Gengetsu_Clone_Water,k,81)
+if snd!=null then
+call RemoveSavedHandle(Gengetsu_Clone_Water,k,81)
+call StopSound(snd,true,false)
+endif
+set snd=null
+endfunction
+function Gengetsu_Clone_CloseWaterTimer takes timer t returns nothing
+call PauseTimer(t)
+call Gengetsu_Clone_StopVortex(GetHandleId(t))
+call FlushChildHashtable(Gengetsu_Clone_Water,GetHandleId(t))
+call Gengetsu_Clone_Close(t)
+endfunction
+function InitTrig_GengetsuCloneCore takes nothing returns nothing
+set Gengetsu_Clone_State=InitHashtable()
+set Gengetsu_Clone_Combat=InitHashtable()
+set Gengetsu_Clone_Water=InitHashtable()
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_PICKUP_ITEM,function Gengetsu_Clone_Reject)
+endfunction
+function Gengetsu_CQ_WaterStart takes integer k,real x,real y returns nothing
+call Gengetsu_Clone_Play(LoadUnitHandle(Gengetsu_Clone_Combat,k,1),Gengetsu_CQ_CastVoice,x,y,127,0)
+call SaveEffectHandle(Gengetsu_Clone_Combat,k,40,Gengetsu_Core_Effect("whirlpool.mdx",x,y,Gengetsu_CQ_WhirlpoolScale,1,1.))
+endfunction
+function Gengetsu_CQ_WaterStop takes integer k returns nothing
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Combat,k,40))
+call RemoveSavedHandle(Gengetsu_Clone_Combat,k,40)
+endfunction
+function Gengetsu_CQ_Trace takes integer k,real x,real y,real z,real size returns nothing
+local integer level=IMinBJ(7,IMaxBJ(0,R2I(3.*(size/Gengetsu_CQ_BulletScale-1.)+.5)))
+local effect e=Gengetsu_Core_Effect("(Koptyai)_Gen_Q_Trace"+I2S(level)+".mdx",x,y,1.,0,1.)
+call Gengetsu_Core_Position(e,x,y,z)
+call SaveEffectHandle(Gengetsu_Clone_Combat,k,41,e)
+set e=null
+endfunction
+function Gengetsu_CQ_Air takes integer k,real x,real y,real z,real angle returns nothing
+local integer tick=LoadInteger(Gengetsu_Clone_Combat,k,42)
+local real ratio=LoadReal(Gengetsu_Clone_Combat,k,12)/Gengetsu_CQ_BulletScale
+local effect ring
+call Gengetsu_Core_Position(LoadEffectHandle(Gengetsu_Clone_Combat,k,41),x,y,z)
+if ModuloInteger(tick,Gengetsu_CQ_RingTicks)==0 then
+set ring=Gengetsu_Core_Effect("wind3.mdx",x,y,Gengetsu_CQ_RingSize*ratio,0,2.2)
+call Gengetsu_Core_Position(ring,x,y,z)
+call SetSpecialEffectOrientation(ring,angle*bj_RADTODEG,90.,0.)
+call SetSpecialEffectAlpha(ring,165)
+call Gengetsu_Core_ExpireLater(ring,1.,-1,0.)
+endif
+call SaveInteger(Gengetsu_Clone_Combat,k,42,tick+1)
+set ring=null
+endfunction
+function Gengetsu_CQ_Pay takes unit u,integer k returns boolean
+call SaveInteger(Gengetsu_Clone_Combat,k,27,LoadInteger(Gengetsu_Clone_Combat,k,27)+1)
+return true
+endfunction
+function Gengetsu_CQ_Enemy takes unit source,unit target returns boolean
+return Gengetsu_Core_Alive(target)and IsUnitEnemy(target,GetOwningPlayer(source))and not IsUnitType(target,UNIT_TYPE_STRUCTURE)and not IsUnitInvulnerable(target)
+endfunction
+function Gengetsu_CQ_StopProjectile takes timer t returns nothing
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+if e!=null then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+endif
+set e=LoadEffectHandle(Gengetsu_Clone_Combat,k,41)
+call Gengetsu_Core_EndEffect(e,1,.34)
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call PauseTimer(t)
+call Gengetsu_Clone_Close(t)
+set e=null
+endfunction
+function Gengetsu_CQ_FindHit takes unit source,real x,real y,real nx,real ny,real radius returns unit
+local group g=CreateGroup()
+local unit u=null
+local unit best=null
+local real dx=nx-x
+local real dy=ny-y
+local real len2=dx*dx+dy*dy
+local real q
+local real ux
+local real uy
+local real d2
+local real bestQ=2.
+local real projection
+local real perpendicular
+call GroupEnumUnitsInRange(g,(x+nx)*.5,(y+ny)*.5,radius+SquareRoot(len2)*.5,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Gengetsu_CQ_Enemy(source,u)then
+set ux=GetUnitX(u)-x
+set uy=GetUnitY(u)-y
+set q=0.
+if len2>.001 then
+set q=(ux*dx+uy*dy)/len2
+endif
+set q=RMaxBJ(0.,RMinBJ(1.,q))
+set d2=(ux-q*dx)*(ux-q*dx)+(uy-q*dy)*(uy-q*dy)
+if d2<=radius*radius then
+if len2>.001 then
+set projection=(ux*dx+uy*dy)/len2
+set perpendicular=(ux*dy-uy*dx)*(ux*dy-uy*dx)/len2
+set q=RMaxBJ(0.,projection-SquareRoot(RMaxBJ(0.,radius*radius-perpendicular)/len2))
+endif
+if q<bestQ then
+set best=u
+set bestQ=q
+elseif q==bestQ and GetHandleId(u)<GetHandleId(best)then
+set best=u
+endif
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set Gengetsu_Clone_ReturnUnit=best
+set best=null
+return Gengetsu_Clone_ReturnUnit
+endfunction
+function Gengetsu_CQ_ImpactEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect fx=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+if fx!=null then
+call SetSpecialEffectVisible(fx,false)
+call DestroyEffect(fx)
+endif
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call Gengetsu_Clone_Close(t)
+set fx=null
+set t=null
+endfunction
+function Gengetsu_CQ_Impact takes real x,real y,real radius returns nothing
+local string path
+if radius<=75.then
+set path="Q\\1bing_91_75.mdx"
+elseif radius<=100.then
+set path="Q\\1bing_91_100.mdx"
+elseif radius<=125.then
+set path="Q\\1bing_91_125.mdx"
+elseif radius<=150.then
+set path="Q\\1bing_91_150.mdx"
+elseif radius<=175.then
+set path="Q\\1bing_91_175.mdx"
+elseif radius<=200.then
+set path="Q\\1bing_91_200.mdx"
+elseif radius<=225.then
+set path="Q\\1bing_91_225.mdx"
+else
+set path="Q\\1bing_91_250.mdx"
+endif
+call Gengetsu_Core_Visual(path,0,x,y,0.,1.,3.02,0)
+endfunction
+function Gengetsu_CQ_ProjectileFinish takes timer t,real x,real y,boolean hit returns nothing
+local integer k=GetHandleId(t)
+local unit owner=LoadUnitHandle(Gengetsu_Clone_Combat,k,2)
+local real radius=LoadReal(Gengetsu_Clone_Combat,k,10)
+local effect fx=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+local timer cleanup=null
+local real flightScale=LoadReal(Gengetsu_Clone_Combat,k,12)
+call Gengetsu_CQ_Impact(x,y,radius)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect("zm(44).mdx",x,y,radius/240.,0,1.35),1.22,-1,0.)
+if not hit then
+call Gengetsu_CQ_StopProjectile(t)
+else
+call RemoveSavedHandle(Gengetsu_Clone_Combat,k,1)
+call Gengetsu_CQ_StopProjectile(t)
+if fx!=null then
+call SetSpecialEffectPositionWithZ(fx,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+set flightScale=Gengetsu_CQ_HitScale*flightScale
+call SetSpecialEffectAnimationByIndex(fx,2)
+call SetSpecialEffectAnimationOffsetPercent(fx,0.)
+call SetSpecialEffectScale(fx,flightScale)
+set cleanup=CreateTimer()
+call SaveEffectHandle(Gengetsu_Clone_Combat,GetHandleId(cleanup),1,fx)
+call Gengetsu_Clone_Track(owner,cleanup,7)
+call TSE_TimerStart(cleanup,.48,false,function Gengetsu_CQ_ImpactEnd)
+endif
+endif
+if hit then
+call Gengetsu_Clone_Play(owner,Gengetsu_CQ_SoundHit,x,y,Gengetsu_CQ_HitVolume,5)
+else
+call Gengetsu_Clone_Play(owner,Gengetsu_CQ_SoundDrop,x,y,Gengetsu_CQ_HitVolume,5)
+endif
+set owner=null
+set fx=null
+set cleanup=null
+endfunction
+function Gengetsu_CQ_ProjectileTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Clone_Combat,k,2)
+local real radius=LoadReal(Gengetsu_Clone_Combat,k,10)
+local real x=LoadReal(Gengetsu_Clone_Combat,k,5)
+local real y=LoadReal(Gengetsu_Clone_Combat,k,6)
+local real a=LoadReal(Gengetsu_Clone_Combat,k,7)
+local real remaining=LoadReal(Gengetsu_Clone_Combat,k,8)
+local real damage=LoadReal(Gengetsu_Clone_Combat,k,9)
+local real step=RMinBJ(Gengetsu_CQ_SingleSpeed*Gengetsu_CQ_Interval,remaining)
+local real nx=x+step*Cos(a)
+local real ny=y+step*Sin(a)
+local unit hit=null
+local rect bounds=bj_mapInitialPlayableArea
+local real rise=0.
+local real lead
+local real clip=1.
+if nx>GetRectMaxX(bounds)and nx>x then
+set clip=(GetRectMaxX(bounds)-x)/(nx-x)
+elseif nx<GetRectMinX(bounds)and nx<x then
+set clip=(GetRectMinX(bounds)-x)/(nx-x)
+endif
+if ny>GetRectMaxY(bounds)and ny>y then
+set clip=RMinBJ(clip,(GetRectMaxY(bounds)-y)/(ny-y))
+elseif ny<GetRectMinY(bounds)and ny<y then
+set clip=RMinBJ(clip,(GetRectMinY(bounds)-y)/(ny-y))
+endif
+if clip<1.and clip>=0.then
+set nx=RMaxBJ(GetRectMinX(bounds),RMinBJ(GetRectMaxX(bounds),x+(nx-x)*clip))
+set ny=RMaxBJ(GetRectMinY(bounds),RMinBJ(GetRectMaxY(bounds),y+(ny-y)*clip))
+set remaining=step
+endif
+if source==null or GetUnitTypeId(source)==0 then
+call Gengetsu_CQ_StopProjectile(t)
+elseif remaining<=0.or nx<GetRectMinX(bounds)or nx>GetRectMaxX(bounds)or ny<GetRectMinY(bounds)or ny>GetRectMaxY(bounds)then
+call Gengetsu_CQ_ProjectileFinish(t,x,y,false)
+else
+set rise=LoadReal(Gengetsu_Clone_Combat,k,13)*.70
+call SaveReal(Gengetsu_Clone_Combat,k,13,rise)
+set lead=LoadReal(Gengetsu_Clone_Combat,k,14)
+if lead>0.then
+set x=x-lead*Cos(a)
+set y=y-lead*Sin(a)
+call RemoveSavedReal(Gengetsu_Clone_Combat,k,14)
+endif
+call SetSpecialEffectPositionWithZ(e,nx,ny,GetAxisZEx(nx,ny,0,true,false)+85.+rise)
+call Gengetsu_CQ_Air(k,nx,ny,85.+rise,a)
+set hit=Gengetsu_CQ_FindHit(source,x,y,nx,ny,radius)
+if hit!=null then
+call Gengetsu_CQ_ProjectileFinish(t,GetUnitX(hit),GetUnitY(hit),true)
+elseif remaining-step<=.01 then
+call Gengetsu_CQ_ProjectileFinish(t,nx,ny,false)
+else
+call SaveReal(Gengetsu_Clone_Combat,k,5,nx)
+call SaveReal(Gengetsu_Clone_Combat,k,6,ny)
+call SaveReal(Gengetsu_Clone_Combat,k,8,remaining-step)
+endif
+endif
+set bounds=null
+set hit=null
+set source=null
+set e=null
+set t=null
+endfunction
+function Gengetsu_CQ_Drop takes unit u,integer k,integer phase returns nothing
+local integer tick=LoadInteger(Gengetsu_Clone_Combat,k,6)
+local real a=LoadReal(Gengetsu_Clone_Combat,k,4)
+local real size=GetUnitScale(u)
+local real scale=(Gengetsu_CQ_BulletScale*(RMinBJ(Gengetsu_CQ_MaxRadius,Gengetsu_CQ_BaseRadius+Gengetsu_CQ_RadiusStep*I2R(((LoadInteger(Gengetsu_Clone_Combat,k,27))))))/Gengetsu_CQ_BaseRadius)
+local integer hands=tick-Gengetsu_CQ_StrongAfter
+local real p
+local real front
+local real side
+local real z
+local real x
+local real y
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,k,28)
+if hands<0 or LoadBoolean(Gengetsu_Clone_Combat,k,22)then
+set p=RMaxBJ(0.,I2R(30-phase)/12.)
+set front=69.+4.*p
+set side=1.4-1.7*p
+set z=114.-2.*p
+elseif hands>=25 or LoadBoolean(Gengetsu_Clone_Combat,k,11)then
+set front=72.
+set side=0.
+set z=114.
+elseif hands<10 then
+set p=I2R(hands)/10.
+set p=p*p*(3.-2.*p)
+set front=69.-58.*p
+set side=1.4+6.6*p
+set z=114.+72.*p
+elseif hands<15 then
+set p=I2R(hands-10)/5.
+set front=11.
+set side=8.-11.*p
+set z=186.-27.*p
+elseif hands<20 then
+set p=I2R(hands-15)/5.
+set front=11.+55.*p
+set side=-3.+4.*p
+set z=159.-37.*p
+else
+set p=I2R(hands-20)/5.
+set front=66.+6.*p
+set side=1.-p
+set z=122.-8.*p
+endif
+set front=front*size+30.*scale
+set side=side*size
+set z=GetUnitFlyHeight(u)+z*size
+set x=GetUnitX(u)+front*Cos(a)-side*Sin(a)
+set y=GetUnitY(u)+front*Sin(a)+side*Cos(a)
+if e==null then
+set e=AddSpecialEffect(Gengetsu_CQ_Bullet,x,y)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_Clone_Combat,k,28,e)
+endif
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectScale(e,scale)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+z)
+call SaveReal(Gengetsu_Clone_Combat,k,29,front)
+call SaveReal(Gengetsu_Clone_Combat,k,30,side)
+call SaveReal(Gengetsu_Clone_Combat,k,31,z)
+set e=null
+endfunction
+function Gengetsu_CQ_Shoot takes unit source,integer castKey,real a,real damage returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local integer paid=LoadInteger(Gengetsu_Clone_Combat,castKey,27)
+local real radius=(RMinBJ(Gengetsu_CQ_MaxRadius,Gengetsu_CQ_BaseRadius+Gengetsu_CQ_RadiusStep*I2R((paid))))
+local real scale=(Gengetsu_CQ_BulletScale*(RMinBJ(Gengetsu_CQ_MaxRadius,Gengetsu_CQ_BaseRadius+Gengetsu_CQ_RadiusStep*I2R(((paid)))))/Gengetsu_CQ_BaseRadius)
+local real forward=LoadReal(Gengetsu_Clone_Combat,castKey,29)
+local real side=LoadReal(Gengetsu_Clone_Combat,castKey,30)
+local real z=LoadReal(Gengetsu_Clone_Combat,castKey,31)
+local real x=GetUnitX(source)+forward*Cos(a)-side*Sin(a)
+local real y=GetUnitY(source)+forward*Sin(a)+side*Cos(a)
+local real range=RMaxBJ(0.,Gengetsu_CQ_MinRange+Gengetsu_CQ_RangeStep*I2R(paid)-forward)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,castKey,28)
+call RemoveSavedHandle(Gengetsu_Clone_Combat,castKey,28)
+call SaveReal(Gengetsu_Clone_Combat,k,13,z-85.)
+call SaveReal(Gengetsu_Clone_Combat,k,14,forward)
+if e==null then
+set e=AddSpecialEffect(Gengetsu_CQ_Bullet,x,y)
+endif
+call SetSpecialEffectAnimationByIndex(e,3)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call SetSpecialEffectScale(e,scale)
+call Gengetsu_CQ_Trace(k,x,y,z,scale)
+call SaveReal(Gengetsu_Clone_Combat,k,12,scale)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+z)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Clone_Combat,k,1,e)
+call SaveUnitHandle(Gengetsu_Clone_Combat,k,2,source)
+call SaveReal(Gengetsu_Clone_Combat,k,5,x)
+call SaveReal(Gengetsu_Clone_Combat,k,6,y)
+call SaveReal(Gengetsu_Clone_Combat,k,7,a)
+call SaveReal(Gengetsu_Clone_Combat,k,8,range)
+call SaveReal(Gengetsu_Clone_Combat,k,9,damage)
+call SaveReal(Gengetsu_Clone_Combat,k,10,radius)
+call Gengetsu_Clone_Play(source,Gengetsu_CQ_SoundFire,x,y,Gengetsu_CQ_FireVolume,5)
+call Gengetsu_Clone_Track(source,t,1)
+call TSE_TimerStart(t,Gengetsu_CQ_Interval,true,function Gengetsu_CQ_ProjectileTick)
+set e=null
+set t=null
+endfunction
+function Gengetsu_CQ_EndCast takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+local effect drop=LoadEffectHandle(Gengetsu_Clone_Combat,k,28)
+call Gengetsu_CQ_WaterStop(k)
+if drop!=null then
+call SetSpecialEffectVisible(drop,false)
+call DestroyEffect(drop)
+set drop=null
+endif
+call RemoveSavedHandle(Gengetsu_Clone_Combat,-10,LoadInteger(Gengetsu_Clone_Combat,k,20))
+if u!=null and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)==t then
+call RemoveSavedHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+call SetUnitTimeScale(u,1.)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and not LoadBoolean(Gengetsu_Clone_Combat,k,33)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call TSE_DestroyTimer(t)
+set u=null
+set drop=null
+endfunction
+function Gengetsu_CQ_FireCharged takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+local real a=LoadReal(Gengetsu_Clone_Combat,k,4)
+local integer paid=LoadInteger(Gengetsu_Clone_Combat,k,27)
+local real damage=LoadReal(Gengetsu_Clone_Combat,k,5)*(1.+Gengetsu_CQ_DamageStep*I2R(paid))
+if not LoadBoolean(Gengetsu_Clone_Combat,k,11)and Gengetsu_Core_Alive(u)then
+call Gengetsu_CQ_WaterStop(k)
+call SaveBoolean(Gengetsu_Clone_Combat,k,11,true)
+if LoadBoolean(Gengetsu_Clone_Combat,k,22)then
+call Gengetsu_Clone_Play(u,Gengetsu_CQ_VoiceQuick,GetUnitX(u),GetUnitY(u),Gengetsu_CQ_VoiceVolume,0)
+else
+call Gengetsu_Clone_Play(u,Gengetsu_CQ_VoiceStrong,GetUnitX(u),GetUnitY(u),Gengetsu_CQ_VoiceVolume,0)
+endif
+call Gengetsu_CQ_Drop(u,k,30)
+call Gengetsu_CQ_Shoot(u,k,a,damage)
+endif
+set u=null
+endfunction
+function Gengetsu_CQ_StartAnim takes unit u,integer index returns nothing
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,index)
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_CQ_ConfirmAnim takes unit u,integer index,real phase returns nothing
+if GetUnitCurrentAnimationId(u)!=index then
+call Gengetsu_CQ_StartAnim(u,index)
+if GetUnitCurrentAnimationId(u)==index then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+endif
+if GetUnitTimeScale(u)<.99 or GetUnitTimeScale(u)>1.01 then
+call SetUnitTimeScale(u,1.)
+endif
+endfunction
+function Gengetsu_CQ_HoldAnim takes unit u,integer index,real phase returns nothing
+if GetUnitCurrentAnimationId(u)!=index then
+call Gengetsu_CQ_StartAnim(u,index)
+endif
+if GetUnitCurrentAnimationId(u)==index then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+call SetUnitTimeScale(u,Gengetsu_CQ_HoldSpeed)
+endfunction
+function Gengetsu_CQ_ReleaseStrongAnim takes unit u returns nothing
+if GetUnitCurrentAnimationId(u)!=Gengetsu_CQ_StrongAnim then
+call Gengetsu_CQ_StartAnim(u,Gengetsu_CQ_StrongAnim)
+endif
+if GetUnitCurrentAnimationId(u)==Gengetsu_CQ_StrongAnim then
+call SetUnitAnimationOffsetPercent(u,Gengetsu_CQ_StrongFireFrame)
+endif
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_CQ_BeginQuickRelease takes integer k,unit u returns nothing
+local integer tick=IMaxBJ(0,LoadInteger(Gengetsu_Clone_Combat,k,6))
+local integer phase=IMinBJ(tick,Gengetsu_CQ_QuickHoldTick)
+call SaveBoolean(Gengetsu_Clone_Combat,k,22,true)
+call SaveInteger(Gengetsu_Clone_Combat,k,23,phase)
+if GetUnitCurrentAnimationId(u)!=Gengetsu_CQ_QuickAnim then
+call Gengetsu_CQ_StartAnim(u,Gengetsu_CQ_QuickAnim)
+endif
+if GetUnitCurrentAnimationId(u)==Gengetsu_CQ_QuickAnim then
+call SetUnitAnimationOffsetPercent(u,I2R(phase)*Gengetsu_CQ_Interval/1.667)
+endif
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_CQ_EndQuickRelease takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+local unit ggx_v=LoadUnitHandle(Gengetsu_Clone_Combat,k,26)
+local real x=LoadReal(Gengetsu_Clone_Combat,k,24)
+local real y=LoadReal(Gengetsu_Clone_Combat,k,25)
+call Gengetsu_CQ_EndCast(t)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+if Gengetsu_Core_Alive(ggx_v)and ggx_v!=u then
+call IssueTargetOrder(u,"smart",ggx_v)
+else
+call IssuePointOrder(u,"move",x,y)
+endif
+endif
+set u=null
+set ggx_v=null
+endfunction
+function Gengetsu_CQ_CastTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+local integer tick=LoadInteger(Gengetsu_Clone_Combat,k,6)+1
+local integer ggx_n
+if not Gengetsu_Core_Alive(u)then
+call Gengetsu_CQ_EndCast(t)
+elseif IsUnitStunned(u)then
+call Gengetsu_CQ_EndCast(t)
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Clone_Combat,k,18),LoadReal(Gengetsu_Clone_Combat,k,19))>8.then
+call Gengetsu_CQ_EndCast(t)
+else
+call SaveInteger(Gengetsu_Clone_Combat,k,6,tick)
+if HaveSavedHandle(Gengetsu_Clone_Combat,k,40)and ModuloInteger(tick,275)==0 then
+call SetSpecialEffectAnimationByIndex(LoadEffectHandle(Gengetsu_Clone_Combat,k,40),1)
+call SetSpecialEffectAnimationOffsetPercent(LoadEffectHandle(Gengetsu_Clone_Combat,k,40),0.)
+endif
+if LoadBoolean(Gengetsu_Clone_Combat,k,22)then
+set ggx_n=LoadInteger(Gengetsu_Clone_Combat,k,23)+1
+call SaveInteger(Gengetsu_Clone_Combat,k,23,ggx_n)
+if ggx_n<Gengetsu_CQ_QuickEndTick then
+call Gengetsu_CQ_ConfirmAnim(u,Gengetsu_CQ_QuickAnim,I2R(ggx_n)*Gengetsu_CQ_Interval/1.667)
+endif
+if ggx_n>=Gengetsu_CQ_QuickFireTick and not LoadBoolean(Gengetsu_Clone_Combat,k,11)then
+call Gengetsu_CQ_FireCharged(k)
+elseif ggx_n>=18 and ggx_n<Gengetsu_CQ_QuickFireTick then
+call Gengetsu_CQ_Drop(u,k,ggx_n)
+endif
+if ggx_n>=Gengetsu_CQ_QuickEndTick then
+call Gengetsu_CQ_EndQuickRelease(t)
+endif
+elseif LoadBoolean(Gengetsu_Clone_Combat,k,11)then
+if tick>=LoadInteger(Gengetsu_Clone_Combat,k,32)then
+call Gengetsu_CQ_EndCast(t)
+endif
+else
+if tick<Gengetsu_CQ_QuickHoldTick then
+call Gengetsu_CQ_ConfirmAnim(u,Gengetsu_CQ_QuickAnim,I2R(tick)*Gengetsu_CQ_Interval/1.667)
+elseif tick<Gengetsu_CQ_StrongAfter then
+call Gengetsu_CQ_HoldAnim(u,Gengetsu_CQ_QuickAnim,Gengetsu_CQ_QuickHoldFrame)
+elseif tick==Gengetsu_CQ_StrongAfter then
+call Gengetsu_CQ_StartAnim(u,Gengetsu_CQ_StrongAnim)
+elseif tick<Gengetsu_CQ_StrongHoldTick then
+call Gengetsu_CQ_ConfirmAnim(u,Gengetsu_CQ_StrongAnim,I2R(tick-Gengetsu_CQ_StrongAfter)*Gengetsu_CQ_Interval/1.934)
+else
+call Gengetsu_CQ_HoldAnim(u,Gengetsu_CQ_StrongAnim,Gengetsu_CQ_StrongHoldFrame)
+endif
+if tick>=Gengetsu_CQ_StrongAfter and ModuloInteger(tick-Gengetsu_CQ_StrongAfter,Gengetsu_CQ_ChargeInterval)==0 then
+if not Gengetsu_CQ_Pay(u,k)then
+call Gengetsu_CQ_ReleaseStrongAnim(u)
+call Gengetsu_CQ_FireCharged(k)
+call SaveInteger(Gengetsu_Clone_Combat,k,32,tick+Gengetsu_CQ_StrongRecovery)
+endif
+endif
+if tick>=18 and not LoadBoolean(Gengetsu_Clone_Combat,k,11)then
+call Gengetsu_CQ_Drop(u,k,tick)
+endif
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_CQ_OnDamaged takes nothing returns nothing
+local unit u=GetEventDamageTarget()
+local unit src=GetEventDamageSource()
+local timer t=null
+if u!=null and src!=null and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
+set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
+if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
+call Gengetsu_CQ_EndCast(t)
+endif
+endif
+set t=null
+set src=null
+set u=null
+endfunction
+function Gengetsu_CQ_OnDeath takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
+if t!=null then
+call Gengetsu_CQ_EndCast(t)
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_CQ_OnAttack takes nothing returns nothing
+local unit u=GetAttacker()
+if u!=null and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)!=null then
+call UnitAttackCancel(u)
+endif
+set u=null
+endfunction
+function Gengetsu_CQ_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local unit target=GetSpellTargetUnit()
+local real tx=GetSpellTargetX()
+local real ty=GetSpellTargetY()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=GetUnitFacing(u)*bj_DEGTORAD
+local timer t=null
+local integer k
+if GetSpellAbilityId()=='GeM2' and Gengetsu_Core_Alive(u)and GetUnitTypeId(u)==Gengetsu_Core_Mirage and not IsUnitPaused(u)and not IsUnitStunned(u)and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)==null then
+if target!=null then
+set tx=GetUnitX(target)
+set ty=GetUnitY(target)
+endif
+if Gengetsu_Core_Distance(x,y,tx,ty)>.01 then
+set a=Atan2(ty-y,tx-x)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+set Gengetsu_CQ_Serial=Gengetsu_CQ_Serial+1
+call SaveInteger(Gengetsu_Clone_Combat,k,20,Gengetsu_CQ_Serial)
+call SaveTimerHandle(Gengetsu_Clone_Combat,-10,Gengetsu_CQ_Serial,t)
+call SaveTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100,t)
+call SaveUnitHandle(Gengetsu_Clone_Combat,k,1,u)
+call SaveReal(Gengetsu_Clone_Combat,k,4,a)
+call SaveReal(Gengetsu_Clone_Combat,k,5,0.*Gengetsu_CQ_DamageBase*(1.+I2R(GetUnitAbilityLevel(u,'GeM2'))))
+call SaveInteger(Gengetsu_Clone_Combat,k,6,0)
+call SaveReal(Gengetsu_Clone_Combat,k,18,x)
+call SaveReal(Gengetsu_Clone_Combat,k,19,y)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call Gengetsu_CQ_StartAnim(u,Gengetsu_CQ_QuickAnim)
+call Gengetsu_CQ_WaterStart(k,x,y)
+call TSE_TimerStart(t,Gengetsu_CQ_Interval,true,function Gengetsu_CQ_CastTick)
+endif
+set t=null
+set target=null
+set u=null
+endfunction
+function Gengetsu_CQ_Token takes string ggx_s,integer wanted returns string
+local integer i=0
+local integer part=0
+local integer begin=0
+local integer length=StringLength(ggx_s)
+loop
+exitwhen i>=length
+if SubString(ggx_s,i,i+1)==";"then
+if part==wanted then
+return SubString(ggx_s,begin,i)
+endif
+set part=part+1
+set begin=i+1
+endif
+set i=i+1
+endloop
+if part==wanted then
+return SubString(ggx_s,begin,length)
+endif
+return""
+endfunction
+function Gengetsu_CQ_Mouse takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local unit clicked=null
+local timer t=null
+local real x
+local real y
+local integer targetId=0
+if p==GetLocalPlayer()and GetTriggerPlayerMouseButton()==MOUSE_BUTTON_TYPE_RIGHT then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
+if t!=null then
+set x=GetMouseWorldX()
+set y=GetMouseWorldY()
+set clicked=GetUnitUnderCursor()
+if clicked!=null then
+set targetId=GetHandleId(clicked)
+set x=GetUnitX(clicked)
+set y=GetUnitY(clicked)
+endif
+call SendSyncData("CQ14",I2S(LoadInteger(Gengetsu_Clone_Combat,GetHandleId(t),20))+";"+R2S(x)+";"+R2S(y)+";"+I2S(targetId)+";0")
+endif
+endif
+endif
+set p=null
+set u=null
+set clicked=null
+set t=null
+endfunction
+function Gengetsu_CQ_StopKey takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local timer t=null
+if p==GetLocalPlayer()then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
+if t!=null then
+call SendSyncData("CQ14",I2S(LoadInteger(Gengetsu_Clone_Combat,GetHandleId(t),20))+";0;0;0;1")
+endif
+endif
+endif
+set p=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_CQ_ClickTarget takes integer targetId,real x,real y returns unit
+local group g
+local unit ggx_v=null
+if targetId==0 then
+return null
+endif
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,350.,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null or GetHandleId(ggx_v)==targetId
+call GroupRemoveUnit(g,ggx_v)
+endloop
+call DestroyGroup(g)
+set g=null
+if not Gengetsu_Core_Alive(ggx_v)then
+set ggx_v=null
+endif
+set Gengetsu_Clone_ReturnUnit=ggx_v
+set ggx_v=null
+return Gengetsu_Clone_ReturnUnit
+endfunction
+function Gengetsu_CQ_MouseSync takes nothing returns nothing
+local player p=GetTriggerSyncPlayer()
+local string data=GetTriggerSyncData()
+local integer serial=S2I(Gengetsu_CQ_Token(data,0))
+local timer t=LoadTimerHandle(Gengetsu_Clone_Combat,-10,serial)
+local integer k
+local unit u=null
+local unit ggx_v=null
+local real x=S2R(Gengetsu_CQ_Token(data,1))
+local real y=S2R(Gengetsu_CQ_Token(data,2))
+local boolean stop=Gengetsu_CQ_Token(data,4)=="1"
+if t!=null then
+set k=GetHandleId(t)
+set u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==p and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)==t then
+if IsUnitStunned(u)or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Clone_Combat,k,18),LoadReal(Gengetsu_Clone_Combat,k,19))>8.then
+call Gengetsu_CQ_EndCast(t)
+elseif stop then
+call Gengetsu_CQ_EndCast(t)
+call IssueImmediateOrder(u,"stop")
+elseif RectContainsCoords(bj_mapInitialPlayableArea,x,y)then
+set ggx_v=Gengetsu_CQ_ClickTarget(S2I(Gengetsu_CQ_Token(data,3)),x,y)
+if not LoadBoolean(Gengetsu_Clone_Combat,k,11)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+call SaveReal(Gengetsu_Clone_Combat,k,4,Atan2(y-GetUnitY(u),x-GetUnitX(u)))
+call SetUnitFacingInstant(u,LoadReal(Gengetsu_Clone_Combat,k,4)*bj_RADTODEG)
+endif
+if LoadBoolean(Gengetsu_Clone_Combat,k,22)or LoadInteger(Gengetsu_Clone_Combat,k,6)<Gengetsu_CQ_StrongAfter then
+call SaveReal(Gengetsu_Clone_Combat,k,24,x)
+call SaveReal(Gengetsu_Clone_Combat,k,25,y)
+call SaveUnitHandle(Gengetsu_Clone_Combat,k,26,ggx_v)
+if not LoadBoolean(Gengetsu_Clone_Combat,k,22)then
+call Gengetsu_CQ_BeginQuickRelease(k,u)
+endif
+else
+if not LoadBoolean(Gengetsu_Clone_Combat,k,11)then
+call SaveBoolean(Gengetsu_Clone_Combat,k,33,true)
+call Gengetsu_CQ_ReleaseStrongAnim(u)
+call Gengetsu_CQ_FireCharged(k)
+call Gengetsu_CQ_EndCast(t)
+else
+call Gengetsu_CQ_EndCast(t)
+endif
+if ggx_v!=null and ggx_v!=u then
+call IssueTargetOrder(u,"smart",ggx_v)
+else
+call IssuePointOrder(u,"move",x,y)
+endif
+endif
+endif
+endif
+endif
+set p=null
+set t=null
+set u=null
+set ggx_v=null
+endfunction
+function InitTrig_GengetsuCloneQ takes nothing returns nothing
+local trigger cast=CreateTrigger()
+local trigger mouse=CreateTrigger()
+local trigger syncTrig=CreateTrigger()
+local trigger stopkey=CreateTrigger()
+local trigger attacked=CreateTrigger()
+local trigger damaged=CreateTrigger()
+local trigger death=CreateTrigger()
+local integer i=0
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(cast,Player(i),EVENT_PLAYER_UNIT_SPELL_EFFECT,null)
+call TriggerRegisterPlayerEvent(mouse,Player(i),EVENT_PLAYER_MOUSE_DOWN)
+call TriggerRegisterPlayerSyncEvent(syncTrig,Player(i),"CQ14",false)
+call TriggerRegisterPlayerKeyEvent(stopkey,Player(i),OSKEY_S,0,true)
+call TriggerRegisterPlayerUnitEvent(attacked,Player(i),EVENT_PLAYER_UNIT_ATTACKED,null)
+call TriggerRegisterPlayerUnitEvent(damaged,Player(i),EVENT_PLAYER_UNIT_DAMAGED,null)
+call TriggerRegisterPlayerUnitEvent(death,Player(i),EVENT_PLAYER_UNIT_DEATH,null)
+set i=i+1
+endloop
+call TriggerAddAction(cast,function Gengetsu_CQ_Cast)
+call TriggerAddAction(mouse,function Gengetsu_CQ_Mouse)
+call TriggerAddAction(syncTrig,function Gengetsu_CQ_MouseSync)
+call TriggerAddAction(stopkey,function Gengetsu_CQ_StopKey)
+call TriggerAddAction(attacked,function Gengetsu_CQ_OnAttack)
+call TriggerAddAction(damaged,function Gengetsu_CQ_OnDamaged)
+call TriggerAddAction(death,function Gengetsu_CQ_OnDeath)
+set cast=null
+set mouse=null
+set syncTrig=null
+set stopkey=null
+set attacked=null
+set damaged=null
+set death=null
+endfunction
+function Gengetsu_CW_ClearEffect takes integer k,integer b returns nothing
+local effect e=LoadEffectHandle(Gengetsu_CW_Data,k,b)
+if e!=null then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call RemoveSavedHandle(Gengetsu_CW_Data,k,b)
+endif
+set e=null
+endfunction
+function Gengetsu_CW_Form takes integer k,integer i,integer b returns nothing
+local real x=LoadReal(Gengetsu_CW_Data,k,3)
+local real y=LoadReal(Gengetsu_CW_Data,k,4)
+local real angle=LoadReal(Gengetsu_CW_Data,k,7)+I2R(i)*2.39996323
+local real r=Gengetsu_CW_FormRadius*SquareRoot((I2R(i)+4.)/(I2R(Gengetsu_CW_BubbleCount)+3.))
+local real sx=x+r*Cos(angle)
+local real sy=y+r*Sin(angle)
+local real z=LoadReal(Gengetsu_CW_Data,k,8)+GetRandomReal(125.,275.)
+local real phase=angle+GetRandomReal(-.12,.12)
+local real spread=Gengetsu_CW_Area*SquareRoot((I2R(i)+GetRandomReal(.15,.95))/I2R(Gengetsu_CW_BubbleCount))
+local real tx=LoadReal(Gengetsu_CW_Data,k,5)+spread*Cos(phase)
+local real ty=LoadReal(Gengetsu_CW_Data,k,6)+spread*Sin(phase)
+local real dx
+local real dy
+local effect e
+set tx=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea)+1.,RMinBJ(tx,GetRectMaxX(bj_mapInitialPlayableArea)-1.))
+set ty=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea)+1.,RMinBJ(ty,GetRectMaxY(bj_mapInitialPlayableArea)-1.))
+set dx=tx-sx
+set dy=ty-sy
+set e=AddSpecialEffect(Gengetsu_CW_Bubble,sx,sy)
+call SetSpecialEffectScale(e,(Gengetsu_CW_BubbleScale*GetRandomReal(.34,.43)))
+call SetSpecialEffectPositionWithZ(e,sx,sy,LoadReal(Gengetsu_CW_Data,k,8)+32.)
+call SetSpecialEffectAnimationByIndex(e,1)
+call QueueSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_CW_Data,k,b,e)
+call SaveReal(Gengetsu_CW_Data,k,b+1,sx)
+call SaveReal(Gengetsu_CW_Data,k,b+2,sy)
+call SaveReal(Gengetsu_CW_Data,k,b+3,z)
+call SaveReal(Gengetsu_CW_Data,k,b+4,tx)
+call SaveReal(Gengetsu_CW_Data,k,b+5,ty)
+call SaveReal(Gengetsu_CW_Data,k,b+6,GetAxisZEx(tx,ty,0,true,false))
+call SaveReal(Gengetsu_CW_Data,k,b+7,GetRandomReal(145.,390.))
+call SaveInteger(Gengetsu_CW_Data,k,b+8,IMaxBJ(23,R2I(SquareRoot(dx*dx+dy*dy)/Gengetsu_CW_FlightStep+.5)))
+set e=null
+endfunction
+function Gengetsu_CW_Rise takes integer k,integer b,integer age returns nothing
+local effect e=LoadEffectHandle(Gengetsu_CW_Data,k,b)
+local real t=RMinBJ(1.,I2R(age)/26.)
+local real low=LoadReal(Gengetsu_CW_Data,k,8)+32.
+local real z=low+(LoadReal(Gengetsu_CW_Data,k,b+3)-low)*t*t*(3.-2.*t)
+if age==24 and GetSpecialEffectCurrentAnimationId(e)!=0 then
+call SetSpecialEffectAnimationByIndex(e,0)
+endif
+call SetSpecialEffectPositionWithZ(e,LoadReal(Gengetsu_CW_Data,k,b+1),LoadReal(Gengetsu_CW_Data,k,b+2),z)
+set e=null
+endfunction
+function Gengetsu_CW_Move takes integer k,integer b,integer age returns nothing
+local effect e=LoadEffectHandle(Gengetsu_CW_Data,k,b)
+local integer duration=LoadInteger(Gengetsu_CW_Data,k,b+8)
+local real t=I2R(age)/I2R(duration)
+local real q=1.-t
+local real x=q*LoadReal(Gengetsu_CW_Data,k,b+1)+t*LoadReal(Gengetsu_CW_Data,k,b+4)
+local real y=q*LoadReal(Gengetsu_CW_Data,k,b+2)+t*LoadReal(Gengetsu_CW_Data,k,b+5)
+local real z=q*LoadReal(Gengetsu_CW_Data,k,b+3)+t*LoadReal(Gengetsu_CW_Data,k,b+6)+4.*t*q*LoadReal(Gengetsu_CW_Data,k,b+7)
+local real ground=GetAxisZEx(x,y,0,true,false)
+if age>=duration or z<=ground then
+call SaveInteger(Gengetsu_CW_Data,k,b+9,age+1)
+call SaveReal(Gengetsu_CW_Data,k,b+4,x)
+call SaveReal(Gengetsu_CW_Data,k,b+5,y)
+call SaveReal(Gengetsu_CW_Data,k,b+6,ground)
+call SetSpecialEffectPositionWithZ(e,x,y,ground)
+call SetSpecialEffectAnimationByIndex(e,2)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call Gengetsu_Clone_Play(LoadUnitHandle(Gengetsu_CW_Data,k,1),Gengetsu_Core_ImpactSound,x,y,32,5)
+else
+call SetSpecialEffectPositionWithZ(e,x,y,z)
+endif
+set e=null
+endfunction
+function Gengetsu_CW_After takes integer k,integer b,integer elapsed returns nothing
+local real x
+local real y
+local effect e
+if elapsed==2 then
+set x=LoadReal(Gengetsu_CW_Data,k,b+4)
+set y=LoadReal(Gengetsu_CW_Data,k,b+5)
+set e=AddSpecialEffect(Gengetsu_Core_Splash,x,y)
+call SetSpecialEffectPositionWithZ(e,x,y,LoadReal(Gengetsu_CW_Data,k,b+6))
+call SetSpecialEffectScale(e,Gengetsu_CW_SplashScale)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_CW_Data,k,b+10,e)
+set e=null
+elseif elapsed==25 then
+call Gengetsu_CW_ClearEffect(k,b)
+elseif elapsed==Gengetsu_CW_SplashEnd then
+call Gengetsu_CW_ClearEffect(k,b+10)
+call SaveInteger(Gengetsu_CW_Data,k,10,LoadInteger(Gengetsu_CW_Data,k,10)+1)
+endif
+endfunction
+function Gengetsu_CW_FreeHero takes unit u,integer k returns nothing
+if LoadInteger(Gengetsu_CW_Data,GetHandleId(u),0)==k then
+call RemoveSavedInteger(Gengetsu_CW_Data,GetHandleId(u),0)
+if GetUnitTypeId(u)!=0 then
+call SetUnitTimeScale(u,1.)
+call MapPauseUnit(u,false)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+endfunction
+function Gengetsu_CW_StopLoop takes integer k returns nothing
+local sound ggx_s=LoadSoundHandle(Gengetsu_CW_Data,k,12)
+if ggx_s!=null then
+call RemoveSavedHandle(Gengetsu_CW_Data,k,12)
+call StopSound(ggx_s,true,false)
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_CW_StartLoop takes integer k,real x,real y returns nothing
+local sound ggx_s=CreateSound(Gengetsu_CW_FormLoop,true,true,false,10,10,"DefaultEAXON")
+if ggx_s!=null then
+call SetSoundChannel(ggx_s,5)
+call SetSoundVolume(ggx_s,120)
+call SetSoundDistances(ggx_s,600.,5000.)
+call SetSoundDistanceCutoff(ggx_s,5000.)
+call SetSoundPosition(ggx_s,x,y,GetAxisZEx(x,y,0,true,false)+50.)
+call SaveSoundHandle(Gengetsu_CW_Data,k,12,ggx_s)
+call StartSound(ggx_s)
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_CW_Tick takes nothing returns nothing
+local timer clock=GetExpiredTimer()
+local integer k=GetHandleId(clock)
+local integer tick=LoadInteger(Gengetsu_CW_Data,k,2)+1
+local unit u=LoadUnitHandle(Gengetsu_CW_Data,k,1)
+local integer i=0
+local integer b
+local integer age
+local integer landed
+local integer anim=Gengetsu_CW_FormAnim
+local real phase=I2R(tick)*Gengetsu_CW_Interval/3.433
+local boolean cancel=false
+call SaveInteger(Gengetsu_CW_Data,k,2,tick)
+if tick<=Gengetsu_CW_ReleaseTick and LoadInteger(Gengetsu_CW_Data,GetHandleId(u),0)==k then
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or not IsUnitPaused(u)then
+set cancel=tick<=Gengetsu_CW_LaunchTick
+call Gengetsu_CW_FreeHero(u,k)
+elseif tick==Gengetsu_CW_ReleaseTick then
+call Gengetsu_CW_FreeHero(u,k)
+else
+if tick>=Gengetsu_CW_SwitchTick then
+set anim=Gengetsu_CW_LaunchAnim
+set phase=I2R(tick-Gengetsu_CW_SwitchTick)*Gengetsu_CW_Interval/1.4
+endif
+if tick==Gengetsu_CW_SwitchTick or GetUnitCurrentAnimationId(u)!=anim then
+call SetUnitAnimationByIndex(u,anim)
+call SetUnitTimeScale(u,1.)
+if GetUnitCurrentAnimationId(u)==anim then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+endif
+endif
+endif
+if cancel or tick==Gengetsu_CW_LaunchTick then
+call Gengetsu_CW_StopLoop(k)
+endif
+if tick==Gengetsu_CW_LaunchTick and not cancel then
+call Gengetsu_Clone_Play(u,Gengetsu_CW_LaunchVoice,LoadReal(Gengetsu_CW_Data,k,3),LoadReal(Gengetsu_CW_Data,k,4),127,0)
+endif
+loop
+exitwhen i>=Gengetsu_CW_BubbleCount
+set b=32+i*16
+set age=tick-(1+i*Gengetsu_CW_SwitchTick/Gengetsu_CW_BubbleCount)
+if cancel then
+call Gengetsu_CW_ClearEffect(k,b)
+elseif age==0 then
+call Gengetsu_CW_Form(k,i,b)
+elseif age>0 and tick<Gengetsu_CW_LaunchTick then
+call Gengetsu_CW_Rise(k,b,age)
+elseif tick>=Gengetsu_CW_LaunchTick then
+set landed=LoadInteger(Gengetsu_CW_Data,k,b+9)
+if landed==0 then
+call Gengetsu_CW_Move(k,b,tick-Gengetsu_CW_LaunchTick)
+elseif tick-Gengetsu_CW_LaunchTick-landed<Gengetsu_CW_SplashEnd then
+call Gengetsu_CW_After(k,b,tick-Gengetsu_CW_LaunchTick-landed+1)
+endif
+endif
+set i=i+1
+endloop
+if cancel or tick==Gengetsu_CW_LaunchTick then
+call Gengetsu_CW_ClearEffect(k,11)
+endif
+if cancel or LoadInteger(Gengetsu_CW_Data,k,10)==Gengetsu_CW_BubbleCount then
+call PauseTimer(clock)
+call FlushChildHashtable(Gengetsu_CW_Data,k)
+call Gengetsu_Clone_Close(clock)
+endif
+set clock=null
+set u=null
+endfunction
+function Gengetsu_CW_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer clock
+local effect pool=null
+local integer k
+local real x
+local real y
+local real tx
+local real ty
+local real angle
+if GetUnitTypeId(u)==Gengetsu_Core_Mirage and GetSpellAbilityId()=='GeM3' and Gengetsu_Core_Alive(u)and not IsUnitPaused(u)and not IsUnitStunned(u)and LoadInteger(Gengetsu_CW_Data,GetHandleId(u),0)==0 then
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+set tx=GetSpellTargetX()
+set ty=GetSpellTargetY()
+set angle=Atan2(ty-y,tx-x)
+set clock=CreateTimer()
+set k=GetHandleId(clock)
+call SaveInteger(Gengetsu_CW_Data,GetHandleId(u),0,k)
+call SaveUnitHandle(Gengetsu_CW_Data,k,1,u)
+set pool=AddSpecialEffect(Gengetsu_Core_FormationPool,x,y)
+call SetSpecialEffectPositionWithZ(pool,x,y,GetAxisZEx(x,y,0,true,false)+2.)
+call SetSpecialEffectScale(pool,Gengetsu_CW_PoolScale)
+call SetSpecialEffectAnimationByIndex(pool,0)
+call SaveEffectHandle(Gengetsu_CW_Data,k,11,pool)
+set pool=null
+call SaveReal(Gengetsu_CW_Data,k,3,x)
+call SaveReal(Gengetsu_CW_Data,k,4,y)
+call SaveReal(Gengetsu_CW_Data,k,5,tx)
+call SaveReal(Gengetsu_CW_Data,k,6,ty)
+call SaveReal(Gengetsu_CW_Data,k,7,angle+GetRandomReal(0.,6.2831853))
+call SaveReal(Gengetsu_CW_Data,k,8,GetAxisZEx(x,y,0,true,false)+GetUnitFlyHeight(u))
+call SaveReal(Gengetsu_CW_Data,k,9,(Gengetsu_CW_DamageBase+Gengetsu_CW_DamagePerLevel*I2R(GetUnitAbilityLevel(u,'GeM3')))*0.)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitFacingInstant(u,angle*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,Gengetsu_CW_FormAnim)
+call Gengetsu_CW_StartLoop(k,x,y)
+call Gengetsu_Clone_Play(u,Gengetsu_CW_CastVoice,x,y,127,0)
+call Gengetsu_Clone_Track(u,clock,3)
+call TSE_TimerStart(clock,Gengetsu_CW_Interval,true,function Gengetsu_CW_Tick)
+endif
+set clock=null
+set u=null
+endfunction
+function InitTrig_GengetsuCloneW takes nothing returns nothing
+local trigger cast=CreateTrigger()
+local integer i=0
+set Gengetsu_CW_Data=InitHashtable()
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(cast,Player(i),EVENT_PLAYER_UNIT_SPELL_EFFECT,null)
+set i=i+1
+endloop
+call TriggerAddAction(cast,function Gengetsu_CW_Cast)
+set cast=null
+endfunction
+function Gengetsu_CR_WaterSound takes integer k,real x,real y returns nothing
+if Gengetsu_CR_WaterCue!=""then
+call Gengetsu_Clone_Play(LoadUnitHandle(Gengetsu_Clone_Water,k,0),Gengetsu_CR_WaterCue,x,y,92,5)
+endif
+endfunction
+function Gengetsu_CR_Sequence takes effect e,integer index,real rate returns nothing
+call SetSpecialEffectAnimationByIndex(e,index)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call SetSpecialEffectTimeScale(e,rate)
+endfunction
+function Gengetsu_CR_SoundStart takes integer k,real x,real y returns nothing
+local sound snd=CreateSound(Gengetsu_Core_Roar,true,true,false,10,10,"DefaultEAXON")
+if snd!=null then
+call SetSoundChannel(snd,5)
+call SetSoundVolume(snd,94)
+call SetSoundDistances(snd,600.,5000.)
+call SetSoundDistanceCutoff(snd,5000.)
+call SetSoundPosition(snd,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call SaveSoundHandle(Gengetsu_Clone_Water,k,81,snd)
+call StartSound(snd)
+endif
+set snd=null
+endfunction
+function Gengetsu_CR_Waves takes real x,real y,real angle returns nothing
+local integer i=0
+local effect e
+local real r=Gengetsu_CR_RingScale
+loop
+exitwhen i>=3
+set e=Gengetsu_Core_Effect(Gengetsu_CR_MistRing,x,y,r,0,.95)
+call Gengetsu_Core_Position(e,x,y,4.+118.*I2R(i))
+call SetSpecialEffectFacing(e,angle+I2R(i)*112.)
+call SetSpecialEffectAlpha(e,195-i*36)
+call Gengetsu_Core_ExpireLater(e,1.68,-1,0.)
+set r=r*.74
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_CR_Column takes integer k,real x,real y returns nothing
+local integer i=0
+local effect e
+loop
+exitwhen i>=4
+set e=Gengetsu_Core_Effect(Gengetsu_CR_Water,x,y,Gengetsu_CR_WaterScale-.11*I2R(i),0,.90)
+call Gengetsu_Core_Position(e,x,y,24.+96.*I2R(i))
+call SetSpecialEffectFacing(e,91.*I2R(i))
+call SetSpecialEffectAlpha(e,190-20*i)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,20+i,e)
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_CR_UpdateColumn takes integer k,boolean finish returns nothing
+local integer i=0
+local effect e
+loop
+exitwhen i>=4
+set e=LoadEffectHandle(Gengetsu_Clone_Water,k,20+i)
+if finish then
+call Gengetsu_Core_EndEffect(e,1,1.55)
+else
+call SetSpecialEffectAnimationByIndex(e,0)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+endif
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_CR_Vortex takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer tick=LoadInteger(Gengetsu_Clone_Water,k,10)+1
+local real x=LoadReal(Gengetsu_Clone_Water,k,3)
+local real y=LoadReal(Gengetsu_Clone_Water,k,4)
+local effect e
+call SaveInteger(Gengetsu_Clone_Water,k,10,tick)
+if tick==Gengetsu_CR_DiveTicks then
+set e=Gengetsu_Core_Effect(Gengetsu_CR_Tornado,x,y,1.,0,1.)
+call SetSpecialEffectMatrixScale(e,Gengetsu_CR_VortexScale,Gengetsu_CR_VortexScale,Gengetsu_CR_VortexHeight)
+call SetSpecialEffectVertexColour(e,112,195,255,190)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,13,e)
+call Gengetsu_CR_Column(k,x,y)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_CR_Foam,((x)*1.0),((y)*1.0),((.56)*1.0),0,1.),.54,1,1.55)
+set e=null
+endif
+if tick==48 then
+call SetSpecialEffectAnimationByIndex(LoadEffectHandle(Gengetsu_Clone_Water,k,14),2)
+endif
+if tick==40 or tick==80 then
+call Gengetsu_CR_UpdateColumn(k,false)
+call Gengetsu_CR_Waves(x,y,I2R(tick)*3.)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_CR_Foam,((x)*1.0),((y)*1.0),((.38)*1.0),0,1.),.54,1,1.55)
+endif
+if tick>=Gengetsu_CR_DurationTicks then
+call Gengetsu_Clone_StopVortex(k)
+call Gengetsu_CR_UpdateColumn(k,true)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,13),1,1.05)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,14),0,.91)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_CR_Wind,x,y,.39,0,1.),2.03,-1,0.)
+call DestroyGroup(LoadGroupHandle(Gengetsu_Clone_Water,k,9))
+call Gengetsu_Clone_CloseWaterTimer(t)
+endif
+set t=null
+endfunction
+function Gengetsu_CR_Impact takes timer t returns nothing
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Clone_Water,k,3)
+local real y=LoadReal(Gengetsu_Clone_Water,k,4)
+local real a=LoadReal(Gengetsu_Clone_Water,k,5)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Water,k,8)
+call Gengetsu_Core_Position(e,x,y,0.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call Gengetsu_CR_Sequence(e,4,3./(Gengetsu_CR_Interval*I2R(Gengetsu_CR_DiveTicks)))
+call Gengetsu_Core_ExpireLater(e,.49,-1,0.)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,19),1,.88)
+call Gengetsu_CR_WaterSound(k,x,y)
+call Gengetsu_Clone_Play(LoadUnitHandle(Gengetsu_Clone_Water,k,0),Gengetsu_Core_ImpactSound,x,y,120,5)
+call Gengetsu_CR_SoundStart(k,x,y)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_Core_Splash,x,y,.75,0,1.),3.03,-1,0.)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_CR_Foam,x,y,.78,0,1.),1.,1,1.55)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_Core_Pool,x,y,.53,0,1.),3.04,-1,0.)
+call Gengetsu_CR_Waves(x,y,0.)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,14,Gengetsu_Core_Effect(Gengetsu_CR_Spray,x,y,1.,1,1.))
+call SaveGroupHandle(Gengetsu_Clone_Water,k,9,CreateGroup())
+call SaveInteger(Gengetsu_Clone_Water,k,10,0)
+call TSE_TimerStart(t,Gengetsu_CR_Interval,true,function Gengetsu_CR_Vortex)
+set e=null
+endfunction
+function Gengetsu_CR_Advance takes integer k,integer ggx_n returns nothing
+local real p=I2R(ggx_n*20-1033)/967.
+local real angle=LoadReal(Gengetsu_Clone_Water,k,5)
+local real distance=LoadReal(Gengetsu_Clone_Water,k,6)
+local real size=LoadReal(Gengetsu_Clone_Water,k,18)
+local real x
+local real y
+local effect e=LoadEffectHandle(Gengetsu_Clone_Water,k,8)
+local effect wake=LoadEffectHandle(Gengetsu_Clone_Water,k,19)
+set x=LoadReal(Gengetsu_Clone_Water,k,1)+distance*p*Cos(angle)
+set y=LoadReal(Gengetsu_Clone_Water,k,2)+distance*p*Sin(angle)
+call Gengetsu_Core_Position(e,x,y,0.)
+if p>=.50 and wake==null then
+set wake=Gengetsu_Core_Effect(Gengetsu_CR_Wake,x,y,size,0,1.)
+call SetSpecialEffectFacing(wake,angle*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,19,wake)
+endif
+if wake!=null then
+call Gengetsu_Core_Position(wake,x-55.*size*Cos(angle),y-55.*size*Sin(angle),90.*size)
+endif
+set wake=null
+set e=null
+endfunction
+function Gengetsu_CR_Dry takes integer k returns nothing
+local integer id=GetHandleId(LoadUnitHandle(Gengetsu_Clone_Water,k,0))
+local integer i=61
+if LoadInteger(Gengetsu_Clone_Water,id,82)==k then
+call RemoveSavedInteger(Gengetsu_Clone_Water,id,82)
+endif
+loop
+exitwhen i>63
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,i))
+call RemoveSavedHandle(Gengetsu_Clone_Water,k,i)
+set i=i+1
+endloop
+endfunction
+function Gengetsu_CR_OnDeath takes nothing returns nothing
+local integer k=LoadInteger(Gengetsu_Clone_Water,GetHandleId(GetTriggerUnit()),82)
+if k!=0 then
+call Gengetsu_CR_Dry(k)
+endif
+endfunction
+function Gengetsu_CR_Flight takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer ggx_n=LoadInteger(Gengetsu_Clone_Water,k,25)+1
+local unit u=LoadUnitHandle(Gengetsu_Clone_Water,k,0)
+local boolean cancelled=false
+call SaveInteger(Gengetsu_Clone_Water,k,25,ggx_n)
+if ggx_n==10 then
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)then
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,8))
+call Gengetsu_CR_Dry(k)
+call Gengetsu_Clone_CloseWaterTimer(t)
+set cancelled=true
+endif
+call RemoveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),80)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+if not cancelled then
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+if not cancelled then
+if ggx_n*20>=2000 then
+call Gengetsu_CR_Impact(t)
+elseif ggx_n*20>1033 then
+if(ggx_n-1)*20<=1033 then
+call Gengetsu_CR_Dry(k)
+endif
+call Gengetsu_CR_Advance(k,ggx_n)
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_CR_Pose takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Water,k,0)
+local integer ggx_n=LoadInteger(Gengetsu_Clone_Water,k,1)+1
+if LoadTimerHandle(Gengetsu_Clone_Water,GetHandleId(u),80)!=t or not Gengetsu_Core_Alive(u)or not IsUnitPaused(u)or IsUnitStunned(u)or HaveSavedHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)or ggx_n>=59 then
+if LoadTimerHandle(Gengetsu_Clone_Water,GetHandleId(u),80)==t then
+call RemoveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),80)
+endif
+call Gengetsu_Clone_CloseWaterTimer(t)
+else
+call SaveInteger(Gengetsu_Clone_Water,k,1,ggx_n)
+if ggx_n<=33 then
+if ggx_n==1 or GetUnitCurrentAnimationId(u)!=11 then
+call SetUnitAnimationByIndex(u,11)
+call SetUnitAnimationOffsetPercent(u,I2R(ggx_n)*.02/.667)
+endif
+elseif GetUnitCurrentAnimationId(u)!=0 then
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_CR_Charge takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer phase=LoadInteger(Gengetsu_Clone_Water,k,16)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Water,k,0)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Water,k,8)
+if phase==0 and(not Gengetsu_Core_Alive(u)or IsUnitStunned(u))then
+call RemoveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),80)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_Core_HideEffect(e)
+call Gengetsu_CR_Dry(k)
+call Gengetsu_Clone_CloseWaterTimer(t)
+elseif phase==0 then
+call SaveInteger(Gengetsu_Clone_Water,k,16,1)
+call TSE_TimerStart(t,.10,false,function Gengetsu_CR_Charge)
+elseif phase==1 then
+call Gengetsu_CR_Sequence(e,1,1.)
+call SaveInteger(Gengetsu_Clone_Water,k,16,2)
+call TSE_TimerStart(t,.10,false,function Gengetsu_CR_Charge)
+else
+call SaveInteger(Gengetsu_Clone_Water,k,25,0)
+call Gengetsu_CR_Sequence(e,2,1.)
+call TSE_TimerStart(t,.02,true,function Gengetsu_CR_Flight)
+endif
+set e=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_CR_Birth takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Water,k,0)
+local real x=LoadReal(Gengetsu_Clone_Water,k,1)
+local real y=LoadReal(Gengetsu_Clone_Water,k,2)
+local real a=LoadReal(Gengetsu_Clone_Water,k,5)
+local real distance=LoadReal(Gengetsu_Clone_Water,k,6)
+local real size=Gengetsu_CR_DragonScale*(.5+.5*RMinBJ(1.,distance/850.))
+local effect e
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)then
+call RemoveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),80)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_CR_Dry(k)
+call Gengetsu_Clone_CloseWaterTimer(t)
+set u=null
+set t=null
+set u=null
+set t=null
+return
+endif
+set u=null
+call SaveInteger(Gengetsu_Clone_Water,k,16,0)
+call SaveReal(Gengetsu_Clone_Water,k,18,size)
+call Gengetsu_CR_WaterSound(k,x,y)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,63,Gengetsu_Core_Effect(Gengetsu_CR_Foam,x,y,Gengetsu_CR_FoamScale*size,0,.56))
+set e=Gengetsu_Core_Effect(Gengetsu_CR_Dragon,x,y,size,0,.567/.50)
+call Gengetsu_Core_Position(e,x,y,0.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,8,e)
+call TSE_TimerStart(t,.40,false,function Gengetsu_CR_Charge)
+set e=null
+set t=null
+endfunction
+function Gengetsu_CR_Surface takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Water,k,0)
+local real x=LoadReal(Gengetsu_Clone_Water,k,1)
+local real y=LoadReal(Gengetsu_Clone_Water,k,2)
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)then
+call RemoveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),80)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_CR_Dry(k)
+call Gengetsu_Clone_CloseWaterTimer(t)
+set u=null
+set t=null
+set u=null
+set t=null
+return
+endif
+set u=null
+call SaveEffectHandle(Gengetsu_Clone_Water,k,62,Gengetsu_Core_Effect(Gengetsu_Core_FormationPool,x,y,Gengetsu_CR_PoolScale,0,2.))
+call TSE_TimerStart(t,Gengetsu_CR_BirthDelay,false,function Gengetsu_CR_Birth)
+set t=null
+endfunction
+function Gengetsu_CR_Walkable takes item probe,real x,real y returns boolean
+if IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)or IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)then
+return false
+endif
+call SetItemPosition(probe,x,y)
+return Gengetsu_Core_Distance(GetItemX(probe),GetItemY(probe),x,y)<10.
+endfunction
+function Gengetsu_CR_Clear takes item probe,real x,real y returns boolean
+if x<=GetRectMinX(bj_mapInitialPlayableArea)+40.or x>=GetRectMaxX(bj_mapInitialPlayableArea)-40.or y<=GetRectMinY(bj_mapInitialPlayableArea)+40.or y>=GetRectMaxY(bj_mapInitialPlayableArea)-40.then
+return false
+endif
+return Gengetsu_CR_Walkable(probe,x,y)and Gengetsu_CR_Walkable(probe,x+40.,y)and Gengetsu_CR_Walkable(probe,x-40.,y)and Gengetsu_CR_Walkable(probe,x,y+40.)and Gengetsu_CR_Walkable(probe,x,y-40.)
+endfunction
+function Gengetsu_CR_Place takes unit u,real angle,real delta returns nothing
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real dx=Cos(angle)
+local real dy=Sin(angle)
+local real done=0.
+local real next
+local item probe=null
+if delta<0.then
+set delta=-delta
+set dx=-dx
+set dy=-dy
+endif
+if delta>=Gengetsu_CR_MinBlinkDistance then
+set probe=CreateItem(0x63697269,x,y)
+if probe!=null then
+loop
+exitwhen done>=delta
+set next=RMinBJ(delta,done+16.)
+if done<Gengetsu_CR_MinBlinkDistance then
+set next=RMinBJ(next,Gengetsu_CR_MinBlinkDistance)
+endif
+exitwhen not Gengetsu_CR_Clear(probe,x+next*dx,y+next*dy)
+set done=next
+endloop
+call RemoveItem(probe)
+set probe=null
+if done>=Gengetsu_CR_MinBlinkDistance then
+call SetUnitX(u,x+done*dx)
+call SetUnitY(u,y+done*dy)
+endif
+endif
+endif
+set probe=null
+endfunction
+function Gengetsu_CR_Start takes unit u,real tx,real ty returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=Atan2(ty-y,tx-x)
+local real originX=x
+local real originY=y
+local timer pose=CreateTimer()
+local real distance=Gengetsu_Core_Distance(x,y,tx,ty)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+if distance<.01 then
+set a=GetUnitFacing(u)*bj_DEGTORAD
+endif
+call Gengetsu_CR_Place(u,a,distance-1500.)
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+if Gengetsu_Core_Distance(originX,originY,x,y)>=Gengetsu_CR_MinBlinkDistance then
+call Gengetsu_Core_Visual("BlackBlink.mdx",0,originX,originY,0.,1.,1.06,0)
+call Gengetsu_Core_Visual("BlackBlink.mdx",0,x,y,0.,1.,1.06,0)
+endif
+if Gengetsu_Core_Distance(x,y,tx,ty)>.01 then
+set a=Atan2(ty-y,tx-x)
+endif
+set Gengetsu_Clone_CheckUnit=u
+if TriggerEvaluate(Gengetsu_Clone_Check)then
+set Gengetsu_Clone_CheckUnit=null
+call TSE_DestroyTimer(pose)
+call TSE_DestroyTimer(t)
+set pose=null
+set t=null
+set pose=null
+set t=null
+return
+endif
+set Gengetsu_Clone_CheckUnit=null
+call Gengetsu_Clone_Track(u,t,4)
+call Gengetsu_Clone_Track(u,pose,5)
+call SaveUnitHandle(Gengetsu_Clone_Water,k,0,u)
+call SaveReal(Gengetsu_Clone_Water,k,1,x)
+call SaveReal(Gengetsu_Clone_Water,k,2,y)
+call SaveReal(Gengetsu_Clone_Water,k,3,tx)
+call SaveReal(Gengetsu_Clone_Water,k,4,ty)
+call SaveReal(Gengetsu_Clone_Water,k,5,a)
+call SaveReal(Gengetsu_Clone_Water,k,6,Gengetsu_Core_Distance(x,y,tx,ty))
+call SaveReal(Gengetsu_Clone_Water,k,7,(Gengetsu_CR_InitialFactor+Gengetsu_CR_LevelFactor*I2R(GetUnitAbilityLevel(u,'GeM4')))*0.)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,11)
+call SaveTimerHandle(Gengetsu_Clone_Water,GetHandleId(u),80,pose)
+call SaveUnitHandle(Gengetsu_Clone_Water,GetHandleId(pose),0,u)
+call TSE_TimerStart(pose,.02,true,function Gengetsu_CR_Pose)
+set pose=null
+call SaveInteger(Gengetsu_Clone_Water,GetHandleId(u),82,k)
+call SaveEffectHandle(Gengetsu_Clone_Water,k,61,Gengetsu_Core_Effect(Gengetsu_CR_Ring,x,y,Gengetsu_CR_WhirlpoolScale,1,2.))
+call Gengetsu_Clone_Signs(u,Gengetsu_CR_Voice,x,y)
+call TSE_TimerStart(t,Gengetsu_CR_SurfaceDelay,false,function Gengetsu_CR_Surface)
+set t=null
+endfunction
+function Gengetsu_CR_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+if GetSpellAbilityId()=='GeM4' and GetUnitTypeId(u)==Gengetsu_Core_Mirage and Gengetsu_Core_Alive(u)then
+if LoadTimerHandle(Gengetsu_Clone_Water,GetHandleId(u),60)==null and not HaveSavedHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)then
+call Gengetsu_CR_Start(u,GetSpellTargetX(),GetSpellTargetY())
+endif
+endif
+set u=null
+endfunction
+function InitTrig_GengetsuCloneR takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_CR_OnDeath)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_CR_Cast)
+endfunction
+function Gengetsu_CG_Land takes timer t,real x,real y,unit hit returns nothing
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Clone_Combat,k,2)
+local real damage=LoadReal(Gengetsu_Clone_Combat,k,9)
+if hit!=null then
+call Gengetsu_Core_Position(e,x,y,85.)
+call SetSpecialEffectScale(e,Gengetsu_CG_Scale*Gengetsu_CG_HitScale)
+call Gengetsu_Clone_Play(source,Gengetsu_CG_Hit,x,y,100,5)
+else
+call Gengetsu_Core_Position(e,x,y,10.)
+call Gengetsu_Clone_Play(source,Gengetsu_CG_Drop,x,y,100,5)
+endif
+call Gengetsu_Core_EndEffect(e,2,.48)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call Gengetsu_Clone_Close(t)
+set e=null
+set source=null
+endfunction
+function Gengetsu_CG_Fly takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Clone_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Clone_Combat,k,2)
+local real x=LoadReal(Gengetsu_Clone_Combat,k,3)
+local real y=LoadReal(Gengetsu_Clone_Combat,k,4)
+local real z=LoadReal(Gengetsu_Clone_Combat,k,5)
+local real a=LoadReal(Gengetsu_Clone_Combat,k,6)
+local real left=LoadReal(Gengetsu_Clone_Combat,k,7)
+local real step=RMinBJ(left,Gengetsu_CG_Speed*Gengetsu_CG_Interval)
+local real dx=step*Cos(a)
+local real dy=step*Sin(a)
+local real part=1.
+local rect bounds=bj_mapInitialPlayableArea
+local real nx
+local real ny
+local unit hit=null
+if source==null or GetUnitTypeId(source)==0 then
+call Gengetsu_CG_Land(t,x,y,null)
+else
+if dx>.0001 then
+set part=RMinBJ(part,(GetRectMaxX(bounds)-x)/dx)
+elseif dx<-.0001 then
+set part=RMinBJ(part,(GetRectMinX(bounds)-x)/dx)
+endif
+if dy>.0001 then
+set part=RMinBJ(part,(GetRectMaxY(bounds)-y)/dy)
+elseif dy<-.0001 then
+set part=RMinBJ(part,(GetRectMinY(bounds)-y)/dy)
+endif
+set nx=x+dx*RMaxBJ(0.,part)
+set ny=y+dy*RMaxBJ(0.,part)
+if HaveSavedReal(Gengetsu_Clone_Combat,k,10)then
+set x=LoadReal(Gengetsu_Clone_Combat,k,10)
+set y=LoadReal(Gengetsu_Clone_Combat,k,11)
+call RemoveSavedReal(Gengetsu_Clone_Combat,k,10)
+endif
+set hit=Gengetsu_CQ_FindHit(source,x,y,nx,ny,Gengetsu_CG_Radius)
+if hit!=null then
+call Gengetsu_CG_Land(t,GetUnitX(hit),GetUnitY(hit),hit)
+elseif part<1.or left-step<=.01 then
+call Gengetsu_CG_Land(t,nx,ny,null)
+else
+call Gengetsu_Core_Position(e,nx,ny,z)
+call SaveReal(Gengetsu_Clone_Combat,k,3,nx)
+call SaveReal(Gengetsu_Clone_Combat,k,4,ny)
+call SaveReal(Gengetsu_Clone_Combat,k,7,left-step)
+endif
+endif
+set bounds=null
+set hit=null
+set e=null
+set source=null
+set t=null
+endfunction
+function Gengetsu_CG_Shoot takes unit u,real facing,real damage,real front,real side,real height returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real a=facing+GetRandomReal(-Gengetsu_CG_Spread,Gengetsu_CG_Spread)*bj_DEGTORAD
+local real size=GetUnitScale(u)
+local real x0=GetUnitX(u)
+local real y0=GetUnitY(u)
+local real x=x0+size*(front*Cos(facing)-side*Sin(facing))
+local real y=y0+size*(front*Sin(facing)+side*Cos(facing))
+local real z=GetUnitFlyHeight(u)+height*size
+local real along
+local real across
+local effect e
+local unit dum
+set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxX(bj_mapInitialPlayableArea),x))
+set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxY(bj_mapInitialPlayableArea),y))
+set dum=CreateUnit(GetOwningPlayer(u),'e000',x,y,a*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,12,dum)
+call WaveRegisterShared(dum,t)
+set e=AddSpecialEffect(Gengetsu_CG_Needle,x,y)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectScale(e,Gengetsu_CG_Scale)
+call Gengetsu_Core_Position(e,x,y,z)
+call SaveEffectHandle(Gengetsu_Clone_Combat,k,1,e)
+call SaveUnitHandle(Gengetsu_Clone_Combat,k,2,u)
+call SaveReal(Gengetsu_Clone_Combat,k,3,x)
+call SaveReal(Gengetsu_Clone_Combat,k,4,y)
+call SaveReal(Gengetsu_Clone_Combat,k,5,z)
+call SaveReal(Gengetsu_Clone_Combat,k,6,a)
+set along=(x-x0)*Cos(a)+(y-y0)*Sin(a)
+set across=(x-x0)*Sin(a)-(y-y0)*Cos(a)
+call SaveReal(Gengetsu_Clone_Combat,k,7,RMaxBJ(0.,SquareRoot(RMaxBJ(0.,Gengetsu_CG_Range*Gengetsu_CG_Range-across*across))-along))
+call SaveReal(Gengetsu_Clone_Combat,k,9,damage)
+call SaveReal(Gengetsu_Clone_Combat,k,10,x0)
+call SaveReal(Gengetsu_Clone_Combat,k,11,y0)
+call Gengetsu_Clone_Track(u,t,2)
+call TSE_TimerStart(t,Gengetsu_CG_Interval,true,function Gengetsu_CG_Fly)
+set e=null
+set t=null
+endfunction
+function Gengetsu_CG_Pair takes unit u,real a,real damage,integer ggx_n returns nothing
+if ggx_n>=6 then
+set ggx_n=ggx_n-4
+endif
+if ggx_n==1 then
+call Gengetsu_CG_Shoot(u,a,damage,61.4,-34.4,142.3)
+call Gengetsu_CG_Shoot(u,a,damage,64.3,-3.1,135.8)
+elseif ggx_n==2 then
+call Gengetsu_CG_Shoot(u,a,damage,71.8,-39.8,122.2)
+call Gengetsu_CG_Shoot(u,a,damage,71.7,-.4,128.9)
+elseif ggx_n==3 then
+call Gengetsu_CG_Shoot(u,a,damage,70.8,-27.2,135.7)
+call Gengetsu_CG_Shoot(u,a,damage,66.6,-1.6,132.7)
+elseif ggx_n==4 then
+call Gengetsu_CG_Shoot(u,a,damage,74.1,-38.9,112.7)
+call Gengetsu_CG_Shoot(u,a,damage,73.5,1.4,124.7)
+elseif ggx_n==5 then
+call Gengetsu_CG_Shoot(u,a,damage,71.4,-38.1,132.1)
+call Gengetsu_CG_Shoot(u,a,damage,68.7,0.,126.8)
+else
+call Gengetsu_CG_Shoot(u,a,damage,73.7,-39.9,119.7)
+call Gengetsu_CG_Shoot(u,a,damage,72.8,9.8,125.2)
+endif
+call Gengetsu_Clone_Play(u,Gengetsu_CG_Fire,GetUnitX(u),GetUnitY(u),90,5)
+endfunction
+function Gengetsu_CG_Pose takes unit u,integer tick returns nothing
+local real phase
+local real rate
+if tick<11 then
+set rate=.26/.22
+set phase=I2R(tick)*Gengetsu_CG_Interval*rate
+elseif tick<101 then
+set rate=1.25
+set phase=.26+I2R(tick-11)*Gengetsu_CG_Interval*rate
+if tick>=57 then
+set phase=phase-1.
+endif
+else
+set rate=(Gengetsu_CG_AnimLength-1.51)/.32
+set phase=1.51+I2R(tick-101)*Gengetsu_CG_Interval*rate
+endif
+if tick==0 or tick==2 or tick==11 or tick==57 or tick==101 or GetUnitCurrentAnimationId(u)!=Gengetsu_CG_BarrageAnim then
+if tick==0 or GetUnitCurrentAnimationId(u)!=Gengetsu_CG_BarrageAnim then
+call SetUnitAnimationByIndex(u,Gengetsu_CG_BarrageAnim)
+endif
+call SetUnitAnimationOffsetPercent(u,phase/Gengetsu_CG_AnimLength)
+call SetUnitTimeScale(u,rate)
+endif
+endfunction
+function Gengetsu_CG_End takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+call RemoveSavedHandle(Gengetsu_Clone_Combat,-12,LoadInteger(Gengetsu_Clone_Combat,k,2))
+if u!=null and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)==t then
+call RemoveSavedHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+call SetUnitTimeScale(u,1.)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call TSE_DestroyTimer(t)
+set u=null
+endfunction
+function Gengetsu_CG_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+local integer tick=LoadInteger(Gengetsu_Clone_Combat,k,6)+1
+local integer shot=tick-Gengetsu_CG_Ready-1
+local real a=LoadReal(Gengetsu_Clone_Combat,k,5)
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or not IsUnitPaused(u)or LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)!=t or tick>=Gengetsu_CG_BarrageEnd then
+call Gengetsu_CG_End(t)
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Clone_Combat,k,3),LoadReal(Gengetsu_Clone_Combat,k,4))>8.then
+call Gengetsu_CG_End(t)
+else
+call SaveInteger(Gengetsu_Clone_Combat,k,6,tick)
+call Gengetsu_CG_Pose(u,tick)
+if shot>=0 and shot<Gengetsu_CG_FireTicks and ModuloInteger(shot,Gengetsu_CG_Between)==0 then
+call Gengetsu_CG_Pair(u,a,LoadReal(Gengetsu_Clone_Combat,k,7),1+shot/Gengetsu_CG_Between)
+endif
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_CG_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+local integer k
+local real x
+local real y
+local real a
+if GetSpellAbilityId()=='GeM5' and GetUnitTypeId(u)==Gengetsu_Core_Mirage and Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and not IsUnitPaused(u)and not HaveSavedHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)and not HaveSavedHandle(Gengetsu_Clone_Water,GetHandleId(u),60)then
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+set a=GetUnitFacing(u)*bj_DEGTORAD
+if Gengetsu_Core_Distance(x,y,GetSpellTargetX(),GetSpellTargetY())>.01 then
+set a=Atan2(GetSpellTargetY()-y,GetSpellTargetX()-x)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+set Gengetsu_CG_Serial=Gengetsu_CG_Serial+1
+call SaveTimerHandle(Gengetsu_Clone_Combat,-12,Gengetsu_CG_Serial,t)
+call SaveTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),102,t)
+call SaveUnitHandle(Gengetsu_Clone_Combat,k,1,u)
+call SaveInteger(Gengetsu_Clone_Combat,k,2,Gengetsu_CG_Serial)
+call SaveReal(Gengetsu_Clone_Combat,k,3,x)
+call SaveReal(Gengetsu_Clone_Combat,k,4,y)
+call SaveReal(Gengetsu_Clone_Combat,k,5,a)
+call SaveReal(Gengetsu_Clone_Combat,k,7,Gengetsu_CG_Damage*0.)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call Gengetsu_CG_Pose(u,0)
+call Gengetsu_Clone_Play(u,Gengetsu_CG_Voice,x,y,127,0)
+call TSE_TimerStart(t,Gengetsu_CG_Interval,true,function Gengetsu_CG_Tick)
+set t=null
+endif
+set u=null
+endfunction
+function Gengetsu_CG_Mouse takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local unit target=null
+local timer t=null
+local real x
+local real y
+if p==GetLocalPlayer()and GetTriggerPlayerMouseButton()==MOUSE_BUTTON_TYPE_RIGHT then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)
+if t!=null then
+set x=GetMouseWorldX()
+set y=GetMouseWorldY()
+set target=GetUnitUnderCursor()
+if target!=null then
+set x=GetUnitX(target)
+set y=GetUnitY(target)
+endif
+call SendSyncData(Gengetsu_CG_Sync,I2S(LoadInteger(Gengetsu_Clone_Combat,GetHandleId(t),2))+";"+R2S(x)+";"+R2S(y))
+endif
+endif
+endif
+set t=null
+set target=null
+set u=null
+set p=null
+endfunction
+function Gengetsu_CG_Turn takes nothing returns nothing
+local string data=GetTriggerSyncData()
+local timer t=LoadTimerHandle(Gengetsu_Clone_Combat,-12,S2I(Gengetsu_CQ_Token(data,0)))
+local integer k
+local unit u=null
+local real x
+local real y
+local real a
+if t!=null then
+set k=GetHandleId(t)
+set u=LoadUnitHandle(Gengetsu_Clone_Combat,k,1)
+if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==GetTriggerSyncPlayer()and LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),102)==t and LoadInteger(Gengetsu_Clone_Combat,k,6)<Gengetsu_CG_Ready+Gengetsu_CG_FireTicks then
+set x=S2R(Gengetsu_CQ_Token(data,1))
+set y=S2R(Gengetsu_CQ_Token(data,2))
+if RectContainsCoords(bj_mapInitialPlayableArea,x,y)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+set a=Atan2(y-GetUnitY(u),x-GetUnitX(u))
+call SaveReal(Gengetsu_Clone_Combat,k,5,a)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+endif
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_CG_Death takes nothing returns nothing
+local timer t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(GetTriggerUnit()),102)
+if t!=null then
+call Gengetsu_CG_End(t)
+endif
+set t=null
+endfunction
+function InitTrig_GengetsuCloneG takes nothing returns nothing
+local trigger mouse=CreateTrigger()
+local trigger syncTrig=CreateTrigger()
+local unit u
+local integer i=0
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_CG_Cast)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_CG_Death)
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerEvent(mouse,Player(i),EVENT_PLAYER_MOUSE_DOWN)
+call TriggerRegisterPlayerSyncEvent(syncTrig,Player(i),Gengetsu_CG_Sync,false)
+set i=i+1
+endloop
+call TriggerAddAction(mouse,function Gengetsu_CG_Mouse)
+call TriggerAddAction(syncTrig,function Gengetsu_CG_Turn)
+set u=null
+set mouse=null
+set syncTrig=null
+endfunction
+function Gengetsu_Q_WaterStart takes integer k,real x,real y returns nothing
+call Gengetsu_Core_PlaySound(Gengetsu_Q_CastVoice,x,y,127,0)
+call SaveEffectHandle(Gengetsu_Core_Combat,k,40,Gengetsu_Core_Effect("whirlpool.mdx",x,y,Gengetsu_Q_WhirlpoolScale,1,1.))
+endfunction
+function Gengetsu_Q_WaterStop takes integer k returns nothing
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Combat,k,40))
+call RemoveSavedHandle(Gengetsu_Core_Combat,k,40)
+endfunction
+function Gengetsu_Q_Trace takes integer k,real x,real y,real z,real size returns nothing
+local integer level=IMinBJ(7,IMaxBJ(0,R2I(3.*(size/Gengetsu_Q_BulletScale-1.)+.5)))
+local effect e=Gengetsu_Core_Effect("(Koptyai)_Gen_Q_Trace"+I2S(level)+".mdx",x,y,1.,0,1.)
+call Gengetsu_Core_Position(e,x,y,z)
+call SaveEffectHandle(Gengetsu_Core_Combat,k,41,e)
+set e=null
+endfunction
+function Gengetsu_Q_Air takes integer k,real x,real y,real z,real angle returns nothing
+local integer tick=LoadInteger(Gengetsu_Core_Combat,k,42)
+local real ratio=LoadReal(Gengetsu_Core_Combat,k,12)/Gengetsu_Q_BulletScale
+local effect ring
+call Gengetsu_Core_Position(LoadEffectHandle(Gengetsu_Core_Combat,k,41),x,y,z)
+if ModuloInteger(tick,Gengetsu_Q_RingTicks)==0 then
+set ring=Gengetsu_Core_Effect("wind3.mdx",x,y,Gengetsu_Q_RingSize*ratio,0,2.2)
+call Gengetsu_Core_Position(ring,x,y,z)
+call SetSpecialEffectOrientation(ring,angle*bj_RADTODEG,90.,0.)
+call SetSpecialEffectAlpha(ring,165)
+call Gengetsu_Core_ExpireLater(ring,1.,-1,0.)
+endif
+call SaveInteger(Gengetsu_Core_Combat,k,42,tick+1)
+set ring=null
+endfunction
+function Gengetsu_Q_Pay takes unit u,integer k returns boolean
+local real mana=GetUnitState(u,UNIT_STATE_MANA)
+local real cost=GetUnitState(u,UNIT_STATE_MAX_MANA)*Gengetsu_Q_ManaCostPerTick
+if cost<=0.or mana<cost then
+return false
+endif
+call SetUnitState(u,UNIT_STATE_MANA,mana-cost)
+call SaveInteger(Gengetsu_Core_Combat,k,27,LoadInteger(Gengetsu_Core_Combat,k,27)+1)
+return true
+endfunction
+function Gengetsu_Q_Enemy takes unit source,unit target returns boolean
+return Gengetsu_Core_Alive(target)and IsUnitEnemy(target,GetOwningPlayer(source))and not IsUnitType(target,UNIT_TYPE_STRUCTURE)and not IsUnitInvulnerable(target)
+endfunction
+function Gengetsu_Q_StopProjectile takes timer t returns nothing
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Combat,k,42)
+if dum!=null then
+call WaveUnregister(dum,false)
+if GetUnitTypeId(dum)!=0 then
+call RemoveUnit(dum)
+endif
+endif
+if e!=null then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+endif
+set e=LoadEffectHandle(Gengetsu_Core_Combat,k,41)
+call Gengetsu_Core_EndEffect(e,1,.34)
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+set dum=null
+set e=null
+endfunction
+function Gengetsu_Q_FindHit takes unit source,real x,real y,real nx,real ny,real radius returns unit
+local group g=CreateGroup()
+local unit u=null
+local unit best=null
+local real dx=nx-x
+local real dy=ny-y
+local real len2=dx*dx+dy*dy
+local real q
+local real ux
+local real uy
+local real d2
+local real bestQ=2.
+local real projection
+local real perpendicular
+call GroupEnumUnitsInRange(g,(x+nx)*.5,(y+ny)*.5,radius+SquareRoot(len2)*.5,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Gengetsu_Q_Enemy(source,u)then
+set ux=GetUnitX(u)-x
+set uy=GetUnitY(u)-y
+set q=0.
+if len2>.001 then
+set q=(ux*dx+uy*dy)/len2
+endif
+set q=RMaxBJ(0.,RMinBJ(1.,q))
+set d2=(ux-q*dx)*(ux-q*dx)+(uy-q*dy)*(uy-q*dy)
+if d2<=radius*radius then
+if len2>.001 then
+set projection=(ux*dx+uy*dy)/len2
+set perpendicular=(ux*dy-uy*dx)*(ux*dy-uy*dx)/len2
+set q=RMaxBJ(0.,projection-SquareRoot(RMaxBJ(0.,radius*radius-perpendicular)/len2))
+endif
+if q<bestQ then
+set best=u
+set bestQ=q
+elseif q==bestQ and GetHandleId(u)<GetHandleId(best)then
+set best=u
+endif
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set Gengetsu_Core_ReturnUnit=best
+set best=null
+return Gengetsu_Core_ReturnUnit
+endfunction
+function Gengetsu_Q_ImpactEnd takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect fx=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+if fx!=null then
+call SetSpecialEffectVisible(fx,false)
+call DestroyEffect(fx)
+endif
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+set fx=null
+set t=null
+endfunction
+function Gengetsu_Q_Impact takes real x,real y,real radius returns nothing
+local string path
+if radius<=75.then
+set path="Q\\1bing_91_75.mdx"
+elseif radius<=100.then
+set path="Q\\1bing_91_100.mdx"
+elseif radius<=125.then
+set path="Q\\1bing_91_125.mdx"
+elseif radius<=150.then
+set path="Q\\1bing_91_150.mdx"
+elseif radius<=175.then
+set path="Q\\1bing_91_175.mdx"
+elseif radius<=200.then
+set path="Q\\1bing_91_200.mdx"
+elseif radius<=225.then
+set path="Q\\1bing_91_225.mdx"
+else
+set path="Q\\1bing_91_250.mdx"
+endif
+call Gengetsu_Core_Visual(path,0,x,y,0.,1.,3.02,0)
+endfunction
+function Gengetsu_Q_Splash takes unit source,unit hit,real radius,real damage returns nothing
+local real x=GetUnitX(hit)
+local real y=GetUnitY(hit)
+local group g=CreateGroup()
+local unit ggx_v
+call GroupEnumUnitsInRange(g,x,y,radius,null)
+call GroupRemoveUnit(g,hit)
+call Bof_Dmg(source,hit,damage)
+if Gengetsu_Core_Alive(hit)and not (ReverseActiveId(GetHandleId(hit))and not ReverseBlocked(hit))then
+call Gengetsu_Core_Control((hit),2,R2I(Gengetsu_Core_SlowDuration*20.+.5))
+endif
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+if ggx_v!=hit and Gengetsu_Q_Enemy(source,ggx_v)and Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))<=radius then
+call Bof_Dmg(source,ggx_v,damage*Gengetsu_Q_SplashPart)
+endif
+endloop
+call DestroyGroup(g)
+set ggx_v=null
+set g=null
+endfunction
+function Gengetsu_Q_ProjectileFinish takes timer t,real x,real y,boolean hit returns nothing
+local integer k=GetHandleId(t)
+local real radius=LoadReal(Gengetsu_Core_Combat,k,10)
+local effect fx=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+local timer cleanup=null
+local real flightScale=LoadReal(Gengetsu_Core_Combat,k,12)
+call Gengetsu_Q_Impact(x,y,radius)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect("zm(44).mdx",x,y,radius/240.,0,1.35),1.22,-1,0.)
+if not hit then
+call Gengetsu_Q_StopProjectile(t)
+else
+call RemoveSavedHandle(Gengetsu_Core_Combat,k,1)
+call Gengetsu_Q_StopProjectile(t)
+if fx!=null then
+call SetSpecialEffectPositionWithZ(fx,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+set flightScale=Gengetsu_Q_HitScale*flightScale
+call SetSpecialEffectAnimationByIndex(fx,2)
+call SetSpecialEffectAnimationOffsetPercent(fx,0.)
+call SetSpecialEffectScale(fx,flightScale)
+set cleanup=CreateTimer()
+call SaveEffectHandle(Gengetsu_Core_Combat,GetHandleId(cleanup),1,fx)
+call TSE_TimerStart(cleanup,.48,false,function Gengetsu_Q_ImpactEnd)
+endif
+endif
+if hit then
+call Gengetsu_Core_PlaySound(Gengetsu_Q_SoundHit,x,y,Gengetsu_Q_HitVolume,5)
+else
+call Gengetsu_Core_PlaySound(Gengetsu_Q_SoundDrop,x,y,Gengetsu_Q_HitVolume,5)
+endif
+set fx=null
+set cleanup=null
+endfunction
+function Gengetsu_Q_ProjectileTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Core_Combat,k,2)
+local real radius=LoadReal(Gengetsu_Core_Combat,k,10)
+local real x=LoadReal(Gengetsu_Core_Combat,k,5)
+local real y=LoadReal(Gengetsu_Core_Combat,k,6)
+local real a=LoadReal(Gengetsu_Core_Combat,k,7)
+local real remaining=LoadReal(Gengetsu_Core_Combat,k,8)
+local real damage=LoadReal(Gengetsu_Core_Combat,k,9)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Combat,k,42)
+local unit refSrc=null
+local real step=RMinBJ(Gengetsu_Q_SingleSpeed*Gengetsu_Q_Interval,remaining)
+local real nx
+local real ny
+local unit hit=null
+local rect bounds=bj_mapInitialPlayableArea
+local real rise=0.
+local real lead
+local real clip=1.
+if dum!=null and (WaveCancelled(dum) or GetUnitTypeId(dum)==0) then
+call Gengetsu_Q_StopProjectile(t)
+set bounds=null
+set dum=null
+set refSrc=null
+set hit=null
+set source=null
+set e=null
+set t=null
+return
+endif
+if dum!=null and not LoadBoolean(Gengetsu_Core_Combat,k,43) then
+set refSrc=WaveRedirectedSource(dum)
+if refSrc!=null then
+call SaveBoolean(Gengetsu_Core_Combat,k,43,true)
+set source=refSrc
+set a=WaveRedirectedAngle(dum)
+set remaining=RMaxBJ(remaining,800.)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,2,source)
+call SaveReal(Gengetsu_Core_Combat,k,7,a)
+call SaveReal(Gengetsu_Core_Combat,k,8,remaining)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetUnitOwner(dum,GetOwningPlayer(source),false)
+endif
+endif
+if dum!=null and LoadBoolean(HH,GetHandleId(dum),StringHash("SakDSlowed")) then
+set step=step*0.5
+endif
+set nx=x+step*Cos(a)
+set ny=y+step*Sin(a)
+if nx>GetRectMaxX(bounds)and nx>x then
+set clip=(GetRectMaxX(bounds)-x)/(nx-x)
+elseif nx<GetRectMinX(bounds)and nx<x then
+set clip=(GetRectMinX(bounds)-x)/(nx-x)
+endif
+if ny>GetRectMaxY(bounds)and ny>y then
+set clip=RMinBJ(clip,(GetRectMaxY(bounds)-y)/(ny-y))
+elseif ny<GetRectMinY(bounds)and ny<y then
+set clip=RMinBJ(clip,(GetRectMinY(bounds)-y)/(ny-y))
+endif
+if clip<1.and clip>=0.then
+set nx=RMaxBJ(GetRectMinX(bounds),RMinBJ(GetRectMaxX(bounds),x+(nx-x)*clip))
+set ny=RMaxBJ(GetRectMinY(bounds),RMinBJ(GetRectMaxY(bounds),y+(ny-y)*clip))
+set remaining=step
+endif
+if source==null or GetUnitTypeId(source)==0 then
+call Gengetsu_Q_StopProjectile(t)
+elseif remaining<=0.or nx<GetRectMinX(bounds)or nx>GetRectMaxX(bounds)or ny<GetRectMinY(bounds)or ny>GetRectMaxY(bounds)then
+call Gengetsu_Q_ProjectileFinish(t,x,y,false)
+else
+set rise=LoadReal(Gengetsu_Core_Combat,k,13)*.70
+call SaveReal(Gengetsu_Core_Combat,k,13,rise)
+set lead=LoadReal(Gengetsu_Core_Combat,k,14)
+if lead>0.then
+set x=x-lead*Cos(a)
+set y=y-lead*Sin(a)
+call RemoveSavedReal(Gengetsu_Core_Combat,k,14)
+endif
+call SetSpecialEffectPositionWithZ(e,nx,ny,GetAxisZEx(nx,ny,0,true,false)+85.+rise)
+if dum!=null and RectContainsCoords(GetWorldBounds(),nx,ny) then
+call SetUnitX(dum,nx)
+call SetUnitY(dum,ny)
+endif
+call Gengetsu_Q_Air(k,nx,ny,85.+rise,a)
+set hit=Gengetsu_Q_FindHit(source,x,y,nx,ny,radius)
+if hit!=null then
+call Gengetsu_Q_ProjectileFinish(t,GetUnitX(hit),GetUnitY(hit),true)
+call Gengetsu_Q_Splash(source,hit,radius,damage)
+elseif remaining-step<=.01 then
+call Gengetsu_Q_ProjectileFinish(t,nx,ny,false)
+else
+call SaveReal(Gengetsu_Core_Combat,k,5,nx)
+call SaveReal(Gengetsu_Core_Combat,k,6,ny)
+call SaveReal(Gengetsu_Core_Combat,k,8,remaining-step)
+endif
+endif
+set bounds=null
+set dum=null
+set refSrc=null
+set hit=null
+set source=null
+set e=null
+set t=null
+endfunction
+function Gengetsu_Q_Drop takes unit u,integer k,integer phase returns nothing
+local integer tick=LoadInteger(Gengetsu_Core_Combat,k,6)
+local real a=LoadReal(Gengetsu_Core_Combat,k,4)
+local real size=GetUnitScale(u)
+local real scale=(Gengetsu_Q_BulletScale*(RMinBJ(Gengetsu_Q_MaxRadius,Gengetsu_Q_BaseRadius+Gengetsu_Q_RadiusStep*I2R(((LoadInteger(Gengetsu_Core_Combat,k,27))))))/Gengetsu_Q_BaseRadius)
+local integer hands=tick-Gengetsu_Q_StrongAfter
+local real p
+local real front
+local real side
+local real z
+local real x
+local real y
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,k,28)
+if hands<0 or LoadBoolean(Gengetsu_Core_Combat,k,22)then
+set p=RMaxBJ(0.,I2R(30-phase)/12.)
+set front=69.+4.*p
+set side=1.4-1.7*p
+set z=114.-2.*p
+elseif hands>=25 or LoadBoolean(Gengetsu_Core_Combat,k,11)then
+set front=72.
+set side=0.
+set z=114.
+elseif hands<10 then
+set p=I2R(hands)/10.
+set p=p*p*(3.-2.*p)
+set front=69.-58.*p
+set side=1.4+6.6*p
+set z=114.+72.*p
+elseif hands<15 then
+set p=I2R(hands-10)/5.
+set front=11.
+set side=8.-11.*p
+set z=186.-27.*p
+elseif hands<20 then
+set p=I2R(hands-15)/5.
+set front=11.+55.*p
+set side=-3.+4.*p
+set z=159.-37.*p
+else
+set p=I2R(hands-20)/5.
+set front=66.+6.*p
+set side=1.-p
+set z=122.-8.*p
+endif
+set front=front*size+30.*scale
+set side=side*size
+set z=GetUnitFlyHeight(u)+z*size
+set x=GetUnitX(u)+front*Cos(a)-side*Sin(a)
+set y=GetUnitY(u)+front*Sin(a)+side*Cos(a)
+if e==null then
+set e=AddSpecialEffect(Gengetsu_Q_Bullet,x,y)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_Core_Combat,k,28,e)
+endif
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectScale(e,scale)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+z)
+call SaveReal(Gengetsu_Core_Combat,k,29,front)
+call SaveReal(Gengetsu_Core_Combat,k,30,side)
+call SaveReal(Gengetsu_Core_Combat,k,31,z)
+set e=null
+endfunction
+function Gengetsu_Q_Shoot takes unit source,integer castKey,real a,real damage returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local integer paid=LoadInteger(Gengetsu_Core_Combat,castKey,27)
+local real radius=(RMinBJ(Gengetsu_Q_MaxRadius,Gengetsu_Q_BaseRadius+Gengetsu_Q_RadiusStep*I2R((paid))))
+local real scale=(Gengetsu_Q_BulletScale*(RMinBJ(Gengetsu_Q_MaxRadius,Gengetsu_Q_BaseRadius+Gengetsu_Q_RadiusStep*I2R(((paid)))))/Gengetsu_Q_BaseRadius)
+local real forward=LoadReal(Gengetsu_Core_Combat,castKey,29)
+local real side=LoadReal(Gengetsu_Core_Combat,castKey,30)
+local real z=LoadReal(Gengetsu_Core_Combat,castKey,31)
+local real x=GetUnitX(source)+forward*Cos(a)-side*Sin(a)
+local real y=GetUnitY(source)+forward*Sin(a)+side*Cos(a)
+local real range=RMaxBJ(0.,Gengetsu_Q_MinRange+Gengetsu_Q_RangeStep*I2R(paid)-forward)
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,castKey,28)
+local unit dum=CreateUnit(GetOwningPlayer(source),'e000',x,y,a*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,42,dum)
+call WaveRegisterShared(dum,t)
+call RemoveSavedHandle(Gengetsu_Core_Combat,castKey,28)
+call SaveReal(Gengetsu_Core_Combat,k,13,z-85.)
+call SaveReal(Gengetsu_Core_Combat,k,14,forward)
+if e==null then
+set e=AddSpecialEffect(Gengetsu_Q_Bullet,x,y)
+endif
+call SetSpecialEffectAnimationByIndex(e,3)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call SetSpecialEffectScale(e,scale)
+call Gengetsu_Q_Trace(k,x,y,z,scale)
+call SaveReal(Gengetsu_Core_Combat,k,12,scale)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+z)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Core_Combat,k,1,e)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,2,source)
+call SaveReal(Gengetsu_Core_Combat,k,5,x)
+call SaveReal(Gengetsu_Core_Combat,k,6,y)
+call SaveReal(Gengetsu_Core_Combat,k,7,a)
+call SaveReal(Gengetsu_Core_Combat,k,8,range)
+call SaveReal(Gengetsu_Core_Combat,k,9,damage)
+call SaveReal(Gengetsu_Core_Combat,k,10,radius)
+call Gengetsu_Core_PlaySound(Gengetsu_Q_SoundFire,x,y,Gengetsu_Q_FireVolume,5)
+call TSE_TimerStart(t,Gengetsu_Q_Interval,true,function Gengetsu_Q_ProjectileTick)
+set dum=null
+set e=null
+set t=null
+endfunction
+function Gengetsu_Q_EndCast takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local effect drop=LoadEffectHandle(Gengetsu_Core_Combat,k,28)
+call Gengetsu_Q_WaterStop(k)
+if drop!=null then
+call SetSpecialEffectVisible(drop,false)
+call DestroyEffect(drop)
+set drop=null
+endif
+call RemoveSavedHandle(Gengetsu_Core_Combat,-10,LoadInteger(Gengetsu_Core_Combat,k,20))
+if u!=null and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)==t then
+call RemoveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if GetUnitTypeId(u)!=0 then
+call ScrChanEnd(u,false)
+call SetUnitTimeScale(u,1.)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and not LoadBoolean(Gengetsu_Core_Combat,k,33)and LoadInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"))!=1 and not LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+set u=null
+set drop=null
+endfunction
+function Gengetsu_Q_FireCharged takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local real a=LoadReal(Gengetsu_Core_Combat,k,4)
+local integer paid=LoadInteger(Gengetsu_Core_Combat,k,27)
+local real damage=LoadReal(Gengetsu_Core_Combat,k,5)*(1.+Gengetsu_Q_DamageStep*I2R(paid))
+if not LoadBoolean(Gengetsu_Core_Combat,k,11)and Gengetsu_Core_Alive(u)then
+call Gengetsu_Q_WaterStop(k)
+call SaveBoolean(Gengetsu_Core_Combat,k,11,true)
+if LoadBoolean(Gengetsu_Core_Combat,k,22)then
+call Gengetsu_Core_PlaySound(Gengetsu_Q_VoiceQuick,GetUnitX(u),GetUnitY(u),Gengetsu_Q_VoiceVolume,0)
+else
+call Gengetsu_Core_PlaySound(Gengetsu_Q_VoiceStrong,GetUnitX(u),GetUnitY(u),Gengetsu_Q_VoiceVolume,0)
+endif
+call Gengetsu_Q_Drop(u,k,30)
+call Gengetsu_Q_Shoot(u,k,a,damage)
+endif
+set u=null
+endfunction
+function Gengetsu_Q_StartAnim takes unit u,integer index returns nothing
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,index)
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_Q_ConfirmAnim takes unit u,integer index,real phase returns nothing
+if GetUnitCurrentAnimationId(u)!=index then
+call Gengetsu_Q_StartAnim(u,index)
+if GetUnitCurrentAnimationId(u)==index then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+endif
+if GetUnitTimeScale(u)<.99 or GetUnitTimeScale(u)>1.01 then
+call SetUnitTimeScale(u,1.)
+endif
+endfunction
+function Gengetsu_Q_HoldAnim takes unit u,integer index,real phase returns nothing
+if GetUnitCurrentAnimationId(u)!=index then
+call Gengetsu_Q_StartAnim(u,index)
+endif
+if GetUnitCurrentAnimationId(u)==index then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+call SetUnitTimeScale(u,Gengetsu_Q_HoldSpeed)
+endfunction
+function Gengetsu_Q_ReleaseStrongAnim takes unit u returns nothing
+if GetUnitCurrentAnimationId(u)!=Gengetsu_Q_StrongAnim then
+call Gengetsu_Q_StartAnim(u,Gengetsu_Q_StrongAnim)
+endif
+if GetUnitCurrentAnimationId(u)==Gengetsu_Q_StrongAnim then
+call SetUnitAnimationOffsetPercent(u,Gengetsu_Q_StrongFireFrame)
+endif
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_Q_BeginQuickRelease takes integer k,unit u returns nothing
+local integer tick=IMaxBJ(0,LoadInteger(Gengetsu_Core_Combat,k,6))
+local integer phase=IMinBJ(tick,Gengetsu_Q_QuickHoldTick)
+call SaveBoolean(Gengetsu_Core_Combat,k,22,true)
+call SaveInteger(Gengetsu_Core_Combat,k,23,phase)
+if GetUnitCurrentAnimationId(u)!=Gengetsu_Q_QuickAnim then
+call Gengetsu_Q_StartAnim(u,Gengetsu_Q_QuickAnim)
+endif
+if GetUnitCurrentAnimationId(u)==Gengetsu_Q_QuickAnim then
+call SetUnitAnimationOffsetPercent(u,I2R(phase)*Gengetsu_Q_Interval/1.667)
+endif
+call SetUnitTimeScale(u,1.)
+endfunction
+function Gengetsu_Q_EndQuickRelease takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local unit ggx_v=LoadUnitHandle(Gengetsu_Core_Combat,k,26)
+local real x=LoadReal(Gengetsu_Core_Combat,k,24)
+local real y=LoadReal(Gengetsu_Core_Combat,k,25)
+call Gengetsu_Q_EndCast(t)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+if Gengetsu_Core_Alive(ggx_v)and ggx_v!=u then
+call IssueTargetOrder(u,"smart",ggx_v)
+else
+call IssuePointOrder(u,"move",x,y)
+endif
+endif
+set u=null
+set ggx_v=null
+endfunction
+function Gengetsu_Q_CastTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local integer tick=LoadInteger(Gengetsu_Core_Combat,k,6)+1
+local integer ggx_n
+if not Gengetsu_Core_Alive(u)then
+call Gengetsu_Q_EndCast(t)
+elseif not ScrChanActive(u)then
+call Gengetsu_Q_EndCast(t)
+elseif IsUnitStunned(u)or Bof_RevEnd(u)then
+call Gengetsu_Q_EndCast(t)
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>8.then
+call Gengetsu_Q_EndCast(t)
+else
+call SaveInteger(Gengetsu_Core_Combat,k,6,tick)
+if HaveSavedHandle(Gengetsu_Core_Combat,k,40)and ModuloInteger(tick,275)==0 then
+call SetSpecialEffectAnimationByIndex(LoadEffectHandle(Gengetsu_Core_Combat,k,40),1)
+call SetSpecialEffectAnimationOffsetPercent(LoadEffectHandle(Gengetsu_Core_Combat,k,40),0.)
+endif
+if LoadBoolean(Gengetsu_Core_Combat,k,22)then
+set ggx_n=LoadInteger(Gengetsu_Core_Combat,k,23)+1
+call SaveInteger(Gengetsu_Core_Combat,k,23,ggx_n)
+if ggx_n<Gengetsu_Q_QuickEndTick then
+call Gengetsu_Q_ConfirmAnim(u,Gengetsu_Q_QuickAnim,I2R(ggx_n)*Gengetsu_Q_Interval/1.667)
+endif
+if ggx_n>=Gengetsu_Q_QuickFireTick and not LoadBoolean(Gengetsu_Core_Combat,k,11)then
+call Gengetsu_Q_FireCharged(k)
+elseif ggx_n>=18 and ggx_n<Gengetsu_Q_QuickFireTick then
+call Gengetsu_Q_Drop(u,k,ggx_n)
+endif
+if ggx_n>=Gengetsu_Q_QuickEndTick then
+call Gengetsu_Q_EndQuickRelease(t)
+endif
+elseif LoadBoolean(Gengetsu_Core_Combat,k,11)then
+if tick>=LoadInteger(Gengetsu_Core_Combat,k,32)then
+call Gengetsu_Q_EndCast(t)
+endif
+else
+if tick<Gengetsu_Q_QuickHoldTick then
+call Gengetsu_Q_ConfirmAnim(u,Gengetsu_Q_QuickAnim,I2R(tick)*Gengetsu_Q_Interval/1.667)
+elseif tick<Gengetsu_Q_StrongAfter then
+call Gengetsu_Q_HoldAnim(u,Gengetsu_Q_QuickAnim,Gengetsu_Q_QuickHoldFrame)
+elseif tick==Gengetsu_Q_StrongAfter then
+call Gengetsu_Q_StartAnim(u,Gengetsu_Q_StrongAnim)
+elseif tick<Gengetsu_Q_StrongHoldTick then
+call Gengetsu_Q_ConfirmAnim(u,Gengetsu_Q_StrongAnim,I2R(tick-Gengetsu_Q_StrongAfter)*Gengetsu_Q_Interval/1.934)
+else
+call Gengetsu_Q_HoldAnim(u,Gengetsu_Q_StrongAnim,Gengetsu_Q_StrongHoldFrame)
+endif
+if tick>=Gengetsu_Q_StrongAfter and ModuloInteger(tick-Gengetsu_Q_StrongAfter,Gengetsu_Q_ChargeInterval)==0 then
+if not Gengetsu_Q_Pay(u,k)then
+call Gengetsu_Q_ReleaseStrongAnim(u)
+call Gengetsu_Q_FireCharged(k)
+call SaveInteger(Gengetsu_Core_Combat,k,32,tick+Gengetsu_Q_StrongRecovery)
+endif
+endif
+if tick>=18 and not LoadBoolean(Gengetsu_Core_Combat,k,11)then
+call Gengetsu_Q_Drop(u,k,tick)
+endif
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_Q_OnDamaged takes nothing returns nothing
+local unit u=GetEventDamageTarget()
+local unit src=GetEventDamageSource()
+local timer t=null
+if u!=null and src!=null and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
+set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
+call Gengetsu_Q_EndCast(t)
+endif
+endif
+set t=null
+set src=null
+set u=null
+endfunction
+function Gengetsu_Q_OnDeath takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if t!=null then
+call Gengetsu_Q_EndCast(t)
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_Q_OnAttack takes nothing returns nothing
+local unit u=GetAttacker()
+if u!=null and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)!=null then
+call UnitAttackCancel(u)
+endif
+set u=null
+endfunction
+function Gengetsu_Q_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local unit target=GetSpellTargetUnit()
+local real tx=GetSpellTargetX()
+local real ty=GetSpellTargetY()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=GetUnitFacing(u)*bj_DEGTORAD
+local timer t=null
+local integer k
+if GetSpellAbilityId()==Gengetsu_Core_QId and Gengetsu_Core_Alive(u)and IsUnitType(u,UNIT_TYPE_HERO)and not IsUnitPaused(u)and not IsUnitStunned(u)and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)==null then
+if target!=null then
+set tx=GetUnitX(target)
+set ty=GetUnitY(target)
+endif
+if Gengetsu_Core_Distance(x,y,tx,ty)>.01 then
+set a=Atan2(ty-y,tx-x)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+set Gengetsu_Q_Serial=Gengetsu_Q_Serial+1
+call SaveInteger(Gengetsu_Core_Combat,k,20,Gengetsu_Q_Serial)
+call SaveTimerHandle(Gengetsu_Core_Combat,-10,Gengetsu_Q_Serial,t)
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100,t)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,1,u)
+call SaveReal(Gengetsu_Core_Combat,k,4,a)
+call SaveReal(Gengetsu_Core_Combat,k,5,I2R(GetHeroInt(u,true))*Gengetsu_Q_DamageBase*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_QId)))
+call SaveInteger(Gengetsu_Core_Combat,k,6,0)
+call SaveReal(Gengetsu_Core_Combat,k,18,x)
+call SaveReal(Gengetsu_Core_Combat,k,19,y)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call ScrChanStartEx(u,-1.,false,OrderId("channel"))
+call ScrChanMarkAid(u,Gengetsu_Core_QId)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call Gengetsu_Q_StartAnim(u,Gengetsu_Q_QuickAnim)
+call Gengetsu_Q_WaterStart(k,x,y)
+call TSE_TimerStart(t,Gengetsu_Q_Interval,true,function Gengetsu_Q_CastTick)
+endif
+set t=null
+set target=null
+set u=null
+endfunction
+function Gengetsu_Q_Token takes string ggx_s,integer wanted returns string
+local integer i=0
+local integer part=0
+local integer begin=0
+local integer length=StringLength(ggx_s)
+loop
+exitwhen i>=length
+if SubString(ggx_s,i,i+1)==";"then
+if part==wanted then
+return SubString(ggx_s,begin,i)
+endif
+set part=part+1
+set begin=i+1
+endif
+set i=i+1
+endloop
+if part==wanted then
+return SubString(ggx_s,begin,length)
+endif
+return""
+endfunction
+function Gengetsu_Q_Mouse takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local unit clicked=null
+local timer t=null
+local real x
+local real y
+local integer targetId=0
+if p==GetLocalPlayer()and GetTriggerPlayerMouseButton()==MOUSE_BUTTON_TYPE_RIGHT then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if t!=null then
+set x=GetMouseWorldX()
+set y=GetMouseWorldY()
+set clicked=GetUnitUnderCursor()
+if clicked!=null then
+set targetId=GetHandleId(clicked)
+set x=GetUnitX(clicked)
+set y=GetUnitY(clicked)
+endif
+call SendSyncData(Gengetsu_Core_Sync,I2S(LoadInteger(Gengetsu_Core_Combat,GetHandleId(t),20))+";"+R2S(x)+";"+R2S(y)+";"+I2S(targetId)+";0")
+endif
+endif
+endif
+set p=null
+set u=null
+set clicked=null
+set t=null
+endfunction
+function Gengetsu_Q_StopKey takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local timer t=null
+if p==GetLocalPlayer()then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if t!=null then
+call SendSyncData(Gengetsu_Core_Sync,I2S(LoadInteger(Gengetsu_Core_Combat,GetHandleId(t),20))+";0;0;0;1")
+endif
+endif
+endif
+set p=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_Q_ClickTarget takes integer targetId,real x,real y returns unit
+local group g
+local unit ggx_v=null
+if targetId==0 then
+return null
+endif
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,350.,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null or GetHandleId(ggx_v)==targetId
+call GroupRemoveUnit(g,ggx_v)
+endloop
+call DestroyGroup(g)
+set g=null
+if not Gengetsu_Core_Alive(ggx_v)then
+set ggx_v=null
+endif
+set Gengetsu_Core_ReturnUnit=ggx_v
+set ggx_v=null
+return Gengetsu_Core_ReturnUnit
+endfunction
+function Gengetsu_Q_MouseSync takes nothing returns nothing
+local player p=GetTriggerSyncPlayer()
+local string data=GetTriggerSyncData()
+local integer serial=S2I(Gengetsu_Q_Token(data,0))
+local timer t=LoadTimerHandle(Gengetsu_Core_Combat,-10,serial)
+local integer k
+local unit u=null
+local unit ggx_v=null
+local real x=S2R(Gengetsu_Q_Token(data,1))
+local real y=S2R(Gengetsu_Q_Token(data,2))
+local boolean stop=Gengetsu_Q_Token(data,4)=="1"
+if t!=null then
+set k=GetHandleId(t)
+set u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==p and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)==t and not IsUnitPaused(u)and not (TSE_On and (IsUnitInGroup(u,TSE_G)or IsUnitInGroup(u,TSE_RG)))then
+if IsUnitStunned(u)or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>8.then
+call Gengetsu_Q_EndCast(t)
+elseif stop then
+call Gengetsu_Q_EndCast(t)
+call IssueImmediateOrder(u,"stop")
+elseif RectContainsCoords(bj_mapInitialPlayableArea,x,y)then
+set ggx_v=Gengetsu_Q_ClickTarget(S2I(Gengetsu_Q_Token(data,3)),x,y)
+if not LoadBoolean(Gengetsu_Core_Combat,k,11)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+call SaveReal(Gengetsu_Core_Combat,k,4,Atan2(y-GetUnitY(u),x-GetUnitX(u)))
+call SetUnitFacingInstant(u,LoadReal(Gengetsu_Core_Combat,k,4)*bj_RADTODEG)
+endif
+if LoadBoolean(Gengetsu_Core_Combat,k,22)or LoadInteger(Gengetsu_Core_Combat,k,6)<Gengetsu_Q_StrongAfter then
+call SaveReal(Gengetsu_Core_Combat,k,24,x)
+call SaveReal(Gengetsu_Core_Combat,k,25,y)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,26,ggx_v)
+if not LoadBoolean(Gengetsu_Core_Combat,k,22)then
+call Gengetsu_Q_BeginQuickRelease(k,u)
+endif
+else
+if not LoadBoolean(Gengetsu_Core_Combat,k,11)then
+call SaveBoolean(Gengetsu_Core_Combat,k,33,true)
+call Gengetsu_Q_ReleaseStrongAnim(u)
+call Gengetsu_Q_FireCharged(k)
+call Gengetsu_Q_EndCast(t)
+else
+call Gengetsu_Q_EndCast(t)
+endif
+if ggx_v!=null and ggx_v!=u then
+call IssueTargetOrder(u,"smart",ggx_v)
+else
+call IssuePointOrder(u,"move",x,y)
+endif
+endif
+endif
+endif
+endif
+set p=null
+set t=null
+set u=null
+set ggx_v=null
+endfunction
+function InitTrig_GengetsuQ takes nothing returns nothing
+local trigger cast=CreateTrigger()
+local trigger mouse=CreateTrigger()
+local trigger syncTrig=CreateTrigger()
+local trigger stopkey=CreateTrigger()
+local trigger attacked=CreateTrigger()
+local trigger damaged=CreateTrigger()
+local trigger death=CreateTrigger()
+local integer i=0
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(cast,Player(i),EVENT_PLAYER_UNIT_SPELL_EFFECT,null)
+call TriggerRegisterPlayerEvent(mouse,Player(i),EVENT_PLAYER_MOUSE_DOWN)
+call TriggerRegisterPlayerSyncEvent(syncTrig,Player(i),Gengetsu_Core_Sync,false)
+call TriggerRegisterPlayerKeyEvent(stopkey,Player(i),OSKEY_S,0,true)
+call TriggerRegisterPlayerUnitEvent(attacked,Player(i),EVENT_PLAYER_UNIT_ATTACKED,null)
+call TriggerRegisterPlayerUnitEvent(damaged,Player(i),EVENT_PLAYER_UNIT_DAMAGED,null)
+call TriggerRegisterPlayerUnitEvent(death,Player(i),EVENT_PLAYER_UNIT_DEATH,null)
+set i=i+1
+endloop
+call TriggerAddAction(cast,function Gengetsu_Q_Cast)
+call TriggerAddAction(mouse,function Gengetsu_Q_Mouse)
+call TriggerAddAction(syncTrig,function Gengetsu_Q_MouseSync)
+call TriggerAddAction(stopkey,function Gengetsu_Q_StopKey)
+call TriggerAddAction(attacked,function Gengetsu_Q_OnAttack)
+call TriggerAddAction(damaged,function Gengetsu_Q_OnDamaged)
+call TriggerAddAction(death,function Gengetsu_Q_OnDeath)
+set cast=null
+set mouse=null
+set syncTrig=null
+set stopkey=null
+set attacked=null
+set damaged=null
+set death=null
+endfunction
+function Gengetsu_W_Hit takes unit u,real x,real y,real damage returns nothing
+local group g=CreateGroup()
+local unit ggx_v
+call GroupEnumUnitsInRange(g,x,y,Gengetsu_W_HitRadius,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_Core_Alive(ggx_v)and IsUnitEnemy(ggx_v,GetOwningPlayer(u))and not IsUnitType(ggx_v,UNIT_TYPE_STRUCTURE)and not IsUnitInvulnerable(ggx_v)then
+call Bof_Dmg(u,ggx_v,damage)
+if Gengetsu_Core_Alive(ggx_v)and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
+call Gengetsu_Core_Control((ggx_v),2,R2I(Gengetsu_Core_SlowDuration*20.+.5))
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set ggx_v=null
+endfunction
+function Gengetsu_W_ClearEffect takes integer k,integer b returns nothing
+local effect e=LoadEffectHandle(Gengetsu_W_Data,k,b)
+if e!=null then
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call RemoveSavedHandle(Gengetsu_W_Data,k,b)
+endif
+set e=null
+endfunction
+function Gengetsu_W_Form takes integer k,integer i,integer b returns nothing
+local real x=LoadReal(Gengetsu_W_Data,k,3)
+local real y=LoadReal(Gengetsu_W_Data,k,4)
+local real angle=LoadReal(Gengetsu_W_Data,k,7)+I2R(i)*2.39996323
+local real r=Gengetsu_W_FormRadius*SquareRoot((I2R(i)+4.)/(I2R(Gengetsu_W_BubbleCount)+3.))
+local real sx=x+r*Cos(angle)
+local real sy=y+r*Sin(angle)
+local real z=LoadReal(Gengetsu_W_Data,k,8)+GetRandomReal(125.,275.)
+local real phase=angle+GetRandomReal(-.12,.12)
+local real spread=Gengetsu_W_Area*SquareRoot((I2R(i)+GetRandomReal(.15,.95))/I2R(Gengetsu_W_BubbleCount))
+local real tx=LoadReal(Gengetsu_W_Data,k,5)+spread*Cos(phase)
+local real ty=LoadReal(Gengetsu_W_Data,k,6)+spread*Sin(phase)
+local real dx
+local real dy
+local effect e
+set tx=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea)+1.,RMinBJ(tx,GetRectMaxX(bj_mapInitialPlayableArea)-1.))
+set ty=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea)+1.,RMinBJ(ty,GetRectMaxY(bj_mapInitialPlayableArea)-1.))
+set dx=tx-sx
+set dy=ty-sy
+set e=AddSpecialEffect(Gengetsu_W_Bubble,sx,sy)
+call SetSpecialEffectScale(e,(Gengetsu_W_BubbleScale*GetRandomReal(.34,.43)))
+call SetSpecialEffectPositionWithZ(e,sx,sy,LoadReal(Gengetsu_W_Data,k,8)+32.)
+call SetSpecialEffectAnimationByIndex(e,1)
+call QueueSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_W_Data,k,b,e)
+call SaveReal(Gengetsu_W_Data,k,b+1,sx)
+call SaveReal(Gengetsu_W_Data,k,b+2,sy)
+call SaveReal(Gengetsu_W_Data,k,b+3,z)
+call SaveReal(Gengetsu_W_Data,k,b+4,tx)
+call SaveReal(Gengetsu_W_Data,k,b+5,ty)
+call SaveReal(Gengetsu_W_Data,k,b+6,GetAxisZEx(tx,ty,0,true,false))
+call SaveReal(Gengetsu_W_Data,k,b+7,GetRandomReal(145.,390.))
+call SaveInteger(Gengetsu_W_Data,k,b+8,IMaxBJ(23,R2I(SquareRoot(dx*dx+dy*dy)/Gengetsu_W_FlightStep+.5)))
+set e=null
+endfunction
+function Gengetsu_W_Rise takes integer k,integer b,integer age returns nothing
+local effect e=LoadEffectHandle(Gengetsu_W_Data,k,b)
+local real t=RMinBJ(1.,I2R(age)/26.)
+local real low=LoadReal(Gengetsu_W_Data,k,8)+32.
+local real z=low+(LoadReal(Gengetsu_W_Data,k,b+3)-low)*t*t*(3.-2.*t)
+if age==24 and GetSpecialEffectCurrentAnimationId(e)!=0 then
+call SetSpecialEffectAnimationByIndex(e,0)
+endif
+call SetSpecialEffectPositionWithZ(e,LoadReal(Gengetsu_W_Data,k,b+1),LoadReal(Gengetsu_W_Data,k,b+2),z)
+set e=null
+endfunction
+function Gengetsu_W_Move takes integer k,integer b,integer age returns nothing
+local effect e=LoadEffectHandle(Gengetsu_W_Data,k,b)
+local integer duration=LoadInteger(Gengetsu_W_Data,k,b+8)
+local real t=I2R(age)/I2R(duration)
+local real q=1.-t
+local real x=q*LoadReal(Gengetsu_W_Data,k,b+1)+t*LoadReal(Gengetsu_W_Data,k,b+4)
+local real y=q*LoadReal(Gengetsu_W_Data,k,b+2)+t*LoadReal(Gengetsu_W_Data,k,b+5)
+local real z=q*LoadReal(Gengetsu_W_Data,k,b+3)+t*LoadReal(Gengetsu_W_Data,k,b+6)+4.*t*q*LoadReal(Gengetsu_W_Data,k,b+7)
+local real ground=GetAxisZEx(x,y,0,true,false)
+if age>=duration or z<=ground then
+call SaveInteger(Gengetsu_W_Data,k,b+9,age+1)
+call SaveReal(Gengetsu_W_Data,k,b+4,x)
+call SaveReal(Gengetsu_W_Data,k,b+5,y)
+call SaveReal(Gengetsu_W_Data,k,b+6,ground)
+call SetSpecialEffectPositionWithZ(e,x,y,ground)
+call SetSpecialEffectAnimationByIndex(e,2)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call Gengetsu_Core_PlaySound(Gengetsu_Core_ImpactSound,x,y,32,5)
+call Gengetsu_W_Hit(LoadUnitHandle(Gengetsu_W_Data,k,1),x,y,LoadReal(Gengetsu_W_Data,k,9))
+else
+call SetSpecialEffectPositionWithZ(e,x,y,z)
+endif
+set e=null
+endfunction
+function Gengetsu_W_After takes integer k,integer b,integer elapsed returns nothing
+local real x
+local real y
+local effect e
+if elapsed==2 then
+set x=LoadReal(Gengetsu_W_Data,k,b+4)
+set y=LoadReal(Gengetsu_W_Data,k,b+5)
+set e=AddSpecialEffect(Gengetsu_Core_Splash,x,y)
+call SetSpecialEffectPositionWithZ(e,x,y,LoadReal(Gengetsu_W_Data,k,b+6))
+call SetSpecialEffectScale(e,Gengetsu_W_SplashScale)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_W_Data,k,b+10,e)
+set e=null
+elseif elapsed==25 then
+call Gengetsu_W_ClearEffect(k,b)
+elseif elapsed==Gengetsu_W_SplashEnd then
+call Gengetsu_W_ClearEffect(k,b+10)
+call SaveInteger(Gengetsu_W_Data,k,10,LoadInteger(Gengetsu_W_Data,k,10)+1)
+endif
+endfunction
+function Gengetsu_W_FreeHero takes unit u,integer k returns nothing
+if LoadInteger(Gengetsu_W_Data,GetHandleId(u),0)==k then
+call RemoveSavedInteger(Gengetsu_W_Data,GetHandleId(u),0)
+if GetUnitTypeId(u)!=0 then
+call SetUnitTimeScale(u,1.)
+call MapPauseUnit(u,false)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+endfunction
+function Gengetsu_W_StopLoop takes integer k returns nothing
+local sound ggx_s=LoadSoundHandle(Gengetsu_W_Data,k,12)
+if ggx_s!=null then
+call RemoveSavedHandle(Gengetsu_W_Data,k,12)
+call StopSound(ggx_s,true,false)
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_W_StartLoop takes integer k,real x,real y returns nothing
+local sound ggx_s=CreateSound(Gengetsu_W_FormLoop,true,true,false,10,10,"DefaultEAXON")
+if ggx_s!=null then
+call SetSoundChannel(ggx_s,5)
+call SetSoundVolume(ggx_s,120)
+call SetSoundDistances(ggx_s,600.,5000.)
+call SetSoundDistanceCutoff(ggx_s,5000.)
+call SetSoundPosition(ggx_s,x,y,GetAxisZEx(x,y,0,true,false)+50.)
+call SaveSoundHandle(Gengetsu_W_Data,k,12,ggx_s)
+call StartSound(ggx_s)
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_W_Tick takes nothing returns nothing
+local timer clock=GetExpiredTimer()
+local integer k=GetHandleId(clock)
+local integer tick=LoadInteger(Gengetsu_W_Data,k,2)+1
+local unit u=LoadUnitHandle(Gengetsu_W_Data,k,1)
+local integer i=0
+local integer b
+local integer age
+local integer landed
+local integer anim=Gengetsu_W_FormAnim
+local real phase=I2R(tick)*Gengetsu_W_Interval/3.433
+local boolean cancel=false
+call SaveInteger(Gengetsu_W_Data,k,2,tick)
+if LoadBoolean(Gengetsu_W_Data,k,15)and (not udg_B or not DU2)then
+set cancel=true
+call Gengetsu_W_FreeHero(u,k)
+elseif tick<=Gengetsu_W_ReleaseTick and LoadInteger(Gengetsu_W_Data,GetHandleId(u),0)==k then
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or not IsUnitPaused(u)or Bof_RevEnd(u)then
+set cancel=tick<=Gengetsu_W_LaunchTick
+call Gengetsu_W_FreeHero(u,k)
+elseif tick==Gengetsu_W_ReleaseTick then
+call Gengetsu_W_FreeHero(u,k)
+else
+if tick>=Gengetsu_W_SwitchTick then
+set anim=Gengetsu_W_LaunchAnim
+set phase=I2R(tick-Gengetsu_W_SwitchTick)*Gengetsu_W_Interval/1.4
+endif
+if tick==Gengetsu_W_SwitchTick or GetUnitCurrentAnimationId(u)!=anim then
+call SetUnitAnimationByIndex(u,anim)
+call SetUnitTimeScale(u,1.)
+if GetUnitCurrentAnimationId(u)==anim then
+call SetUnitAnimationOffsetPercent(u,phase)
+endif
+endif
+endif
+endif
+if cancel or tick==Gengetsu_W_LaunchTick then
+call Gengetsu_W_StopLoop(k)
+call Gengetsu_Core_Unprotect(u,k)
+endif
+if tick==Gengetsu_W_LaunchTick and not cancel then
+call Gengetsu_Core_PlaySound(Gengetsu_W_LaunchVoice,LoadReal(Gengetsu_W_Data,k,3),LoadReal(Gengetsu_W_Data,k,4),127,0)
+endif
+loop
+exitwhen i>=Gengetsu_W_BubbleCount
+set b=32+i*16
+set age=tick-(1+i*Gengetsu_W_SwitchTick/Gengetsu_W_BubbleCount)
+if cancel then
+call Gengetsu_W_ClearEffect(k,b)
+elseif age==0 then
+call Gengetsu_W_Form(k,i,b)
+elseif age>0 and tick<Gengetsu_W_LaunchTick then
+call Gengetsu_W_Rise(k,b,age)
+elseif tick>=Gengetsu_W_LaunchTick then
+set landed=LoadInteger(Gengetsu_W_Data,k,b+9)
+if landed==0 then
+call Gengetsu_W_Move(k,b,tick-Gengetsu_W_LaunchTick)
+elseif tick-Gengetsu_W_LaunchTick-landed<Gengetsu_W_SplashEnd then
+call Gengetsu_W_After(k,b,tick-Gengetsu_W_LaunchTick-landed+1)
+endif
+endif
+set i=i+1
+endloop
+if cancel or tick==Gengetsu_W_LaunchTick then
+call Gengetsu_W_ClearEffect(k,11)
+endif
+if cancel or LoadInteger(Gengetsu_W_Data,k,10)==Gengetsu_W_BubbleCount then
+call PauseTimer(clock)
+call FlushChildHashtable(Gengetsu_W_Data,k)
+call TSE_DestroyTimer(clock)
+endif
+set clock=null
+set u=null
+endfunction
+function Gengetsu_W_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer clock
+local effect pool=null
+local integer k
+local real x
+local real y
+local real tx
+local real ty
+local real angle
+if GetSpellAbilityId()==Gengetsu_Core_WId and Gengetsu_Core_Alive(u)and not IsUnitPaused(u)and not IsUnitStunned(u)and LoadInteger(Gengetsu_W_Data,GetHandleId(u),0)==0 then
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+set tx=GetSpellTargetX()
+set ty=GetSpellTargetY()
+set angle=Atan2(ty-y,tx-x)
+set clock=CreateTimer()
+set k=GetHandleId(clock)
+call SaveInteger(Gengetsu_W_Data,GetHandleId(u),0,k)
+call SaveUnitHandle(Gengetsu_W_Data,k,1,u)
+set pool=AddSpecialEffect(Gengetsu_Core_FormationPool,x,y)
+call SetSpecialEffectPositionWithZ(pool,x,y,GetAxisZEx(x,y,0,true,false)+2.)
+call SetSpecialEffectScale(pool,Gengetsu_W_PoolScale)
+call SetSpecialEffectAnimationByIndex(pool,0)
+call SaveEffectHandle(Gengetsu_W_Data,k,11,pool)
+set pool=null
+call SaveReal(Gengetsu_W_Data,k,3,x)
+call SaveReal(Gengetsu_W_Data,k,4,y)
+call SaveReal(Gengetsu_W_Data,k,5,tx)
+call SaveReal(Gengetsu_W_Data,k,6,ty)
+call SaveReal(Gengetsu_W_Data,k,7,angle+GetRandomReal(0.,6.2831853))
+call SaveReal(Gengetsu_W_Data,k,8,GetAxisZEx(x,y,0,true,false)+GetUnitFlyHeight(u))
+call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLevel*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_WId)))*I2R(GetHeroInt(u,true)))
+call SaveBoolean(Gengetsu_W_Data,k,15,udg_B and DU2)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitFacingInstant(u,angle*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,Gengetsu_W_FormAnim)
+call Gengetsu_Core_Protect(u,k)
+call Gengetsu_W_StartLoop(k,x,y)
+call Gengetsu_Core_PlaySound(Gengetsu_W_CastVoice,x,y,127,0)
+call TSE_TimerStart(clock,Gengetsu_W_Interval,true,function Gengetsu_W_Tick)
+endif
+set clock=null
+set u=null
+endfunction
+function InitTrig_GengetsuW takes nothing returns nothing
+local trigger cast=CreateTrigger()
+local integer i=0
+set Gengetsu_W_Data=InitHashtable()
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerUnitEvent(cast,Player(i),EVENT_PLAYER_UNIT_SPELL_EFFECT,null)
+set i=i+1
+endloop
+call TriggerAddAction(cast,function Gengetsu_W_Cast)
+set cast=null
+endfunction
+function Gengetsu_G_Land takes timer t,real x,real y,unit hit returns nothing
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Core_Combat,k,2)
+local real damage=LoadReal(Gengetsu_Core_Combat,k,9)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Combat,k,12)
+if dum!=null then
+call WaveUnregister(dum,false)
+if GetUnitTypeId(dum)!=0 then
+call RemoveUnit(dum)
+endif
+endif
+if hit!=null then
+call Gengetsu_Core_Position(e,x,y,85.)
+call SetSpecialEffectScale(e,Gengetsu_G_Scale*Gengetsu_G_HitScale)
+call Gengetsu_Core_PlaySound(Gengetsu_G_Hit,x,y,100,5)
+else
+call Gengetsu_Core_Position(e,x,y,10.)
+call Gengetsu_Core_PlaySound(Gengetsu_G_Drop,x,y,100,5)
+endif
+call Gengetsu_Core_EndEffect(e,2,.48)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+if hit!=null then
+call Bof_Dmg(source,hit,damage)
+endif
+set dum=null
+set e=null
+set source=null
+endfunction
+function Gengetsu_G_Fly takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Core_Combat,k,1)
+local unit source=LoadUnitHandle(Gengetsu_Core_Combat,k,2)
+local real x=LoadReal(Gengetsu_Core_Combat,k,3)
+local real y=LoadReal(Gengetsu_Core_Combat,k,4)
+local real z=LoadReal(Gengetsu_Core_Combat,k,5)
+local real a=LoadReal(Gengetsu_Core_Combat,k,6)
+local real left=LoadReal(Gengetsu_Core_Combat,k,7)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Combat,k,12)
+local unit refSrc=null
+local real step=RMinBJ(left,Gengetsu_G_Speed*Gengetsu_G_Interval)
+local real dx
+local real dy
+local real part=1.
+local rect bounds=bj_mapInitialPlayableArea
+local real nx
+local real ny
+local unit hit=null
+if source==null or GetUnitTypeId(source)==0 or (dum!=null and (WaveCancelled(dum) or GetUnitTypeId(dum)==0)) then
+call Gengetsu_G_Land(t,x,y,null)
+else
+if dum!=null and not LoadBoolean(Gengetsu_Core_Combat,k,13) then
+set refSrc=WaveRedirectedSource(dum)
+if refSrc!=null then
+call SaveBoolean(Gengetsu_Core_Combat,k,13,true)
+set source=refSrc
+set a=WaveRedirectedAngle(dum)
+set left=RMaxBJ(left,1000.)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,2,source)
+call SaveReal(Gengetsu_Core_Combat,k,6,a)
+call SaveReal(Gengetsu_Core_Combat,k,7,left)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetUnitOwner(dum,GetOwningPlayer(source),false)
+endif
+endif
+if dum!=null and LoadBoolean(HH,GetHandleId(dum),StringHash("SakDSlowed")) then
+set step=step*0.5
+endif
+set dx=step*Cos(a)
+set dy=step*Sin(a)
+if dx>.0001 then
+set part=RMinBJ(part,(GetRectMaxX(bounds)-x)/dx)
+elseif dx<-.0001 then
+set part=RMinBJ(part,(GetRectMinX(bounds)-x)/dx)
+endif
+if dy>.0001 then
+set part=RMinBJ(part,(GetRectMaxY(bounds)-y)/dy)
+elseif dy<-.0001 then
+set part=RMinBJ(part,(GetRectMinY(bounds)-y)/dy)
+endif
+set nx=x+dx*RMaxBJ(0.,part)
+set ny=y+dy*RMaxBJ(0.,part)
+if HaveSavedReal(Gengetsu_Core_Combat,k,10)then
+set x=LoadReal(Gengetsu_Core_Combat,k,10)
+set y=LoadReal(Gengetsu_Core_Combat,k,11)
+call RemoveSavedReal(Gengetsu_Core_Combat,k,10)
+endif
+set hit=Gengetsu_Q_FindHit(source,x,y,nx,ny,Gengetsu_G_Radius)
+if hit!=null then
+call Gengetsu_G_Land(t,GetUnitX(hit),GetUnitY(hit),hit)
+elseif part<1.or left-step<=.01 then
+call Gengetsu_G_Land(t,nx,ny,null)
+else
+call Gengetsu_Core_Position(e,nx,ny,z)
+if dum!=null and RectContainsCoords(GetWorldBounds(),nx,ny) then
+call SetUnitX(dum,nx)
+call SetUnitY(dum,ny)
+endif
+call SaveReal(Gengetsu_Core_Combat,k,3,nx)
+call SaveReal(Gengetsu_Core_Combat,k,4,ny)
+call SaveReal(Gengetsu_Core_Combat,k,7,left-step)
+endif
+endif
+set bounds=null
+set dum=null
+set refSrc=null
+set hit=null
+set e=null
+set source=null
+set t=null
+endfunction
+function Gengetsu_G_Shoot takes unit u,real facing,real damage,real front,real side,real height returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real a=facing+GetRandomReal(-Gengetsu_G_Spread,Gengetsu_G_Spread)*bj_DEGTORAD
+local real size=GetUnitScale(u)
+local real x0=GetUnitX(u)
+local real y0=GetUnitY(u)
+local real x=x0+size*(front*Cos(facing)-side*Sin(facing))
+local real y=y0+size*(front*Sin(facing)+side*Cos(facing))
+local real z=GetUnitFlyHeight(u)+height*size
+local real along
+local real across
+local effect e
+local unit dum
+set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxX(bj_mapInitialPlayableArea),x))
+set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxY(bj_mapInitialPlayableArea),y))
+set dum=CreateUnit(GetOwningPlayer(u),'e000',x,y,a*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,12,dum)
+call WaveRegisterShared(dum,t)
+set e=AddSpecialEffect(Gengetsu_G_Needle,x,y)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectScale(e,Gengetsu_G_Scale)
+call Gengetsu_Core_Position(e,x,y,z)
+call SaveEffectHandle(Gengetsu_Core_Combat,k,1,e)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,2,u)
+call SaveReal(Gengetsu_Core_Combat,k,3,x)
+call SaveReal(Gengetsu_Core_Combat,k,4,y)
+call SaveReal(Gengetsu_Core_Combat,k,5,z)
+call SaveReal(Gengetsu_Core_Combat,k,6,a)
+set along=(x-x0)*Cos(a)+(y-y0)*Sin(a)
+set across=(x-x0)*Sin(a)-(y-y0)*Cos(a)
+call SaveReal(Gengetsu_Core_Combat,k,7,RMaxBJ(0.,SquareRoot(RMaxBJ(0.,Gengetsu_G_Range*Gengetsu_G_Range-across*across))-along))
+call SaveReal(Gengetsu_Core_Combat,k,9,damage)
+call SaveReal(Gengetsu_Core_Combat,k,10,x0)
+call SaveReal(Gengetsu_Core_Combat,k,11,y0)
+call TSE_TimerStart(t,Gengetsu_G_Interval,true,function Gengetsu_G_Fly)
+set dum=null
+set e=null
+set t=null
+endfunction
+function Gengetsu_G_Pair takes unit u,real a,real damage,integer ggx_n returns nothing
+if ggx_n>=6 then
+set ggx_n=ggx_n-4
+endif
+if ggx_n==1 then
+call Gengetsu_G_Shoot(u,a,damage,61.4,-34.4,142.3)
+call Gengetsu_G_Shoot(u,a,damage,64.3,-3.1,135.8)
+elseif ggx_n==2 then
+call Gengetsu_G_Shoot(u,a,damage,71.8,-39.8,122.2)
+call Gengetsu_G_Shoot(u,a,damage,71.7,-.4,128.9)
+elseif ggx_n==3 then
+call Gengetsu_G_Shoot(u,a,damage,70.8,-27.2,135.7)
+call Gengetsu_G_Shoot(u,a,damage,66.6,-1.6,132.7)
+elseif ggx_n==4 then
+call Gengetsu_G_Shoot(u,a,damage,74.1,-38.9,112.7)
+call Gengetsu_G_Shoot(u,a,damage,73.5,1.4,124.7)
+elseif ggx_n==5 then
+call Gengetsu_G_Shoot(u,a,damage,71.4,-38.1,132.1)
+call Gengetsu_G_Shoot(u,a,damage,68.7,0.,126.8)
+else
+call Gengetsu_G_Shoot(u,a,damage,73.7,-39.9,119.7)
+call Gengetsu_G_Shoot(u,a,damage,72.8,9.8,125.2)
+endif
+call Gengetsu_Core_PlaySound(Gengetsu_G_Fire,GetUnitX(u),GetUnitY(u),90,5)
+endfunction
+function Gengetsu_G_Pose takes unit u,integer tick returns nothing
+local real phase
+local real rate
+if tick<11 then
+set rate=.26/.22
+set phase=I2R(tick)*Gengetsu_G_Interval*rate
+elseif tick<101 then
+set rate=1.25
+set phase=.26+I2R(tick-11)*Gengetsu_G_Interval*rate
+if tick>=57 then
+set phase=phase-1.
+endif
+else
+set rate=(Gengetsu_G_AnimLength-1.51)/.32
+set phase=1.51+I2R(tick-101)*Gengetsu_G_Interval*rate
+endif
+if tick==0 or tick==2 or tick==11 or tick==57 or tick==101 or GetUnitCurrentAnimationId(u)!=Gengetsu_G_BarrageAnim then
+if tick==0 or GetUnitCurrentAnimationId(u)!=Gengetsu_G_BarrageAnim then
+call SetUnitAnimationByIndex(u,Gengetsu_G_BarrageAnim)
+endif
+call SetUnitAnimationOffsetPercent(u,phase/Gengetsu_G_AnimLength)
+call SetUnitTimeScale(u,rate)
+endif
+endfunction
+function Gengetsu_G_End takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+call RemoveSavedHandle(Gengetsu_Core_Combat,-12,LoadInteger(Gengetsu_Core_Combat,k,2))
+call Gengetsu_Core_Unprotect(u,k)
+if u!=null and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)==t then
+call RemoveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),102)
+if GetUnitTypeId(u)!=0 then
+call ScrChanEnd(u,false)
+call SetUnitTimeScale(u,1.)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and LoadInteger(HH,GetHandleId(u),StringHash("ScrChanEndReason"))!=1 and not LoadBoolean(HH,GetHandleId(u),TARGET_ABILITY)then
+call IssueImmediateOrder(u,"stop")
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_Combat,k)
+call TSE_DestroyTimer(t)
+set u=null
+endfunction
+function Gengetsu_G_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+local integer tick=LoadInteger(Gengetsu_Core_Combat,k,6)+1
+local integer shot=tick-Gengetsu_G_Ready-1
+local real a=LoadReal(Gengetsu_Core_Combat,k,5)
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or not ScrChanActive(u)or Bof_RevEnd(u)or LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)!=t or tick>=Gengetsu_G_BarrageEnd then
+call Gengetsu_G_End(t)
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,3),LoadReal(Gengetsu_Core_Combat,k,4))>8.then
+call Gengetsu_G_End(t)
+else
+call SaveInteger(Gengetsu_Core_Combat,k,6,tick)
+if tick==Gengetsu_G_Ready then
+call Gengetsu_Core_Protect(u,k)
+elseif tick==Gengetsu_G_Ready+Gengetsu_G_FireTicks then
+call Gengetsu_Core_Unprotect(u,k)
+endif
+call Gengetsu_G_Pose(u,tick)
+if shot>=0 and shot<Gengetsu_G_FireTicks and ModuloInteger(shot,Gengetsu_G_Between)==0 then
+call Gengetsu_G_Pair(u,a,LoadReal(Gengetsu_Core_Combat,k,7),1+shot/Gengetsu_G_Between)
+endif
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_G_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+local integer k
+local real x
+local real y
+local real a
+if GetSpellAbilityId()==Gengetsu_Core_GId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and not IsUnitPaused(u)and not HaveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),102)and not HaveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)and not HaveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),60)then
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+set a=GetUnitFacing(u)*bj_DEGTORAD
+if Gengetsu_Core_Distance(x,y,GetSpellTargetX(),GetSpellTargetY())>.01 then
+set a=Atan2(GetSpellTargetY()-y,GetSpellTargetX()-x)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+set Gengetsu_G_Serial=Gengetsu_G_Serial+1
+call SaveTimerHandle(Gengetsu_Core_Combat,-12,Gengetsu_G_Serial,t)
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102,t)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,1,u)
+call SaveInteger(Gengetsu_Core_Combat,k,2,Gengetsu_G_Serial)
+call SaveReal(Gengetsu_Core_Combat,k,3,x)
+call SaveReal(Gengetsu_Core_Combat,k,4,y)
+call SaveReal(Gengetsu_Core_Combat,k,5,a)
+call SaveReal(Gengetsu_Core_Combat,k,7,(Gengetsu_G_Damage+Gengetsu_G_DamageStep*I2R(IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId)))))*I2R(GetHeroInt(u,true)))
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call ScrChanStartEx(u,-1.,false,OrderId("acidbomb"))
+call ScrChanMarkAid(u,Gengetsu_Core_GId)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call Gengetsu_G_Pose(u,0)
+call Gengetsu_Core_PlaySound(Gengetsu_G_Voice,x,y,127,0)
+call TSE_TimerStart(t,Gengetsu_G_Interval,true,function Gengetsu_G_Tick)
+set t=null
+endif
+set u=null
+endfunction
+function Gengetsu_G_Mouse takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit u=null
+local unit target=null
+local timer t=null
+local real x
+local real y
+if p==GetLocalPlayer()and GetTriggerPlayerMouseButton()==MOUSE_BUTTON_TYPE_RIGHT then
+set u=GetFirstUnitInSelection(p)
+if u!=null and GetOwningPlayer(u)==p then
+set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)
+if t!=null then
+set x=GetMouseWorldX()
+set y=GetMouseWorldY()
+set target=GetUnitUnderCursor()
+if target!=null then
+set x=GetUnitX(target)
+set y=GetUnitY(target)
+endif
+call SendSyncData(Gengetsu_G_Sync,I2S(LoadInteger(Gengetsu_Core_Combat,GetHandleId(t),2))+";"+R2S(x)+";"+R2S(y))
+endif
+endif
+endif
+set t=null
+set target=null
+set u=null
+set p=null
+endfunction
+function Gengetsu_G_Turn takes nothing returns nothing
+local string data=GetTriggerSyncData()
+local timer t=LoadTimerHandle(Gengetsu_Core_Combat,-12,S2I(Gengetsu_Q_Token(data,0)))
+local integer k
+local unit u=null
+local real x
+local real y
+local real a
+if t!=null then
+set k=GetHandleId(t)
+set u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
+if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==GetTriggerSyncPlayer()and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)==t and LoadInteger(Gengetsu_Core_Combat,k,6)<Gengetsu_G_Ready+Gengetsu_G_FireTicks and not IsUnitStunned(u)and not IsUnitPaused(u)and not (TSE_On and (IsUnitInGroup(u,TSE_G)or IsUnitInGroup(u,TSE_RG)))then
+set x=S2R(Gengetsu_Q_Token(data,1))
+set y=S2R(Gengetsu_Q_Token(data,2))
+if RectContainsCoords(bj_mapInitialPlayableArea,x,y)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+set a=Atan2(y-GetUnitY(u),x-GetUnitX(u))
+call SaveReal(Gengetsu_Core_Combat,k,5,a)
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+endif
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_G_Death takes nothing returns nothing
+local timer t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(GetTriggerUnit()),102)
+if t!=null then
+call Gengetsu_G_End(t)
+endif
+set t=null
+endfunction
+function Gengetsu_G_Unlock takes unit u returns nothing
+local timer ggx_d
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetHeroLevel(u)>=Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_GId)
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_GId)
+set ggx_d=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+if HaveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)then
+call DisableUnitAbility(u,Gengetsu_Core_GId,true,true)
+elseif ggx_d!=null then
+call DisableUnitAbility(u,Gengetsu_Core_GId,false,true)
+call SaveBoolean(Gengetsu_Core_Water,GetHandleId(ggx_d),Gengetsu_Core_GId,true)
+endif
+set ggx_d=null
+endif
+endfunction
+function Gengetsu_G_LevelUp takes nothing returns nothing
+call Gengetsu_G_Unlock(GetTriggerUnit())
+endfunction
+function InitTrig_GengetsuG takes nothing returns nothing
+local trigger mouse=CreateTrigger()
+local trigger syncTrig=CreateTrigger()
+local group g=CreateGroup()
+local unit u
+local integer i=0
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_G_Cast)
+call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_LEVEL,function Gengetsu_G_LevelUp)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_G_Death)
+loop
+exitwhen i>=bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerEvent(mouse,Player(i),EVENT_PLAYER_MOUSE_DOWN)
+call TriggerRegisterPlayerSyncEvent(syncTrig,Player(i),Gengetsu_G_Sync,false)
+set i=i+1
+endloop
+call TriggerAddAction(mouse,function Gengetsu_G_Mouse)
+call TriggerAddAction(syncTrig,function Gengetsu_G_Turn)
+call GroupEnumUnitsInRect(g,bj_mapInitialPlayableArea,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+call Gengetsu_G_Unlock(u)
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set mouse=null
+set syncTrig=null
+endfunction
+function Gengetsu_E_DropVeil takes unit u returns nothing
+local integer id=GetHandleId(u)
+if LoadBoolean(Gengetsu_Core_Mist,id,54)then
+call RemoveSavedBoolean(Gengetsu_Core_Mist,id,54)
+if GetUnitTypeId(u)!=0 then
+call SetUnitGhosted(u,false,0.)
+endif
+endif
+endfunction
+function Gengetsu_E_ApplyVeil takes unit u returns nothing
+local integer id=GetHandleId(u)
+if LoadBoolean(Gengetsu_Core_Mist,id,53)then
+call SaveBoolean(Gengetsu_Core_Mist,id,55,true)
+if GetUnitAbilityLevel(u,Gengetsu_Core_MistPassive)>0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_MistPassive)
+endif
+if not IsUnitGhosted(u)then
+call SetUnitGhosted(u,true,0.)
+call SaveBoolean(Gengetsu_Core_Mist,id,54,true)
+endif
+call SetUnitVertexColor(u,255,255,255,0)
+elseif GetUnitAbilityLevel(u,Gengetsu_Core_MistPassive)==0 then
+call UnitAddAbility(u,Gengetsu_Core_MistPassive)
+endif
+endfunction
+function Gengetsu_E_FormState takes unit u,boolean active returns nothing
+local integer id=GetHandleId(u)
+if active then
+call SaveBoolean(Gengetsu_Core_Mist,id,53,true)
+if LoadInteger(Gengetsu_Core_Mist,id,51)>0 then
+call Gengetsu_E_ApplyVeil(u)
+endif
+else
+call RemoveSavedBoolean(Gengetsu_Core_Mist,id,53)
+call Gengetsu_E_DropVeil(u)
+if LoadBoolean(Gengetsu_Core_Mist,id,55)then
+call RemoveSavedBoolean(Gengetsu_Core_Mist,id,55)
+if GetUnitSprite(u)!=null then
+call SetSpriteAlpha(GetUnitSprite(u),255)
+endif
+if Gengetsu_Core_Alive(u)and LoadInteger(Gengetsu_Core_Mist,id,51)>0 then
+call Gengetsu_E_ApplyVeil(u)
+endif
+call UpdateUnitInvisibilityAlpha(u)
+endif
+endif
+endfunction
+function Gengetsu_E_Uncover takes unit u returns nothing
+local integer id=GetHandleId(u)
+local integer count=LoadInteger(Gengetsu_Core_Mist,id,51)-1
+if count<=0 then
+call RemoveSavedInteger(Gengetsu_Core_Mist,id,51)
+call Gengetsu_E_DropVeil(u)
+if GetUnitTypeId(u)!=0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_MistPassive)
+if LoadBoolean(Gengetsu_Core_Mist,id,53)then
+call SetUnitVertexColor(u,255,255,255,0)
+endif
+endif
+else
+call SaveInteger(Gengetsu_Core_Mist,id,51,count)
+endif
+endfunction
+function Gengetsu_E_Cover takes integer k,boolean finish returns nothing
+local group old=LoadGroupHandle(Gengetsu_Core_Mist,k,4)
+local group active=LoadGroupHandle(Gengetsu_Core_Mist,k,5)
+local group ggx_pick=LoadGroupHandle(Gengetsu_Core_Mist,k,6)
+local player p=LoadPlayerHandle(Gengetsu_Core_Mist,k,7)
+local unit u
+local integer id
+if not finish then
+call GroupEnumUnitsInRange(ggx_pick,LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2),Gengetsu_E_Radius,null)
+loop
+set u=FirstOfGroup(ggx_pick)
+exitwhen u==null
+call GroupRemoveUnit(ggx_pick,u)
+if Gengetsu_Core_Alive(u)and IsUnitType(u,UNIT_TYPE_HERO)and IsUnitAlly(u,p)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_E_Radius then
+set id=GetHandleId(u)
+if not IsUnitInGroup(u,old)then
+call SaveInteger(Gengetsu_Core_Mist,id,51,LoadInteger(Gengetsu_Core_Mist,id,51)+1)
+else
+call GroupRemoveUnit(old,u)
+endif
+call GroupAddUnit(active,u)
+call Gengetsu_E_ApplyVeil(u)
+endif
+endloop
+endif
+loop
+set u=FirstOfGroup(old)
+exitwhen u==null
+call GroupRemoveUnit(old,u)
+call Gengetsu_E_Uncover(u)
+endloop
+if finish then
+call DestroyGroup(old)
+call DestroyGroup(active)
+call DestroyGroup(ggx_pick)
+else
+call SaveGroupHandle(Gengetsu_Core_Mist,k,4,active)
+call SaveGroupHandle(Gengetsu_Core_Mist,k,5,old)
+endif
+set p=null
+set ggx_pick=null
+set old=null
+set active=null
+set u=null
+endfunction
+function Gengetsu_E_Fly takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local effect e=LoadEffectHandle(Gengetsu_Core_Mist,k,0)
+local real q=RMinBJ(1.,LoadReal(Gengetsu_Core_Mist,k,1)+LoadReal(Gengetsu_Core_Mist,k,2))
+local real x=LoadReal(Gengetsu_Core_Mist,k,3)+q*LoadReal(Gengetsu_Core_Mist,k,5)
+local real y=LoadReal(Gengetsu_Core_Mist,k,4)+q*LoadReal(Gengetsu_Core_Mist,k,6)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+if q>=1.or not HaveSavedHandle(Gengetsu_Core_Mist,LoadInteger(Gengetsu_Core_Mist,k,7),10)then
+call Gengetsu_Core_Fade(e,2,.43)
+call Gengetsu_Core_CloseMistTimer(t)
+else
+call SaveReal(Gengetsu_Core_Mist,k,1,q)
+endif
+set e=null
+set t=null
+endfunction
+function Gengetsu_E_Fire takes integer field,unit u,real tx,real ty returns nothing
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=Atan2(ty-y,tx-x)
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local effect e
+set x=x+42.*Cos(a)
+set y=y+42.*Sin(a)
+set e=AddSpecialEffect(Gengetsu_Core_Bullet,x,y)
+call SetSpecialEffectScale(e,Gengetsu_Clone_AutoScale)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectAnimationByIndex(e,0)
+call SaveEffectHandle(Gengetsu_Core_Mist,k,0,e)
+call SaveReal(Gengetsu_Core_Mist,k,2,24./RMaxBJ(24.,Gengetsu_Core_Distance(x,y,tx,ty)))
+call SaveReal(Gengetsu_Core_Mist,k,3,x)
+call SaveReal(Gengetsu_Core_Mist,k,4,y)
+call SaveReal(Gengetsu_Core_Mist,k,5,tx-x)
+call SaveReal(Gengetsu_Core_Mist,k,6,ty-y)
+call SaveInteger(Gengetsu_Core_Mist,k,7,field)
+call TSE_TimerStart(t,.02,true,function Gengetsu_E_Fly)
+set e=null
+set t=null
+endfunction
+function Gengetsu_E_StopClone takes unit u returns nothing
+local integer id=GetHandleId(u)
+local timer t=LoadTimerHandle(Gengetsu_Clone_Combat,id,100)
+local integer i=LoadInteger(Gengetsu_Clone_State,id,0)
+local integer k
+local integer kind
+local integer j
+if t!=null then
+call Gengetsu_CQ_EndCast(t)
+endif
+set t=LoadTimerHandle(Gengetsu_Clone_Combat,id,102)
+if t!=null then
+call Gengetsu_CG_End(t)
+endif
+loop
+exitwhen i<=0
+set t=LoadTimerHandle(Gengetsu_Clone_State,id,i)
+if t!=null then
+set k=GetHandleId(t)
+set kind=LoadInteger(Gengetsu_Clone_State,k,3)
+if kind==1 then
+call Gengetsu_CQ_StopProjectile(t)
+elseif kind==2 or kind==7 then
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Combat,k,1))
+call FlushChildHashtable(Gengetsu_Clone_Combat,k)
+call Gengetsu_Clone_Close(t)
+elseif kind==3 then
+call Gengetsu_CW_StopLoop(k)
+call Gengetsu_CW_ClearEffect(k,11)
+set j=32
+loop
+exitwhen j>=32+16*Gengetsu_CW_BubbleCount
+call Gengetsu_CW_ClearEffect(k,j)
+call Gengetsu_CW_ClearEffect(k,j+10)
+set j=j+16
+endloop
+call FlushChildHashtable(Gengetsu_CW_Data,k)
+call Gengetsu_Clone_Close(t)
+elseif kind==4 then
+call Gengetsu_CR_Dry(k)
+if HaveSavedHandle(Gengetsu_Clone_Water,k,9)then
+call DestroyGroup(LoadGroupHandle(Gengetsu_Clone_Water,k,9))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,13))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,14))
+set j=20
+loop
+exitwhen j>23
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,j))
+set j=j+1
+endloop
+else
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,8))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Clone_Water,k,19))
+endif
+call Gengetsu_Clone_CloseWaterTimer(t)
+elseif kind==5 then
+call Gengetsu_Clone_CloseWaterTimer(t)
+else
+call Gengetsu_Clone_Close(t)
+endif
+endif
+set i=i-1
+endloop
+set i=-1
+loop
+exitwhen not HaveSavedHandle(Gengetsu_Clone_State,id,i)
+call StopSound(LoadSoundHandle(Gengetsu_Clone_State,id,i),true,false)
+set i=i-1
+endloop
+call FlushChildHashtable(Gengetsu_Clone_State,id)
+call FlushChildHashtable(Gengetsu_Clone_Water,id)
+call FlushChildHashtable(Gengetsu_Clone_Combat,id)
+call FlushChildHashtable(Gengetsu_CW_Data,id)
+if Gengetsu_Core_Alive(u)then
+call MapPauseUnit(u,false)
+call IssueImmediateOrder(u,"stop")
+call SetUnitTimeScale(u,1.)
+endif
+set t=null
+endfunction
+function Gengetsu_E_Vanish takes unit u returns nothing
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=GetUnitFacing(u)
+local real size=GetUnitScale(u)
+local effect e
+call Gengetsu_E_StopClone(u)
+call ShowUnit(u,false)
+set e=AddSpecialEffect(Gengetsu_E_MirageModel,x,y)
+call SetSpecialEffectFacing(e,a)
+call SetSpecialEffectScale(e,size*Gengetsu_Clone_FadeScale)
+call Gengetsu_Core_Fade(e,4,Gengetsu_Clone_FadeTime)
+set e=null
+endfunction
+function Gengetsu_E_Dissolve takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,10)
+if u!=null then
+call RemoveSavedHandle(Gengetsu_Core_Mist,k,10)
+call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),52)
+if GetUnitTypeId(u)==Gengetsu_Core_Mirage then
+call Gengetsu_E_Vanish(u)
+call Gengetsu_Clone_Inventory(u,null)
+call RemoveUnit(u)
+endif
+endif
+call RemoveSavedHandle(Gengetsu_Core_Mist,k,19)
+set u=null
+endfunction
+function Gengetsu_E_Killed takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer k=LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),52)
+if k!=0 and LoadUnitHandle(Gengetsu_Core_Mist,k,10)==u then
+call Gengetsu_E_Dissolve(k)
+endif
+set u=null
+endfunction
+function Gengetsu_E_Point takes integer k,real gap returns nothing
+local unit ggx_h=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local real cx=LoadReal(Gengetsu_Core_Mist,k,1)
+local real cy=LoadReal(Gengetsu_Core_Mist,k,2)
+local real x
+local real y
+local real a
+local real r
+local integer ggx_n=0
+local real best=-1.
+local real dist
+loop
+set a=GetRandomReal(0.,6.2831853)
+set r=SquareRoot(GetRandomReal(.07,1.))*Gengetsu_E_SpawnRadius
+set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea)+32.,RMinBJ(cx+Cos(a)*r,GetRectMaxX(bj_mapInitialPlayableArea)-32.))
+set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea)+32.,RMinBJ(cy+Sin(a)*r,GetRectMaxY(bj_mapInitialPlayableArea)-32.))
+set dist=Gengetsu_Core_Distance(x,y,GetUnitX(ggx_h),GetUnitY(ggx_h))
+if not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)then
+set dist=dist+10000.
+endif
+if dist>best then
+set best=dist
+call SaveReal(Gengetsu_Core_Mist,k,13,x)
+call SaveReal(Gengetsu_Core_Mist,k,14,y)
+endif
+set ggx_n=ggx_n+1
+exitwhen best>=10000.+gap or ggx_n>=24
+endloop
+set ggx_h=null
+endfunction
+function Gengetsu_E_Spawn takes integer k,real gap returns nothing
+local unit ggx_h=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local unit u
+local real hp
+local real x
+local real y
+call Gengetsu_E_Dissolve(k)
+call SaveBoolean(Gengetsu_Core_Mist,k,12,false)
+call RemoveSavedInteger(Gengetsu_Core_Mist,k,11)
+call Gengetsu_E_Point(k,gap)
+set x=LoadReal(Gengetsu_Core_Mist,k,13)
+set y=LoadReal(Gengetsu_Core_Mist,k,14)
+set u=CreateUnit(LoadPlayerHandle(Gengetsu_Core_Mist,k,7),Gengetsu_Core_Mirage,x,y,GetRandomReal(0.,359.))
+if u!=null then
+call SetUnitVertexColor(u,255,255,255,0)
+call SaveInteger(Gengetsu_Core_Mist,k,18,LoadInteger(Gengetsu_Core_Mist,k,3))
+call SaveUnitHandle(Gengetsu_Core_Mist,k,10,u)
+call SaveInteger(Gengetsu_Core_Mist,GetHandleId(u),52,k)
+call SetUnitPathing(u,true)
+call SetUnitX(u,x)
+call SetUnitY(u,y)
+call SetUnitPlayerColour(u,GetUnitPlayerColour(ggx_h))
+call SetUnitScale(u,GetUnitScale(ggx_h),GetUnitScale(ggx_h),GetUnitScale(ggx_h))
+set hp=RMaxBJ(1.,LoadReal(Gengetsu_Core_Mist,k,8))
+call SetUnitMaxLife(u,hp)
+call SetWidgetLife(u,hp)
+call SetUnitArmour(u,GetUnitArmour(ggx_h))
+call SetUnitInvulnerable(u,false)
+call SetUnitTargetable(u,true)
+call UnitEnableAttack(u,false,true)
+call SetUnitSelectable(u,true)
+call UnitInventorySetRange(u,0,0.)
+call UnitInventorySetRange(u,1,0.)
+call UnitInventorySetRange(u,2,0.)
+call UnitInventorySetRange(u,3,0.)
+call SetUnitMoveSpeed(u,.60*GetUnitMoveSpeed(ggx_h))
+call Gengetsu_Clone_Inventory(u,ggx_h)
+call RemoveSavedInteger(Gengetsu_Core_Mist,k,71)
+call SaveReal(Gengetsu_Core_Mist,k,72,x)
+call SaveReal(Gengetsu_Core_Mist,k,73,y)
+call SetUnitAnimationByIndex(u,0)
+call SetUnitTimeScale(u,1.)
+call SaveInteger(Gengetsu_Core_Mist,k,15,0)
+call SaveInteger(Gengetsu_Core_Mist,k,16,0)
+call SaveInteger(Gengetsu_Core_Mist,k,17,LoadInteger(Gengetsu_Core_Mist,k,3)+10)
+call Gengetsu_E_Point(k,0.)
+endif
+set ggx_h=null
+set u=null
+endfunction
+function Gengetsu_E_Valid takes integer k,unit u,unit ggx_v returns boolean
+return Gengetsu_Core_Alive(ggx_v)and IsUnitEnemy(ggx_v,GetOwningPlayer(u))and IsUnitVisible(ggx_v,GetOwningPlayer(u))and IsUnitTargetable(ggx_v)and not IsUnitInvulnerable(ggx_v)and not IsUnitType(ggx_v,UNIT_TYPE_STRUCTURE)and Gengetsu_Core_Distance(GetUnitX(ggx_v),GetUnitY(ggx_v),LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_E_Radius
+endfunction
+function Gengetsu_E_Return takes unit u,integer k returns boolean
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local integer ggx_n=0
+if Gengetsu_Core_Distance(x,y,LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_E_Radius then
+if not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)then
+call SaveReal(Gengetsu_Core_Mist,k,72,x)
+call SaveReal(Gengetsu_Core_Mist,k,73,y)
+endif
+return false
+endif
+call Gengetsu_E_Vanish(u)
+loop
+call Gengetsu_E_Point(k,0.)
+set x=LoadReal(Gengetsu_Core_Mist,k,13)
+set y=LoadReal(Gengetsu_Core_Mist,k,14)
+exitwhen not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)
+set ggx_n=ggx_n+1
+if ggx_n>=4 then
+set x=LoadReal(Gengetsu_Core_Mist,k,72)
+set y=LoadReal(Gengetsu_Core_Mist,k,73)
+exitwhen true
+endif
+endloop
+call SetUnitX(u,x)
+call SetUnitY(u,y)
+call ShowUnit(u,true)
+call SetUnitVertexColor(u,255,255,255,255)
+call SetUnitAnimationByIndex(u,0)
+call SaveInteger(Gengetsu_Core_Mist,k,18,LoadInteger(Gengetsu_Core_Mist,k,3)-10)
+call RemoveSavedInteger(Gengetsu_Core_Mist,k,71)
+call RemoveSavedHandle(Gengetsu_Core_Mist,k,19)
+call SaveInteger(Gengetsu_Core_Mist,k,16,0)
+call SaveInteger(Gengetsu_Core_Mist,k,15,0)
+call Gengetsu_E_Point(k,0.)
+return true
+endfunction
+function Gengetsu_E_CheckBlink takes nothing returns boolean
+return Gengetsu_E_Return(Gengetsu_Clone_CheckUnit,LoadInteger(Gengetsu_Core_Mist,GetHandleId(Gengetsu_Clone_CheckUnit),52))
+endfunction
+function Gengetsu_E_Manual takes integer k returns nothing
+call SaveInteger(Gengetsu_Core_Mist,k,71,LoadInteger(Gengetsu_Core_Mist,k,3)+R2I(Gengetsu_Clone_Resume/Gengetsu_E_Interval+.5)+1)
+call SaveInteger(Gengetsu_Core_Mist,k,16,0)
+call SaveInteger(Gengetsu_Core_Mist,k,15,0)
+call RemoveSavedHandle(Gengetsu_Core_Mist,k,19)
+endfunction
+function Gengetsu_E_Order takes nothing returns nothing
+local integer k=LoadInteger(Gengetsu_Core_Mist,GetHandleId(GetTriggerUnit()),52)
+if k!=0 and LoadUnitHandle(Gengetsu_Core_Mist,k,10)==GetTriggerUnit()then
+call Gengetsu_E_Manual(k)
+endif
+endfunction
+function Gengetsu_E_Busy takes unit u,integer k,integer tick returns boolean
+local integer order=GetUnitCurrentOrder(u)
+if Gengetsu_E_Return(u,k)then
+return true
+endif
+if IsUnitPaused(u)or IsUnitStunned(u)or(order!=0 and order!=OrderId("stop"))then
+call Gengetsu_E_Manual(k)
+return true
+endif
+return tick<LoadInteger(Gengetsu_Core_Mist,k,71)
+endfunction
+function Gengetsu_E_Brain takes integer k,integer tick returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,10)
+local unit ggx_h=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local unit ggx_v
+local unit ggx_pick=LoadUnitHandle(Gengetsu_Core_Mist,k,19)
+local group g
+local integer left=LoadInteger(Gengetsu_Core_Mist,k,16)
+local integer born=LoadInteger(Gengetsu_Core_Mist,k,11)
+local integer age=tick-LoadInteger(Gengetsu_Core_Mist,k,18)
+local real x
+local real y
+local real tx
+local real ty
+local real a
+local real step
+local real ggx_d
+local real best=2500.
+local real fade
+if u!=null and(LoadBoolean(Gengetsu_Core_Mist,k,12)or not Gengetsu_Core_Alive(u))then
+call Gengetsu_E_Dissolve(k)
+call SaveBoolean(Gengetsu_Core_Mist,k,12,false)
+elseif u==null then
+if born>0 and tick>=born then
+call Gengetsu_E_Spawn(k,LoadReal(Gengetsu_Core_Mist,k,30))
+endif
+else
+if age<=9 then
+set fade=I2R(age)/9.
+call SetUnitVertexColor(u,255,255,255,R2I(255.*fade*fade*(3.-2.*fade)))
+endif
+if ModuloInteger(tick,4)==0 then
+call Gengetsu_Clone_Inventory(u,ggx_h)
+endif
+if Gengetsu_E_Busy(u,k,tick)then
+set u=null
+set ggx_h=null
+set ggx_pick=null
+set ggx_pick=null
+set ggx_h=null
+set u=null
+return
+endif
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+if left>0 then
+if left==17 and Gengetsu_E_Valid(k,u,ggx_pick)then
+call Gengetsu_E_Fire(k,u,GetUnitX(ggx_pick),GetUnitY(ggx_pick))
+endif
+call SaveInteger(Gengetsu_Core_Mist,k,16,left-1)
+else
+if not Gengetsu_E_Valid(k,u,ggx_pick)or Gengetsu_Core_Distance(x,y,GetUnitX(ggx_pick),GetUnitY(ggx_pick))>Gengetsu_E_AttackRange then
+set ggx_pick=null
+set g=LoadGroupHandle(Gengetsu_Core_Mist,k,6)
+call GroupEnumUnitsInRange(g,LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2),Gengetsu_E_Radius,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_E_Valid(k,u,ggx_v)then
+set ggx_d=Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))
+if ggx_d<best then
+set best=ggx_d
+set ggx_pick=ggx_v
+endif
+endif
+endloop
+call RemoveSavedHandle(Gengetsu_Core_Mist,k,19)
+if ggx_pick!=null then
+call SaveUnitHandle(Gengetsu_Core_Mist,k,19,ggx_pick)
+endif
+set g=null
+endif
+if ggx_pick!=null then
+set tx=GetUnitX(ggx_pick)
+set ty=GetUnitY(ggx_pick)
+else
+set tx=LoadReal(Gengetsu_Core_Mist,k,13)
+set ty=LoadReal(Gengetsu_Core_Mist,k,14)
+endif
+set ggx_d=Gengetsu_Core_Distance(x,y,tx,ty)
+set a=Atan2(ty-y,tx-x)
+if ggx_pick!=null and ggx_d<=Gengetsu_E_AttackRange then
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+if tick>=LoadInteger(Gengetsu_Core_Mist,k,17)then
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,GetRandomInt(12,13))
+call SaveInteger(Gengetsu_Core_Mist,k,15,0)
+call SaveInteger(Gengetsu_Core_Mist,k,16,28)
+call SaveInteger(Gengetsu_Core_Mist,k,17,tick+Gengetsu_E_AttackInterval)
+elseif GetUnitCurrentAnimationId(u)!=0 then
+call SetUnitAnimationByIndex(u,0)
+call SaveInteger(Gengetsu_Core_Mist,k,15,0)
+endif
+else
+set step=RMinBJ(ggx_d,Gengetsu_E_WalkStep*GetUnitMoveSpeed(ggx_h))
+set tx=x+step*Cos(a)
+set ty=y+step*Sin(a)
+if ggx_d<12.or IsTerrainPathable(tx,ty,PATHING_TYPE_WALKABILITY)or Gengetsu_Core_Distance(tx,ty,LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))>Gengetsu_E_Radius then
+if ggx_pick==null then
+call Gengetsu_E_Point(k,0.)
+endif
+else
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitX(u,tx)
+call SetUnitY(u,ty)
+if LoadInteger(Gengetsu_Core_Mist,k,15)!=1 or GetUnitCurrentAnimationId(u)!=3 then
+call SetUnitAnimationByIndex(u,3)
+call SetUnitTimeScale(u,1.)
+call SaveInteger(Gengetsu_Core_Mist,k,15,1)
+endif
+endif
+endif
+endif
+endif
+set u=null
+set ggx_h=null
+set ggx_v=null
+set ggx_pick=null
+endfunction
+function Gengetsu_E_UpdateMistButton takes integer k,boolean ending returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local integer id=GetHandleId(u)
+local ability a=GetUnitAbility(u,Gengetsu_Core_FId)
+local boolean inside=not ending and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_E_Radius
+if a!=null and inside!=LoadBoolean(Gengetsu_Core_Mist,id,56)then
+call SaveBoolean(Gengetsu_Core_Mist,id,56,inside)
+if inside then
+call SetAbilityStringField(a,ABILITY_SF_ICON_NORMAL,Gengetsu_E_InsideIcon)
+call SetAbilityStringLevelField(a,ABILITY_SLF_TOOLTIP_NORMAL,0,"Magen: Kijo no Rokaku, (|cffffcc00F|r)")
+call SetAbilityStringLevelField(a,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,0,Lng("Находясь в тумане моллюска, Генгецу перемещает свой мираж в другое место. Если мираж уничтожен, создаёт новый.|n|n|cFF00A5FFПерезарядка: 30 сек. (общая с |r|cffffcc00F|r|cFF00A5FF).|r","While inside the clam's mist, Gengetsu relocates his mirage to another spot. If the mirage was destroyed, creates a new one.|n|n|cFF00A5FFCooldown: 30 sec. (shared with |r|cffffcc00F|r|cFF00A5FF).|r"))
+else
+call SetAbilityStringField(a,ABILITY_SF_ICON_NORMAL,Gengetsu_E_BaseIcon)
+call SetAbilityStringLevelField(a,ABILITY_SLF_TOOLTIP_NORMAL,0,"Ninpo: Kirigakure no Jutsu, (|cffffcc00F|r)")
+call SetAbilityStringLevelField(a,ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,0,Lng("Генгецу скрывается в тумане. После выхода невидимость сохраняется 2 сек. Возвращение за это время отменяет отсчёт. Атака или применение другой техники раскрывает Генгецу.|n|n|cFF00A5FFAoE: 450.|nДлительность: до 8 сек.|nПерезарядка: 30 сек.|r","Gengetsu conceals himself in mist. Invisibility persists for 2 sec. after leaving; returning cancels the timer. Attacking or casting another ability reveals Gengetsu.|n|n|cFF00A5FFAoE: 450.|nDuration: up to 8 sec.|nCooldown: 30 sec.|r"))
+endif
+endif
+set a=null
+set u=null
+endfunction
+function Gengetsu_E_EndField takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local integer i=20
+if LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50)==t then
+call RemoveSavedHandle(Gengetsu_Core_Mist,GetHandleId(u),50)
+endif
+call Gengetsu_E_Cover(k,true)
+call Gengetsu_E_UpdateMistButton(k,true)
+call Gengetsu_Core_Visual(Gengetsu_E_Smoke,0,((LoadReal(Gengetsu_Core_Mist,k,1))*1.0),((LoadReal(Gengetsu_Core_Mist,k,2))*1.0),0.,3.2,.60,0)
+call Gengetsu_E_Dissolve((k))
+call Gengetsu_Core_Fade(LoadEffectHandle(Gengetsu_Core_Mist,k,9),2,.64)
+loop
+exitwhen i>26
+call Gengetsu_Core_Fade(LoadEffectHandle(Gengetsu_Core_Mist,k,i),2,1.84)
+set i=i+1
+endloop
+call Gengetsu_Core_CloseMistTimer(t)
+set u=null
+endfunction
+function Gengetsu_E_Periodic takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer tick=LoadInteger(Gengetsu_Core_Mist,k,3)+1
+local integer i=20
+call SaveInteger(Gengetsu_Core_Mist,k,3,tick)
+if tick>=Gengetsu_E_DurationTicks or (LoadInteger(Gengetsu_Core_Mist,k,31)>0 and tick>=LoadInteger(Gengetsu_Core_Mist,k,31)) or (LoadBoolean(Gengetsu_Core_Mist,k,32)and (not udg_B or not DU2))then
+call Gengetsu_E_EndField(t)
+else
+if tick==7 then
+call Gengetsu_Core_MistStand(LoadEffectHandle(Gengetsu_Core_Mist,k,9))
+elseif tick==24 then
+loop
+exitwhen i>26
+call Gengetsu_Core_MistStand(LoadEffectHandle(Gengetsu_Core_Mist,k,i))
+set i=i+1
+endloop
+endif
+call Gengetsu_E_Cover(k,false)
+call Gengetsu_E_UpdateMistButton(k,false)
+call Gengetsu_E_Brain(k,tick)
+endif
+set t=null
+endfunction
+function Gengetsu_E_Layer takes integer k,integer slot,real x,real y,real facing returns nothing
+local effect e
+set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(x,GetRectMaxX(bj_mapInitialPlayableArea)))
+set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(y,GetRectMaxY(bj_mapInitialPlayableArea)))
+set e=AddSpecialEffect(Gengetsu_E_MistField,x,y)
+call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false))
+call SetSpecialEffectFacing(e,facing)
+call SetSpecialEffectAlpha(e,Gengetsu_E_MistAlpha)
+call SetSpecialEffectAnimationByIndex(e,0)
+call QueueSpecialEffectAnimationByIndex(e,1)
+call SaveEffectHandle(Gengetsu_Core_Mist,k,slot,e)
+set e=null
+endfunction
+function Gengetsu_E_Audio takes string path,real x,real y,integer volume,integer channel,real limit returns nothing
+local sound ggx_s=CreateSound(path,false,true,false,10,10,"DefaultEAXON")
+local timer t
+if ggx_s!=null then
+call SetSoundChannel(ggx_s,channel)
+call SetSoundVolume(ggx_s,volume)
+call SetSoundDistances(ggx_s,Gengetsu_E_NearSound,Gengetsu_E_FarSound)
+call SetSoundDistanceCutoff(ggx_s,Gengetsu_E_FarSound)
+call SetSoundPosition(ggx_s,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call StartSound(ggx_s)
+if limit>0.then
+set t=CreateTimer()
+call SaveSoundHandle(Gengetsu_Core_Mist,GetHandleId(t),0,ggx_s)
+call TSE_TimerStart(t,limit,false,function Gengetsu_Core_StopClip)
+set t=null
+else
+call KillSoundWhenDone(ggx_s)
+endif
+endif
+set ggx_s=null
+endfunction
+function Gengetsu_E_SealCue takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Core_Mist,k,1)
+local real y=LoadReal(Gengetsu_Core_Mist,k,2)
+if LoadBoolean(Gengetsu_Core_Mist,k,3)then
+call Gengetsu_E_Audio(Gengetsu_E_CastVoice,x,y,127,0,0.)
+call Gengetsu_Core_CloseMistTimer(t)
+else
+call Gengetsu_E_Audio(Gengetsu_Core_SecondSeal,x,y,96,5,0.)
+call SaveBoolean(Gengetsu_Core_Mist,k,3,true)
+call TSE_TimerStart(t,.20,false,function Gengetsu_E_SealCue)
+endif
+set t=null
+endfunction
+function Gengetsu_E_Signs takes real x,real y returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+call Gengetsu_E_Audio(Gengetsu_Core_FirstSeal,x,y,108,5,0.)
+call SaveReal(Gengetsu_Core_Mist,k,1,x)
+call SaveReal(Gengetsu_Core_Mist,k,2,y)
+call TSE_TimerStart(t,.175,false,function Gengetsu_E_SealCue)
+set t=null
+endfunction
+function Gengetsu_E_Start takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local real x=LoadReal(Gengetsu_Core_Mist,k,1)
+local real y=LoadReal(Gengetsu_Core_Mist,k,2)
+local timer old=LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50)
+local integer i=0
+local real a
+local effect shell
+local boolean preparing=IsUnitPaused(u)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+if preparing and Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+if old!=null then
+call Gengetsu_E_EndField(old)
+endif
+call SetUnitTimeScale(u,1.)
+call SaveTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50,t)
+call SaveGroupHandle(Gengetsu_Core_Mist,k,4,CreateGroup())
+call SaveGroupHandle(Gengetsu_Core_Mist,k,5,CreateGroup())
+call SaveGroupHandle(Gengetsu_Core_Mist,k,6,CreateGroup())
+call SavePlayerHandle(Gengetsu_Core_Mist,k,7,GetOwningPlayer(u))
+call SaveReal(Gengetsu_Core_Mist,k,8,GetUnitMaxLife(u)*(Gengetsu_E_MirageBase+Gengetsu_E_MirageGain*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_EId))))
+call Gengetsu_Core_Visual(Gengetsu_E_Smoke,0,((x)*1.0),((y)*1.0),0.,3.2,.60,0)
+call Gengetsu_E_Audio(Gengetsu_Core_Roar,x,y,127,5,Gengetsu_E_RoarDuration)
+set shell=AddSpecialEffect(Gengetsu_E_Clam,x,y)
+call SetSpecialEffectPositionWithZ(shell,x,y,GetAxisZEx(x,y,0,true,false))
+call SetSpecialEffectFacing(shell,GetUnitFacing(u))
+call SetSpecialEffectAnimationByIndex(shell,0)
+call QueueSpecialEffectAnimationByIndex(shell,1)
+call SaveEffectHandle(Gengetsu_Core_Mist,k,9,shell)
+set shell=null
+call Gengetsu_E_Layer(k,20,x,y,0.)
+call Gengetsu_E_Audio(Gengetsu_Core_MistSound,x,y,82,5,0.)
+loop
+exitwhen i>=6
+set a=I2R(i)*bj_PI/3.
+call Gengetsu_E_Layer(k,21+i,x+Gengetsu_E_MistOffset*Cos(a),y+Gengetsu_E_MistOffset*Sin(a),23.5+a*bj_RADTODEG)
+set i=i+1
+endloop
+call Gengetsu_E_Cover(k,false)
+call Gengetsu_E_UpdateMistButton(k,false)
+call SaveInteger(Gengetsu_Core_Mist,k,11,Gengetsu_E_FirstMirageTick)
+call SaveReal(Gengetsu_Core_Mist,k,30,350.)
+call SaveInteger(Gengetsu_Core_Mist,k,31,120+40*(IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_EId)))-1))
+call SaveBoolean(Gengetsu_Core_Mist,k,32,udg_B and DU2)
+call TSE_TimerStart(t,Gengetsu_E_Interval,true,function Gengetsu_E_Periodic)
+else
+call Gengetsu_Core_CloseMistTimer(t)
+endif
+set old=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_E_Second takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,GetHandleId(t),0)
+if Gengetsu_Core_Alive(u)and IsUnitPaused(u)and not IsUnitStunned(u)then
+call SetUnitAnimationByIndex(u,25)
+call TSE_TimerStart(t,Gengetsu_E_SummonTime,false,function Gengetsu_E_Start)
+else
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_Core_CloseMistTimer(t)
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_E_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer spell=GetSpellAbilityId()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local timer t
+local integer k
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+if spell==Gengetsu_Core_EId then
+set t=CreateTimer()
+set k=GetHandleId(t)
+call SaveUnitHandle(Gengetsu_Core_Mist,k,0,u)
+call SaveReal(Gengetsu_Core_Mist,k,1,GetSpellTargetX())
+call SaveReal(Gengetsu_Core_Mist,k,2,GetSpellTargetY())
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitFacingInstant(u,Atan2(LoadReal(Gengetsu_Core_Mist,k,2)-y,LoadReal(Gengetsu_Core_Mist,k,1)-x)*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,11)
+call Gengetsu_Core_CheckPose(u,11,.667)
+call Gengetsu_E_Signs(x,y)
+call TSE_TimerStart(t,Gengetsu_E_SealTime,false,function Gengetsu_E_Second)
+endif
+endif
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuE takes nothing returns nothing
+call Preload(Gengetsu_Core_FirstSeal)
+call Preload(Gengetsu_Core_SecondSeal)
+call Preload(Gengetsu_E_CastVoice)
+call Preload(Gengetsu_Core_Roar)
+call Preload(Gengetsu_Core_MistSound)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_E_Cast)
+set Gengetsu_Clone_Check=CreateTrigger()
+call TriggerAddCondition(Gengetsu_Clone_Check,Condition(function Gengetsu_E_CheckBlink))
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_ORDER,function Gengetsu_E_Order)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER,function Gengetsu_E_Order)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER,function Gengetsu_E_Order)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_E_Killed)
+endfunction
+function Gengetsu_F_Close takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local integer i=20
+if LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),57)==t then
+call RemoveSavedHandle(Gengetsu_Core_Mist,GetHandleId(u),57)
+endif
+loop
+exitwhen i>26
+call Gengetsu_Core_Fade(LoadEffectHandle(Gengetsu_Core_Mist,k,i),2,1.84)
+set i=i+1
+endloop
+call Gengetsu_Core_CloseMistTimer(t)
+set u=null
+endfunction
+function Gengetsu_F_Personal takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+local integer tick=LoadInteger(Gengetsu_Core_Mist,k,3)+1
+local integer left=LoadInteger(Gengetsu_Core_Mist,k,4)
+local integer i=20
+if tick==24 then
+loop
+exitwhen i>26
+call Gengetsu_Core_MistStand(LoadEffectHandle(Gengetsu_Core_Mist,k,i))
+set i=i+1
+endloop
+endif
+if Gengetsu_Core_Alive(u)and not LoadBoolean(Gengetsu_Core_Mist,k,5)then
+if GetUnitBuff(u,0x424F776B)==null then
+if LoadBoolean(Gengetsu_Core_Mist,k,6)then
+call SaveBoolean(Gengetsu_Core_Mist,k,5,true)
+endif
+else
+call SaveBoolean(Gengetsu_Core_Mist,k,6,true)
+if Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_F_Radius then
+set left=0
+elseif left==0 then
+set left=tick+Gengetsu_F_ExitTicks
+endif
+call SaveInteger(Gengetsu_Core_Mist,k,4,left)
+if tick>=Gengetsu_F_LifeTicks or(left>0 and tick>=left)then
+call SafeRemoveUnitAbility(u,0x424F776B)
+call SaveBoolean(Gengetsu_Core_Mist,k,5,true)
+endif
+endif
+endif
+if tick>=Gengetsu_F_LifeTicks or not Gengetsu_Core_Alive(u)then
+call Gengetsu_F_Close(t)
+else
+call SaveInteger(Gengetsu_Core_Mist,k,3,tick)
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_F_Field takes unit u,real x,real y returns nothing
+local timer t=LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),57)
+local integer k
+local integer i=0
+local real a
+local real scale=Gengetsu_F_Radius/Gengetsu_E_Radius
+local real r=Gengetsu_E_MistOffset*scale
+if t!=null then
+call Gengetsu_F_Close(t)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+call SaveTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),57,t)
+call SaveUnitHandle(Gengetsu_Core_Mist,k,0,u)
+call SaveReal(Gengetsu_Core_Mist,k,1,x)
+call SaveReal(Gengetsu_Core_Mist,k,2,y)
+call Gengetsu_E_Layer(k,20,x,y,0.)
+call SetSpecialEffectScale(LoadEffectHandle(Gengetsu_Core_Mist,k,20),scale)
+loop
+exitwhen i>=6
+set a=I2R(i)*bj_PI/3.
+call Gengetsu_E_Layer(k,21+i,x+r*Cos(a),y+r*Sin(a),23.5+a*bj_RADTODEG)
+call SetSpecialEffectScale(LoadEffectHandle(Gengetsu_Core_Mist,k,21+i),scale)
+set i=i+1
+endloop
+call TSE_TimerStart(t,.05,true,function Gengetsu_F_Personal)
+set t=null
+endfunction
+function Gengetsu_F_Pose takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+if LoadInteger(Gengetsu_Core_Mist,k,1)==11 and GetUnitTypeId(u)==Gengetsu_Core_Hero then
+call SafeRemoveUnitAbility(u,0x424F776B)
+endif
+if LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),111)==t then
+call RemoveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),111)
+else
+set u=null
+endif
+if Gengetsu_Core_Alive(u)and GetUnitCurrentAnimationId(u)!=LoadInteger(Gengetsu_Core_Mist,k,1)and not IsUnitPaused(u)and not IsUnitStunned(u)and GetUnitCurrentOrder(u)==0 then
+call SetUnitAnimationByIndex(u,LoadInteger(Gengetsu_Core_Mist,k,1))
+endif
+call Gengetsu_Core_CloseMistTimer(t)
+set u=null
+set t=null
+endfunction
+function Gengetsu_F_Learn takes unit u returns nothing
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetHeroLevel(u)>=Gengetsu_F_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_FId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_FId)
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_FId)
+endif
+endfunction
+function Gengetsu_F_Level takes nothing returns nothing
+call Gengetsu_F_Learn(GetTriggerUnit())
+endfunction
+function Gengetsu_F_Inside takes integer k,real x,real y returns boolean
+return k!=0 and Gengetsu_Core_Distance(x,y,LoadReal(Gengetsu_Core_Mist,k,1),LoadReal(Gengetsu_Core_Mist,k,2))<=Gengetsu_E_Radius
+endfunction
+function Gengetsu_F_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local timer t
+local timer field
+local integer k
+if GetSpellAbilityId()==Gengetsu_Core_FId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set field=LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50)
+set k=GetHandleId(field)
+if not Gengetsu_F_Inside(k,x,y)then
+set t=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_Mist,GetHandleId(t),0,u)
+call SaveInteger(Gengetsu_Core_Mist,GetHandleId(t),1,1)
+call Gengetsu_F_Field(u,x,y)
+call Gengetsu_Core_PlaySound(Gengetsu_Core_MistSound,x,y,100,5)
+call Gengetsu_Core_Clip(Gengetsu_F_Voice,x,y,0,3.5)
+call SetUnitAnimationByIndex(u,LoadInteger(Gengetsu_Core_Mist,GetHandleId(t),1))
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),111,t)
+call TSE_TimerStart(t,.02,false,function Gengetsu_F_Pose)
+endif
+endif
+set field=null
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuF takes nothing returns nothing
+local unit u
+local group g=CreateGroup()
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_F_Cast)
+call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_LEVEL,function Gengetsu_F_Level)
+call GroupEnumUnitsInRect(g,bj_mapInitialPlayableArea,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+call Gengetsu_F_Learn(u)
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Gengetsu_F2_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local timer t
+local timer field
+local integer k
+if GetSpellAbilityId()==Gengetsu_Core_FId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set field=LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50)
+set k=GetHandleId(field)
+if Gengetsu_F_Inside(k,x,y)then
+set t=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_Mist,GetHandleId(t),0,u)
+call SafeRemoveUnitAbility(u,0x424F776B)
+call SaveInteger(Gengetsu_Core_Mist,GetHandleId(t),1,11)
+call SaveReal(Gengetsu_Core_Mist,k,30,Gengetsu_F2_MinDistance)
+if LoadUnitHandle(Gengetsu_Core_Mist,k,10)!=null then
+call Gengetsu_E_Dissolve(k)
+call SaveBoolean(Gengetsu_Core_Mist,k,12,false)
+call SaveInteger(Gengetsu_Core_Mist,k,11,LoadInteger(Gengetsu_Core_Mist,k,3)+Gengetsu_F2_RelocateTicks)
+elseif LoadInteger(Gengetsu_Core_Mist,k,11)==0 then
+call Gengetsu_E_Spawn(k,Gengetsu_F2_MinDistance)
+endif
+call Gengetsu_Core_PlaySound(Gengetsu_F2_Voice,x,y,127,0)
+call SetUnitAnimationByIndex(u,LoadInteger(Gengetsu_Core_Mist,GetHandleId(t),1))
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),111,t)
+call TSE_TimerStart(t,.02,false,function Gengetsu_F_Pose)
+endif
+endif
+set field=null
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuF2 takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_F2_Cast)
+endfunction
+function Gengetsu_R_WaterSound takes real x,real y returns nothing
+if Gengetsu_R_WaterCue!=""then
+call Gengetsu_Core_PlaySound(Gengetsu_R_WaterCue,x,y,92,5)
+endif
+endfunction
+function Gengetsu_R_Sequence takes effect e,integer index,real rate returns nothing
+call SetSpecialEffectAnimationByIndex(e,index)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+call SetSpecialEffectTimeScale(e,rate)
+endfunction
+function Gengetsu_R_SoundStart takes integer k,real x,real y returns nothing
+local sound snd=CreateSound(Gengetsu_Core_Roar,true,true,false,10,10,"DefaultEAXON")
+if snd!=null then
+call SetSoundChannel(snd,5)
+call SetSoundVolume(snd,94)
+call SetSoundDistances(snd,600.,5000.)
+call SetSoundDistanceCutoff(snd,5000.)
+call SetSoundPosition(snd,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call SaveSoundHandle(Gengetsu_Core_Water,k,81,snd)
+call StartSound(snd)
+endif
+set snd=null
+endfunction
+function Gengetsu_R_Slide takes unit u,real x,real y returns nothing
+if x>GetRectMinX(bj_mapInitialPlayableArea)+16.and x<GetRectMaxX(bj_mapInitialPlayableArea)-16.and y>GetRectMinY(bj_mapInitialPlayableArea)+16.and y<GetRectMaxY(bj_mapInitialPlayableArea)-16.then
+if IsUnitType(u,UNIT_TYPE_FLYING)or not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)then
+call SetUnitX(u,x)
+call SetUnitY(u,y)
+endif
+endif
+endfunction
+function Gengetsu_R_Pulse takes integer k,integer tick returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local real x=LoadReal(Gengetsu_Core_Water,k,3)
+local real y=LoadReal(Gengetsu_Core_Water,k,4)
+local real power=LoadReal(Gengetsu_Core_Water,k,7)
+local group g=LoadGroupHandle(Gengetsu_Core_Water,k,9)
+local unit ggx_v
+local real a
+local real ggx_d
+call GroupEnumUnitsInRange(g,x,y,Gengetsu_R_VortexRadius,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+set ggx_d=Gengetsu_Core_Distance(GetUnitX(ggx_v),GetUnitY(ggx_v),x,y)
+if ggx_d<=Gengetsu_R_VortexRadius and Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))then
+if tick>0 and ggx_d>35.and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
+set a=Atan2(y-GetUnitY(ggx_v),x-GetUnitX(ggx_v))
+set ggx_d=RMinBJ(Gengetsu_R_PullStep,ggx_d-35.)
+call Gengetsu_R_Slide(ggx_v,GetUnitX(ggx_v)+ggx_d*Cos(a),GetUnitY(ggx_v)+ggx_d*Sin(a))
+endif
+if tick>0 and ModuloInteger(tick,Gengetsu_R_DamageInterval)==0 then
+call Bof_Dmg(u,ggx_v,power*Gengetsu_R_PulseFactor)
+endif
+if(tick==0 or tick==Gengetsu_R_DurationTicks)and Gengetsu_Core_Alive(ggx_v)then
+call Bof_Dmg(u,ggx_v,power*Gengetsu_R_ImpactFactor)
+endif
+endif
+endloop
+set g=null
+set u=null
+set ggx_v=null
+endfunction
+function Gengetsu_R_Waves takes real x,real y,real angle returns nothing
+local integer i=0
+local effect e
+local real r=Gengetsu_R_RingScale
+loop
+exitwhen i>=3
+set e=Gengetsu_Core_Effect(Gengetsu_R_MistRing,x,y,r,0,.95)
+call Gengetsu_Core_Position(e,x,y,4.+118.*I2R(i))
+call SetSpecialEffectFacing(e,angle+I2R(i)*112.)
+call SetSpecialEffectAlpha(e,195-i*36)
+call Gengetsu_Core_ExpireLater(e,1.68,-1,0.)
+set r=r*.74
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_R_Column takes integer k,real x,real y returns nothing
+local integer i=0
+local effect e
+loop
+exitwhen i>=4
+set e=Gengetsu_Core_Effect(Gengetsu_R_Water,x,y,Gengetsu_R_WaterScale-.11*I2R(i),0,.90)
+call Gengetsu_Core_Position(e,x,y,24.+96.*I2R(i))
+call SetSpecialEffectFacing(e,91.*I2R(i))
+call SetSpecialEffectAlpha(e,190-20*i)
+call SaveEffectHandle(Gengetsu_Core_Water,k,20+i,e)
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_R_UpdateColumn takes integer k,boolean finish returns nothing
+local integer i=0
+local effect e
+loop
+exitwhen i>=4
+set e=LoadEffectHandle(Gengetsu_Core_Water,k,20+i)
+if finish then
+call Gengetsu_Core_EndEffect(e,1,1.55)
+else
+call SetSpecialEffectAnimationByIndex(e,0)
+call SetSpecialEffectAnimationOffsetPercent(e,0.)
+endif
+set i=i+1
+endloop
+set e=null
+endfunction
+function Gengetsu_R_Vortex takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,10)+1
+local real x=LoadReal(Gengetsu_Core_Water,k,3)
+local real y=LoadReal(Gengetsu_Core_Water,k,4)
+local effect e
+call SaveInteger(Gengetsu_Core_Water,k,10,tick)
+call Gengetsu_R_Pulse(k,tick)
+if tick==Gengetsu_R_DiveTicks then
+set e=Gengetsu_Core_Effect(Gengetsu_R_Tornado,x,y,1.,0,1.)
+call SetSpecialEffectMatrixScale(e,Gengetsu_R_VortexScale,Gengetsu_R_VortexScale,Gengetsu_R_VortexHeight)
+call SetSpecialEffectVertexColour(e,112,195,255,190)
+call SaveEffectHandle(Gengetsu_Core_Water,k,13,e)
+call Gengetsu_R_Column(k,x,y)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_R_Foam,((x)*1.0),((y)*1.0),((.56)*1.0),0,1.),.54,1,1.55)
+set e=null
+endif
+if tick==48 then
+call SetSpecialEffectAnimationByIndex(LoadEffectHandle(Gengetsu_Core_Water,k,14),2)
+endif
+if tick==40 or tick==80 then
+call Gengetsu_R_UpdateColumn(k,false)
+call Gengetsu_R_Waves(x,y,I2R(tick)*3.)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_R_Foam,((x)*1.0),((y)*1.0),((.38)*1.0),0,1.),.54,1,1.55)
+endif
+if tick>=Gengetsu_R_DurationTicks or (LoadBoolean(Gengetsu_Core_Water,k,25)and (not udg_B or not DU2))then
+call Gengetsu_Core_StopVortex(k)
+call Gengetsu_R_UpdateColumn(k,true)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Core_Water,k,13),1,1.05)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Core_Water,k,14),0,.91)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_R_Wind,x,y,.39,0,1.),2.03,-1,0.)
+call DestroyGroup(LoadGroupHandle(Gengetsu_Core_Water,k,9))
+call Gengetsu_Core_CloseWaterTimer(t)
+endif
+set t=null
+endfunction
+function Gengetsu_R_Impact takes timer t returns nothing
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Core_Water,k,3)
+local real y=LoadReal(Gengetsu_Core_Water,k,4)
+local real a=LoadReal(Gengetsu_Core_Water,k,5)
+local effect e=LoadEffectHandle(Gengetsu_Core_Water,k,8)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Water,k,28)
+if dum!=null then
+call WaveUnregister(dum,false)
+if GetUnitTypeId(dum)!=0 then
+call RemoveUnit(dum)
+endif
+call RemoveSavedHandle(Gengetsu_Core_Water,k,28)
+set dum=null
+endif
+call Gengetsu_Core_Position(e,x,y,0.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call Gengetsu_R_Sequence(e,4,3./(Gengetsu_R_Interval*I2R(Gengetsu_R_DiveTicks)))
+call Gengetsu_Core_ExpireLater(e,.49,-1,0.)
+call Gengetsu_Core_EndEffect(LoadEffectHandle(Gengetsu_Core_Water,k,19),1,.88)
+call Gengetsu_R_WaterSound(x,y)
+call Gengetsu_Core_PlaySound(Gengetsu_Core_ImpactSound,x,y,120,5)
+call Gengetsu_R_SoundStart(k,x,y)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_Core_Splash,x,y,.75,0,1.),3.03,-1,0.)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_R_Foam,x,y,.78,0,1.),1.,1,1.55)
+call Gengetsu_Core_ExpireLater(Gengetsu_Core_Effect(Gengetsu_Core_Pool,x,y,.53,0,1.),3.04,-1,0.)
+call Gengetsu_R_Waves(x,y,0.)
+call SaveEffectHandle(Gengetsu_Core_Water,k,14,Gengetsu_Core_Effect(Gengetsu_R_Spray,x,y,1.,1,1.))
+call SaveGroupHandle(Gengetsu_Core_Water,k,9,CreateGroup())
+call SaveInteger(Gengetsu_Core_Water,k,10,0)
+call SaveBoolean(Gengetsu_Core_Water,k,25,udg_B and DU2)
+call Gengetsu_R_Pulse(k,0)
+call TSE_TimerStart(t,Gengetsu_R_Interval,true,function Gengetsu_R_Vortex)
+set e=null
+endfunction
+function Gengetsu_R_Advance takes integer k,integer ggx_n returns nothing
+local real p=I2R(ggx_n*20-1033)/967.
+local real angle=LoadReal(Gengetsu_Core_Water,k,5)
+local real distance=LoadReal(Gengetsu_Core_Water,k,6)
+local real size=LoadReal(Gengetsu_Core_Water,k,18)
+local real x
+local real y
+local effect e=LoadEffectHandle(Gengetsu_Core_Water,k,8)
+local effect wake=LoadEffectHandle(Gengetsu_Core_Water,k,19)
+set x=LoadReal(Gengetsu_Core_Water,k,1)+distance*p*Cos(angle)
+set y=LoadReal(Gengetsu_Core_Water,k,2)+distance*p*Sin(angle)
+call Gengetsu_Core_Position(e,x,y,0.)
+if LoadUnitHandle(Gengetsu_Core_Water,k,28)!=null and RectContainsCoords(GetWorldBounds(),x,y) then
+call SetUnitX(LoadUnitHandle(Gengetsu_Core_Water,k,28),x)
+call SetUnitY(LoadUnitHandle(Gengetsu_Core_Water,k,28),y)
+endif
+if p>=.50 and wake==null then
+set wake=Gengetsu_Core_Effect(Gengetsu_R_Wake,x,y,size,0,1.)
+call SetSpecialEffectFacing(wake,angle*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Core_Water,k,19,wake)
+endif
+if wake!=null then
+call Gengetsu_Core_Position(wake,x-55.*size*Cos(angle),y-55.*size*Sin(angle),90.*size)
+endif
+set wake=null
+set e=null
+endfunction
+function Gengetsu_R_Dry takes integer k returns nothing
+local integer id=GetHandleId(LoadUnitHandle(Gengetsu_Core_Water,k,0))
+local integer i=61
+if LoadInteger(Gengetsu_Core_Water,id,82)==k then
+call RemoveSavedInteger(Gengetsu_Core_Water,id,82)
+endif
+loop
+exitwhen i>63
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,i))
+call RemoveSavedHandle(Gengetsu_Core_Water,k,i)
+set i=i+1
+endloop
+endfunction
+function Gengetsu_R_OnDeath takes nothing returns nothing
+local integer k=LoadInteger(Gengetsu_Core_Water,GetHandleId(GetTriggerUnit()),82)
+if k!=0 then
+call Gengetsu_R_Dry(k)
+endif
+endfunction
+function Gengetsu_R_Flight takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer ggx_n=LoadInteger(Gengetsu_Core_Water,k,25)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local unit dum=LoadUnitHandle(Gengetsu_Core_Water,k,28)
+local boolean cancelled=false
+if dum!=null and (WaveCancelled(dum) or GetUnitTypeId(dum)==0) then
+call WaveUnregister(dum,false)
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,8))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,19))
+call Gengetsu_R_Dry(k)
+call Gengetsu_Core_CloseWaterTimer(t)
+set dum=null
+set u=null
+set t=null
+return
+endif
+if dum!=null and LoadBoolean(HH,GetHandleId(dum),StringHash("SakDSlowed")) then
+call SaveInteger(Gengetsu_Core_Water,k,29,LoadInteger(Gengetsu_Core_Water,k,29)+1)
+if ModuloInteger(LoadInteger(Gengetsu_Core_Water,k,29),2)==1 then
+set dum=null
+set u=null
+set t=null
+return
+endif
+endif
+set ggx_n=ggx_n+1
+call SaveInteger(Gengetsu_Core_Water,k,25,ggx_n)
+if ggx_n==10 then
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or Bof_RevEnd(u)then
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,8))
+call Gengetsu_R_Dry(k)
+call Gengetsu_Core_CloseWaterTimer(t)
+set cancelled=true
+endif
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),80)
+call Gengetsu_Core_Unprotect(u,k)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+if not cancelled then
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+endif
+if not cancelled then
+if ggx_n*20>=2000 then
+call Gengetsu_R_Impact(t)
+elseif ggx_n*20>1033 then
+if(ggx_n-1)*20<=1033 then
+call Gengetsu_R_Dry(k)
+if dum==null and u!=null then
+set dum=CreateUnit(GetOwningPlayer(u),'e000',LoadReal(Gengetsu_Core_Water,k,1),LoadReal(Gengetsu_Core_Water,k,2),LoadReal(Gengetsu_Core_Water,k,5)*bj_RADTODEG)
+call SetUnitVertexColor(dum,255,255,255,0)
+call SaveUnitHandle(Gengetsu_Core_Water,k,28,dum)
+call WaveRegisterShared(dum,t)
+endif
+endif
+call Gengetsu_R_Advance(k,ggx_n)
+endif
+endif
+set dum=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_R_Pose takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local integer ggx_n=LoadInteger(Gengetsu_Core_Water,k,1)+1
+if LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),80)!=t or not Gengetsu_Core_Alive(u)or not IsUnitPaused(u)or IsUnitStunned(u)or HaveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),100)or ggx_n>=59 then
+if LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),80)==t then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),80)
+endif
+call Gengetsu_Core_CloseWaterTimer(t)
+else
+call SaveInteger(Gengetsu_Core_Water,k,1,ggx_n)
+if ggx_n<=33 then
+if ggx_n==1 or GetUnitCurrentAnimationId(u)!=11 then
+call SetUnitAnimationByIndex(u,11)
+call SetUnitAnimationOffsetPercent(u,I2R(ggx_n)*.02/.667)
+endif
+elseif GetUnitCurrentAnimationId(u)!=0 then
+call SetUnitAnimationByIndex(u,0)
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_R_Charge takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer phase=LoadInteger(Gengetsu_Core_Water,k,16)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local effect e=LoadEffectHandle(Gengetsu_Core_Water,k,8)
+if phase==0 and(not Gengetsu_Core_Alive(u)or IsUnitStunned(u))then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),80)
+call Gengetsu_Core_Unprotect(u,k)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_Core_HideEffect(e)
+call Gengetsu_R_Dry(k)
+call Gengetsu_Core_CloseWaterTimer(t)
+elseif phase==0 then
+call SaveInteger(Gengetsu_Core_Water,k,16,1)
+call TSE_TimerStart(t,.10,false,function Gengetsu_R_Charge)
+elseif phase==1 then
+call Gengetsu_R_Sequence(e,1,1.)
+call SaveInteger(Gengetsu_Core_Water,k,16,2)
+call TSE_TimerStart(t,.10,false,function Gengetsu_R_Charge)
+else
+call SaveInteger(Gengetsu_Core_Water,k,25,0)
+call Gengetsu_R_Sequence(e,2,1.)
+call TSE_TimerStart(t,.02,true,function Gengetsu_R_Flight)
+endif
+set e=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_R_Birth takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local real x=LoadReal(Gengetsu_Core_Water,k,1)
+local real y=LoadReal(Gengetsu_Core_Water,k,2)
+local real a=LoadReal(Gengetsu_Core_Water,k,5)
+local real distance=LoadReal(Gengetsu_Core_Water,k,6)
+local real size=Gengetsu_R_DragonScale*(.5+.5*RMinBJ(1.,distance/850.))
+local effect e
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),80)
+call Gengetsu_Core_Unprotect(u,k)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_R_Dry(k)
+call Gengetsu_Core_CloseWaterTimer(t)
+set u=null
+set t=null
+set u=null
+set t=null
+return
+endif
+set u=null
+call SaveInteger(Gengetsu_Core_Water,k,16,0)
+call SaveReal(Gengetsu_Core_Water,k,18,size)
+call Gengetsu_R_WaterSound(x,y)
+call SaveEffectHandle(Gengetsu_Core_Water,k,63,Gengetsu_Core_Effect(Gengetsu_R_Foam,x,y,Gengetsu_R_FoamScale*size,0,.56))
+set e=Gengetsu_Core_Effect(Gengetsu_R_Dragon,x,y,size,0,.567/.50)
+call Gengetsu_Core_Position(e,x,y,0.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SaveEffectHandle(Gengetsu_Core_Water,k,8,e)
+call TSE_TimerStart(t,.40,false,function Gengetsu_R_Charge)
+set e=null
+set t=null
+endfunction
+function Gengetsu_R_Surface takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local real x=LoadReal(Gengetsu_Core_Water,k,1)
+local real y=LoadReal(Gengetsu_Core_Water,k,2)
+if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),80)
+call Gengetsu_Core_Unprotect(u,k)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+endif
+call Gengetsu_R_Dry(k)
+call Gengetsu_Core_CloseWaterTimer(t)
+set u=null
+set t=null
+set u=null
+set t=null
+return
+endif
+set u=null
+call SaveEffectHandle(Gengetsu_Core_Water,k,62,Gengetsu_Core_Effect(Gengetsu_Core_FormationPool,x,y,Gengetsu_R_PoolScale,0,2.))
+call TSE_TimerStart(t,Gengetsu_R_BirthDelay,false,function Gengetsu_R_Birth)
+set t=null
+endfunction
+function Gengetsu_R_Walkable takes item probe,real x,real y returns boolean
+if IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY)or IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)then
+return false
+endif
+call SetItemPosition(probe,x,y)
+return Gengetsu_Core_Distance(GetItemX(probe),GetItemY(probe),x,y)<10.
+endfunction
+function Gengetsu_R_Clear takes item probe,real x,real y returns boolean
+if x<=GetRectMinX(bj_mapInitialPlayableArea)+40.or x>=GetRectMaxX(bj_mapInitialPlayableArea)-40.or y<=GetRectMinY(bj_mapInitialPlayableArea)+40.or y>=GetRectMaxY(bj_mapInitialPlayableArea)-40.then
+return false
+endif
+return Gengetsu_R_Walkable(probe,x,y)and Gengetsu_R_Walkable(probe,x+40.,y)and Gengetsu_R_Walkable(probe,x-40.,y)and Gengetsu_R_Walkable(probe,x,y+40.)and Gengetsu_R_Walkable(probe,x,y-40.)
+endfunction
+function Gengetsu_R_Place takes unit u,real angle,real delta returns nothing
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real dx=Cos(angle)
+local real dy=Sin(angle)
+local real done=0.
+local real next
+local item probe=null
+if delta<0.then
+set delta=-delta
+set dx=-dx
+set dy=-dy
+endif
+if delta>=Gengetsu_R_MinBlinkDistance then
+set probe=CreateItem(0x63697269,x,y)
+if probe!=null then
+loop
+exitwhen done>=delta
+set next=RMinBJ(delta,done+16.)
+if done<Gengetsu_R_MinBlinkDistance then
+set next=RMinBJ(next,Gengetsu_R_MinBlinkDistance)
+endif
+exitwhen not Gengetsu_R_Clear(probe,x+next*dx,y+next*dy)
+set done=next
+endloop
+call RemoveItem(probe)
+set probe=null
+if done>=Gengetsu_R_MinBlinkDistance then
+call SetUnitX(u,x+done*dx)
+call SetUnitY(u,y+done*dy)
+endif
+endif
+endif
+set probe=null
+endfunction
+function Gengetsu_R_Start takes unit u,real tx,real ty returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a=Atan2(ty-y,tx-x)
+local real originX=x
+local real originY=y
+local timer pose=CreateTimer()
+local real distance=Gengetsu_Core_Distance(x,y,tx,ty)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+if distance<.01 then
+set a=GetUnitFacing(u)*bj_DEGTORAD
+endif
+call Gengetsu_R_Place(u,a,distance-1500.)
+set x=GetUnitX(u)
+set y=GetUnitY(u)
+if Gengetsu_Core_Distance(originX,originY,x,y)>=Gengetsu_R_MinBlinkDistance then
+call Gengetsu_Core_Visual("BlackBlink.mdx",0,originX,originY,0.,1.,1.06,0)
+call Gengetsu_Core_Visual("BlackBlink.mdx",0,x,y,0.,1.,1.06,0)
+endif
+if Gengetsu_Core_Distance(x,y,tx,ty)>.01 then
+set a=Atan2(ty-y,tx-x)
+endif
+call SaveUnitHandle(Gengetsu_Core_Water,k,0,u)
+call SaveReal(Gengetsu_Core_Water,k,1,x)
+call SaveReal(Gengetsu_Core_Water,k,2,y)
+call SaveReal(Gengetsu_Core_Water,k,3,tx)
+call SaveReal(Gengetsu_Core_Water,k,4,ty)
+call SaveReal(Gengetsu_Core_Water,k,5,a)
+call SaveReal(Gengetsu_Core_Water,k,6,Gengetsu_Core_Distance(x,y,tx,ty))
+call SaveReal(Gengetsu_Core_Water,k,7,(Gengetsu_R_InitialFactor+Gengetsu_R_LevelFactor*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_RId)))*I2R(GetHeroInt(u,true)))
+call SetUnitFacingInstant(u,a*bj_RADTODEG)
+call SetUnitTimeScale(u,1.)
+call Gengetsu_Core_Protect(u,k)
+call SetUnitAnimationByIndex(u,11)
+call SaveTimerHandle(Gengetsu_Core_Water,GetHandleId(u),80,pose)
+call SaveUnitHandle(Gengetsu_Core_Water,GetHandleId(pose),0,u)
+call TSE_TimerStart(pose,.02,true,function Gengetsu_R_Pose)
+set pose=null
+call SaveInteger(Gengetsu_Core_Water,GetHandleId(u),82,k)
+call SaveEffectHandle(Gengetsu_Core_Water,k,61,Gengetsu_Core_Effect(Gengetsu_R_Ring,x,y,Gengetsu_R_WhirlpoolScale,1,2.))
+call Gengetsu_Core_Signs(Gengetsu_R_Voice,x,y,false)
+call TSE_TimerStart(t,Gengetsu_R_SurfaceDelay,false,function Gengetsu_R_Surface)
+set t=null
+endfunction
+function Gengetsu_R_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+if GetSpellAbilityId()==Gengetsu_Core_RId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+if LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)==null and not HaveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),100)then
+call Gengetsu_R_Start(u,GetSpellTargetX(),GetSpellTargetY())
+endif
+endif
+set u=null
+endfunction
+function InitTrig_GengetsuR takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_R_OnDeath)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_R_Cast)
+endfunction
+function Gengetsu_D_Mark takes unit ggx_v,integer delta returns nothing
+local integer id=GetHandleId(ggx_v)
+local integer count=LoadInteger(Gengetsu_Core_Combat,id,105)+delta
+if count>0 then
+call SaveInteger(Gengetsu_Core_Combat,id,105,count)
+call Gengetsu_Core_Control(ggx_v,2,1)
+else
+call RemoveSavedInteger(Gengetsu_Core_Combat,id,105)
+endif
+endfunction
+function Gengetsu_D_OilTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Core_Water,k,1)
+local real y=LoadReal(Gengetsu_Core_Water,k,2)
+local group old=LoadGroupHandle(Gengetsu_Core_Water,k,3)
+local group now=LoadGroupHandle(Gengetsu_Core_Water,k,4)
+local group ggx_pick=LoadGroupHandle(Gengetsu_Core_Water,k,5)
+local player p=LoadPlayerHandle(Gengetsu_Core_Water,k,6)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,7)+1
+local unit ggx_v
+local effect e=LoadEffectHandle(Gengetsu_Core_Water,k,0)
+if tick<Gengetsu_D_OilTicks then
+call GroupEnumUnitsInRange(ggx_pick,x,y,Gengetsu_D_OilRadius,null)
+loop
+set ggx_v=FirstOfGroup(ggx_pick)
+exitwhen ggx_v==null
+call GroupRemoveUnit(ggx_pick,ggx_v)
+if Gengetsu_Core_Enemy(ggx_v,p)and Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_D_OilRadius then
+if IsUnitInGroup(ggx_v,old)then
+call GroupRemoveUnit(old,ggx_v)
+if not HaveSavedHandle(Gengetsu_Core_Combat,GetHandleId(ggx_v),101)then
+call Gengetsu_Core_Control(ggx_v,2,1)
+endif
+else
+call Gengetsu_D_Mark(ggx_v,1)
+endif
+call GroupAddUnit(now,ggx_v)
+endif
+endloop
+endif
+loop
+set ggx_v=FirstOfGroup(old)
+exitwhen ggx_v==null
+call GroupRemoveUnit(old,ggx_v)
+call Gengetsu_D_Mark(ggx_v,-1)
+endloop
+if tick>=Gengetsu_D_OilTicks then
+call DestroyGroup(old)
+call DestroyGroup(now)
+call DestroyGroup(ggx_pick)
+call Gengetsu_Core_EndEffect(e,-1,0.)
+call Gengetsu_Core_CloseWaterTimer(t)
+else
+call SaveInteger(Gengetsu_Core_Water,k,7,tick)
+call SaveGroupHandle(Gengetsu_Core_Water,k,3,now)
+call SaveGroupHandle(Gengetsu_Core_Water,k,4,old)
+endif
+set e=null
+set old=null
+set now=null
+set ggx_pick=null
+set p=null
+set t=null
+set ggx_v=null
+endfunction
+function Gengetsu_D_Oil takes unit u returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local effect e=Gengetsu_Core_Effect(Gengetsu_Core_Pool,GetUnitX(u),GetUnitY(u),1.,0,1.)
+call SetSpecialEffectMatrixScale(e,2.4,2.4,1.)
+call SetSpecialEffectAnimationOffsetPercent(e,.40)
+call SetSpecialEffectTimeScale(e,0.)
+call SetSpecialEffectVertexColour(e,92,99,115,235)
+call SaveEffectHandle(Gengetsu_Core_Water,k,0,e)
+call SaveReal(Gengetsu_Core_Water,k,1,GetUnitX(u))
+call SaveReal(Gengetsu_Core_Water,k,2,GetUnitY(u))
+call SaveGroupHandle(Gengetsu_Core_Water,k,3,CreateGroup())
+call SaveGroupHandle(Gengetsu_Core_Water,k,4,CreateGroup())
+call SaveGroupHandle(Gengetsu_Core_Water,k,5,CreateGroup())
+call SavePlayerHandle(Gengetsu_Core_Water,k,6,GetOwningPlayer(u))
+call TSE_TimerStart(t,.05,true,function Gengetsu_D_OilTick)
+set e=null
+set t=null
+endfunction
+function Gengetsu_D_Land takes integer k,unit ggx_v returns nothing
+if not LoadBoolean(Gengetsu_Core_Water,k,8)then
+call SaveBoolean(Gengetsu_Core_Water,k,8,true)
+if GetUnitTypeId(ggx_v)!=0 then
+call SetUnitFlyHeight(ggx_v,LoadReal(Gengetsu_Core_Water,k,5),0.)
+call SetUnitFlyHeightEnabled(ggx_v,LoadBoolean(Gengetsu_Core_Water,k,6))
+if GetUnitTypeId(ggx_v)!=Gengetsu_Core_Mirage then
+call SetUnitPathing(ggx_v,true)
+endif
+if not LoadBoolean(Gengetsu_Core_Water,k,7)then
+call MapPauseUnit(ggx_v,false)
+endif
+endif
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(ggx_v),76)
+endif
+endfunction
+function Gengetsu_D_PushTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,1)+1
+local unit ggx_v=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local real x=GetUnitX(ggx_v)
+local real y=GetUnitY(ggx_v)
+local real dx=LoadReal(Gengetsu_Core_Water,k,2)-x
+local real dy=LoadReal(Gengetsu_Core_Water,k,3)-y
+local real dist=LoadReal(Gengetsu_Core_Water,k,4)
+local real r=SquareRoot(dx*dx+dy*dy)
+local real f
+if not LoadBoolean(Gengetsu_Core_Water,k,8)then
+if Gengetsu_Core_Alive(ggx_v)and r>50.and r<601.and tick<24 then
+set f=Atan2(dy,dx)
+call SetUnitX(ggx_v,x+20.*Cos(f))
+call SetUnitY(ggx_v,y+20.*Sin(f))
+call SetUnitFacing(ggx_v,f*bj_RADTODEG)
+set r=RMinBJ(dist,r-20.)
+call SetUnitFlyHeight(ggx_v,LoadReal(Gengetsu_Core_Water,k,5)+1200.*(dist-r)*r/(dist*dist),0.)
+else
+call Gengetsu_D_Land(k,ggx_v)
+endif
+endif
+if LoadBoolean(Gengetsu_Core_Water,k,8)or not Gengetsu_Core_Alive(ggx_v)then
+call Gengetsu_Core_CloseWaterTimer(t)
+else
+call SaveInteger(Gengetsu_Core_Water,k,1,tick)
+endif
+set ggx_v=null
+set t=null
+endfunction
+function Gengetsu_D_Push takes unit u returns nothing
+local group g=CreateGroup()
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local unit ggx_v
+local timer t
+local timer old
+local integer k
+local real a
+local real tx
+local real ty
+call GroupEnumUnitsInRange(g,x,y,Gengetsu_D_PushRadius,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_Core_Alive(ggx_v)and IsUnitEnemy(ggx_v,GetOwningPlayer(u))and not IsUnitType(ggx_v,UNIT_TYPE_STRUCTURE)and not IsUnitInvulnerable(ggx_v)and GetUnitAbilityLevel(ggx_v,0x416C6F63)==0 and Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_D_PushRadius and not Bof_Rev(u,ggx_v)then
+set old=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(ggx_v),76)
+if old!=null then
+call Gengetsu_D_Land(GetHandleId(old),ggx_v)
+endif
+set t=CreateTimer()
+set k=GetHandleId(t)
+if Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))<4.then
+set a=GetUnitFacing(u)*bj_DEGTORAD
+else
+set a=Atan2(GetUnitY(ggx_v)-y,GetUnitX(ggx_v)-x)
+endif
+set tx=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea)+16.,RMinBJ(GetRectMaxX(bj_mapInitialPlayableArea)-16.,GetUnitX(ggx_v)+Gengetsu_D_PushDistance*Cos(a)))
+set ty=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea)+16.,RMinBJ(GetRectMaxY(bj_mapInitialPlayableArea)-16.,GetUnitY(ggx_v)+Gengetsu_D_PushDistance*Sin(a)))
+call SaveTimerHandle(Gengetsu_Core_Water,GetHandleId(ggx_v),76,t)
+call SaveUnitHandle(Gengetsu_Core_Water,k,0,ggx_v)
+call SaveReal(Gengetsu_Core_Water,k,2,tx)
+call SaveReal(Gengetsu_Core_Water,k,3,ty)
+call SaveReal(Gengetsu_Core_Water,k,4,Gengetsu_Core_Distance(tx,ty,GetUnitX(ggx_v),GetUnitY(ggx_v)))
+call SaveReal(Gengetsu_Core_Water,k,5,GetUnitFlyHeight(ggx_v))
+call SaveBoolean(Gengetsu_Core_Water,k,6,IsUnitFlyHeightEnabled(ggx_v))
+call SaveBoolean(Gengetsu_Core_Water,k,7,IsUnitPaused(ggx_v))
+call Gengetsu_Core_Control((ggx_v),2,R2I(Gengetsu_Core_SlowDuration*20.+.5))
+call SetUnitFlyHeightEnabled(ggx_v,true)
+call SetUnitPathing(ggx_v,false)
+call MapPauseUnit(ggx_v,true)
+call TSE_TimerStart(t,.03,true,function Gengetsu_D_PushTick)
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set old=null
+set t=null
+set ggx_v=null
+endfunction
+function Gengetsu_D_Lock takes unit u,integer k,integer id,boolean state returns nothing
+if state then
+if GetUnitAbilityLevel(u,id)>0 and not LoadBoolean(Gengetsu_Core_Water,k,id)and IsAbilityEnabled(GetUnitAbility(u,id))then
+call DisableUnitAbility(u,id,false,true)
+call SaveBoolean(Gengetsu_Core_Water,k,id,true)
+endif
+elseif LoadBoolean(Gengetsu_Core_Water,k,id)then
+call EnableUnitAbility(u,id,false,true)
+endif
+endfunction
+function Gengetsu_D_Locks takes unit u,integer k,boolean state returns nothing
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_QId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_WId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_GId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_EId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_FId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_RId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_TId,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_T2Id,state)
+call Gengetsu_D_Lock(u,k,Gengetsu_Core_G2Id,state)
+endfunction
+function Gengetsu_D_EndRise takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+if LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),62)==t then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),62)
+if GetUnitTypeId(u)!=0 and not HaveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),60)then
+call SetUnitVertexColor(u,255,255,255,255)
+call UpdateUnitInvisibilityAlpha(u)
+endif
+endif
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,1))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,2))
+call Gengetsu_Core_CloseWaterTimer(t)
+set u=null
+endfunction
+function Gengetsu_D_RiseTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,3)+1
+local integer left=Gengetsu_D_RiseTicks-tick
+local integer alpha
+if left<=0 or not Gengetsu_Core_Alive(u)or LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),62)!=t or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Water,k,4),LoadReal(Gengetsu_Core_Water,k,5))>30.then
+call Gengetsu_D_EndRise(t)
+else
+call SaveInteger(Gengetsu_Core_Water,k,3,tick)
+call SetSpecialEffectAlpha(LoadEffectHandle(Gengetsu_Core_Water,k,2),255*left/Gengetsu_D_RiseTicks)
+if left<4 then
+set alpha=255*left/4
+call SetSpecialEffectAlpha(LoadEffectHandle(Gengetsu_Core_Water,k,1),alpha)
+call SetUnitVertexColor(u,255,255,255,255-alpha)
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Gengetsu_D_Rise takes unit u,effect water returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local effect body=Gengetsu_Core_Effect(Gengetsu_D_Silhouette,GetUnitX(u),GetUnitY(u),GetUnitScale(u),0,(1.-Gengetsu_D_RiseStart)/(.02*I2R(Gengetsu_D_RiseTicks)))
+call SetSpecialEffectFacing(body,GetUnitFacing(u))
+call SetSpecialEffectAnimationOffsetPercent(body,Gengetsu_D_RiseStart)
+call Gengetsu_Core_Position(body,GetUnitX(u),GetUnitY(u),GetUnitFlyHeight(u))
+call Gengetsu_Core_Position(water,GetUnitX(u),GetUnitY(u),5.)
+call SetSpecialEffectAnimationOffsetPercent(water,.20)
+call SetSpecialEffectTimeScale(water,0.)
+call SetUnitVertexColor(u,255,255,255,0)
+call SaveTimerHandle(Gengetsu_Core_Water,GetHandleId(u),62,t)
+call SaveUnitHandle(Gengetsu_Core_Water,k,0,u)
+call SaveEffectHandle(Gengetsu_Core_Water,k,1,body)
+call SaveEffectHandle(Gengetsu_Core_Water,k,2,water)
+call SaveReal(Gengetsu_Core_Water,k,4,GetUnitX(u))
+call SaveReal(Gengetsu_Core_Water,k,5,GetUnitY(u))
+call TSE_TimerStart(t,.02,true,function Gengetsu_D_RiseTick)
+set body=null
+set t=null
+endfunction
+function Gengetsu_D_Exit takes timer t,boolean alive returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local effect water=LoadEffectHandle(Gengetsu_Core_Water,k,2)
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+call Gengetsu_Core_Unprotect(u,k)
+if GetUnitTypeId(u)!=0 and LoadBoolean(Gengetsu_Core_Water,k,6)then
+call SetUnitTargetable(u,true)
+endif
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,1))
+if not alive or GetUnitTypeId(u)==0 then
+call Gengetsu_Core_HideEffect(water)
+endif
+if GetUnitTypeId(u)!=0 then
+call SetUnitVertexColor(u,255,255,255,255)
+call Gengetsu_E_FormState(u,false)
+call Gengetsu_D_Locks(u,k,false)
+if LoadBoolean(Gengetsu_Core_Water,k,4)then
+call UnitEnableAttack(u,true,true)
+endif
+if LoadBoolean(Gengetsu_Core_Water,k,5)then
+call UnitEnableInventory(u,true,true)
+endif
+call SetAbilityIntegerLevelField(GetUnitAbility(u,Gengetsu_Core_DId),ABILITY_ILF_MANA_COST,0,Gengetsu_D_ManaCost)
+call StartAbilityCooldown(GetUnitAbility(u,Gengetsu_Core_DId),Gengetsu_D_Cooldown)
+if alive then
+call Gengetsu_Core_PlaySound(Gengetsu_D_ExitVoice,GetUnitX(u),GetUnitY(u),127,0)
+call Gengetsu_Core_CheckPose(u,0,2.)
+call Gengetsu_D_Rise(u,water)
+call Gengetsu_D_Push(u)
+endif
+endif
+call Gengetsu_Core_CloseWaterTimer(t)
+set water=null
+set t=null
+set u=null
+endfunction
+function Gengetsu_D_Follow takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,3)+1
+local effect e=LoadEffectHandle(Gengetsu_Core_Water,k,2)
+if tick>=Gengetsu_D_DurationTicks or not Gengetsu_Core_Alive(u)or (LoadBoolean(Gengetsu_Core_Water,k,26)and (not udg_B or not DU2))then
+call Gengetsu_D_Exit(t,Gengetsu_Core_Alive(u)and (not LoadBoolean(Gengetsu_Core_Water,k,26)or (udg_B and DU2)))
+else
+if tick==1 then
+call SetAbilityRemainingCooldown(GetUnitAbility(u,Gengetsu_Core_DId),0.)
+call SetAbilityIntegerLevelField(GetUnitAbility(u,Gengetsu_Core_DId),ABILITY_ILF_MANA_COST,0,0)
+elseif tick==30 then
+call SetSpecialEffectAnimationOffsetPercent(e,.20)
+call SetSpecialEffectTimeScale(e,0.)
+endif
+if LoadBoolean(Gengetsu_Core_Mist,GetHandleId(u),55)and GetUnitSprite(u)!=null then
+call SetSpriteAlpha(GetUnitSprite(u),0)
+endif
+call Gengetsu_Core_Position(LoadEffectHandle(Gengetsu_Core_Water,k,1),GetUnitX(u),GetUnitY(u),2.)
+call Gengetsu_Core_Position(e,GetUnitX(u),GetUnitY(u),5.)
+call SaveInteger(Gengetsu_Core_Water,k,3,tick)
+if ModuloInteger(tick,5)==0 then
+call Gengetsu_Core_Protect(u,k)
+call SetUnitTargetable(u,false)
+call Gengetsu_D_Locks(u,k,true)
+endif
+endif
+set e=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_D_Form takes unit u returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local effect e=Gengetsu_Core_Effect(Gengetsu_D_Surface,x,y,.58,0,1.)
+call SetSpecialEffectAnimationOffsetPercent(e,.90)
+call SetSpecialEffectTimeScale(e,0.)
+call SaveEffectHandle(Gengetsu_Core_Water,k,1,e)
+call SaveEffectHandle(Gengetsu_Core_Water,k,2,Gengetsu_Core_Effect(Gengetsu_Core_Pool,x,y,Gengetsu_D_WaterScale,0,1.))
+call SaveTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60,t)
+call SaveUnitHandle(Gengetsu_Core_Water,k,0,u)
+call SaveBoolean(Gengetsu_Core_Water,k,4,IsUnitAttackEnabled(u))
+call SaveBoolean(Gengetsu_Core_Water,k,5,IsUnitInventoryEnabled(u))
+call UnitAttackCancel(u)
+call UnitEnableAttack(u,false,true)
+call UnitEnableInventory(u,false,true)
+call Gengetsu_D_Locks(u,k,true)
+call SaveBoolean(Gengetsu_Core_Water,k,6,IsUnitTargetable(u))
+call Gengetsu_Core_Protect(u,k)
+call SetUnitTargetable(u,false)
+call Gengetsu_E_FormState(u,true)
+call SetUnitVertexColor(u,255,255,255,0)
+call Gengetsu_Core_PlaySound(Gengetsu_D_EnterVoice,x,y,127,0)
+call SaveBoolean(Gengetsu_Core_Water,k,26,udg_B and DU2)
+call TSE_TimerStart(t,.02,true,function Gengetsu_D_Follow)
+set e=null
+set t=null
+endfunction
+function Gengetsu_D_Dive takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,k,0)
+local effect body=LoadEffectHandle(Gengetsu_Core_Water,k,1)
+local boolean current=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),61)==t
+if current and Gengetsu_Core_Alive(u)and not IsUnitStunned(u)and body==null and not LoadBoolean(Gengetsu_Core_Water,k,2)then
+set body=Gengetsu_Core_Effect(Gengetsu_D_Silhouette,GetUnitX(u),GetUnitY(u),GetUnitScale(u),1,1./Gengetsu_D_SinkTime)
+if body!=null then
+call SetSpecialEffectFacing(body,GetUnitFacing(u))
+call Gengetsu_Core_Position(body,GetUnitX(u),GetUnitY(u),GetUnitFlyHeight(u))
+call SaveEffectHandle(Gengetsu_Core_Water,k,1,body)
+call SetUnitVertexColor(u,255,255,255,0)
+endif
+call SaveBoolean(Gengetsu_Core_Water,k,2,true)
+call TSE_TimerStart(t,Gengetsu_D_SinkTime,false,function Gengetsu_D_Dive)
+else
+call Gengetsu_Core_HideEffect(body)
+if current then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),61)
+if GetUnitTypeId(u)!=0 then
+call MapPauseUnit(u,false)
+if Gengetsu_Core_Alive(u)and not IsUnitStunned(u)then
+call Gengetsu_D_Form(u)
+elseif body!=null then
+call SetUnitVertexColor(u,255,255,255,255)
+call UpdateUnitInvisibilityAlpha(u)
+endif
+endif
+endif
+call Gengetsu_Core_CloseWaterTimer(t)
+endif
+set body=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_D_Start takes unit u returns nothing
+local timer t=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0,u)
+call SaveTimerHandle(Gengetsu_Core_Water,GetHandleId(u),61,t)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimationByIndex(u,26)
+call Gengetsu_Core_CheckPose(u,26,3.433)
+call TSE_TimerStart(t,Gengetsu_D_DiveDelay-Gengetsu_D_SinkTime,false,function Gengetsu_D_Dive)
+set t=null
+endfunction
+function Gengetsu_D_DropTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local projectile p=LoadProjectileHandle(Gengetsu_Core_Water,k,0)
+local integer tick=LoadInteger(Gengetsu_Core_Water,k,1)+1
+local real f=0.
+local real x
+local real y
+local sprite picture
+if p!=null and IsProjectileAlive(p)then
+set x=GetProjectileX(p)
+set y=GetProjectileY(p)
+set f=RMinBJ(1.-I2R(tick)/16.,Gengetsu_Core_Distance(x,y,GetProjectileTargetX(p),GetProjectileTargetY(p))/LoadReal(Gengetsu_Core_Water,k,5))
+set picture=GetProjectileSprite(p)
+if picture!=null then
+call SetSpritePositionWithZ(picture,x+f*LoadReal(Gengetsu_Core_Water,k,2),y+f*LoadReal(Gengetsu_Core_Water,k,3),GetProjectileZ(p)+f*LoadReal(Gengetsu_Core_Water,k,4))
+endif
+set picture=null
+endif
+if f<=0.then
+call Gengetsu_Core_CloseWaterTimer(t)
+else
+call SaveInteger(Gengetsu_Core_Water,k,1,tick)
+endif
+set t=null
+set p=null
+endfunction
+function Gengetsu_D_Muzzle takes unit u,projectile p returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real size=GetUnitScale(u)
+local real a=GetUnitFacing(u)*bj_DEGTORAD
+local real front=45.1
+local real side=9.2
+local real height=151.2
+local real x
+local real y
+local real z
+local real px=GetUnitModelObjectX(u,"4mkg00t0 l finger12")
+local real py=GetUnitModelObjectY(u,"4mkg00t0 l finger12")
+local real pz=GetUnitModelObjectZ(u,"4mkg00t0 l finger12")
+local sprite picture=GetProjectileSprite(p)
+if GetUnitCurrentAnimationId(u)==13 then
+set front=49.3
+set side=-21.
+set height=172.3
+endif
+set x=GetUnitX(u)+size*(front*Cos(a)-side*Sin(a))
+set y=GetUnitY(u)+size*(front*Sin(a)+side*Cos(a))
+set z=GetAxisZEx(GetUnitX(u),GetUnitY(u),0,true,false)+GetUnitFlyHeight(u)+height*size
+if Gengetsu_Core_Distance(x,y,px,py)<55.*size and RAbsBJ(pz-z)<70.*size then
+set x=px+.85*(px-GetUnitModelObjectX(u,"4mkg00t0 l finger11"))
+set y=py+.85*(py-GetUnitModelObjectY(u,"4mkg00t0 l finger11"))
+set z=pz+.85*(pz-GetUnitModelObjectZ(u,"4mkg00t0 l finger11"))
+endif
+if picture!=null then
+call SetSpritePositionWithZ(picture,x,y,z)
+endif
+call SaveProjectileHandle(Gengetsu_Core_Water,k,0,p)
+call SaveReal(Gengetsu_Core_Water,k,2,x-GetProjectileX(p))
+call SaveReal(Gengetsu_Core_Water,k,3,y-GetProjectileY(p))
+call SaveReal(Gengetsu_Core_Water,k,4,z-GetProjectileZ(p))
+call SaveReal(Gengetsu_Core_Water,k,5,RMaxBJ(1.,Gengetsu_Core_Distance(GetProjectileX(p),GetProjectileY(p),GetProjectileTargetX(p),GetProjectileTargetY(p))))
+call TSE_TimerStart(t,.01,true,function Gengetsu_D_DropTick)
+set picture=null
+set t=null
+endfunction
+function Gengetsu_D_Drop takes nothing returns nothing
+local projectile p=GetTriggerProjectile()
+local unit u=GetProjectileSource(p)
+if(GetUnitTypeId(u)==Gengetsu_Core_Hero or GetUnitTypeId(u)==Gengetsu_Core_Clone)and(GetProjectileSourceAbility(p)==null or GetProjectileModel(p)==Gengetsu_Core_Bullet)then
+call SetProjectileScale(p,.35*GetProjectileScale(p))
+if GetUnitTypeId(u)==Gengetsu_Core_Hero then
+call Gengetsu_D_Muzzle(u,p)
+endif
+endif
+set u=null
+set p=null
+endfunction
+function Gengetsu_D_Swing takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local unit u=LoadUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0)
+local boolean current=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),112)==t
+if current then
+call RemoveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),112)
+endif
+if current and Gengetsu_Core_Alive(u)and not IsUnitPaused(u)and not IsUnitStunned(u)and IsUnitAttackEnabled(u)and GetUnitCurrentOrder(u)==LoadInteger(Gengetsu_Core_Water,GetHandleId(t),1)then
+call SetUnitAnimationByIndex(u,GetRandomInt(6,8))
+endif
+call Gengetsu_Core_CloseWaterTimer(t)
+set u=null
+set t=null
+endfunction
+function Gengetsu_D_Attack takes nothing returns nothing
+local unit u=GetAttacker()
+local unit ggx_v=GetTriggerUnit()
+local timer t
+if GetUnitTypeId(u)==Gengetsu_Core_Clone then
+if Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_D_MeleeRange then
+call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
+else
+call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
+endif
+elseif GetUnitTypeId(u)==Gengetsu_Core_Hero and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
+if Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_D_MeleeRange then
+call SetUnitWeaponTypeByIndex(u,0,ConvertWeaponType(1))
+call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
+set t=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0,u)
+call SaveInteger(Gengetsu_Core_Water,GetHandleId(t),1,GetUnitCurrentOrder(u))
+call SaveTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),112,t)
+call TSE_TimerStart(t,.02,false,function Gengetsu_D_Swing)
+set t=null
+else
+call SetUnitWeaponTypeByIndex(u,0,ConvertWeaponType(2))
+call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
+call SetUnitWeaponRealField(u,UNIT_WEAPON_RF_ATTACK_PROJECTILE_SPEED,0,900.)
+call SetUnitWeaponBooleanField(u,UNIT_WEAPON_BF_ATTACK_PROJECTILE_HOMING_ENABLED,0,true)
+endif
+call SetUnitAttackRangeByIndex(u,0,600.)
+endif
+set ggx_v=null
+set u=null
+endfunction
+function Gengetsu_D_Damage takes nothing returns nothing
+local unit u=GetEventDamageTarget()
+if GetUnitTypeId(GetEventDamageSource())==Gengetsu_Core_Hero and GetUnitAbilityLevel(GetEventDamageSource(),Gengetsu_Core_DId)>0 and GetEventIsAttack()and not GetEventIsRanged()and GetEventDamage()>0.then
+call SetEventDamage(GetEventDamage()*Gengetsu_D_MeleeFactor)
+endif
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 and GetEventDamage()>0.then
+if HaveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),60)then
+call SetEventDamage(0.)
+else
+call SetEventDamage(GetEventDamage()*Gengetsu_D_IncomingFactor)
+endif
+endif
+set u=null
+endfunction
+function Gengetsu_D_ClearForm takes unit u returns nothing
+local timer t
+set t=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),62)
+if t!=null then
+call Gengetsu_D_EndRise(t)
+endif
+set t=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),61)
+if t!=null then
+call RemoveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),61)
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,GetHandleId(t),1))
+call SetUnitVertexColor(u,255,255,255,255)
+call MapPauseUnit(u,false)
+call Gengetsu_Core_CloseWaterTimer(t)
+endif
+set t=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+if t!=null then
+call Gengetsu_D_Exit(t,false)
+endif
+set t=null
+endfunction
+function Gengetsu_D_LastWords takes unit u returns nothing
+call Gengetsu_Core_PlaySound(Gengetsu_D_DeathVoice,GetUnitX(u),GetUnitY(u),127,0)
+if GetHeroLevel(u)>=Gengetsu_D_OilLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
+call Gengetsu_D_Oil(u)
+endif
+endfunction
+function Gengetsu_D_Death takes nothing returns nothing
+local unit u=GetTriggerUnit()
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and IsUnitType(u,UNIT_TYPE_HERO)and not IsUnitIllusion(u)then
+call Gengetsu_D_ClearForm(u)
+if not HaveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),92)then
+call Gengetsu_D_LastWords(u)
+endif
+endif
+set u=null
+endfunction
+function Gengetsu_D_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local integer id=GetSpellAbilityId()
+local timer t
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set t=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),62)
+if t!=null then
+call Gengetsu_D_EndRise(t)
+endif
+set t=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+if id==Gengetsu_Core_DId and not HaveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),61)then
+if t!=null then
+call Gengetsu_D_Exit(t,true)
+else
+call Gengetsu_D_Start(u)
+endif
+endif
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_D_Unlock takes unit u returns nothing
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetHeroLevel(u)>=Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_DId)
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_DId)
+endif
+endfunction
+function Gengetsu_D_Level takes nothing returns nothing
+call Gengetsu_D_Unlock(GetTriggerUnit())
+endfunction
+function InitTrig_GengetsuD takes nothing returns nothing
+local unit u
+local group g=CreateGroup()
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_D_Cast)
+call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_LEVEL,function Gengetsu_D_Level)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH,function Gengetsu_D_Drop)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ATTACKED,function Gengetsu_D_Attack)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DAMAGED,function Gengetsu_D_Damage)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_D_Death)
+call GroupEnumUnitsInRect(g,bj_mapInitialPlayableArea,null)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+call Gengetsu_D_Unlock(u)
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Gengetsu_G2_Stun takes unit ggx_v returns nothing
+local buff b=GetUnitBuff(ggx_v,Gengetsu_Core_StunBuff)
+if Gengetsu_Core_Alive(ggx_v)then
+if b==null then
+set b=CreateBuff(Gengetsu_Core_StunBuff)
+if b!=null then
+call SetBuffOwner(b,ggx_v)
+set b=GetUnitBuff(ggx_v,Gengetsu_Core_StunBuff)
+if b!=null then
+call SetBuffRemainingDuration(b,Gengetsu_G2_StunDuration)
+endif
+endif
+elseif GetBuffRemainingDuration(b)<Gengetsu_G2_StunDuration then
+call SetBuffRemainingDuration(b,Gengetsu_G2_StunDuration)
+endif
+endif
+set b=null
+endfunction
+function Gengetsu_G2_Dash takes nothing returns nothing
+local timer dash=GetExpiredTimer()
+local integer k=LoadInteger(Gengetsu_Core_JokiStateTable,GetHandleId(dash),0)
+local unit boy=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local unit ggx_v=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,5)
+local real x=GetUnitX(boy)
+local real y=GetUnitY(boy)
+local real a=Atan2(GetUnitY(ggx_v)-y,GetUnitX(ggx_v)-x)
+local real ggx_d=Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))
+local real step=RMinBJ(Gengetsu_G2_DashStep,RMaxBJ(0.,ggx_d-52.))
+local effect e
+if not Gengetsu_Core_Alive(u)or not Gengetsu_Core_Alive(boy)or not Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))or LoadInteger(Gengetsu_Core_JokiStateTable,k,7)>=100 then
+call Gengetsu_Core_JokiHalt(k)
+call Gengetsu_Core_JokiReady(k)
+else
+call SetUnitFacingInstant(boy,a*bj_RADTODEG)
+call SetUnitX(boy,x+step*Cos(a))
+call SetUnitY(boy,y+step*Sin(a))
+if ggx_d-step<=52.1 then
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,20)
+call PauseTimer(dash)
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,GetHandleId(dash))
+call TSE_DestroyTimer(dash)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,6,5)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,7,0)
+call SetUnitTimeScale(boy,1.)
+call SetUnitAnimationOffsetPercent(boy,.259)
+call Gengetsu_Core_PlaySound(Gengetsu_G2_HitSound,GetUnitX(ggx_v),GetUnitY(ggx_v),127,5)
+set e=Gengetsu_Core_Effect(Gengetsu_G2_Blade,GetUnitX(ggx_v),GetUnitY(ggx_v),Gengetsu_G2_HitScale,0,1.)
+call Gengetsu_Core_Position(e,GetUnitX(ggx_v),GetUnitY(ggx_v),GetUnitFlyHeight(ggx_v)+14.)
+call Gengetsu_Core_ExpireLater(e,.52,-1,0.)
+call Gengetsu_Core_JokiHit(u,ggx_v,Gengetsu_G2_DamageFactor)
+if Gengetsu_Core_Alive(ggx_v)and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
+call Gengetsu_G2_Stun(ggx_v)
+endif
+endif
+endif
+set e=null
+set ggx_v=null
+set boy=null
+set u=null
+set dash=null
+endfunction
+function Gengetsu_G2_Strike takes integer k,integer ggx_n returns nothing
+local unit boy=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+local unit ggx_v=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,5)
+local timer dash
+local real x=GetUnitX(boy)
+local real y=GetUnitY(boy)
+if not Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(boy))then
+call Gengetsu_Core_JokiReady(k)
+elseif ggx_n>=Gengetsu_G2_PrepareTicks then
+set dash=CreateTimer()
+call SaveTimerHandle(Gengetsu_Core_JokiStateTable,k,20,dash)
+call SaveInteger(Gengetsu_Core_JokiStateTable,GetHandleId(dash),0,k)
+call Gengetsu_Core_PlaySound(Gengetsu_G2_Rush,x,y,127,5)
+call Gengetsu_Core_JokiState(k,4,5)
+call SetUnitAnimationOffsetPercent(boy,0.)
+call SetUnitTimeScale(boy,.25/RMaxBJ(.08,(Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))-52.)/1500.))
+call TSE_TimerStart(dash,.04,true,function Gengetsu_G2_Dash)
+else
+call SetUnitFacingInstant(boy,Atan2(GetUnitY(ggx_v)-y,GetUnitX(ggx_v)-x)*bj_RADTODEG)
+endif
+set ggx_v=null
+set boy=null
+set dash=null
+endfunction
+function Gengetsu_G2_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+local integer k
+local unit ggx_v
+if GetSpellAbilityId()==Gengetsu_Core_G2Id and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+set k=GetHandleId(t)
+if t!=null and LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==0 then
+call Gengetsu_Core_CheckPose(u,0,2.)
+set ggx_v=GetSpellTargetUnit()
+if Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))then
+call Gengetsu_Core_JokiLock(u,Gengetsu_Core_T2Id)
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,k,5,ggx_v)
+call Gengetsu_Core_JokiHalt(k)
+call Gengetsu_Core_JokiState(k,3,0)
+call Gengetsu_Core_PlaySound(Gengetsu_G2_Voice,GetUnitX(u),GetUnitY(u),127,0)
+endif
+set ggx_v=null
+endif
+endif
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuG2 takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_G2_Cast)
+endfunction
+function Gengetsu_T2_SteamLayer takes integer k,integer slot,real x,real y,real z,real scale,integer opacity returns nothing
+local effect e=Gengetsu_Core_Effect(Gengetsu_Core_MistModel,x,y,scale,0,3.375)
+call SetSpecialEffectPositionWithZ(e,x,y,z)
+call SetSpecialEffectVertexColour(e,158,186,207,opacity)
+call SetSpecialEffectAnimationOffsetPercent(e,.4375)
+call SaveEffectHandle(Gengetsu_Core_JokiStateTable,k,slot,e)
+set e=null
+endfunction
+function Gengetsu_T2_Cloud takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local real x=LoadReal(Gengetsu_Core_JokiStateTable,k,1)
+local real y=LoadReal(Gengetsu_Core_JokiStateTable,k,2)
+local real z=GetAxisZEx(x,y,0,true,false)
+local integer stage=LoadInteger(Gengetsu_Core_JokiStateTable,k,3)
+local integer slot=4
+local effect e
+if stage==0 then
+call Gengetsu_T2_SteamLayer(k,4,x,y+10.,z+10.,2.24,153)
+call Gengetsu_T2_SteamLayer(k,5,x-102.,y+62.,z+55.,1.78,117)
+call Gengetsu_T2_SteamLayer(k,6,x+100.,y+34.,z+75.,1.82,122)
+call Gengetsu_T2_SteamLayer(k,7,x+6.,y-80.,z+55.,1.65,84)
+set e=Gengetsu_Core_Effect(Gengetsu_T2_Smile,x,y-70.,Gengetsu_T2_SmileScale,0,2.167)
+call SetSpecialEffectPositionWithZ(e,x,y-70.,z+140.)
+call SetSpecialEffectAlpha(e,240)
+call SaveEffectHandle(Gengetsu_Core_JokiStateTable,k,8,e)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,3,1)
+call TSE_TimerStart(t,.20,false,function Gengetsu_T2_Cloud)
+elseif stage<3 then
+loop
+exitwhen slot>7
+set e=LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,slot)
+if stage==1 then
+call SetSpecialEffectTimeScale(e,1.)
+call SetSpecialEffectAnimationByIndex(e,1)
+else
+call SetSpecialEffectTimeScale(e,4.)
+call SetSpecialEffectAnimationByIndex(e,2)
+endif
+set slot=slot+1
+endloop
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,3,stage+1)
+if stage==1 then
+call TSE_TimerStart(t,.35,false,function Gengetsu_T2_Cloud)
+else
+call TSE_TimerStart(t,.45,false,function Gengetsu_T2_Cloud)
+endif
+else
+loop
+exitwhen slot>8
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,slot))
+set slot=slot+1
+endloop
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,k)
+call TSE_DestroyTimer(t)
+endif
+set e=null
+set t=null
+endfunction
+function Gengetsu_T2_Blast takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local real x=LoadReal(Gengetsu_Core_JokiStateTable,k,1)
+local real y=LoadReal(Gengetsu_Core_JokiStateTable,k,2)
+local timer t=CreateTimer()
+local group g=CreateGroup()
+local unit ggx_v
+local effect e
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,9,LoadInteger(Gengetsu_Core_JokiStateTable,k,9)+1)
+call Gengetsu_Core_PlaySound(Gengetsu_T2_Burst,x,y,120,5)
+set e=Gengetsu_Core_Effect(Gengetsu_T2_BlastModel,x,y,Gengetsu_T2_BlastScale,0,1.)
+call Gengetsu_Core_Position(e,x,y,0.)
+call SetSpecialEffectAlpha(e,255)
+call Gengetsu_Core_ExpireLater(e,1.62,-1,0.)
+set e=null
+call SaveReal(Gengetsu_Core_JokiStateTable,GetHandleId(t),1,x)
+call SaveReal(Gengetsu_Core_JokiStateTable,GetHandleId(t),2,y)
+call TSE_TimerStart(t,Gengetsu_T2_SteamDelay,false,function Gengetsu_T2_Cloud)
+call GroupEnumUnitsInRange(g,x,y,Gengetsu_T2_Radius,null)
+loop
+set ggx_v=FirstOfGroup(g)
+exitwhen ggx_v==null
+call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))and Gengetsu_Core_Distance(x,y,GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_T2_Radius then
+call Gengetsu_Core_JokiHit(u,ggx_v,Gengetsu_T2_DamageFactor)
+if Gengetsu_Core_Alive(ggx_v)and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
+call Gengetsu_Core_Control(ggx_v,3,Gengetsu_T2_SlowTicks)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set t=null
+set ggx_v=null
+endfunction
+function Gengetsu_T2_Inflate takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+call Gengetsu_Core_JokiLock(u,Gengetsu_Core_G2Id)
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,5)
+call Gengetsu_Core_JokiHalt(k)
+call Gengetsu_Core_JokiState(k,6,2)
+call Gengetsu_Core_PlaySound(Gengetsu_T2_Voice,GetUnitX(u),GetUnitY(u),127,0)
+set u=null
+endfunction
+function Gengetsu_T2_Advance takes timer t,integer k,unit u,unit small,integer ggx_n,integer state returns boolean
+local effect big=LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,4)
+local real blend
+if state==6 then
+if ggx_n==3 then
+set big=Gengetsu_Core_Effect(Gengetsu_T2_BigForm,LoadReal(Gengetsu_Core_JokiStateTable,k,1),LoadReal(Gengetsu_Core_JokiStateTable,k,2),Gengetsu_T2_BigScale,0,1.975)
+call SetSpecialEffectFacing(big,LoadReal(Gengetsu_Core_JokiStateTable,k,13))
+call SaveEffectHandle(Gengetsu_Core_JokiStateTable,k,4,big)
+endif
+if ggx_n>=3 and ggx_n<=9 then
+set blend=I2R(ggx_n-2)/7.
+set blend=blend*blend*(3.-2.*blend)
+call Gengetsu_Core_JokiScale(small,1.+.5*blend)
+call SetUnitVertexColor(small,255,255,255,255-R2I(255.*blend))
+call SetSpecialEffectAlpha(big,R2I(255.*blend))
+elseif ggx_n==10 then
+call Gengetsu_Core_PlaySound(Gengetsu_T2_Growth,LoadReal(Gengetsu_Core_JokiStateTable,k,1),LoadReal(Gengetsu_Core_JokiStateTable,k,2),120,5)
+elseif ggx_n==Gengetsu_T2_RuptureTick then
+call SetSpecialEffectAnimationByIndex(big,2)
+call SetSpecialEffectAnimationOffsetPercent(big,0.)
+call SetSpecialEffectTimeScale(big,.93)
+endif
+if ggx_n>=Gengetsu_T2_PrepareTicks then
+call Gengetsu_Core_JokiState(k,7,0)
+call Gengetsu_T2_Blast(k)
+if LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)==t and LoadInteger(Gengetsu_Core_JokiStateTable,k,9)>=Gengetsu_T2_Limit then
+set big=null
+set big=null
+return true
+endif
+endif
+else
+if ggx_n==2 then
+call SetSpecialEffectVisible(big,false)
+elseif ggx_n>=59 then
+call Gengetsu_Core_JokiSmall(k)
+elseif ggx_n>=51 then
+set blend=I2R(ggx_n-51)/8.
+call SetUnitVertexColor(small,255,255,255,R2I(255.*blend))
+call Gengetsu_Core_JokiScale(small,1.5-.5*blend)
+endif
+endif
+set big=null
+return false
+endfunction
+function Gengetsu_T2_Final takes integer k returns nothing
+if LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==6 then
+call Gengetsu_Core_JokiState(k,7,0)
+call Gengetsu_T2_Blast(k)
+endif
+endfunction
+function Gengetsu_T2_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+local integer k
+if GetSpellAbilityId()==Gengetsu_Core_T2Id and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+set k=GetHandleId(t)
+if t!=null and LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==0 and LoadInteger(Gengetsu_Core_JokiStateTable,k,9)<Gengetsu_T2_Limit then
+call Gengetsu_Core_CheckPose(u,0,2.)
+call Gengetsu_T2_Inflate(k)
+endif
+endif
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuT2 takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_T2_Cast)
+endfunction
+function Gengetsu_T_End takes timer t returns nothing
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local timer ggx_d=LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+call Gengetsu_Core_JokiHalt(k)
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)),91)
+call RemoveUnit(LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3))
+call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,4))
+if GetUnitTypeId(u)!=0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_T2Id)
+call SafeRemoveUnitAbility(u,Gengetsu_Core_G2Id)
+call EnableUnitAbility(u,Gengetsu_Core_TId,true,true)
+call EnableUnitAbility(u,Gengetsu_Core_GId,true,true)
+if ggx_d!=null then
+call RemoveSavedBoolean(Gengetsu_Core_Water,GetHandleId(ggx_d),Gengetsu_Core_T2Id)
+call RemoveSavedBoolean(Gengetsu_Core_Water,GetHandleId(ggx_d),Gengetsu_Core_G2Id)
+call Gengetsu_D_Locks(u,GetHandleId(ggx_d),true)
+endif
+call StartAbilityCooldown(GetUnitAbility(u,Gengetsu_Core_TId),Gengetsu_T_Cooldown)
+endif
+call PauseTimer(t)
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,k)
+call FlushChildHashtable(Gengetsu_Core_Water,k)
+call TSE_DestroyTimer(t)
+set ggx_d=null
+set u=null
+endfunction
+function Gengetsu_T_Brain takes integer k returns nothing
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local unit boy=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+local real x=GetUnitX(u)
+local real y=GetUnitY(u)
+local real a
+local real r
+local integer order=GetUnitCurrentOrder(boy)
+local boolean near=Gengetsu_Core_Distance(x,y,GetUnitX(boy),GetUnitY(boy))<Gengetsu_T_SearchRadius
+if near and order!=OrderId("attack")and GetUnitTargetUnit(boy)==null and not IsUnitPaused(boy)then
+if GetUnitCurrentOrder(u)==OrderId("attack")then
+set a=GetUnitFacing(u)*bj_DEGTORAD
+set x=x+50.*Cos(a)
+set y=y+50.*Sin(a)
+call SetUnitX(boy,x)
+call SetUnitY(boy,y)
+call SetUnitFacingInstant(boy,GetUnitFacing(u))
+call IssuePointOrder(boy,"attack",x,y)
+else
+set a=GetRandomReal(0.,6.3)
+set r=GetRandomReal(-Gengetsu_T_Leash,Gengetsu_T_Leash)
+call IssuePointOrder(boy,"attack",x+r*Cos(a),y+r*Sin(a))
+endif
+elseif not near and order!=OrderId("move")then
+set a=GetRandomReal(0.,6.3)
+set r=GetRandomReal(-Gengetsu_T_Leash,Gengetsu_T_Leash)
+call IssuePointOrder(boy,"move",x+r*Cos(a),y+r*Sin(a))
+endif
+set boy=null
+set u=null
+endfunction
+function Gengetsu_T_BladeHit takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local unit ggx_v=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,1)
+local real a=LoadReal(Gengetsu_Core_JokiStateTable,k,2)
+local effect e
+if Gengetsu_Core_Alive(u)and not HaveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),92)and Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))then
+set e=Gengetsu_Core_Effect(Gengetsu_T_Blade,GetUnitX(ggx_v)-12.*Cos(a),GetUnitY(ggx_v)-12.*Sin(a),.73,GetRandomInt(0,3),1.)
+call Gengetsu_Core_Position(e,GetUnitX(ggx_v)-12.*Cos(a),GetUnitY(ggx_v)-12.*Sin(a),24.+GetUnitFlyHeight(ggx_v))
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call Gengetsu_Core_ExpireLater(e,.42,-1,0.)
+call Gengetsu_Core_JokiHit(u,ggx_v,Gengetsu_T_AttackFactor)
+endif
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,k)
+call TSE_DestroyTimer(t)
+set e=null
+set ggx_v=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_T_Attack takes nothing returns nothing
+local unit boy=GetEventDamageSource()
+local unit ggx_v=GetEventDamageTarget()
+local timer t
+local timer hit
+local boolean landed=GetEventDamage()>0.
+local integer k
+local unit u
+if GetUnitTypeId(boy)==Gengetsu_Core_Joki and GetEventIsAttack()then
+call SetEventDamage(0.)
+set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(boy),91)
+if t!=null then
+set k=GetHandleId(t)
+set u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+if landed and LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==0 and Gengetsu_Core_Alive(u)and Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))then
+set hit=CreateTimer()
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,GetHandleId(hit),0,u)
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,GetHandleId(hit),1,ggx_v)
+call SaveReal(Gengetsu_Core_JokiStateTable,GetHandleId(hit),2,Atan2(GetUnitY(ggx_v)-GetUnitY(boy),GetUnitX(ggx_v)-GetUnitX(boy)))
+call TSE_TimerStart(hit,0.,false,function Gengetsu_T_BladeHit)
+set hit=null
+endif
+endif
+endif
+set u=null
+set t=null
+set ggx_v=null
+set boy=null
+endfunction
+function Gengetsu_T_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,0)
+local integer age=LoadInteger(Gengetsu_Core_JokiStateTable,k,8)+1
+local integer state=LoadInteger(Gengetsu_Core_JokiStateTable,k,6)
+local integer ggx_n=LoadInteger(Gengetsu_Core_JokiStateTable,k,7)+1
+local unit small=LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,8,age)
+call SaveInteger(Gengetsu_Core_JokiStateTable,k,7,ggx_n)
+if age==1 and GetUnitTypeId(u)!=0 then
+call Gengetsu_Core_ClearCooldown(u,Gengetsu_Core_TId)
+endif
+if not Gengetsu_Core_Alive(u)or not Gengetsu_Core_Alive(small)or age>=Gengetsu_T_LifeTicks or (LoadBoolean(Gengetsu_Core_JokiStateTable,k,25)and (not udg_B or not DU2))then
+call Gengetsu_T_End(t)
+elseif state==8 then
+if ggx_n>=20 then
+call Gengetsu_Core_JokiSmall(k)
+elseif ggx_n>=15 then
+call SetUnitVertexColor(small,255,255,255,(ggx_n-15)*51)
+endif
+elseif state==6 or state==7 then
+if Gengetsu_T2_Advance(t,k,u,small,ggx_n,state)then
+call Gengetsu_T_End(t)
+endif
+else
+if state==0 and ModuloInteger(age,3)==0 then
+call Gengetsu_T_Brain(k)
+elseif state==3 then
+call Gengetsu_G2_Strike(k,ggx_n)
+elseif state==5 and ggx_n>=14 then
+call Gengetsu_Core_JokiReady(k)
+endif
+endif
+set small=null
+set u=null
+set t=null
+endfunction
+function Gengetsu_T_Summon takes unit u returns nothing
+local timer t=CreateTimer()
+local integer k=GetHandleId(t)
+local real a=GetUnitFacing(u)*bj_DEGTORAD
+local real x=GetUnitX(u)+160.*Cos(a)
+local real y=GetUnitY(u)+160.*Sin(a)
+local unit boy
+call SaveTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90,t)
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,k,0,u)
+call SaveReal(Gengetsu_Core_JokiStateTable,k,1,x)
+call SaveReal(Gengetsu_Core_JokiStateTable,k,2,y)
+call SaveReal(Gengetsu_Core_JokiStateTable,k,13,GetUnitFacing(u))
+call Gengetsu_Core_PlaySound(Gengetsu_T_Voice,GetUnitX(u),GetUnitY(u),127,0)
+set boy=CreateUnit(GetOwningPlayer(u),Gengetsu_Core_Joki,x,y,GetUnitFacing(u))
+call SetUnitInvulnerable(boy,true)
+call SetUnitAcquireRange(boy,Gengetsu_T_SearchRadius)
+call Gengetsu_Core_JokiScale(boy,1.)
+call MapPauseUnit(boy,true)
+call SetUnitVertexColor(boy,255,255,255,0)
+call SaveEffectHandle(Gengetsu_Core_JokiStateTable,k,21,Gengetsu_Core_Effect(Gengetsu_T_Formation,x,y,Gengetsu_T_BirthScale,0,1.))
+call SetSpecialEffectFacing(LoadEffectHandle(Gengetsu_Core_JokiStateTable,k,21),GetUnitFacing(u))
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,k,3,boy)
+call Gengetsu_Core_JokiState(k,8,0)
+call SaveTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(boy),91,t)
+call DisableUnitAbility(u,Gengetsu_Core_TId,true,true)
+call DisableUnitAbility(u,Gengetsu_Core_GId,true,true)
+call UnitAddAbility(u,Gengetsu_Core_T2Id)
+call UnitAddAbility(u,Gengetsu_Core_G2Id)
+call DisableUnitAbility(u,Gengetsu_Core_T2Id,false,true)
+call DisableUnitAbility(u,Gengetsu_Core_G2Id,false,true)
+call SaveBoolean(Gengetsu_Core_JokiStateTable,k,25,udg_B and DU2)
+call TSE_TimerStart(t,Gengetsu_T_Interval,true,function Gengetsu_T_Tick)
+set boy=null
+set t=null
+endfunction
+function Gengetsu_T_RoundActive takes unit u returns boolean
+return udg_B and DU2
+endfunction
+function Gengetsu_T_KeepAlive takes nothing returns nothing
+local timer pulse=GetExpiredTimer()
+local integer id=LoadInteger(Gengetsu_Core_JokiStateTable,GetHandleId(pulse),0)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,id,0)
+local timer t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+local integer k=GetHandleId(t)
+local integer ggx_n
+local integer frame
+if Gengetsu_Core_Alive(u)then
+call SetWidgetLife(u,.50*GetUnitMaxLife(u))
+call Gengetsu_Core_Protect(u,id)
+if t!=null and LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==6 then
+set ggx_n=LoadInteger(Gengetsu_Core_JokiStateTable,id,6)+1
+call SaveInteger(Gengetsu_Core_JokiStateTable,id,6,ggx_n)
+set frame=ggx_n
+if ggx_n>10 then
+set frame=ggx_n+10
+endif
+if frame>LoadInteger(Gengetsu_Core_JokiStateTable,id,7)and frame<Gengetsu_T2_PrepareTicks then
+call Gengetsu_T2_Advance(t,k,u,LoadUnitHandle(Gengetsu_Core_JokiStateTable,k,3),frame,6)
+endif
+endif
+endif
+set t=null
+set u=null
+set pulse=null
+endfunction
+function Gengetsu_T_FinishRescue takes timer clock,unit u returns nothing
+local integer id=GetHandleId(clock)
+local timer pulse=LoadTimerHandle(Gengetsu_Core_JokiStateTable,id,2)
+local unit killer=LoadUnitHandle(Gengetsu_Core_JokiStateTable,id,1)
+call PauseTimer(clock)
+call PauseTimer(pulse)
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,GetHandleId(pulse))
+call TSE_DestroyTimer(pulse)
+call Gengetsu_Core_Unprotect(u,id)
+if GetUnitTypeId(u)!=0 then
+call SetUnitTargetable(u,LoadBoolean(Gengetsu_Core_JokiStateTable,id,3))
+call SetUnitSelectable(u,LoadBoolean(Gengetsu_Core_JokiStateTable,id,4))
+call MapPauseUnit(u,false)
+if Gengetsu_Core_Alive(u)and (not LoadBoolean(Gengetsu_Core_JokiStateTable,id,8)or Gengetsu_T_RoundActive(u))then
+if GetUnitTypeId(killer)==0 then
+set killer=u
+endif
+call KillUnitEx(u,killer)
+endif
+endif
+call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),92)
+call FlushChildHashtable(Gengetsu_Core_JokiStateTable,id)
+call TSE_DestroyTimer(clock)
+set pulse=null
+set killer=null
+endfunction
+function Gengetsu_T_RescueStepNow takes nothing returns nothing
+local timer clock=GetExpiredTimer()
+local integer id=GetHandleId(clock)
+local unit u=LoadUnitHandle(Gengetsu_Core_JokiStateTable,id,0)
+local timer t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+if LoadBoolean(Gengetsu_Core_JokiStateTable,id,5)then
+call Gengetsu_T_FinishRescue(clock,u)
+else
+call SaveBoolean(Gengetsu_Core_JokiStateTable,id,5,true)
+if t!=null then
+if Gengetsu_Core_Alive(u)then
+call Gengetsu_T2_Final(GetHandleId(t))
+endif
+if LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)==t then
+call Gengetsu_T_End(t)
+endif
+endif
+endif
+set t=null
+set clock=null
+set u=null
+endfunction
+function Gengetsu_T_StartRescue takes unit u,unit killer,timer t returns nothing
+local timer clock=CreateTimer()
+local integer id=GetHandleId(clock)
+local timer pulse=CreateTimer()
+local integer k=GetHandleId(t)
+local integer state=LoadInteger(Gengetsu_Core_JokiStateTable,k,6)
+local timer cast
+call SaveTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),92,clock)
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,id,0,u)
+call SaveUnitHandle(Gengetsu_Core_JokiStateTable,id,1,killer)
+call SaveTimerHandle(Gengetsu_Core_JokiStateTable,id,2,pulse)
+call SaveInteger(Gengetsu_Core_JokiStateTable,GetHandleId(pulse),0,id)
+call SaveBoolean(Gengetsu_Core_JokiStateTable,id,8,udg_B and DU2)
+call PauseTimer(t)
+call SetWidgetLife(u,.50*GetUnitMaxLife(u))
+set cast=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if cast!=null then
+call Gengetsu_Q_EndCast(cast)
+endif
+set cast=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)
+if cast!=null then
+call Gengetsu_G_End(cast)
+endif
+call Gengetsu_D_ClearForm(u)
+call SaveBoolean(Gengetsu_Core_JokiStateTable,id,3,IsUnitTargetable(u))
+call SaveBoolean(Gengetsu_Core_JokiStateTable,id,4,IsUnitSelectable(u))
+call Gengetsu_Core_Protect(u,id)
+call UnitAttackCancel(u)
+call IssueImmediateOrder(u,"stop")
+call MapPauseUnit(u,true)
+call SetUnitTargetable(u,false)
+call SetUnitSelectable(u,false)
+call Gengetsu_D_LastWords(u)
+if state==6 then
+call Gengetsu_Core_JokiHalt(k)
+call SaveInteger(Gengetsu_Core_JokiStateTable,id,7,LoadInteger(Gengetsu_Core_JokiStateTable,k,7))
+else
+call Gengetsu_T2_Inflate(k)
+endif
+call TSE_TimerStart(clock,Gengetsu_T_RescueStep,true,function Gengetsu_T_RescueStepNow)
+call TSE_TimerStart(pulse,Gengetsu_T_Interval,true,function Gengetsu_T_KeepAlive)
+set cast=null
+set pulse=null
+set clock=null
+endfunction
+function Gengetsu_T_Lethal takes nothing returns nothing
+local unit u=GetEventDamageTarget()
+local integer id=GetHandleId(u)
+local timer t
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetEventDamage()>0.then
+if HaveSavedHandle(Gengetsu_Core_JokiStateTable,id,92)then
+call SetEventDamage(0.)
+elseif GetWidgetLife(u)-GetEventDamage()<=.405 and GetHeroLevel(u)>=Gengetsu_T2_DeathLevel and Gengetsu_Core_Alive(u)and IsUnitType(u,UNIT_TYPE_HERO)and not IsUnitIllusion(u)then
+set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,id,90)
+if t!=null and Gengetsu_Core_Alive(LoadUnitHandle(Gengetsu_Core_JokiStateTable,GetHandleId(t),3))then
+call SetEventDamage(0.)
+call Gengetsu_T_StartRescue(u,GetEventDamageSource(),t)
+endif
+endif
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_T_Death takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+if t!=null and GetUnitTypeId(u)==Gengetsu_Core_Hero then
+call Gengetsu_T_End(t)
+endif
+set t=null
+set u=null
+endfunction
+function Gengetsu_T_Cast takes nothing returns nothing
+local unit u=GetTriggerUnit()
+local timer t
+local integer k
+if GetSpellAbilityId()==Gengetsu_Core_TId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
+set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),90)
+set k=GetHandleId(t)
+if t==null and not HaveSavedHandle(Gengetsu_Core_JokiStateTable,GetHandleId(u),92)then
+call Gengetsu_Core_CheckPose(u,0,2.)
+call Gengetsu_T_Summon(u)
+endif
+endif
+set t=null
+set u=null
+endfunction
+function InitTrig_GengetsuT takes nothing returns nothing
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_T_Cast)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DAMAGED,function Gengetsu_T_Attack)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DAMAGED,function Gengetsu_T_Lethal)
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_T_Death)
+endfunction
+function Gengetsu_UnlockSyncUnit takes unit u returns nothing
+if u==null or GetUnitTypeId(u)!=Gengetsu_Core_Hero then
+return
+endif
+if GetHeroLevel(u)<Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_DId)
+endif
+if GetHeroLevel(u)<Gengetsu_F_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_FId)>0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_FId)
+endif
+if GetHeroLevel(u)<Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
+call SafeRemoveUnitAbility(u,Gengetsu_Core_GId)
+endif
+call Gengetsu_D_Unlock(u)
+call Gengetsu_F_Learn(u)
+call Gengetsu_G_Unlock(u)
+if GetHeroLevel(u)>=Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
+call SetUnitAbilityLevel(u,Gengetsu_Core_GId,IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId))))
+endif
+endfunction
+function Gengetsu_UnlockSyncEvent takes nothing returns nothing
+call Gengetsu_UnlockSyncUnit(GetTriggerUnit())
+endfunction
+function Gengetsu_UnlockSyncAll takes nothing returns nothing
+local integer ggx_i=0
+loop
+exitwhen ggx_i>=12
+call Gengetsu_UnlockSyncUnit(Hero[ggx_i])
+set ggx_i=ggx_i+1
+endloop
+endfunction
+function GengetsuInit takes nothing returns nothing
+call InitTrig_GengetsuCore()
+call InitTrig_GengetsuCloneCore()
+call InitTrig_GengetsuCloneQ()
+call InitTrig_GengetsuCloneW()
+call InitTrig_GengetsuCloneR()
+call InitTrig_GengetsuCloneG()
+call InitTrig_GengetsuQ()
+call InitTrig_GengetsuW()
+call InitTrig_GengetsuG()
+call InitTrig_GengetsuE()
+call InitTrig_GengetsuF()
+call InitTrig_GengetsuF2()
+call InitTrig_GengetsuR()
+call InitTrig_GengetsuD()
+call InitTrig_GengetsuG2()
+call InitTrig_GengetsuT2()
+call InitTrig_GengetsuT()
+call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SELECTED,function Gengetsu_UnlockSyncEvent)
+call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_LEVEL,function Gengetsu_UnlockSyncEvent)
+call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_SKILL,function Gengetsu_UnlockSyncEvent)
+call TSE_TimerStart(CreateTimer(),0.5,true,function Gengetsu_UnlockSyncAll)
+call Gengetsu_UnlockSyncAll()
+endfunction
+
 function SakuyaInit takes nothing returns nothing
     local trigger skTrg=CreateTrigger()
     local trigger skEnt=CreateTrigger()
@@ -321956,6 +336658,7 @@ function Iori_R_StopHold takes nothing returns nothing
     local integer ioriStopRid=LoadInteger(h,ioriStopKey,1)
     if ioriStopUnit!=null then
         if LoadInteger(HH,GetHandleId(ioriStopUnit),StringHash("IoriRTimerId"))==ioriStopRid and LoadReal(HH,ioriStopRid,5)<5. then
+call SaveBoolean(HH,GetHandleId(ioriStopUnit),StringHash("ScrChanSuppressStop"),true)
             call IssueImmediateOrder(ioriStopUnit,"stop")
             call SetUnitFacingInstant(ioriStopUnit,LoadReal(HH,ioriStopRid,3))
             call SetUnitAnimationByIndex(ioriStopUnit,14)
@@ -323146,6 +337849,7 @@ call LANG_A('A080',1,1,"Changes the effect of 2 ability. |n|n|cFF00A5FF|nCooldow
 call LANG_A('A080',1,2,"Changes the effect of 2 ability. |n|n|cFF00A5FF|nCooldown: 10 seconds")
 call LANG_A('A080',1,3,"Changes the effect of 2 ability. |n|n|cFF00A5FF|nCooldown: 9 seconds")
 call LANG_A('A080',1,4,"Changes the effect of 2 ability. |n|n|cFF00A5FF|nCooldown: 8 seconds")
+call LANG_A('A080',3,0,"An impenetrable shield surrounds the Paladin, protecting him from all damage and spells for a set amount of time. |n|n|cffffcc00Level 1|r - Lasts 15 seconds. |n|cffffcc00Level 2|r - Lasts 30 seconds. |n|cffffcc00Level 3|r - Lasts 45 seconds.")
 call LANG_A('A081',0,0,"Sun-Storm Shot, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A081',0,1,"Sun-Storm Shot, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A081',0,2,"Sun-Storm Shot, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -323259,9 +337963,9 @@ call LANG_A('A08D',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A08D',3,0,"Yamamoto makes a sharp dash towards the enemy, causing damage and slowing down for 5 seconds|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 900|nCooldown: 20 seconds|r")
 call LANG_A('A08E',0,0,"Yarazu no Ame, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A08E',0,1,"Yarazu no Ame, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
-call LANG_A('A08E',0,2,"Yarazu no Ame, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data8 takes nothing returns nothing
+call LANG_A('A08E',0,2,"Yarazu no Ame, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A08E',0,3,"Yarazu no Ame, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A08E',0,4,"Yarazu no Ame, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A08E',1,0,"Yamamoto throws his sword at the enemy, dealing damage and stunning them for 2 seconds and all affected enemies.|n|n|cFF00A5FF|nDamage: 50+ 1*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nCooldown: 20 seconds|r")
@@ -323411,9 +338115,9 @@ call LANG_A('A08W',1,3,"Ishida fires a continuous stream of arrows at the select
 call LANG_A('A08W',1,4,"Ishida fires a continuous stream of arrows at the selected enemy while moving. Normal attacks are disabled during the barrage.|n• Q becomes Cancel Licht Regen. Other abilities stop the barrage, except F.|n• The barrage ends if the target dies, is no longer visible or moves beyond the break dista"+"nce.|n• With T active, removes the movement penalty and increases the break distance.|n|n|cFF00A5FF|nDamage per arrow: 4.5% attack + 18% of |r|c0077FFFFINT|r|cFF00A5FF|nCast range: 1200|nDuration: 4 sec.|nMovement penalty: 50% / 0% with T|nBreak distance: 1400 / 1700 with T|nCast time: +0.01 sec.|"+"nCooldown: 20 sec.|r")
 call LANG_A('A08W',2,0,"Licht Regen, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A08W',3,0,"Ishida fires a continuous stream of arrows at the selected enemy while moving. Normal attacks are disabled during the barrage.|n• Q becomes Cancel Licht Regen. Other abilities stop the barrage, except F.|n• The barrage ends if the target dies, is no longer visible or moves beyond the break dista"+"nce.|n• With T active, removes the movement penalty and increases the break distance.|n|n|cFF00A5FF|nDamage per arrow: 4.5% attack + 3.6\\7.2\\10.8\\14.4\\18% of |r|c0077FFFFINT|r|cFF00A5FF|nCast range: 1200|nDuration: 4 sec.|nMovement penalty: 50% / 0% with T|nBreak distance: 1400 / 1700 with T|n"+"Cast time: +0.01 sec.|nCooldown: 20 sec.|r")
-call LANG_A('A08X',0,0,"Hierenhiayko, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 endfunction
 function LANG_Data9 takes nothing returns nothing
+call LANG_A('A08X',0,0,"Hierenhiayko, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('A08X',1,0,"Ishida teleports a short distance. Does not interrupt Licht Regen (Q) if the target remains within the break distance after teleporting.|n|n|cFF00A5FF|nCooldown: 10 sec.|r")
 call LANG_A('A08X',2,0,"Shunpo, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('A08X',3,0,"Ishida teleports a short distance. Does not interrupt Licht Regen (Q) if the target remains within the break distance after teleporting.|n|n|cFF00A5FF|nCooldown: 10 sec.|r")
@@ -323563,9 +338267,9 @@ call LANG_A('A09O',1,3,"Franky uses his left hand to fire a single but powerful 
 call LANG_A('A09O',1,4,"Franky uses his left hand to fire a single but powerful shot that stuns enemies for 2 seconds.|n|n|cFF00A5FF|nDamage: 150 + 6*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A09O',2,0,"Gun in Left Hand, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A09O',3,0,"Franky uses his left hand to fire a single but powerful shot that stuns enemies for 2 seconds.|n|n|cFF00A5FF|nDamage: 150 + 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 20 seconds|r")
-call LANG_A('A09P',0,0,"Franky Impossible, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data10 takes nothing returns nothing
+call LANG_A('A09P',0,0,"Franky Impossible, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A09P',0,1,"Franky Impossible, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A09P',0,2,"Franky Impossible, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A09P',0,3,"Franky Impossible, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
@@ -323715,9 +338419,9 @@ call LANG_A('A0AM',1,1,"Mukuro shoots himself and gains the ability to control o
 call LANG_A('A0AM',1,2,"Mukuro shoots himself and gains the ability to control other people's bodies for 8 seconds.")
 call LANG_A('A0AM',1,3,"Mukuro shoots himself and gains the ability to control other people's bodies for 9 seconds.")
 call LANG_A('A0AM',1,4,"Mukuro shoots himself and gains the ability to control other people's bodies for 10 seconds.")
-call LANG_A('A0AM',2,0,"Bullet of Obsession, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data11 takes nothing returns nothing
+call LANG_A('A0AM',2,0,"Bullet of Obsession, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0AM',3,0,"Mukuro shoots himself and gains the ability to control other people's bodies for 6 sec.")
 call LANG_A('A0AN',0,0,"Capture Soul, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0AN',0,1,"Capture Soul, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -323867,9 +338571,9 @@ call LANG_A('A0B6',1,2,"Mukuro creates clones of himself that deal 30% of the da
 call LANG_A('A0B6',1,3,"Mukuro creates clones of himself that deal 30% of the damage of the originals and take 100%.|n|n|cFF00A5FF|nAction time 20 sec.|nQty: 5|nCooldown: 20 sec.")
 call LANG_A('A0B6',1,4,"Mukuro creates clones of himself that deal 30% of the damage of the originals and take 100%.|n|n|cFF00A5FF|nAction time 20 sec.|nQty: 6|nCooldown: 20 sec.")
 call LANG_A('A0B6',2,0,"Mist Mirror Image, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A0B6',3,0,"Mukuro creates clones of himself that deal 30% of the damage of the originals and take 100%.|n|n|cFF00A5FF|nAction time 20 sec.|nQuantity: 2\\3\\4\\5\\6|nCooldown: 20 sec.")
 endfunction
 function LANG_Data12 takes nothing returns nothing
+call LANG_A('A0B6',3,0,"Mukuro creates clones of himself that deal 30% of the damage of the originals and take 100%.|n|n|cFF00A5FF|nAction time 20 sec.|nQuantity: 2\\3\\4\\5\\6|nCooldown: 20 sec.")
 call LANG_A('A0B7',0,0,"Mist Dimension, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A0B7',0,1,"Mist Dimension, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A0B7',0,2,"Mist Dimension, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -324019,9 +338723,9 @@ call LANG_A('A0BW',0,3,"Big Wave, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A0BW',0,4,"Big Wave, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A0BW',1,0,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0BW',1,1,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A0BW',1,2,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
 endfunction
 function LANG_Data13 takes nothing returns nothing
+call LANG_A('A0BW',1,2,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0BW',1,3,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0BW',1,4,"Black Star, as well as his clones within a radius of 600, rush to the enemy, hit him with his elbow and forbid the use of spells for 3 seconds.|nFlying clones disappear.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nClone Damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nDuration: 3 sec.|nC"+"ast time: +0.33 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0BW',2,0,"Big Wave, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
@@ -324171,9 +338875,9 @@ call LANG_A('A0CJ',3,0,"Tsuna uses a defensive cambio form to protect herself fr
 call LANG_A('A0CL',0,0,"Senpo: Goemon, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0CL',0,1,"Senpo: Goemon, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A0CL',0,2,"Senpo: Goemon, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
-call LANG_A('A0CL',0,3,"Senpo: Goemon, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 endfunction
 function LANG_Data14 takes nothing returns nothing
+call LANG_A('A0CL',0,3,"Senpo: Goemon, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A0CL',0,4,"Senpo: Goemon, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('A0CL',1,0,"Jiraiya performs a combined attack with Ma and Pa creating a huge oil wave, the oil disappears after 10 seconds and slows all enemies caught in it. Oil increases damage taken from ability: \"Katon: Gamayu Endan\" by 50%.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nSlow: 50%.|nCooldown: 20 "+"sec.|nIf there is Gamabunta, then from level 35:|n• Gamabunta attacks an area|nPreparation: 0.3 sec|nAoE: 450|nDamage: 3*|c00FF5555STR|r")
 call LANG_A('A0CL',1,1,"Jiraiya performs a combined attack with Ma and Pa creating a huge oil wave, the oil disappears after 10 seconds and slows all enemies caught in it. Oil increases damage taken from ability: \"Katon: Gamayu Endan\" by 50%.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nSlow: 50%.|nCooldown: 20 "+"sec.|nIf there is Gamabunta, then from level 35:|n• Gamabunta attacks an area|nPreparation: 0.3 sec|nAoE: 450|nDamage: 3*|c00FF5555STR|r")
@@ -324323,9 +339027,9 @@ call LANG_A('A4D1',0,3,"Second Ability, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A4D1',0,4,"Second Ability, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A4D1',1,0,"Madara's second ability.")
 call LANG_A('A4D1',1,1,"Madara's second ability.")
-call LANG_A('A4D1',1,2,"Madara's second ability.")
 endfunction
 function LANG_Data15 takes nothing returns nothing
+call LANG_A('A4D1',1,2,"Madara's second ability.")
 call LANG_A('A4D1',1,3,"Madara's second ability.")
 call LANG_A('A4D1',1,4,"Madara's second ability.")
 call LANG_A('A4D1',2,0,"Second Ability, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
@@ -324475,9 +339179,9 @@ call LANG_A('A0DI',1,2,"Dante uses \"King Cerberus\" and creates energy clots th
 call LANG_A('A0DI',1,3,"Dante uses \"King Cerberus\" and creates energy clots that fly at the enemy.|n|n|cFF00A5FF|nDamage: 1.25*|r|c00FF5555STR|r|cFF00A5FF per 1 clot|nRange: 1500|nInterval: 4 per second. (maximum 8 bunches)|nCooldown: 20 seconds|r")
 call LANG_A('A0DI',1,4,"Dante uses \"King Cerberus\" and creates energy clots that fly at the enemy.|n|n|cFF00A5FF|nDamage: 1.5*|r|c00FF5555STR|r|cFF00A5FF per 1 clot|nRange: 1500|nInterval: 4 per second. (maximum 8 bunches)|nCooldown: 20 seconds|r")
 call LANG_A('A0DI',2,0,"Electro Cerberus, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('A0DI',3,0,"Dante uses \"King Cerberus\" and creates energy clots that fly at the enemy.|n|n|cFF00A5FF|nDamage: 0.5\\0.75\\1\\1.5\\2*|r|c00FF5555STR|r|cFF00A5FF per 1 clot|nRange: 1500|nInterval: 4 per second. (maximum 8 bunches)|nCooldown: 20 seconds|r")
 endfunction
 function LANG_Data16 takes nothing returns nothing
+call LANG_A('A0DI',3,0,"Dante uses \"King Cerberus\" and creates energy clots that fly at the enemy.|n|n|cFF00A5FF|nDamage: 0.5\\0.75\\1\\1.5\\2*|r|c00FF5555STR|r|cFF00A5FF per 1 clot|nRange: 1500|nInterval: 4 per second. (maximum 8 bunches)|nCooldown: 20 seconds|r")
 call LANG_A('A0DJ',0,0,"Charge Shot, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A0DJ',0,1,"Charge Shot, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0DJ',0,2,"Charge Shot, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -324627,9 +339331,9 @@ call LANG_A('A0FQ',1,4,"Shu uses Inori's void, transforming it into a sword, and
 call LANG_A('A0FQ',2,0,"Inorie's Void, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0FQ',3,0,"Shu uses Inori's void, transforming it into a sword, and he attacks and stuns all enemies in the target area.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nAoE: 500|nStun: 2 sec|nCooldown: 20 seconds|r")
 call LANG_A('A0FR',0,0,"Yahiro's Void, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
-call LANG_A('A0FR',0,1,"Yahiro's Void, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data17 takes nothing returns nothing
+call LANG_A('A0FR',0,1,"Yahiro's Void, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0FR',0,2,"Yahiro's Void, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A0FR',0,3,"Yahiro's Void, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A0FR',0,4,"Yahiro's Void, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
@@ -324779,9 +339483,9 @@ call LANG_A('A0GG',0,0,"Sensatsu Suisho, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0GG',0,1,"Sensatsu Suisho, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0GG',0,2,"Sensatsu Suisho, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A0GG',0,3,"Sensatsu Suisho, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
-call LANG_A('A0GG',0,4,"Sensatsu Suisho, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data18 takes nothing returns nothing
+call LANG_A('A0GG',0,4,"Sensatsu Suisho, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A0GG',1,0,"Haku fires 12 consecutive pairs of ice needles toward the selected point or forward. Ctrl+Q switches the aiming mode. Each needle hits the first enemy in its path.|n|n|cFF00A5FF|nDamage: 0.1*|r|c003CFF3CAGI|r|cFF00A5FF + 5 (per needle)|nRange: 1000|nNumber of needles: 24|nPair interval: 0.075 sec.|n"+"Cooldown: 15 seconds|r")
 call LANG_A('A0GG',1,1,"Haku fires 12 consecutive pairs of ice needles toward the selected point or forward. Ctrl+Q switches the aiming mode. Each needle hits the first enemy in its path.|n|n|cFF00A5FF|nDamage: 0.15*|r|c003CFF3CAGI|r|cFF00A5FF + 5 (per needle)|nRange: 1000|nNumber of needles: 24|nPair interval: 0.075 sec.|"+"nCooldown: 15 seconds|r")
 call LANG_A('A0GG',1,2,"Haku fires 12 consecutive pairs of ice needles toward the selected point or forward. Ctrl+Q switches the aiming mode. Each needle hits the first enemy in its path.|n|n|cFF00A5FF|nDamage: 0.2*|r|c003CFF3CAGI|r|cFF00A5FF + 5 (per needle)|nRange: 1000|nNumber of needles: 24|nPair interval: 0.075 sec.|n"+"Cooldown: 15 seconds|r")
@@ -324931,9 +339635,9 @@ call LANG_A('A0H7',1,1,"One-Handed Sword skill: Kirito instantly moves to the en
 call LANG_A('A0H7',1,2,"One-Handed Sword skill: Kirito instantly moves to the enemy and circles them in a square, dealing 4 horizontal strikes in an area around the target; the last strike comes from behind the enemy. Then the square flashes, damaging and pushing back enemies around the target, and releases four energy wav"+"es along its sides.|n|n|cFF00A5FFDamage per strike: 1.25*|r|c00FF5555STR|r|cFF00A5FF|nRange: 750|nFlash damage: 1*|r|c00FF5555STR|r|cFF00A5FF around the target|nStun at the end: 0.5 sec.|nTarget hold: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0H7',1,3,"One-Handed Sword skill: Kirito instantly moves to the enemy and circles them in a square, dealing 4 horizontal strikes in an area around the target; the last strike comes from behind the enemy. Then the square flashes, damaging and pushing back enemies around the target, and releases four energy wav"+"es along its sides.|n|n|cFF00A5FFDamage per strike: 1.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 750|nFlash damage: 1*|r|c00FF5555STR|r|cFF00A5FF around the target|nStun at the end: 0.5 sec.|nTarget hold: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0H7',1,4,"One-Handed Sword skill: Kirito instantly moves to the enemy and circles them in a square, dealing 4 horizontal strikes in an area around the target; the last strike comes from behind the enemy. Then the square flashes, damaging and pushing back enemies around the target, and releases four energy wav"+"es along its sides.|n|n|cFF00A5FFDamage per strike: 1.75*|r|c00FF5555STR|r|cFF00A5FF|nRange: 750|nFlash damage: 1*|r|c00FF5555STR|r|cFF00A5FF around the target|nStun at the end: 0.5 sec.|nTarget hold: 1 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0H7',2,0,"Horizontal Square, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 endfunction
 function LANG_Data19 takes nothing returns nothing
+call LANG_A('A0H7',2,0,"Horizontal Square, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0H7',3,0,"One-Handed Sword skill: Kirito instantly moves to the enemy and circles them in a square, dealing 4 horizontal strikes in an area around the target; the last strike comes from behind the enemy. Then the square flashes, damaging and pushing back enemies around the target, and releases four energy wav"+"es along its sides.|n|n|cFF00A5FFDamage per strike: 0.75\\1\\1.25\\1.5\\1.75*|r|c00FF5555STR|r|cFF00A5FF|nRange: 750|nFlash damage: 1*|r|c00FF5555STR|r|cFF00A5FF around the target|nStun at the end: 0.5 sec.|nTarget hold: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0H8',1,0,"Kirito rushes the target with a Dual Blades skill, performs a series of fast strikes, knocks the enemy back, catches up and finishes with a push. Kirito and the target are invulnerable during the skill. Ignores shields and general resistances.|n• Use Ctrl+T to choose the ability variation:|n|nVari"+"ations:|n• Starburst Stream - a fast series of 16 strikes.|n• The Eclipse - the strongest Dual Blades skill: a long series of 27 strikes.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF / 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 800|nDuration: ~3.5 / ~5 sec.|nMana cost: 350 / 650|nCooldown: "+"35 / 70 sec.|n|r")
 call LANG_A('A0H8',2,0,"Starburst Stream, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -325083,9 +339787,9 @@ call LANG_A('JNT1',2,0,"Overheat Magnetron, [|cffffcc00Level %d|r] (|cffffcc00T|
 call LANG_A('JNT1',3,0,"Jiren fires a powerful stream of ki energy, dealing damage.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF +300|nRange: 2500|nAoE: 1000|nCast time: +0.15 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GSQ1',0,0,"Ao, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('GSQ1',0,1,"Ao, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
-call LANG_A('GSQ1',0,2,"Ao, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data20 takes nothing returns nothing
+call LANG_A('GSQ1',0,2,"Ao, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('GSQ1',0,3,"Ao, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('GSQ1',0,4,"Ao, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('GSQ1',1,0,"Q1: Gojo creates a blue ball with the ability to throw or spin.|n• Grants access to Q2 ability while the orb exists.|n• Can be combined with W,F,R abilities.|cFF00A5FF|nDuration: up to 1 sec. (extended during pauses)|nCooldown: 10 sec.|r|n|nQ2:(on point)|cFF00A5FF|nRange: 1000+3*|r|c0077FFFFINT|"+"r|cFF00A5FF |nAoE: 300(400 after hit)|nDamage: 2(0.2)*|r|c003CFF3CAGI|r|cFF00A5FF(10 times every 0.2 sec.)|nPreparation: 0.2 sec.|nDuration: 2 sec. |nCast time: +0.08 sec.|nCooldown: 15 sec.|r|n|nQ2:(self)|cFF00A5FF|nAoE: 500|nDamage: 4.8(0.45)*|r|c003CFF3CAGI|r|cFF00A5FF (12 times every 0.2 sec.)|n"+"Preparation: 0.2 sec.|nDuration: 1.5+1.5 sec.|nCast time: +0.08 sec.|nCooldown: 20 sec.")
@@ -325235,9 +339939,9 @@ call LANG_A('GKT1',2,0,"Dragon Fist, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('GKT1',3,0,"Goku creates a dragon from Ki energy and attacks enemies with it.|n• Using Ctrl + T, you can select a variation of the ability:|n|nVariations:|n• Dragon Hammer - a flight along a line, causing damage to all enemies hit.|n• Dragon Fist Explosion - a target-oriented ability that stuns the enemy "+"and causes more damage.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF / 11*|r|c00FF5555STR|r|cFF00A5FF|nRange: 3000 / 900|nAoE: 350 / 0|nStun: 0 / 2 sec.|nCast time: +0.2 sec.|nCooldown: 40 sec.|r")
 call LANG_A('GKT2',1,0,"A variation where Goku flies forward, dealing damage to all enemies he hits.|n|n|cFF00A5FFRange: 3000|nAoE: 350")
 call LANG_A('GKT3',1,0,"A variation where Goku dashes towards the target, slamming the opponent into the ground and delivers an additional blow that summons a ki dragon that explodes onto the opponent.|n|n|cFF00A5FFAdditional damage: 1*|r|c00FF5555STR|r|cFF00A5FF|nRange: 900|nStun: 2 sec.")
-call LANG_A('A0I6',0,0,"Instant Transmission, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 endfunction
 function LANG_Data21 takes nothing returns nothing
+call LANG_A('A0I6',0,0,"Instant Transmission, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('A0I6',1,0,"Teleportation over a short distance, allowing you to instantly approach the enemy or leave the battlefield.|n|n|n|cFF00A5FF|nCooldown: 10s |r")
 call LANG_A('A0I6',2,0,"Shunpo, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('A0I6',3,0,"Teleportation over a short distance, allowing you to instantly approach the enemy or leave the battlefield.")
@@ -325387,9 +340091,9 @@ call LANG_A('A0IR',0,2,"Saiyan Pride, [|cffffcc00Level 3|r]")
 call LANG_A('A0IR',0,3,"Saiyan Pride, [|cffffcc00Level 4|r]")
 call LANG_A('A0IR',0,4,"Saiyan Pride, [|cffffcc00Level 5|r]")
 call LANG_A('A0IR',1,0,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 11%|nRegeneration: 0.6% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 10 pts.")
-call LANG_A('A0IR',1,1,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 14.5%|nRegeneration: 0.7% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 15 pts.")
 endfunction
 function LANG_Data22 takes nothing returns nothing
+call LANG_A('A0IR',1,1,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 14.5%|nRegeneration: 0.7% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 15 pts.")
 call LANG_A('A0IR',1,2,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 18%|nRegeneration: 0.8% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 20 pts.")
 call LANG_A('A0IR',1,3,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 21.5%|nRegeneration: 0.9% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 25 pts.")
 call LANG_A('A0IR',1,4,"When Vegeta's health drops below 25%, his |c00FF5555STR|r, |c003CFF3CAGI|r and regeneration increase, and the ability also grants a chance to deal 2xDamage.|n|n|cFF00A5FFChance: 25%|nRegeneration: 1% per second|nBonus |c00FF5555STR|r|cFF00A5FF and |c003CFF3CAGI|r|cFF00A5FF: 30 pts.")
@@ -325539,9 +340243,9 @@ call LANG_A('A0JF',1,3,"Broly unleashes a burst of dense Ki energy that scatters
 call LANG_A('A0JF',1,4,"Broly unleashes a burst of dense Ki energy that scatters enemies hit and stuns them for 1 seconds.|nThe first enemy hit is grabbed and carried along until the explosion.|nIf there was an enemy in front of Broly at the time of launch, the projectile explodes immediately, and the enemy is knocked back"+" 900 units, takes 10% more damage and is stunned for 3 seconds.|nIf used within 2 seconds after Q, it makes a small dash towards the target before firing.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 2000|nAoE: 500|nProjectile AoE: 150|nCooldown: 20 seconds|r")
 call LANG_A('A0JF',2,0,"Eraser Cannon, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0JF',3,0,"Broly unleashes a burst of dense Ki energy that scatters enemies hit and stuns them for 1 seconds.|nThe first enemy hit is grabbed and carried along until the explosion.|nIf there was an enemy in front of Broly at the time of launch, the projectile explodes immediately, and the enemy is knocked back"+" 900 units, takes 10% more damage and is stunned for 3 seconds.|nIf used within 2 seconds after Q, it makes a small dash towards the target before firing.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 2000|nAoE: 500|nProjectile AoE: 150|nCooldown: 20 seconds|r")
-call LANG_A('A0JH',0,0,"Gigantic Meteor, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data23 takes nothing returns nothing
+call LANG_A('A0JH',0,0,"Gigantic Meteor, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A0JH',0,1,"Gigantic Meteor, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0JH',0,2,"Gigantic Meteor, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A0JH',0,3,"Gigantic Meteor, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
@@ -325691,9 +340395,9 @@ call LANG_A('A0K9',1,4,"Law dashes forward, knocking up opponents in his path an
 call LANG_A('A0K9',2,0,"Counter Shock, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A0K9',3,0,"Law dashes forward, knocking up opponents in his path and then hitting each of them with a powerful blast of electricity.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A0KA',0,0,"Massive Cut, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
-call LANG_A('A0KA',0,1,"Massive Cut, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 endfunction
 function LANG_Data24 takes nothing returns nothing
+call LANG_A('A0KA',0,1,"Massive Cut, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A0KA',0,2,"Massive Cut, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A0KA',0,3,"Massive Cut, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A0KA',0,4,"Massive Cut, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
@@ -325843,9 +340547,9 @@ call LANG_A('A0KU',1,3,"Aokiji dashes forward, dealing damage to all enemies hit
 call LANG_A('A0KU',1,4,"Aokiji dashes forward, dealing damage to all enemies hit.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF. +75|nRange: 1250|nCooldown: 20 seconds|r")
 call LANG_A('A0KU',2,0,"Ice Time, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0KU',3,0,"Aokiji dashes forward, dealing damage to all enemies hit.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF. +75|nCooldown: 20 seconds|r")
-call LANG_A('A0KW',0,0,"Ice Block: Partisan, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 endfunction
 function LANG_Data25 takes nothing returns nothing
+call LANG_A('A0KW',0,0,"Ice Block: Partisan, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('A0KW',1,0,"Aokiji creates ice halberds and attacks the enemy with them.|n|n|cFF00A5FF|nTotal damage: 120 + 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1500|nCooldown: 20 sec.|r")
 call LANG_A('A0KW',4,0,"Ice Block: Partisan, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('A0KW',5,0,"Aokiji creates ice halberds and attacks the enemy with them.|n|n|cFF00A5FF|nTotal damage: 120 + 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1500|nCooldown: 20 sec.|r")
@@ -325995,9 +340699,9 @@ call LANG_A('A0LS',0,1,"Illusion Strike, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0LS',0,2,"Illusion Strike, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('A0LS',0,3,"Illusion Strike, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A0LS',0,4,"Illusion Strike, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('A0LS',1,0,"Genkishi attacks the target enemy with a powerful illusion, dealing damage, stunning, and creating multiple illusions.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 800|nNumber of illusions: 1|nLife time: 10 sec.|nDamage: 30%|nDamage taken: 250%|nStun: 2 sec|nCast time: +0.25 sec.|nC"+"ooldown: 20 seconds|r")
 endfunction
 function LANG_Data26 takes nothing returns nothing
+call LANG_A('A0LS',1,0,"Genkishi attacks the target enemy with a powerful illusion, dealing damage, stunning, and creating multiple illusions.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 800|nNumber of illusions: 1|nLife time: 10 sec.|nDamage: 30%|nDamage taken: 250%|nStun: 2 sec|nCast time: +0.25 sec.|nC"+"ooldown: 20 seconds|r")
 call LANG_A('A0LS',1,1,"Genkishi attacks the target enemy with a powerful illusion, dealing damage, stunning, and creating multiple illusions.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 800|nNumber of illusions: 2|nLife time: 10 sec.|nDamage: 30%|nDamage taken: 250%|nStun: 2 sec|nCast time: +0.25 sec.|nC"+"ooldown: 20 seconds|r")
 call LANG_A('A0LS',1,2,"Genkishi attacks the target enemy with a powerful illusion, dealing damage, stunning, and creating multiple illusions.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 800|nNumber of illusions: 3|nLife time: 10 sec.|nDamage: 30%|nDamage taken: 250%|nStun: 2 sec|nCast time: +0.25 sec.|nC"+"ooldown: 20 seconds|r")
 call LANG_A('A0LS',1,3,"Genkishi attacks the target enemy with a powerful illusion, dealing damage, stunning, and creating multiple illusions.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 800|nNumber of illusions: 4|nLife time: 10 sec.|nDamage: 30%|nDamage taken: 250%|nStun: 2 sec|nCast time: +0.25 sec.|nC"+"ooldown: 20 seconds|r")
@@ -326147,9 +340851,9 @@ call LANG_A('A0MK',3,0,"Mei creates a large stream of water, which, falling on t
 call LANG_A('A0ML',1,0,"Mei creates a fog that hides her and allies. Grants permanent invisibility while allies or Mei are in the fog.|n|n|cFF00A5FF|nRadius: 1000|nRange: 1000|nCooldown: 35 sec.|nDuration: 10 sec.")
 call LANG_A('A0ML',2,0,"Ninpo: Kirigakure no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A0ML',3,0,"Mei creates a fog that hides her and allies. Grants permanent invisibility while allies or Mei are in the fog.|n|n|cFF00A5FF|nRadius: 1000|nCooldown: 35 sec.|nDuration: 8\\9\\10\\11\\12 sec.")
-call LANG_A('A0MN',2,0,"Amaterasu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 endfunction
 function LANG_Data27 takes nothing returns nothing
+call LANG_A('A0MN',2,0,"Amaterasu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0MN',3,0,"Itachi uses his Mangyoku Sharingan to set the area on fire with the unquenchable flame \"Amaterasu\", also forbidding spells.|n|n|cFF00A5FFMana cost: 50\\75\\100\\125\\150 mana.|nDamage (Instant): 5% Max HP +50\\90\\130\\170\\210 HP per second.|nDuration: 5 sec.|nCooldown: 40 seconds|r")
 call LANG_A('A0MO',0,0,"Futton: Komo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0MO',0,1,"Futton: Komo no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
@@ -326299,9 +341003,9 @@ call LANG_A('GKMI',1,0,"Increase |c00FFFF66AllStat|r by 32 and increases magical
 call LANG_A('GKMI',2,0,"Mastered Ultra Instinct, [|cffffcc00Level %d|r] (|cffffcc00X|r)")
 call LANG_A('GKMI',3,0,"Increase |c00FFFF66AllStat|r by 32 and increases magical damage by an additional 10%. Changes Goku's W and G. Also gives a limit of 15 dodges, which are replenished every second.|nIf MUI runs out due to loss of MP or HP - Goku gets Heavy Stun for 1 sec and Silence for 4 sec, MS/AS is also slowed by "+"50% for 7 sec, and both UIs go into Cooldown for 75 sec.|nIf it runs out due to time or manual termination, Goku returns to UI.|n|n|cFF00A5FFMP Consumption: 3% per sec.|nDuration: 20 sec.|nCooldown: 25 sec. after finishing.|r")
 call LANG_A('GKF1',1,0,"Transformation into the specified form. Transformation is free from intermediate forms. Transition to divine forms prohibits transition to intermediate and SS4 without returning to the base.|nIf MP is not enough to maintain, or HP is less than 15%, then a transition to the base form will occur.|n|nI"+"ntermediate forms:|n|cffffcc00Super Saiyan - available from level 8|r|n|cffffcc00Super Saiyan 2 - available from level 14.|r|n|cffffcc00Super Saiyan 3 - available from level 14.|r|nDivine forms:|n|c00FF4242Super Saiyan God - available from level 20. |r|n|cFF00A5FFSuper Saiyan God Super Saiyan - avai"+"lable from level 23.|r|nFinal forms:|n|cFFFF0000Super Saiyan 4 - available from level 20.|r|n|c00C7C7D6Ultra Instinct - available if, after reaching level 26, Goku takes damage per round equal to 2*Max HP|r|n|c00F1F1F5Mastered Ultra Instinct - available from level 35, if Goku has already obtained Ul"+"tra Instinct and can dodge 15 times per round.|r")
-call LANG_A('GKF1',2,0,"Eraser Cannon, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data28 takes nothing returns nothing
+call LANG_A('GKF1',2,0,"Eraser Cannon, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('GKF1',3,0,"Broly fires green blasts of ki energy that deal damage and slow.|n|n|cFF00A5FF|nDamage: 1.0\\1.3\\1.6\\1.9\\2.2*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 seconds|r")
 call LANG_A('A0NR',1,0,"Gotenks creates a ball of ki above his head and attacks his opponent with it.|n|n|cFF00A5FF|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1100|nCast time: +0.14 sec.|nCooldown: 35 sec.|r")
 call LANG_A('A0NR',2,0,"Splitting Headache, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -326451,9 +341155,9 @@ call LANG_A('VGS2',3,0,"Increases |c00FFFF66AllStat|r by 16. Increases Q damage 
 call LANG_A('VGS3',1,0,"Increases |c00FFFF66AllStat|r by 27 pts, but slows down MP recovery by 15%. Increases Q damage by 2*|c00FF5555STR|r|n|n|cFF00A5FFMP Consumption: 0.8% per sec.|r")
 call LANG_A('VGS3',2,0,"Super Saiyan 3, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('VGS3',3,0,"Increases |c00FFFF66AllStat|r by 27 pts, but slows down MP recovery by 15%. Increases Q damage by 2*|c00FF5555STR|r|n|n|cFF00A5FFMP Consumption: 0.8% per sec.|r")
-call LANG_A('VGS4',1,0,"Increases |c00FFFF66AllStat|r by 30. |c00FF5555STR|r additionally by 8. Increases Q damage by 4*|c00FF5555STR|r and range by 2000.|n|n|cFF00A5FFMP Consumption: 1% per sec.|r")
 endfunction
 function LANG_Data29 takes nothing returns nothing
+call LANG_A('VGS4',1,0,"Increases |c00FFFF66AllStat|r by 30. |c00FF5555STR|r additionally by 8. Increases Q damage by 4*|c00FF5555STR|r and range by 2000.|n|n|cFF00A5FFMP Consumption: 1% per sec.|r")
 call LANG_A('VGS4',2,0,"Super Saiyan 4, [|cffffcc00Level %d|r] (|cffffcc00A|r)")
 call LANG_A('VGS4',3,0,"Increases |c00FFFF66AllStat|r by 30. |c00FF5555STR|r additionally by 8. Increases Q damage by 4*|c00FF5555STR|r and range by 2000.|n|n|cFF00A5FFMP Consumption: 1% per sec.|r")
 call LANG_A('VGSR',1,0,"Increases |c00FFFF66AllStat|r by 28. Also, it increases magic damage additionally by 5%. Increases Q damage by 2*|c00FF5555STR|r and range by 2000.|n|n|cFF00A5FFMP Consumption: 0.9% per sec.|r")
@@ -326603,9 +341307,9 @@ call LANG_A('A0PK',1,0,"Virgil throws 1 of his swords.")
 call LANG_A('A0PM',0,0,"Aeral Cleave, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A0PM',0,1,"Aeral Cleave, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A0PM',0,2,"Aeral Cleave, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
-call LANG_A('A0PM',0,3,"Aeral Cleave, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data30 takes nothing returns nothing
+call LANG_A('A0PM',0,3,"Aeral Cleave, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A0PM',0,4,"Aeral Cleave, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('A0PM',1,0,"Vergil jumps up and charges at all enemies in the target area with a sharp dash, stunning them for 2 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1250|nAoE: 350|nCast time: +0.18 sec.|nCooldown: 22 sec.|r")
 call LANG_A('A0PM',1,1,"Vergil jumps up and charges at all enemies in the target area with a sharp dash, stunning them for 2 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1250|nAoE: 350|nCast time: +0.18 sec.|nCooldown: 22 sec.|r")
@@ -326755,9 +341459,9 @@ call LANG_A('A0Q7',1,1,"The Human Path absorbs the soul of the targeted enemy, r
 call LANG_A('A0Q7',1,2,"The Human Path absorbs the soul of the targeted enemy, rendering them unable to cast spells and dealing damage.|n|n|cFF00A5FFDuration: 3 sec.|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF. (Applies once)|nRange: 128|nCooldown: 30 sec.")
 call LANG_A('A0Q7',1,3,"The Human Path absorbs the soul of the targeted enemy, rendering them unable to cast spells and dealing damage.|n|n|cFF00A5FFDuration: 4 sec.|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF. (Applies once)|nRange: 128|nCooldown: 30 sec.")
 call LANG_A('A0Q7',1,4,"The Human Path absorbs the soul of the targeted enemy, rendering them unable to cast spells and dealing damage.|n|n|cFF00A5FFDuration: 5 sec.|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF. (Applies once)|nRange: 128|nCooldown: 30 sec.")
-call LANG_A('A0Q7',2,0,"Soul Absorb, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data31 takes nothing returns nothing
+call LANG_A('A0Q7',2,0,"Soul Absorb, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A0Q7',3,0,"The Human Path absorbs the soul of the targeted enemy, rendering them unable to cast spells and dealing damage.|n|n|cFF00A5FFDuration: 1/2/3/4/5 sec.|nDamage: 3/4/5/6/7*|r|c0077FFFFINT|r|cFF00A5FF. (Applies once)|nRange: 128|nCooldown: 30 sec.|r")
 call LANG_A('A0Q8',0,0,"Kuchiyose no Jutsu: Rhino, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0Q8',0,1,"Kuchiyose no Jutsu: Rhino, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -326907,9 +341611,9 @@ call LANG_A('A0QN',0,0,"Hado #54 Haien, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0QN',1,0,"Tōsen fires a volley of purple energy, dealing damage if the enemy is below 15% HP and will instantly kill them.|n|n|cFF00A5FF|nDamage: 4 *|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 25 seconds|r")
 call LANG_A('A0QN',2,0,"Pain Combination, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0QN',3,0,"Tōsen fires a volley of purple energy, dealing damage if the enemy is below 15% HP and will instantly kill them.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8 *|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 25 seconds|r")
-call LANG_A('A0QO',1,0,"The most powerful attack of the World of Gods.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nAoE: 900|nCooldown: 50 seconds|r")
 endfunction
 function LANG_Data32 takes nothing returns nothing
+call LANG_A('A0QO',1,0,"The most powerful attack of the World of Gods.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nAoE: 900|nCooldown: 50 seconds|r")
 call LANG_A('A0QO',3,0,"The most powerful attack of the World of Gods.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nAoE: 900|nCooldown: 50 seconds|r")
 call LANG_A('A0QP',0,0,"Giga Shinra Tensei, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A0QP',0,1,"Giga Shinra Tensei, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
@@ -327059,9 +341763,9 @@ call LANG_A('A0RA',0,2,"Masenko, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A0RA',0,3,"Masenko, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A0RA',0,4,"Masenko, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('A0RA',1,0,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF. +150|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
-call LANG_A('A0RA',1,1,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF. +200|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
 endfunction
 function LANG_Data33 takes nothing returns nothing
+call LANG_A('A0RA',1,1,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF. +200|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
 call LANG_A('A0RA',1,2,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF. +250|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
 call LANG_A('A0RA',1,3,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF. +300|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
 call LANG_A('A0RA',1,4,"Trunks creates a beam that flies to the specified area, attacking all enemies hit along the way and explodes, knocking back and slowing down enemies.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF. +350|nRange: 1250|nAoE: 200(400)|nPush: 600|nMS Slow: 50% for 5 seconds|nCast time: +0.14 sec.|n"+"Cooldown: 20 seconds|r")
@@ -327211,9 +341915,9 @@ call LANG_A('A0RT',1,0,"Ulquiorra creates a reiatsu spear, increasing his attack
 call LANG_A('A0RT',1,1,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 30%|nAttack Speed:+40%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 17|r")
 call LANG_A('A0RT',1,2,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 45%|nAttack Speed:+55%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 14|r")
 call LANG_A('A0RT',1,3,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 60%|nAttack Speed:+70%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 11|r")
-call LANG_A('A0RT',1,4,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 75%|nAttack Speed:+85%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 8|r")
 endfunction
 function LANG_Data34 takes nothing returns nothing
+call LANG_A('A0RT',1,4,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRun Speed: 75%|nAttack Speed:+85%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 8|r")
 call LANG_A('A0RT',2,0,"Lanza del Relampago, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0RT',3,0,"Ulquiorra creates a reiatsu spear, increasing his attack and running speed to the maximum.|n|n|cFF00A5FFDuration: 10|nRunning Speed: Max|nAttack Speed:+100%|nAdd. damage: 0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20\\17\\14\\11\\8|r")
 call LANG_A('A0RU',0,0,"Lanza del Relampago, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -327363,9 +342067,9 @@ call LANG_A('A0SS',0,1,"Imprisonment Ball, [|cffffcc00Level 2|r] (|cffffcc00W|r)
 call LANG_A('A0SS',0,2,"Imprisonment Ball, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A0SS',0,3,"Imprisonment Ball, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A0SS',0,4,"Imprisonment Ball, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('A0SS',1,0,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 endfunction
 function LANG_Data35 takes nothing returns nothing
+call LANG_A('A0SS',1,0,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 call LANG_A('A0SS',1,1,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 call LANG_A('A0SS',1,2,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
 call LANG_A('A0SS',1,3,"Frieza hits the enemy, teleports from behind, and sends him back|nin a ball of ki. Enemies hit by the ball take 20% of the damage and are knocked back.|nWhen the ball explodes, the target is stunned for 3 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 900|nCooldown: 23 second"+"s|r")
@@ -327515,9 +342219,9 @@ call LANG_A('A0U6',0,4,"Jajanken: Scissors, [|cffffcc00Level 5|r] (|cffffcc00W|r
 call LANG_A('A0U6',1,0,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF + 75|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',1,1,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF + 150|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',1,2,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF + 225|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
-call LANG_A('A0U6',1,3,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF + 300|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 endfunction
 function LANG_Data36 takes nothing returns nothing
+call LANG_A('A0U6',1,3,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF + 300|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',1,4,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF + 375|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
 call LANG_A('A0U6',2,0,"Jajanken: Scissors, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0U6',3,0,"Gon slashes at a target enemy with his Nen blade, inflicting silence.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF + 75\\150\\225\\300\\375|nRange: 700|nSilence: 1 sec.|nCooldown: 20 seconds|r")
@@ -327577,9 +342281,9 @@ call LANG_A('A0UO',1,3,"Inori cuts her opponent with void energy crystals.|nPass
 call LANG_A('A0UO',1,4,"Inori cuts her opponent with void energy crystals.|nPassive: When Inori dies, the echo of her songs begins to restore health to all allies on the map until the end of the round.|n|n|cFF00A5FF|nDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nHealing: 2% of |r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 2"+"5 seconds|r")
 call LANG_A('A0UO',2,0,"Crystal Slash, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0UO',3,0,"Inori cuts her opponent with void energy crystals.|nPassive: When Inori dies, the echo of her songs begins to restore health to all allies on the map until the end of the round.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nHealing: 2% of |r|c0077FFFFINT|r|cFF00A5FF|"+"nCooldown: 25 seconds|r")
-call LANG_A('A0UQ',1,0,"Inori sings a song and increases the |c00FFFF66AllStat|r of allies within a 2500 radius by 5 every second. in sec. After being interrupted, |c00FFFF66AllStat|r remains with Inori for another 6 seconds.|n|n|cFFFF0000Channeling|r |n|n|cFF00A5FF|nStats over lifetime: 200.|nDuration: 40 sec.|nCooldown: "+"60 sec.")
+call LANG_A('A0UQ',1,0,"Inori sings a song: allies within a 2250 radius immediately gain +10 |c00FFFF66AllStat|r, then each stat grows by 1% of its own value every 2 seconds. After being interrupted, |c00FFFF66AllStat|r remains with Inori for another 6 seconds.|n|n|cFFFF0000Channeling|r |n|n|cFF00A5FF|nInitial bonus: 10 Al"+"lStat.|nGrowth: +1% to each stat every 2 sec.|nDuration: 40 sec.|nCooldown: 60 sec.")
 call LANG_A('A0UQ',2,0,"Bios, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('A0UQ',3,0,"Inori sings a song and increases the |c00FFFF66AllStat|r of allies within a 2500 radius by 5 every second. in sec. After being interrupted, |c00FFFF66AllStat|r remains with Inori for another 6 seconds.|n|n|cFFFF0000Channeling|r |n|n|cFF00A5FF|nStats over lifetime: 200.|nDuration: 40 sec.|nCooldown: "+"60 sec.")
+call LANG_A('A0UQ',3,0,"Inori sings a song: allies within a 2250 radius immediately gain +10 |c00FFFF66AllStat|r, then each stat grows by 1% of its own value every 2 seconds. After being interrupted, |c00FFFF66AllStat|r remains with Inori for another 6 seconds.|n|n|cFFFF0000Channeling|r |n|n|cFF00A5FF|nInitial bonus: 10 Al"+"lStat.|nGrowth: +1% to each stat every 2 sec.|nDuration: 40 sec.|nCooldown: 60 sec.")
 call LANG_A('A0UR',0,0,"Rhythm Echo, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0UR',0,1,"Rhythm Echo, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A0UR',0,2,"Rhythm Echo, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -327667,9 +342371,9 @@ call LANG_A('A0V3',1,1,"Mukuro's first ability.")
 call LANG_A('A0V3',1,2,"Mukuro's first ability.")
 call LANG_A('A0V3',1,3,"Mukuro's first ability.")
 call LANG_A('A0V3',1,4,"Mukuro's first ability.")
-call LANG_A('A0V3',2,0,"Third Ability, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data37 takes nothing returns nothing
+call LANG_A('A0V3',2,0,"Third Ability, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A0V3',3,0,"Mukuro's second ability.")
 call LANG_A('A0V4',0,0,"First Ability, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A0V4',0,1,"First Ability, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -327819,9 +342523,9 @@ call LANG_A('A0WV',1,3,"Transformation into the second form, which enhances the 
 call LANG_A('A0WV',1,4,"Transformation into the second form, which enhances the combat characteristics of the hero, his regeneration, as well as Q. Instantly recharges T.|n|n|cFF00A5FFDuration: 30 seconds|nDamage: 50 pts|nAttack Animation: 1.0|nHealth regeneration: 50 u/s. + 12.5% off |r|c003CFF3CAGI|r|cFF00A5FF|nMana Rege"+"n: 15/s|nCooldown: 30 seconds|r")
 call LANG_A('A0WV',2,0,"Resurrección Segunda Etapa, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A0WV',3,0,"Transformation into the second form, which enhances the combat characteristics of the hero, his regeneration, as well as Q. Instantly recharges T.|n|n|cFF00A5FFDuration: 30 seconds|nDamage: 50 pts|nAttack Animation: 1.0|nHealth regeneration: 50 u/s. + 2.5%\\5%\\7.5%\\10%\\12.5% of |r|c003CFF3CAGI|r|"+"cFF00A5FF|nMana Regen: 15/s|nCooldown: 50\\45\\40\\35\\30 sec|r")
-call LANG_A('A0WW',0,0,"Reiatsu Slam, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data38 takes nothing returns nothing
+call LANG_A('A0WW',0,0,"Reiatsu Slam, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A0WW',0,1,"Reiatsu Slam, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A0WW',0,2,"Reiatsu Slam, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A0WW',0,3,"Reiatsu Slam, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -327971,9 +342675,9 @@ call LANG_A('A0XU',0,3,"Ice-Make: Ice Bringer, [|cffffcc00Level 4|r] (|cffffcc00
 call LANG_A('A0XU',0,4,"Ice-Make: Ice Bringer, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('A0XU',1,0,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,1,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A0XU',1,2,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 endfunction
 function LANG_Data39 takes nothing returns nothing
+call LANG_A('A0XU',1,2,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,3,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',1,4,"Gray creates swords out of ice and cuts opponents with them.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF +150.|nRange: 800|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A0XU',2,0,"Ice-Make: Ice Bringer, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
@@ -328123,9 +342827,9 @@ call LANG_A('A0ZE',3,0,"Gogeta increases his strength to maximum, increasing the
 call LANG_A('A0ZG',1,0,"Laxus dashes towards the target and hits the enemy hard, damage is inversely proportional to the target's health, for every 1% of the target's missing health, the ability's damage will increase by 1%.|nAt level 35, while Laxus is in Dragon Force, increases damage by 10% and grants a stun for 2 secon"+"ds.|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+ 100|nRange: 950|nStun: 1 sec (2 sec)|nCooldown: 50 seconds|r")
 call LANG_A('A0ZG',2,0,"Dragon Slayer's Secret Art: Roaring Thunder, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A0ZG',3,0,"Laxus dashes towards the target and hits the enemy hard, damage is inversely proportional to the target's health, for every 1% of the target's missing health, the ability's damage will increase by 1%.|nAt level 35, while Laxus is in Dragon Force, increases damage by 10% and grants a stun for 2 secon"+"ds.|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+ 100|nRange: 950|nStun: 1 sec (2 sec)|nCooldown: 50 seconds|r")
-call LANG_A('A0ZJ',0,0,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data40 takes nothing returns nothing
+call LANG_A('A0ZJ',0,0,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A0ZJ',0,1,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A0ZJ',0,2,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A0ZJ',0,3,"Red Hawk \\ Thor Elephant Gun, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -328275,9 +342979,9 @@ call LANG_A('CelG',0,3,"Punishment Storm, [|cffffcc00Level 4|r] (|cffffcc00G|r)"
 call LANG_A('CelG',0,4,"Punishment Storm, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
 call LANG_A('CelG',1,0,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,1,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+2.75*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1200|nAoE: 200|nCooldown: 25 sec|r|n")
-call LANG_A('CelG',1,2,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+3.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1300|nAoE: 200|nCooldown: 25 sec|r|n")
 endfunction
 function LANG_Data41 takes nothing returns nothing
+call LANG_A('CelG',1,2,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+3.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1300|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,3,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+4.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1400|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',1,4,"Cell creates explosions in an arc in the chosen area.|n|cFF00A5FF|nDamage: 50+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 200|nCooldown: 25 sec|r|n")
 call LANG_A('CelG',3,0,"Cell creates explosions in an arc in the chosen area.|n|n|cFF00A5FF|nDamage: 50+2/2.75/3.5/4.25/5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100/1200/1300/1400/1500|nAoE: 200|nCooldown: 25 sec|r")
@@ -328427,9 +343131,9 @@ call LANG_A('A10R',0,2,"Fire Dragon's Roar, [|cffffcc00Level 3|r] (|cffffcc00Q|r
 call LANG_A('A10R',0,3,"Fire Dragon's Roar, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A10R',0,4,"Fire Dragon's Roar, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A10R',1,0,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 3(4)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
-call LANG_A('A10R',1,1,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 4(5)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 endfunction
 function LANG_Data42 takes nothing returns nothing
+call LANG_A('A10R',1,1,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 4(5)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,2,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 5(6)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,3,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 6(7)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
 call LANG_A('A10R',1,4,"Natsu exhales flames in the indicated direction.|n|n|cFF00A5FF|nDamage: 7(8)*|r|c00FF5555STR|r|cFF00A5FF+ 100.|nRange: 1800(2400)|nCooldown: 20 seconds|r")
@@ -328579,9 +343283,9 @@ call LANG_A('A11M',0,0,"Tornado Sword, [|cffffcc00Level 1|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,1,"Tornado Sword, [|cffffcc00Level 2|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,2,"Tornado Sword, [|cffffcc00Level 3|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',0,3,"Tornado Sword, [|cffffcc00Level 4|r] (|cffffcc00Y|r)")
-call LANG_A('A11M',0,4,"Tornado Sword, [|cffffcc00Level 5|r] (|cffffcc00Y|r)")
 endfunction
 function LANG_Data43 takes nothing returns nothing
+call LANG_A('A11M',0,4,"Tornado Sword, [|cffffcc00Level 5|r] (|cffffcc00Y|r)")
 call LANG_A('A11M',1,0,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(5+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A11M',1,1,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(6+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
 call LANG_A('A11M',1,2,"Nami pushes the enemy back with a powerful stream of air, dealing damage and stunning.|n|n|cFF00A5FF|nDamage:(7+Hero Level)*|r|c00FF5555STR|r|cFF00A5FF/5.|nRange: 1000|r|n|n|cFF00A5FFCooldown: 20 seconds|r")
@@ -328731,9 +343435,9 @@ call LANG_A('A12H',3,0,"Itachi traps the targeted opponent with a genjutsu.|n|n|
 call LANG_A('A12I',0,0,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A12I',0,1,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('A12I',0,2,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
-call LANG_A('A12I',0,3,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data44 takes nothing returns nothing
+call LANG_A('A12I',0,3,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A12I',0,4,"Chidori Shinso\\ Kurotsu Chidori, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A12I',1,0,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 3(4)*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('A12I',1,1,"Sasuke creates lightning in the specified direction, piercing opponents and stunning them.|n|n|cFF00A5FF|nDamage: 4(5)*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1500|nStun: 2 sec|nCooldown: 15 seconds|r")
@@ -328883,9 +343587,9 @@ call LANG_A('A13E',1,3,"Shiro creates a shield that blocks damage.|n|n|cFF00A5FF
 call LANG_A('A13E',1,4,"Shiro creates a shield that blocks damage.|n|n|cFF00A5FFDuration: 2(5) sec.|nCooldown: 14 sec. |r")
 call LANG_A('A13E',2,0,"Rho Aias, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A13E',3,0,"Shiro creates a shield that blocks damage.|n|n|cFF00A5FFDuration: 2(5) sec.|nCooldown: 20\\18.5\\17\\15.5\\14 sec. |r")
-call LANG_A('A13F',0,0,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 endfunction
 function LANG_Data45 takes nothing returns nothing
+call LANG_A('A13F',0,0,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A13F',0,1,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A13F',0,2,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A13F',0,3,"Nine Lives Blade Works: The Shooting Hundred Heads, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
@@ -329035,9 +343739,9 @@ call LANG_A('A14G',1,3,"Saber uses Avalon to defend against enemy attacks and he
 call LANG_A('A14G',1,4,"Saber uses Avalon to defend against enemy attacks and heal, then counter-attacks the last attacking enemy. Minimum DMG - 200.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nHealing: 20% Max HP|nDuration: 4 sec.|nDoom duration on unsuccessful counterattack: 0.5 sec.|nCooldown: 25 sec.")
 call LANG_A('A14G',2,0,"Avalon, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A14G',3,0,"Saber uses Avalon to defend against enemy attacks and heal, then counter-attacks the last attacking enemy. Minimum DMG - 200.|n|n|cFF00A5FF|nDamage: 6\\7\\8\\9\\10*|c00FF5555STR|r|cFF00A5FF|nHealing: 20% Max HP|nDuration: 4 sec.|nDoom duration on unsuccessful counterattack: 0.5 sec.|nCooldown: 25 se"+"c.")
-call LANG_A('A14H',1,0,"Saber uses Excalibur to create a huge energy wave.|n|n|cFF00A5FF|nDamage: 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nAoE: 150-650 (depends on range)|nCooldown: 40 seconds|r")
 endfunction
 function LANG_Data46 takes nothing returns nothing
+call LANG_A('A14H',1,0,"Saber uses Excalibur to create a huge energy wave.|n|n|cFF00A5FF|nDamage: 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nAoE: 150-650 (depends on range)|nCooldown: 40 seconds|r")
 call LANG_A('A14H',2,0,"Excalibur, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A14H',3,0,"Saber uses Excalibur to create a huge energy wave.|n|n|cFF00A5FF|nDamage: 14*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nAoE: 150-650 (depends on range)|nCooldown: 40 seconds|r")
 call LANG_A('A14T',1,0,"Tsuna releases a powerful blast of flame at the target enemy.|n|n|cFF00A5FFMana cost: 150.|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nCooldown: 25 sec.|r")
@@ -329187,9 +343891,9 @@ call LANG_A('A15W',1,2,"Fujitora creates a wave that deals damage and knocks bac
 call LANG_A('A15W',1,3,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 200+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
 call LANG_A('A15W',1,4,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 250+6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
 call LANG_A('A15W',2,0,"Gravita Slam, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('A15W',3,0,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 50\\100\\150\\200\\250+2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
 endfunction
 function LANG_Data47 takes nothing returns nothing
+call LANG_A('A15W',3,0,"Fujitora creates a wave that deals damage and knocks back enemies.|n|n|cFF00A5FF|nDamage: 50\\100\\150\\200\\250+2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2250|nAoE: 200|nCooldown: 15 seconds|r")
 call LANG_A('A15X',1,0,"Fujitora pulls a meteor from space, causing it to fall into a target area anywhere on the map.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 800|nDelay: 2 sec.|nCooldown: 30 seconds|r")
 call LANG_A('A15X',3,0,"Fujitora pulls a meteor from space, causing it to fall into a target area anywhere on the map.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 800|nDelay: 2 sec.|nCooldown: 30 seconds|r")
 call LANG_A('A15Y',0,0,"Rapidly Slash, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
@@ -329339,9 +344043,9 @@ call LANG_A('A17L',0,2,"Hurricane Arrow, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A17L',0,3,"Hurricane Arrow, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A17L',0,4,"Hurricane Arrow, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('A17L',1,0,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
-call LANG_A('A17L',1,1,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 endfunction
 function LANG_Data48 takes nothing returns nothing
+call LANG_A('A17L',1,1,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,2,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,3,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
 call LANG_A('A17L',1,4,"Gokudera uses Jay's bow to create a giant arrow that deals damage.|n|n|cFF00A5FF|nDamage: 10*|r|c0077FFFFINT|r|cFF00A5FF.|nCooldown: 20 seconds|r")
@@ -329491,9 +344195,9 @@ call LANG_A('A18V',1,0,"Whitebeard leaps at the targeted enemy and pins them to 
 call LANG_A('A18V',1,1,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18V',1,2,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18V',1,3,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
-call LANG_A('A18V',1,4,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 endfunction
 function LANG_Data49 takes nothing returns nothing
+call LANG_A('A18V',1,4,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18V',2,0,"Kabutowari, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A18V',3,0,"Whitebeard leaps at the targeted enemy and pins them to the ground, dealing damage to surrounding targets.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1000|nAoE: 400|nStun: 2 sec.|nCast time: +0.35 sec.|nCooldown: 25 sec.|r")
 call LANG_A('A18W',1,0,"When using the ability, Whitebeard shakes the ground, dealing damage to enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 4% Max HP of the enemy.|nAoE: 1500|nStun 0.5 sec.|r")
@@ -329643,9 +344347,9 @@ call LANG_A('A19R',1,1,"Frenda scatters bears in the specified area. They will a
 call LANG_A('A19R',1,2,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of the enemy's current HP|nRange: 1250|nQuantity: 7|nBear lifespan: 80 seconds.|nCooldown: 21 sec.|r")
 call LANG_A('A19R',1,3,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of the enemy's current HP|nRange: 1250|nQuantity: 8|nBear lifespan: 80 seconds.|nCooldown: 19 sec.|r")
 call LANG_A('A19R',1,4,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of the enemy's current HP|nRange: 1250|nQuantity: 9|nBear lifespan: 80 seconds.|nCooldown: 17 sec.|r")
-call LANG_A('A19R',2,0,"Toy Shop, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data50 takes nothing returns nothing
+call LANG_A('A19R',2,0,"Toy Shop, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A19R',3,0,"Frenda scatters bears in the specified area. They will activate after 0.5 seconds.|n|n|cFF00A5FFDamage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF + 0.02*|r|c0077FFFFINT|r|cFF00A5FF*Hero level + 50 + 2% of enemy's current HP|nRange: 1250|nQuantity: 5\\6\\7\\8\\9|nLifetime of bears: 80 seconds.|nCooldown: 25\\2"+"3\\21\\19\\17 sec|r")
 call LANG_A('A19S',0,0,"Bomb Rush, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('A19S',0,1,"Bomb Rush, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
@@ -329795,9 +344499,9 @@ call LANG_A('A1AT',3,0,"Fujitora creates a gravity barrier that blocks damage an
 call LANG_A('A1B0',0,0,"Random Seal Card, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',0,1,"Random Seal Card, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',0,2,"Random Seal Card, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
-call LANG_A('A1B0',0,3,"Random Seal Card, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 endfunction
 function LANG_Data51 takes nothing returns nothing
+call LANG_A('A1B0',0,3,"Random Seal Card, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',0,4,"Random Seal Card, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('A1B0',1,0,"Tamamo takes out a random seal (fire or ice) and launches his mirror at the specified area. Fiery deals more damage and slows. Icy chains to the ground.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF.|nBonus Damage: 25%|nRange: 1500|r|n|cFF00A5FFSlow: 5 sec.|nFreezing: 2 sec.|nCooldown: 20 sec"+"onds|r")
 call LANG_A('A1B0',1,1,"Tamamo takes out a random seal (fire or ice) and launches his mirror at the specified area. Fiery deals more damage and slows. Icy chains to the ground.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF.|nBonus Damage: 25%|nRange: 1500|r|n|cFF00A5FFSlow: 5 sec.|nFreezing: 2 sec.|nCooldown: 20 sec"+"onds|r")
@@ -329947,12 +344651,13 @@ call LANG_A('DSE1',1,1,"Danzō fires vacuum bullets in a narrow cone in front of
 call LANG_A('DSE1',1,2,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 3+0.3*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 90+9*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration"+": 3.5 sec|nCooldown: 27 sec")
 call LANG_A('DSE1',1,3,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 4+0.35*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 120+10.5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDur"+"ation: 3.5 sec|nCooldown: 26 sec")
 call LANG_A('DSE1',1,4,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 5+0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 150+12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projectile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDurati"+"on: 3.5 sec|nCooldown: 25 sec")
-call LANG_A('DSE1',2,0,"Futon: Shinkugyoku, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data52 takes nothing returns nothing
+call LANG_A('DSE1',2,0,"Futon: Shinkugyoku, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('DSE1',3,0,"Danzō fires vacuum bullets in a narrow cone in front of him (30 bullets in total).|cff2b95ff|nDamage: 1\\2\\3\\4\\5+0.2\\0.25\\0.3\\0.35\\0.4*|r|c0077FFFFINT|r|cFF00A5FF.|nDamage (total): 30\\60\\90\\120\\150+6\\7.5\\9\\10.5\\12*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: up to 2180|nHit radius per projec"+"tile: 100|nStun: 0.2 sec|nAS/MS: - 30%|nPreparation: 0.4 sec|nDuration: 3.5 sec|nCooldown: 29\\28\\27\\26\\25 sec")
 call LANG_A('DSF1',0,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('DSF1',1,0,"Danzō activates Izanagi for 10 eyes (not recovering), remembering the current HP and returning it each time the eye is closed.|n• Every 4 seconds, 1 eyes are closed and the current HP is remembered as new.|n• Danzo loses 1 eyes when killed, teleporting to a random location for 500 AoE and gaini"+"ng invisibility for 1 seconds.|n• Turning off resets the time on the current eye.|cff2b95ff|nEach eye activation drains 7% of MAX MP|nAoE: 400-1000|nCooldown: 5 sec|r|n|n• Activation of Ura Shisho Fuin when Danzō dies. Kills if HP is less than 20% (even in invincibility)|n|cff2b95ffStun: 4 seco"+"nds")
+call LANG_A('DSF1',3,0,"Deal damage on the auto-attack and increases  the movement speed. |n|cffffff80Target Type|r: Instant, Passive  |n|cffffcc00Level 1|r - 0.6xAgi,MS +20%  |n|cffffcc00Level 2|r - 0.7xAgi,MS +30  |n|cffffcc00Level 3|r - 0.8xAgi,MS +40  |n|cffffcc00Level 4|r - 1xAgi,MS +50  |n|cffffcc00Level 5|r - 1xAgi,"+"MS +60 |n|cffff80ffCooldown|r 10/15/20/25/30 second")
 call LANG_A('DSF1',4,0,"Izanagi, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('DSF1',5,0,"Danzō activates Izanagi for 10 eyes (not recovering), remembering the current HP and returning it each time the eye is closed.|n• Every 4 seconds, 1 eyes are closed and the current HP is remembered as new.|n• Danzo loses 1 eyes when killed, teleporting to a random location for 500 AoE and gaini"+"ng invisibility for 1 seconds.|n• Turning off resets the time on the current eye.|cff2b95ff|nEach eye activation drains 7% of MAX MP|nAoE: 400-1000|nCooldown: 5 sec|r|n|n• Activation of Ura Shisho Fuin when Danzō dies. Kills if HP is less than 20% (even in invincibility)|n|cff2b95ffStun: 4 seco"+"nds")
 call LANG_A('DSG1',0,0,"Mokuton: Ki, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
@@ -330098,10 +344803,10 @@ call LANG_A('BGW1',1,4,"• From 12 Gives W2 for 8 seconds.|nW2:Black fires a bl
 call LANG_A('BGW1',2,0,"Instant Transmission Combo, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('BGW1',3,0,"• From 12 Gives W2 for 8 seconds.|nW2:Black fires a blast of ki at the current target.|cff2b95ff|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nStun: 0.5 sec|nAoE: 250 |nPreparation: 0.1.|r|n• With F active. Zamasu performs a back kick |cff2b95ff|nDamage: 3*|r|c0077FFFFINT|r|nW1: Black teleports to a r"+"andom point near the target, kicks forward, and then performs a series of attacks.|n• If there is no suitable target, the ability cooldown reduced to 10 seconds. |cff2b95ff|nDamage: 2/3/4/5/6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 900|nAoE: 300|nStun: 1.5 sec|nKnockback: 900|nDuration: 2.5 sec|nCoold"+"own: 20 sec")
 call LANG_A('BGW2',0,0,"Release Ki Beam, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
-call LANG_A('BGW2',1,0,"W2: Black fires a blast of ki at the current target|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 250 |nRange: 900|nStun: 0.5 sec|nPreparation: 0.1.")
-call LANG_A('BGW2',2,0,"0, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 endfunction
 function LANG_Data53 takes nothing returns nothing
+call LANG_A('BGW2',1,0,"W2: Black fires a blast of ki at the current target|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 250 |nRange: 900|nStun: 0.5 sec|nPreparation: 0.1.")
+call LANG_A('BGW2',2,0,"0, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('BGW3',0,0,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('BGW3',0,1,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('BGW3',0,2,"Ki Sword: Instant Transmission Combo, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -330250,10 +344955,10 @@ call LANG_A('AokE',0,0,"Ice Time Capsule, [|cffffcc00Level 1|r] (|cffffcc00E|r)"
 call LANG_A('AokE',0,1,"Ice Time Capsule, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('AokE',0,2,"Ice Time Capsule, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('AokE',0,3,"Ice Time Capsule, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
-call LANG_A('AokE',0,4,"Ice Time Capsule, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('AokE',1,0,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1000|nStun: 1.5 sec|nCooldown: 29 sec")
 endfunction
 function LANG_Data54 takes nothing returns nothing
+call LANG_A('AokE',0,4,"Ice Time Capsule, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('AokE',1,0,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1000|nStun: 1.5 sec|nCooldown: 29 sec")
 call LANG_A('AokE',1,1,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1050|nStun: 1.5 sec|nCooldown: 28 sec")
 call LANG_A('AokE',1,2,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1100|nStun: 1.5 sec|nCooldown: 27 sec")
 call LANG_A('AokE',1,3,"Aokiji releases a wave of ice that binds the enemy.|cff2b95ff|n|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 1150|nStun: 1.5 sec|nCooldown: 29 sec")
@@ -330402,10 +345107,10 @@ call LANG_A('A1C6',0,0,"Storm Mare Ring")
 call LANG_A('A1C6',1,0,"Storm Mare Ring")
 call LANG_A('A1C8',0,0,"Eat, [|cffffcc00Level 1|r] (|cffffcc00D|r)")
 call LANG_A('A1C8',1,0,"All crows fly in the indicated direction and deal damage and die on impact.|n|n|cFF00A5FFDamage: 0.25*|r|c0077FFFFINT|r|cFF00A5FF (each)|nCooldown: 35 sec.")
-call LANG_A('A1C8',2,0,"Change Vector, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('A1C8',3,0,"The accelerator changes the vector of the building and throws it in the specified direction.|n|n|cFF00A5FFDamage: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 10 sec.")
 endfunction
 function LANG_Data55 takes nothing returns nothing
+call LANG_A('A1C8',2,0,"Change Vector, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('A1C8',3,0,"The accelerator changes the vector of the building and throws it in the specified direction.|n|n|cFF00A5FFDamage: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 10 sec.")
 call LANG_A('A1C9',0,0,"Pari Tenu Blauserum, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('A1C9',0,1,"Pari Tenu Blauserum, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('A1C9',0,2,"Pari Tenu Blauserum, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -330554,10 +345259,10 @@ call LANG_A('A1D4',2,0,"Combat Banner, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('A1D4',3,0,"Jeanne plants a war banner that buffs her and allies within 1700.|n|n|cFF00A5FF|nDamage: 40%|nLife Steal (Melee Only): 30%|nDamage absorption: 35%|nDuration: 10 sec.|nCooldown: 30\\28\\26\\24\\22 sec.")
 call LANG_A('A1D7',0,0,"Execution, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',0,1,"Execution, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
-call LANG_A('A1D7',0,2,"Execution, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
-call LANG_A('A1D7',0,3,"Execution, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 endfunction
 function LANG_Data56 takes nothing returns nothing
+call LANG_A('A1D7',0,2,"Execution, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('A1D7',0,3,"Execution, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',0,4,"Execution, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('A1D7',1,0,"Jeanne pronounces a sentence on the specified enemy, the longer the enemy receives, the more damage will be received.|n|n|cFF00A5FF|nDuration: up to 8 sec.|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 3% Max HP per second of the ability's duration.|nRange: 1300|r|n|cFF00A5FFStun: 2 sec|nCooldown: 25 sec"+"onds|r")
 call LANG_A('A1D7',1,1,"Jeanne pronounces a sentence on the specified enemy, the longer the enemy receives, the more damage will be received.|n|n|cFF00A5FF|nDuration: up to 8 sec.|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 3.5% Max HP per second of the ability's duration.|nRange: 1300|r|n|cFF00A5FFStun: 2 sec|nCooldown: 25 s"+"econds|r")
@@ -330578,7 +345283,9 @@ call LANG_A('A1D9',1,3,"Jeanne attacks the target area with her swords, dealing 
 call LANG_A('A1D9',1,4,"Jeanne attacks the target area with her swords, dealing damage over time to enemies in the area.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF per second|nRange: 1200|r|n|cFF00A5FFDuration: 4 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A1D9',2,0,"Avenger's Revenge, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1D9',3,0,"Jeanne attacks the target area with her swords, dealing damage over time to enemies in the area.|n|n|cFF00A5FF|nDamage: 2\\2.5\\3\\3.5\\4*|r|c0077FFFFINT|r|cFF00A5FF per second|nDuration: 4 sec.|nCooldown: 25 seconds|r")
+call LANG_A('A1DA',0,0,"Le Grondement De La Haine|nHowl Loudly, My Resentment, (|cffffcc00T|r)")
 call LANG_A('A1DA',1,0,"Jeanne uses her celestial phantasm to burn her opponent.|n|n|cFF00A5FF|nDamage: 12*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|r|n|cFF00A5FFCooldown: 35 seconds|r")
+call LANG_A('A1DA',2,0,"Le Grondement De La Haine|nHowl Loudly, My Resentment, (|cffffcc00Tr)")
 call LANG_A('A1DA',3,0,"Jeanne uses her celestial phantasm to burn her opponent.|n|n|cFF00A5FF|nDamage: 12*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 35 seconds|r")
 call LANG_A('A1DC',0,0,"Witch Soul, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('A1DC',1,0,"Jeanne spends 20% of her health (health cannot go below 15%) and gains a shield that blocks damage for a short time. Also passively, with each attack, Jeanne deals 5% of her missing HP.|n|n|cFF00A5FFDuration: 7 sec.|nCooldown: 40 sec. |r")
@@ -330704,12 +345411,12 @@ call LANG_A('A1DY',1,1,"Atalanta rains 7 stars on the targeted enemy, dealing ar
 call LANG_A('A1DY',1,2,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1.5*Max. target har|nCast range: 1000|nHit radius: 400|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1DY',1,3,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1.75*Max. target har|nCast range: 1000|nHit radius: 400|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1DY',1,4,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 2*Max. target har|nCast range: 1000|nHit radius: 400|n|cFF00A5FFCooldown: 30 seconds|r")
+endfunction
+function LANG_Data57 takes nothing returns nothing
 call LANG_A('A1DY',2,0,"Seven Arrows: Grand Chariot, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1DY',3,0,"Atalanta rains 7 stars on the targeted enemy, dealing area damage.|n|n|cFF00A5FF|nDamage: 1\\1.25\\1.5\\1.75\\2*Primary target har|nCast range: 1000|nHit radius: 400|nCooldown: 30 seconds|r")
 call LANG_A('A1DZ',1,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
 call LANG_A('A1DZ',3,0,"Atalanta launches an arrow into the air at the target area, after a while a hail of arrows falls there.|n|n|cFF00A5FFYou can click anywhere on the map.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 950|nCooldown: 30 seconds|r|n|nAlter Atalanta launches an arrow into the "+"air above him, after a while a hail of dark arrows falls there.|n|n|cFF00A5FFThe shelling is only around Atalanta.|nTime: 2.5 sec.|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF per second|nRadius: 2450|nCooldown: 30 seconds|r")
-endfunction
-function LANG_Data57 takes nothing returns nothing
 call LANG_A('A1E0',1,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
 call LANG_A('A1E0',2,0,"Storm Shot, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A1E0',3,0,"Atalanta indicates the area in which after 45 seconds. an apple will fall, which can be eaten by any player. Apple restores 50% health and mana, and resets all cooldowns, except another Golden Apple, Imagine Breaker, Dr. Stone and Boros Armour|nCast range: 800|nPickup radius: 125|n|nCooldown: 100 se"+"c.")
@@ -330856,12 +345563,12 @@ call LANG_A('A1ES',1,1,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5
 call LANG_A('A1ES',1,2,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A1ES',1,3,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A1ES',1,4,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
+endfunction
+function LANG_Data58 takes nothing returns nothing
 call LANG_A('A1ES',2,0,"Scorpio, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('A1ES',3,0,"Lucy summons Scorpio, who creates a tornado.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 20 seconds|r")
 call LANG_A('A1ET',0,0,"Capricorn, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,1,"Capricorn, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data58 takes nothing returns nothing
 call LANG_A('A1ET',0,2,"Capricorn, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,3,"Capricorn, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('A1ET',0,4,"Capricorn, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
@@ -331008,12 +345715,12 @@ call LANG_A('A1FO',1,0,"Arcueid attacks the enemy with a beam of light.|n|n|cFF0
 call LANG_A('A1FO',1,1,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|r|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1FO',1,2,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|r|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1FO',1,3,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|r|n|cFF00A5FFCooldown: 30 seconds|r")
+endfunction
+function LANG_Data59 takes nothing returns nothing
 call LANG_A('A1FO',1,4,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|r|n|cFF00A5FFCooldown: 30 seconds|r")
 call LANG_A('A1FO',2,0,"Shall We Play Around Some?, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A1FO',3,0,"Arcueid attacks the enemy with a beam of light.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nCooldown: 30 seconds|r")
 call LANG_A('A1FP',1,0,"The archetype steals |c00FFFF66AllStat|r from opponents until the end of the round or until it dies. (Summed up)|nAt the beginning of the round it is always on cooldown for 25 seconds.|n• In the form of a spirit, T ability is available but has a delay before the first cast of 30 sec|n|cFF00A5FF|nF"+"or yourself: 20|nTo opponents: -5|nCooldown: 40 sec.")
-endfunction
-function LANG_Data59 takes nothing returns nothing
 call LANG_A('A1FP',2,0,"Connections to the Root, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('A1FP',3,0,"The archetype steals |c00FFFF66AllStat|r from opponents until the end of the round or until it dies. (Summed up)|nAt the beginning of the round it is always on cooldown for 25 seconds.|n• In the form of a spirit, T ability is available but has a delay before the first cast of 30 sec|n|cFF00A5FF|nF"+"or yourself: 20|nTo opponents: -5|nCooldown: 40 sec.")
 call LANG_A('A1FV',2,0,"Juwelen Zauber, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
@@ -331160,12 +345867,12 @@ call LANG_A('A1GT',1,2,"Hassan instantly appears in front of the enemy, pierces 
 call LANG_A('A1GT',1,3,"Hassan instantly appears in front of the enemy, pierces him with his sword and returns to the cast point, stunning for 1.5 seconds.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 sec.")
 call LANG_A('A1GT',1,4,"Hassan instantly appears in front of the enemy, pierces him with his sword and returns to the cast point, stunning for 1.5 seconds.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 sec.")
 call LANG_A('A1GT',2,0,"The Rift of the Valley, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+endfunction
+function LANG_Data60 takes nothing returns nothing
 call LANG_A('A1GT',3,0,"Hassan instantly appears in front of the enemy, pierces him with his sword and returns to the cast point, stunning for 1.5 seconds.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 30 sec.")
 call LANG_A('A1GU',1,0,"Hassan begins to chase the target, gradually increasing the damage from the ability, if the damage of the ability exceeds the target's health, then instantly kills him.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nDamage per second: 0.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1200|nChase speed"+": +1% per sec.|nCooldown: 30 sec. after the end of ability")
 call LANG_A('A1GU',2,0,"Azrael: The Angel That Announces Death, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('A1GU',3,0,"Hassan begins to chase the target, gradually increasing the damage from the ability, if the damage of the ability exceeds the target's health, then instantly kills him.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nDamage per second: 0.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1200|nChase speed"+": +1% per sec.|nCooldown: 30 sec. after the end of ability")
-endfunction
-function LANG_Data60 takes nothing returns nothing
 call LANG_A('A1GW',0,0,"God's Resolution, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('A1GW',0,1,"God's Resolution, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('A1GW',0,2,"God's Resolution, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -331312,12 +346019,12 @@ call LANG_A('A1HW',2,0,"Flower of Humbaba, [|cffffcc00Level %d|r] (|cffffcc00Q|r
 call LANG_A('A1HW',3,0,"Enkidu binds all enemies within 800. towards itself, slowing by 40%, after 3 seconds it begins to pull them along for a distance of at least 250 for 3 seconds. Enkidu gains 35% damage resistance against tethered enemies.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRadius: "+"800|nCooldown: 20 sec.")
 call LANG_A('A1HX',0,0,"Transfiguration, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,1,"Transfiguration, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data61 takes nothing returns nothing
 call LANG_A('A1HX',0,2,"Transfiguration, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,3,"Transfiguration, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',0,4,"Transfiguration, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('A1HX',1,0,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
-endfunction
-function LANG_Data61 takes nothing returns nothing
 call LANG_A('A1HX',1,1,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
 call LANG_A('A1HX',1,2,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
 call LANG_A('A1HX',1,3,"Enkidu attacks the target enemy with a beam of energy, if the target is bound by a Q effect, the target will take an additional 50% damage and be stunned for 2 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF + 50|nRange: 1000|nCooldown: 20 sec.")
@@ -331464,12 +346171,12 @@ call LANG_A('A27Q',1,2,"Saber makes a splash of mana, covering his Excalibur wit
 call LANG_A('A27Q',1,3,"Saber makes a splash of mana, covering his Excalibur with it. Each attack by Saber can create a small shockwave.|n|n|cFF00A5FF|nDamage: 1.75*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1500|nAoE: 125|nDuration: 15 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A27Q',1,4,"Saber makes a splash of mana, covering his Excalibur with it. Each attack by Saber can create a small shockwave.|n|n|cFF00A5FF|nDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1500|nAoE: 125|nDuration: 15 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A27Q',2,0,"Excalibur Enchantment, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+endfunction
+function LANG_Data62 takes nothing returns nothing
 call LANG_A('A27Q',3,0,"Saber makes a splash of mana, covering his Excalibur with it. Each attack by Saber can create a small shockwave.|n|n|cFF00A5FF|nDamage: 1\\1.25\\1.5\\1.75\\2*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1500|nAoE: 125|nDuration: 15 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A29T',1,0,"Magnus summons an illusion of a target ally that takes 100% damage but cannot attack.|n|n|cFF00A5FF|nRange: 700|nDuration: 15 sec.|nCooldown: 10 seconds|r")
 call LANG_A('A2CZ',0,0,"Change Weapon (|cffffcc00F|r)")
 call LANG_A('A2CZ',1,0,"Dante changes weapons")
-endfunction
-function LANG_Data62 takes nothing returns nothing
 call LANG_A('A2CZ',4,0,"Change Weapon (|cffffcc00F|r)")
 call LANG_A('A2CZ',5,0,"Dante changes weapons")
 call LANG_A('A2DJ',0,0,"Energy Shield, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
@@ -331616,12 +346323,12 @@ call LANG_A('MUT1',1,0,"Madara creates a complete Susanoo that swings the sword 
 call LANG_A('MUT1',2,0,"Perfect Susano, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
 call LANG_A('MUT1',3,0,"Madara creates a complete Susanoo that swings the sword along a line, releasing a powerful wave, and then protects the user for a while.|n• If R is active, the remaining time passes to the current Susano|n• Blocks incoming damage|n|cFF00A5FFDamage: 70% Max MP|nAoE: 200-600|nPreparation: 2.5 sec|"+"nDuration: 3 sec|nRange: 6000|nSusano duration: 8 sec|nDamage (Hand): +2*|r|c0077FFFFINT|r|cFF00A5FF|nMana Cost: 10% Max MP +1.5% per sec.|nRepulsion: 2000-400|nCooldown: 30 seconds after end.")
 call LANG_A('MUQ2',0,0,"Katon: Gouka Mekkyaku, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data63 takes nothing returns nothing
 call LANG_A('MUQ2',0,1,"Katon: Gouka Mekkyaku, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('MUQ2',0,2,"Katon: Gouka Mekkyaku, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('MUQ2',0,3,"Katon: Gouka Mekkyaku, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('MUQ2',0,4,"Katon: Gouka Mekkyaku, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data63 takes nothing returns nothing
 call LANG_A('MUQ2',1,0,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 24 sec.")
 call LANG_A('MUQ2',1,1,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 23 sec.")
 call LANG_A('MUQ2',1,2,"• From 25 level can ignite mokuton (W ability)|n• If there are roots from W within 300 radius of the fire, they are set on fire.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r |cFF00A5FF|nBonus Damage: 1*|r|c0077FFFFINT|r |cFF00A5FF per second for 4 seconds|nAoE: 150-200 per projectile|nRange: 1600|"+"nCooldown: 22 sec.")
@@ -331764,16 +346471,16 @@ call LANG_A('Ad6Q',0,1,"Flame of Love and Hate, [|cffffcc00Level 2|r] (|cffffcc0
 call LANG_A('Ad6Q',0,2,"Flame of Love and Hate, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',0,3,"Flame of Love and Hate, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('Ad6Q',0,4,"Flame of Love and Hate, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('Ad6Q',1,0,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec.")
-call LANG_A('Ad6Q',1,1,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec")
-call LANG_A('Ad6Q',1,2,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec")
-call LANG_A('Ad6Q',1,3,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec")
-call LANG_A('Ad6Q',1,4,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec")
-call LANG_A('Ad6Q',2,0,"Flame of Love and Hate, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('Ad6Q',3,0,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 3/4/5/6/7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nCooldown: 15 sec.")
-call LANG_A('Ad8M',0,0,"Furious Hellfire, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('Ad6Q',1,0,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec.")
+call LANG_A('Ad6Q',1,1,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec")
+call LANG_A('Ad6Q',1,2,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec")
+call LANG_A('Ad6Q',1,3,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec")
 endfunction
 function LANG_Data64 takes nothing returns nothing
+call LANG_A('Ad6Q',1,4,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec")
+call LANG_A('Ad6Q',2,0,"Flame of Love and Hate, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+call LANG_A('Ad6Q',3,0,"Dantes hits all in the crystallization area of his will.|n|n|cFF00A5FFDamage: 3/4/5/6/7*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 2500|nFrom level 25: 2 charges (left orbs above the hero), each recharges in 15 sec.|nCooldown: 15 sec.")
+call LANG_A('Ad8M',0,0,"Furious Hellfire, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('Ad8M',0,1,"Furious Hellfire, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('Ad8M',0,2,"Furious Hellfire, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('Ad8M',0,3,"Furious Hellfire, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
@@ -331920,12 +346627,12 @@ call LANG_A('Ao63',1,4,"Kirei throws 3 black keys in a direction that knocks bac
 call LANG_A('Ao63',2,0,"Black Keys, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('Ao63',3,0,"Kirei throws 3 black keys in a direction that knocks back and slows enemies, followed by 3. more. Hitting slowed enemies again will stun them.|n|n|cFF00A5FFDamage: 0.6\\0.7\\0.8\\0.9\\1*|r|c003CFF3CAGI|r|cFF00A5FF (per blade)|nSlow duration: 3 sec.|nSlow: 30%|nStun: 2 sec|nCooldown: 13 sec.")
 call LANG_A('Ao66',0,0,"Command Seal Reinforced Keys, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data65 takes nothing returns nothing
 call LANG_A('Ao66',0,1,"Command Seal Reinforced Keys, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('Ao66',0,2,"Command Seal Reinforced Keys, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('Ao66',0,3,"Command Seal Reinforced Keys, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('Ao66',0,4,"Command Seal Reinforced Keys, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data65 takes nothing returns nothing
 call LANG_A('Ao66',1,0,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 500|nSilence: 2 sec|nCooldown: 15 sec.")
 call LANG_A('Ao66',1,1,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 600|nSilence: 2 sec|nCooldown: 14 sec.")
 call LANG_A('Ao66',1,2,"Kirei dashes for a short distance, if during the dash Kirei takes damage that is more than 7% of his Max HP, the dash will stop and Q cooldown will be reset. If an enemy is encountered on the way, Kirei will push him away, throw 4 black keys and finish him off.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI"+"|r|cFF00A5FF|nRange: 700|nSilence: 2 sec|nCooldown: 13 sec.")
@@ -332072,12 +346779,12 @@ call LANG_A('Ao7W',1,0,"Megumin begins to charge a powerful destructive spell th
 call LANG_A('Ao7W',2,0,"Explosion, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('Ao7W',3,0,"Megumin begins to charge a powerful destructive spell that deals devastating damage to the enemy.|n|n|cFF00A5FFDamage: 16*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 6000|nAoE: 700|nAbility charge duration: 10 sec.|nCooldown: 45 sec.")
 call LANG_A('BGaR',0,0,"Ghost\\White Applause, [|cffffcc00Level 1|r]")
+endfunction
+function LANG_Data66 takes nothing returns nothing
 call LANG_A('BGaR',0,1,"Ghost\\White Applause, [|cffffcc00Level 2|r]")
 call LANG_A('BGaR',0,2,"Ghost\\White Applause, [|cffffcc00Level 3|r]")
 call LANG_A('BGaR',0,3,"Ghost\\White Applause, [|cffffcc00Level 4|r]")
 call LANG_A('BGaR',0,4,"Ghost\\White Applause, [|cffffcc00Level 5|r]")
-endfunction
-function LANG_Data66 takes nothing returns nothing
 call LANG_A('BGaR',1,0,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FFLifespan: 7 seconds.|nMax Mana Threshold: 30%|nAbsorption: 2.5% MP/HP per second.|nChance: 5.5% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
 call LANG_A('BGaR',1,1,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FFLifespan: 8 seconds.|nMax Mana Threshold: 35%|nAbsorption: 2.5% MP/HP per second.|nChance: 6% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
 call LANG_A('BGaR',1,2,"Byakuran sends out a ghost in the target direction, which slightly pulls towards itself and drains mana from enemies within a 800. radius|nIf the mana is less than a certain percentage, it also drains health. At the end of the ability, Byakuran gains stolen MP, HP.|nPassive: Byakuran has a chance to"+" absorb any damage dealt to him.|n|n|cFF00A5FF|nDuration of life: 9 seconds.|nMax Mana Threshold: 40%|nAbsorption: 2.5% MP/HP per second.|nChance: 6.5% of |c0077FFFFINT|r|cFF00A5FF|nRange: 800|r|n|cFF00A5FFCooldown: 26 seconds|r")
@@ -332146,16 +346853,18 @@ call LANG_A('CS01',0,1,"Afterglow, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,2,"Afterglow, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,3,"Afterglow, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,4,"Afterglow, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('CS01',1,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26 sec.")
-call LANG_A('CS01',1,1,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 24 sec.")
-call LANG_A('CS01',1,2,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 22 sec.")
-call LANG_A('CS01',1,3,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20 sec.")
-call LANG_A('CS01',1,4,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 18 sec.")
+call LANG_A('CS01',1,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26 sec"+".")
+call LANG_A('CS01',1,1,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 24 s"+"ec.")
+call LANG_A('CS01',1,2,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 22 sec"+".")
+call LANG_A('CS01',1,3,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20 s"+"ec.")
+call LANG_A('CS01',1,4,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 18 sec"+".")
 call LANG_A('CS01',2,0,"Afterglow, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('CS01',3,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges, after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2/2.5/3/3.5/4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26/24/22/20/18 seconds")
+call LANG_A('CS01',3,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2/2.5/3/3.5/4*|r|c003CFF3CAGI|r|cFF00A5FF|nCool"+"down: 26/24/22/20/18 seconds")
 call LANG_A('CS02',1,0,"Active: Gain shield and resistance penetration on your next ability, and increase it by +15% damage.|nPassive: 1% MP regeneration per second, 15% chance to deal 200% damage with an auto attack.|n|cFF00A5FFDuration: 15 sec.|nCooldown: 15 sec.")
 call LANG_A('CS05',0,0,"Enfer Château d'If: Tiger, Burn Brightly, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('CS05',2,0,"Enfer Château d'If: Tiger, Burn Brightly, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('Con2',3,0,"A magical hammer that is thrown at an enemy unit, causing damage and stunning the target. |n|n|cffffcc00Level 1|r - 100 damage, 5 second stun. |n|cffffcc00Level 2|r - 225 damage, 5 second stun. |n|cffffcc00Level 3|r - 350 damage, 5 second stun.")
+call LANG_A('Con4',3,0,"A magical hammer that is thrown at an enemy unit, causing damage and stunning the target. |n|n|cffffcc00Level 1|r - 100 damage, 5 second stun. |n|cffffcc00Level 2|r - 225 damage, 5 second stun. |n|cffffcc00Level 3|r - 350 damage, 5 second stun.")
 call LANG_A('SHG1',1,0,"Sakura dashes in the specified direction, grabbing the first enemy in the way and slamming them into the ground, dealing damage to everyone nearby.|n|cFF00A5FF|nDamage (target): (2.5+(Hero level*0.1))*|r|c00FF5555STR|r|cFF00A5FF|nStun (target): 1.5 sec|nRange: 800|nAoE(capture): 150|n|nDamage (aroun"+"d target): 50% of damage dealt|nAoE: 400|n|nCooldown: 20 sec.|r")
 call LANG_A('VTBB',1,0,"Return to base form.")
 call LANG_A('VTBB',2,0,"Base form, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
@@ -332222,14 +346931,14 @@ call LANG_A('GIQ0',1,2,"Gintoki throws a Justaway bomb that, when detonated, stu
 call LANG_A('GIQ0',1,3,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
 call LANG_A('GIQ0',1,4,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
 call LANG_A('GIQ0',2,0,"Justaway, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data67 takes nothing returns nothing
 call LANG_A('GIQ0',3,0,"Gintoki throws a Justaway bomb that, when detonated, stuns for 2 seconds.|n|n|cFF00A5FFDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1100|nAoE: 550|nStun: 2 sec|nCast time: +0.1 sec.|nCooldown: 18 sec. |r")
 call LANG_A('GIT0',1,0,"Gintoki becomes a little more serious, launching a series of attacks in the indicated direction, slightly pushing away enemies hit, after which he delivers an enhanced blow.|n|n|cFF00A5FF|nDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF per second.|nAoE: 350 (550 for last hit)|nLast hit damage: 6*|r|c003CFF"+"3CAGI|r|cFF00A5FF.|nEmpowered Hit Stun: 2 sec|nCast time: +0.15 sec.|nCooldown: 35 seconds|r")
 call LANG_A('GIT0',2,0,"Bokuto Rampage, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('GIT0',3,0,"Gintoki becomes a little more serious, launching a series of attacks in the indicated direction, slightly pushing away enemies hit, after which he delivers an enhanced blow.|n|n|cFF00A5FF|nDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF per second.|nAoE: 350 (550 for last hit)|nLast hit damage: 6*|r|c003CFF"+"3CAGI|r|cFF00A5FF.|nStun: 2 sec|nCast time: +0.15 sec.|nCooldown: 35 seconds|r")
 call LANG_A('GIW0',0,0,"Just Do It, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,1,"Just Do It, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data67 takes nothing returns nothing
 call LANG_A('GIW0',0,2,"Just Do It, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,3,"Just Do It, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('GIW0',0,4,"Just Do It, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
@@ -332322,6 +347031,7 @@ call LANG_A('HiW1',3,0,"Hibari dashes to the target location and modifies one of
 call LANG_A('IGDs',1,0,"Tsuna unleashes a powerful blast of flame at the targeted enemy.|n|n|cFF00A5FFMana cost: 150.|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nCooldown: 25 seconds|r")
 call LANG_A('IGDs',2,0,"Burning Axel, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('IGDs',3,0,"Tsuna unleashes a powerful blast of flame at the targeted enemy.|n|n|cFF00A5FFMana cost: 150.|nDamage: 10*|r|c003CFF3CAGI|r|cFF00A5FF.|nCooldown: 25 seconds|r")
+call LANG_A('ISTs',1,0,".|n")
 call LANG_A('IcD1',1,0,"Ichigo makes an instant movement in the indicated direction.|n|n|cFF00A5FFRange: 700|nCooldown: 15 seconds.")
 call LANG_A('IcD2',1,0,"Ichigo makes an instant movement in the indicated direction. Each subsequent Shunpo spends a certain percentage more mana exponentially.|nIf you do not use the ability for a while or make more than 5 jumps, a general cooldown begins.|n|n|cFF00A5FFRange: 500|nSpending: 100 + 10% per jump|nCooldown: 0"+".5/15 sec.")
 call LANG_A('IcD3',1,0,"Ichigo makes an instant movement in the indicated direction. Each subsequent Shunpo spends a certain percentage more mana exponentially.|nIf you do not use the ability for a while or make more than 5 jumps, a general cooldown begins.|n|n|cFF00A5FFRange: 500|nSpending: 100 + 10% per jump|nCooldown: 0"+".5/15 sec.")
@@ -332373,6 +347083,8 @@ call LANG_A('IcQ2',1,0,"Ichigo creates and sends a reiatsu slash in the specifie
 call LANG_A('IcQ2',1,1,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 14 seconds.")
 call LANG_A('IcQ2',1,2,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 13  seconds.")
 call LANG_A('IcQ2',1,3,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 12 seconds.")
+endfunction
+function LANG_Data68 takes nothing returns nothing
 call LANG_A('IcQ2',1,4,"Ichigo creates and sends a reiatsu slash in the specified direction. If the slash hits an enemy, it deals 125% damage to them and 75% to enemies behind them.|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF +150|nRange: 1750|nHit radius: 175|nExplosion radius: 300|nCast time: +0.13 sec.|nCooldown:"+" 11 seconds.")
 call LANG_A('IcQ3',1,0,"Ichigo creates a quick getsugu and sends it in the direction indicated. Grants access to the remaining two getsugs for the duration of the spell's cooldown.|n|cFF00A5FF|nDamage: 4.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1750|nHit radius: 225|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
 call LANG_A('IcQ4',1,0,"Ichigo creates a getsugu and dashes 500 with it - all enemies hit are stunned for 1.5 seconds. The getsuga then flies and drags the enemies behind it.|n|cFF00A5FF|nDamage: 4.5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 2020|nHit radius: 225|nCast time: +0.13 sec.|nCooldown: 30 seconds.")
@@ -332380,8 +347092,6 @@ call LANG_A('IcQ5',1,0,"Ichigo teleports into the air and sends an explosive get
 call LANG_A('IcR1',0,0,"Getsuga Tenshou, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,1,"Getsuga Tenshou, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,2,"Getsuga Tenshou, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data68 takes nothing returns nothing
 call LANG_A('IcR1',0,3,"Getsuga Tenshou, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',0,4,"Getsuga Tenshou, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('IcR1',1,0,"Ichigo prepares for 2 seconds and then creates a huge reiatsu slash in the indicated direction. Targets hit are greatly slowed down. You can direct the spell while it is being cast.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 4000|nRadius: 300|nSlow: 99% for 5 seconds|nCast time: +0"+".13 sec.|nCooldown: 30 sec|r")
@@ -332429,6 +347139,7 @@ call LANG_A('LCE1',3,0,"Rob Luchi transforms into a hybrid Zoan form to increase
 call LANG_A('LCF1',1,0,"Lucci gains a buff that causes his next RMB to jump in the specified direction. If G (Shigan) is active, then by clicking on the enemy, it teleports to him and punches with his finger.|n|cFF00A5FF|nDamage: 3*|c003CFF3CAGI|r|cFF00A5FF / 5*|c003CFF3CAGI|r|cFF00A5FF|nRange: 800|nDuration: 2 seconds (3 "+"sec)|nCooldown: 15 sec. |r")
 call LANG_A('LCF1',3,0,"Lucci gains a buff that causes his next RMB to jump in the specified direction.|n|cFF00A5FF|nRange: 800|nDuration: 2 seconds (3 sec)|nCooldown: 15 sec. |r")
 call LANG_A('LCG1',1,0,"Lucci's next auto-attack pierces the enemy's body, dealing additional damage. In addition, the ability is combined with R and modifies it. Together with the active F(Soru) has a different effect.|n|cFF00A5FF|nDamage:(130% + (Hero Level*2)%) AD + (1.3+(Hero Level*0.02))*|c003CFF3CAGI|r|cFF00A5FF /  ("+"195% + (Hero Level*3)%) AD + 1*|c003CFF3CAGI|r|cFF00A5FF|nDuration: 5 seconds (7 sec)|nCooldown: 10 sec. |r")
+call LANG_A('LCG1',3,0,".|n|n")
 call LANG_A('LCQ1',0,0,"Rankyaku/Rankyaku Gaicho, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('LCQ1',0,1,"Rankyaku/Rankyaku Gaicho, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('LCQ1',0,2,"Rankyaku/Rankyaku Gaicho, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -332524,6 +347235,8 @@ call LANG_A('MaE3',0,0,"Needed to catch an ally's death.")
 call LANG_A('MaE4',0,0,"Needed to catch an ally's death. For Madoka Goddess.")
 call LANG_A('MaE5',0,0,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',0,1,"Miss 100% Madoka + Blind")
+endfunction
+function LANG_Data69 takes nothing returns nothing
 call LANG_A('MaE5',0,2,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',0,3,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',0,4,"Miss 100% Madoka + Blind")
@@ -332532,8 +347245,6 @@ call LANG_A('MaE5',1,1,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,2,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,3,"Miss 100% Madoka + Blind")
 call LANG_A('MaE5',1,4,"Miss 100% Madoka + Blind")
-endfunction
-function LANG_Data69 takes nothing returns nothing
 call LANG_A('MaF5',1,0,"Slowdown from F1 Madoka.")
 call LANG_A('MaFG',1,0,"Madoka was reborn as a Goddess and received a boost.|n|cFF00A5FF|nAuto Attack: +200|nHP/MP: +2000|nRegeneration(HP/MP): +40/sec|nControl duration: -80%|nArmor: +30.|r")
 call LANG_A('MaQ1',0,0,"Magic Arrow, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
@@ -332676,6 +347387,8 @@ call LANG_A('YoW0',1,0,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00
 call LANG_A('YoW0',1,1,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+3*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
 call LANG_A('YoW0',1,2,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+4*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
 call LANG_A('YoW0',1,3,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+5*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
+endfunction
+function LANG_Data70 takes nothing returns nothing
 call LANG_A('YoW0',1,4,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+6*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
 call LANG_A('YoW0',2,0,"Shunpo Pummel, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('YoW0',3,0,"Yoruichi performs multiple kicks at the enemy.|n|n|cFF00A5FF|nDamage: 100+2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF |nRange: 850|nStun: 1 sec.|nCast time: +0.14 sec.|nCooldown: 23 sec.|r")
@@ -332684,8 +347397,6 @@ call LANG_A('YoE0',0,1,"Raioken, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,2,"Raioken, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,3,"Raioken, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('YoE0',0,4,"Raioken, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data70 takes nothing returns nothing
 call LANG_A('YoE0',1,0,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
 call LANG_A('YoE0',1,1,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
 call LANG_A('YoE0',1,2,"Yoruichi jumps to the nearest enemy within a certain radius around her, delivering multiple strikes, slamming into the ground.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 900|nStun: 2 sec|nCast time: +0.14 sec.|nCooldown: 21 sec.|r")
@@ -332828,6 +347539,8 @@ call LANG_A('RenE',1,0,"Rengoku dashes towards the target and performs a combo, 
 call LANG_A('RenE',1,1,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
 call LANG_A('RenE',1,2,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 5*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
 call LANG_A('RenE',1,3,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
+endfunction
+function LANG_Data71 takes nothing returns nothing
 call LANG_A('RenE',1,4,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s|r")
 call LANG_A('RenE',2,0,"San no kata: Kien Banjo/Shi no kata: Sei en no uneri, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('RenE',3,0,"Rengoku dashes towards the target and performs a combo, slowing at the end.|c00C0C0C0The second act of the ability becomes AOE if F is active.|r|n|n stun for 2 sec|n|n • |c0000FF00WE|r: The combo becomes extended, the target is knocked back and slowed for 2 sec.|n|n • |c0000FF00E on self/allianc"+"e|r: Rengoku creates a fire barrier around the target (400 counts ) blocking damage while he/they are in the area.|n|n|cFF00A5FFDamage: 3/4/5/6/7*|r|c003CFF3CAGI|r|cFF00A5FF.|nBarrier Duration: 2s|nCooldown: 25s |r")
@@ -332836,8 +347549,6 @@ call LANG_A('RenF',3,0,"|cFF00A5FFItem Destroyer:|r Albedo deals true damage eve
 call LANG_A('RenQ',0,0,"Ni no kata: Nobori en ten, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,1,"Ni no kata: Nobori en ten, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,2,"Ni no kata: Nobori en ten, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data71 takes nothing returns nothing
 call LANG_A('RenQ',0,3,"Ni no kata: Nobori en ten, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',0,4,"Ni no kata: Nobori en ten, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('RenQ',1,0,"Rengoku prepares and dashes in the selected direction (RMB) and knocks up the first enemy behind him.|n|n • |c0000FF00WQ|r: Rengoku dashes full and knocks up all targets (dash does not increase).|n|n • |c0000FF00EQ|r: Rengoku additionally knocks the target back to where it started the dash.|n|n|"+"cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF.|nRange: 1250 + 250/sec|nCooldown: 23 seconds|r")
@@ -332980,6 +347691,8 @@ call LANG_A('WE08',1,3,"Accelerating herself with the power of the wind, Wendy a
 call LANG_A('WE08',1,4,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
 call LANG_A('WE08',2,0,"Sky Dragons Crushing Fang, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('WE08',3,0,"Accelerating herself with the power of the wind, Wendy aims at a certain point, hitting and stunning the first enemy she comes across.|n|n|cFF00A5FF|nDamage: 4/5/6/7/8*|r|c0077FFFFINT|r|cFF00A5FF.|nRange: 2000|nStun: 2 sec|nCooldown: 15 seconds|r")
+endfunction
+function LANG_Data72 takes nothing returns nothing
 call LANG_A('Wome',1,0,"This hero is female. Some heroes have abilities that depend on gender.")
 call LANG_A('Blnd',1,0,"This hero is blind. He is immune to the effects of blindness and shortsightness, however, visibility range is reduced by 300.")
 call LANG_A('YuF2',1,0,"Yuji creates a barrier that covers a huge area. The barrier cannot be exited, and all enemies and allies caught in the barrier are silenced.|n|n|cFF00A5FFRadius: 2000.|n|cFF00A5FFDuration: 8%MP/sec.|nMax duration: 10 seconds (excluding pauses)|nCooldown: 60 seconds. |r")
@@ -332988,8 +347701,6 @@ call LANG_A('YuR2',0,0,"Instant Teleportation, [|cffffcc00Level 1|r] (|cffffcc00
 call LANG_A('YuR2',0,1,"Instant Teleportation, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',0,2,"Instant Teleportation, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',0,3,"Instant Teleportation, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
-endfunction
-function LANG_Data72 takes nothing returns nothing
 call LANG_A('YuR2',0,4,"Instant Teleportation, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
 call LANG_A('YuR2',1,0,"• |cFF00A5FFAbsorption of existence|r: Yuji gains an additional 75 Max MP per hero kill or assist.|n|nYuji teleports up to two long distances.|n• The first teleport is only Yuji to the target location. Before the ability goes on cooldown - you have 10 seconds to use the second teleportation.|n"+"• The second teleportation - teleports Yuji and allies to the specified area.|n|n|cFF00A5FFCost:|r|c0020FFFF 200|r|cFF00A5FF per cast . |nTeleport Range: 2000|nAOE: 400|nCooldown: 50 seconds|r")
 call LANG_A('YuR2',1,1,"• |cFF00A5FFAbsorption of existence|r: Yuji gains an additional 75 Max MP per hero kill or assist.|n|nYuji teleports up to two long distances.|n• The first teleport is only Yuji to the target location. Before the ability goes on cooldown - you have 10 seconds to use the second teleportation.|n"+"• The second teleportation - teleports Yuji and allies to the specified area.|n|n|cFF00A5FFCost:|r|c0020FFFF 275|r|cFF00A5FF per cast . |nTeleport Range: 2000|nAOE: 400|nCooldown: 45 seconds|r")
@@ -333132,6 +347843,8 @@ call LANG_A('KI18',2,0,"Dark Excalibur")
 call LANG_A('KI18',3,0,"Increase attack power by 125, |c00FF5555STR|r by 40, |c003CFF3CAGI|r by 20, 30% chance to deal 2x damage.|nPassive: Bloodlust - 30% chance to gain 90% AS and 45% lifesteal for 3 seconds. Cooldown: 12 sec.")
 call LANG_A('KI20',0,0,"Fang")
 call LANG_A('KI20',1,0,"Attack power increased by 100, |c00FFFF66AllStat|r by 30, 20% chance to deal 2x damage.|nPassive: \"Toxic Poison\" - 25% chance to poison the enemy with a powerful poison, dealing 2.5*|c0077FFFFINT|r over 3 sec and slowing MS by 50% for 1 sec.")
+endfunction
+function LANG_Data73 takes nothing returns nothing
 call LANG_A('KI20',2,0,"Fang")
 call LANG_A('KI20',3,0,"Attack power increased by 100, |c00FFFF66AllStat|r by 30, 20% chance to deal 2x damage.|nPassive: \"Toxic Poison\" - 25% chance to poison the enemy with a powerful poison, dealing 2.5*|c0077FFFFINT|r over 3 sec and slowing MS by 50% for 1 sec.")
 call LANG_A('KI22',0,0,"Vongola Gloves")
@@ -333140,8 +347853,6 @@ call LANG_A('KI22',2,0,"Vongola Gloves")
 call LANG_A('KI22',3,0,"Increase hero's AS by 15%.")
 call LANG_A('KI24',0,0,"Vongola Gloves Level 1")
 call LANG_A('KI24',1,0,"Increase hero's AS by 45%.")
-endfunction
-function LANG_Data73 takes nothing returns nothing
 call LANG_A('KI24',2,0,"Vongola Gloves Level 1")
 call LANG_A('KI24',3,0,"Increase hero's AS by 45%.")
 call LANG_A('KI26',0,0,"Vongola Gloves Level 2")
@@ -333284,6 +347995,8 @@ call LANG_A('KI94',0,0,"True Vongola Storm Ring")
 call LANG_A('KI94',1,0,"Increase |c003CFF3CAGI|r by 35, |c0077FFFFINT|r by 35 and MP Regen by 100%.")
 call LANG_A('KI94',2,0,"True Vongola Storm Ring")
 call LANG_A('KI94',3,0,"Increase |c003CFF3CAGI|r by 35, |c0077FFFFINT|r by 35 and MP Regen by 100%.")
+endfunction
+function LANG_Data74 takes nothing returns nothing
 call LANG_A('KI96',1,0,"Increase |c00FF5555STR|r by 15, |c003CFF3CAGI|r and |c0077FFFFINT|r by 40 and MP Regen by 125%.|nPassive: |c0077FFFFMana Destruction|r - Damage greater than 7% of the target's HP destroys 7% of their Max MP. CD 10 sec.")
 call LANG_A('KI96',3,0,"Increase |c00FF5555STR|r by 15, |c003CFF3CAGI|r and |c0077FFFFINT|r by 40 and MP Regen by 125%.|nPassive: |c0077FFFFMana Destruction|r - Damage greater than 7% of the target's HP destroys 7% of their Max MP. CD 10 sec.")
 call LANG_A('KI98',0,0,"Vongola Rain Ring, Rank D")
@@ -333292,8 +348005,6 @@ call LANG_A('KI98',2,0,"Vongola Rain Ring, Rank D")
 call LANG_A('KI98',3,0,"Increase |c003CFF3CAGI|r by 10 and AS by 10%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 10% and absorbs 10% of any incoming damage.")
 call LANG_A('KIA0',0,0,"Vongola Rain Ring, Rank C")
 call LANG_A('KIA0',1,0,"Increase |c003CFF3CAGI|r by 15 and AS by 20%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 15% and absorbs 13% of any incoming damage.")
-endfunction
-function LANG_Data74 takes nothing returns nothing
 call LANG_A('KIA0',2,0,"Vongola Rain Ring, Rank C")
 call LANG_A('KIA0',3,0,"Increase |c003CFF3CAGI|r by 15 and AS by 20%, \"Rain Aura\" - slows all enemies within a radius of 1000 by 15% and absorbs 13% of any incoming damage.")
 call LANG_A('KIA2',0,0,"Vongola Rain Ring, Rank B")
@@ -333436,6 +348147,8 @@ call LANG_A('KIH0',0,0,"Madao's Glasses")
 call LANG_A('KIH0',1,0,"Increase HP by 450 and DEF by 5.")
 call LANG_A('KIH0',2,0,"Madao's Glasses")
 call LANG_A('KIH0',3,0,"Increase HP by 450 and DEF by 5.")
+endfunction
+function LANG_Data75 takes nothing returns nothing
 call LANG_A('KIH2',0,0,"Madao's Hat")
 call LANG_A('KIH2',1,0,"Increase HP regeneration by 10 and mana by 75%, DEF + 4 pts.")
 call LANG_A('KIH2',2,0,"Madao's Hat")
@@ -333444,8 +348157,6 @@ call LANG_A('KIH4',0,0,"Madao's Dog")
 call LANG_A('KIH4',1,0,"Increase Attack by 60.")
 call LANG_A('KIH4',2,0,"Madao's Dog")
 call LANG_A('KIH4',3,0,"Increase Attack by 60.")
-endfunction
-function LANG_Data75 takes nothing returns nothing
 call LANG_A('KIH6',0,0,"Madao's Box")
 call LANG_A('KIH6',1,0,"Increase |c00FFFF66AllStat|r by 15, DEF +4")
 call LANG_A('KIH6',2,0,"Madao's Box")
@@ -333588,6 +348299,8 @@ call LANG_A('KIO4',2,0,"Ice Essence")
 call LANG_A('KIO4',3,0,"Increases |c0077FFFFINT|r of the hero by 35, |c00FF5555STR|r and |c003CFF3CAGI|r by 15.")
 call LANG_A('KIO6',0,0,"Sky Mare Ring, Rank D")
 call LANG_A('KIO6',1,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 10, HP by 300")
+endfunction
+function LANG_Data76 takes nothing returns nothing
 call LANG_A('KIO6',2,0,"Sky Mare Ring, Rank D")
 call LANG_A('KIO6',3,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 10, HP by 300")
 call LANG_A('KIO8',0,0,"Sky Mare Ring, Rank C")
@@ -333596,8 +348309,6 @@ call LANG_A('KIO8',2,0,"Sky Mare Ring, Rank C")
 call LANG_A('KIO8',3,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 15, HP by 450")
 call LANG_A('KIP0',0,0,"Sky Mare Ring, Rank B")
 call LANG_A('KIP0',1,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 20, HP by 600")
-endfunction
-function LANG_Data76 takes nothing returns nothing
 call LANG_A('KIP0',2,0,"Sky Mare Ring, Rank B")
 call LANG_A('KIP0',3,0,"Increase |c003CFF3CAGI|r and |c0077FFFFINT|r by 20, HP by 600")
 call LANG_A('KIP2',0,0,"Sky Mare Ring, Rank A")
@@ -333740,6 +348451,8 @@ call LANG_A('KIW0',0,0,"True Mist Mare Ring")
 call LANG_A('KIW0',1,0,"Increase |c0077FFFFINT|r by 40 and |c00FF5555STR|r by 40, DEF by 10.|n|n[|c0077FFFFShadow Cover|r] - If the hero does not move or receive damage for 4 seconds, he becomes invisible as long as he meets the conditions.")
 call LANG_A('KIW0',2,0,"True Mist Mare Ring")
 call LANG_A('KIW0',3,0,"Increase |c0077FFFFINT|r by 40 and |c00FF5555STR|r by 40, DEF by 10.|n|n[|c0077FFFFShadow Cover|r] - If the hero does not move or receive damage for 4 seconds, he becomes invisible as long as he meets the conditions.")
+endfunction
+function LANG_Data77 takes nothing returns nothing
 call LANG_A('KIW2',0,0,"Cloud Mare Ring, Rank D")
 call LANG_A('KIW2',1,0,"Increase |c00FF5555STR|r by 10, reduces physical damage to the owner by 20 damage")
 call LANG_A('KIW2',2,0,"Cloud Mare Ring, Rank D")
@@ -333748,8 +348461,6 @@ call LANG_A('KIW4',0,0,"Cloud Mare Ring, Rank C")
 call LANG_A('KIW4',1,0,"Increase |c00FF5555STR|r by 15, reduces physical damage to the owner by 40 damage")
 call LANG_A('KIW4',2,0,"Cloud Mare Ring, Rank C")
 call LANG_A('KIW4',3,0,"Increase |c00FF5555STR|r by 15, reduces physical damage to the owner by 40 damage")
-endfunction
-function LANG_Data77 takes nothing returns nothing
 call LANG_A('KIW6',0,0,"Cloud Mare Ring, Rank B")
 call LANG_A('KIW6',1,0,"Increase |c00FF5555STR|r by 20, reduces physical damage to the owner by 60 damage")
 call LANG_A('KIW6',2,0,"Cloud Mare Ring, Rank B")
@@ -333892,6 +348603,8 @@ call LANG_A('KI1M',0,0,"Soul Talisman")
 call LANG_A('KI1M',1,0,"Increase HP and MP by 500|n")
 call LANG_A('KI1M',2,0,"Soul Talisman")
 call LANG_A('KI1M',3,0,"Increase HP and MP by 500|n")
+endfunction
+function LANG_Data78 takes nothing returns nothing
 call LANG_A('KI1O',0,0,"Master's Tank Top")
 call LANG_A('KI1O',1,0,"Increases |c00FF5555STR|r by 15.|n")
 call LANG_A('KI1O',2,0,"Master's Tank Top")
@@ -333900,8 +348613,6 @@ call LANG_A('KI1Q',1,0,"Increases |c003CFF3CAGI|r by 15.|n")
 call LANG_A('KI1Q',3,0,"Increases |c003CFF3CAGI|r by 15.|n")
 call LANG_A('KI1S',0,0,"Magic Staff")
 call LANG_A('KI1S',1,0,"Increases |c0077FFFFINT|r by 15.|n")
-endfunction
-function LANG_Data78 takes nothing returns nothing
 call LANG_A('KI1S',2,0,"Magic Staff")
 call LANG_A('KI1S',3,0,"Increases |c0077FFFFINT|r by 15.|n")
 call LANG_A('KaA1',1,0,"Karna fires a laser from her eye that deals damage, stuns, and slows, and after 1 sec, causes an explosive chain that stuns again.|nCost increases depending on level.|n|n|cFF00A5FF Damage: (0.75+(Hero Level*0.05))*|r|c003CFF3CAGI|r|cFF00A5FF + (1+(Hero Level*0.1))*|r|c003CFF3CAGI|r|cFF00A5FF|nRange:"+" 2500|nAoe: 125(200)|nStun: 1+1 sec.|nAS/MS Slow: 50% for 3 sec.|nMP Cost: 50+5 MP per level.|nCast Time: +0.1 sec.|nCooldown: 20 sec.|r")
@@ -334044,6 +348755,8 @@ call LANG_A('ASE2',3,0,"E2:|nAizen moves towards the enemy and strikes|n• When
 call LANG_A('ASF1',0,0,"Shunpo Mastery, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('ASF1',1,0,"Aizen moves to the selected point.|cFF00A5FF|nRange: up to 800|nCooldown: 15 sec|r|n• Hougiyoku awakening:|nIf there is an enemy along the ability, 2 attacks are made on the first enemy|cff2b95ff|nDamage: 60+3*|r|c003CFF3CAGI|r|cFF00A5FF. 2 times|nCooldown: 20 sec|n|r|nCast on yourself: when recei"+"ving damage, Aizen dodges and jumps back.|cff2b95ff|nDuration: 5 sec|nRange (jump): 800|nCooldown: 25 sec.|r|r")
 call LANG_A('ASG1',0,0,"Hogyoku/Bakudo № 81: Danku, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
+endfunction
+function LANG_Data79 takes nothing returns nothing
 call LANG_A('ASG1',1,0,"Passive:|cff2b95ff|nHougiyoku Awakening:|nQ - after 5 defeats in rounds|nW/E - after 35|nR- when dealing 100k damage|nT- when receiving 15k shield|nF - |r|c003CFF3CAGI|r|cFF00A5FF more than 200|nG - HP more than 5000|r|n• Every 30 seconds Aizen receives +10 |c00FFFF66AllStat|r (up to 3 times)|n•"+" 2 stacks of HP regeneration +0.5% of MaxHp per second|n• 3 stacks of MP regeneration +0.5% of MaxMP per second.|nActively:|nBakudo #81:Danku:|cff2b95ff|nBlocks damage greater than 500 up to 3 times to all allies in the area|r|n• Hougiyoku awakening:|nGives +2 triggers and duration +3 sec.|cff2b"+"95ff|nRange: 1200|nAoE: 400|nPreparation: 0.4|nDuration: 6 sec|nCooldown: 30 sec.|r|r")
 call LANG_A('ASQ1',0,0,"Hado №63:Raikohou, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('ASQ1',0,1,"Hado №63:Raikohou, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
@@ -334052,8 +348765,6 @@ call LANG_A('ASQ1',0,3,"Hado №63:Raikohou, [|cffffcc00Level 4|r] (|cffffcc00Q|
 call LANG_A('ASQ1',0,4,"Hado №63:Raikohou, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('ASQ1',1,0,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 50+2*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 22 sec|r|r")
 call LANG_A('ASQ1',1,1,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 100+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 21 sec|r|r")
-endfunction
-function LANG_Data79 takes nothing returns nothing
 call LANG_A('ASQ1',1,2,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 150+4*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 20 sec|r|r")
 call LANG_A('ASQ1',1,3,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 200+5*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 19 sec|r|r")
 call LANG_A('ASQ1',1,4,"Hado #4: Byakurai:|nAizen fires a fast and compressed reiatsu down the line.|n|cFF00A5FF|nDamage: 150+3*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 100|nRange: 2000|r|n|nHado #63:Raikohou:|nAizen releases a stream of lightning-shaped reiatsu into the area.|n• Upon awakening, Hougioku gains the Byakurai abil"+"ity for 10 seconds.|n|cFF00A5FF|nDamage: 250+6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 500|nRange: 2000|nCooldown: 18 sec|r|r")
@@ -334109,6 +348820,7 @@ call LANG_A('ASW3',0,0,"Hado № 33: Soukatsu, [|cffffcc00Level 1|r] (|cffffcc00
 call LANG_A('ASW3',1,0,"Throw a reiatsu ball along a line to the first target.|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF + 15% target MP|nRange: 2000|r|n|cFF00A5FFArea(hits): 200|nArea(damage): 400|r")
 call LANG_A('ASST',1,0,"Shana summons the god Alastor to the battlefield, who deals damage to all enemies but takes away 30% (per second, max 75%) of Shana's current HP; Shana is invulnerable while it is active. If Shana has less than 30% Max HP when using the ability, she dies.|n• The damage from the ability is magical|"+"n|cFF00A5FFDamage: 20% Max HP Shanks +60% Max HP Shanks (per second).")
 call LANG_A('ASST',2,0,"Tenpa Josai, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
+call LANG_A('ASST',3,0,"|n")
 call LANG_A('VerG',0,0,"Judgement Cut End, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('VerG',1,0,"Vergil prepares to attack and after 1 sec. cuts the space around him, putting all enemies hit into pause, then after a while releases them from the pause and deals damage.|n|cFF00A5FF|nDamage: 9*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 1000|nPause: 2.5 |nCast time: +0.25|nCooldown: 40 sec.|n")
 call LANG_A('BuuG',0,0,"Wrap Attack, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
@@ -334195,6 +348907,8 @@ call LANG_A('AKW1',0,3,"Karamatsu no Mai, [|cffffcc00Level 4|r] (|cffffcc00W|r)"
 call LANG_A('AKW1',0,4,"Karamatsu no Mai, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('AKW1',1,0,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 2 sec.|nCooldown: 16 sec.")
 call LANG_A('AKW1',1,1,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 2.5 sec.|nCooldown: 16 sec.")
+endfunction
+function LANG_Data80 takes nothing returns nothing
 call LANG_A('AKW1',1,2,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 3 sec.|nCooldown: 16 sec.")
 call LANG_A('AKW1',1,3,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 3.5 sec.|nCooldown: 16 sec.")
 call LANG_A('AKW1',1,4,"Kimimaro spins rapidly, attacking enemies around him and knocking them back by 200 at the end (he is invulnerable during this).|n|cFF00A5FF|nDamage: 50 + 1*|r|c003CFF3CAGI|r|cFF00A5FF per sec|nDamage (on knockback): 2*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 350|nRange: 1000|nOrder cancel: every 0.1 sec (d"+"oes not work in Breaker)|nDuration: 4 sec.|nCooldown: 16 sec.")
@@ -334204,8 +348918,6 @@ call LANG_A('AKE1',0,0,"Yanagi no Mai, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,1,"Yanagi no Mai, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,2,"Yanagi no Mai, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',0,3,"Yanagi no Mai, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data80 takes nothing returns nothing
 call LANG_A('AKE1',0,4,"Yanagi no Mai, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('AKE1',1,0,"Kimimaro dashes forward, attacking the first enemy he meets.|n|cFF00A5FF|nDamage: 75+3*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 150|nRange: 1300 sec|nKnockback: 500|nPreparation: 0.2 sec|nCooldown: 25 sec")
 call LANG_A('AKE1',1,1,"Kimimaro dashes forward, attacking the first enemy he meets.|n|cFF00A5FF|nDamage: 75+4*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 150|nRange: 1300 sec|nKnockback: 500|nPreparation: 0.2 sec|nCooldown: 25 sec")
@@ -334340,12 +349052,15 @@ call LANG_A('SiT1',3,0,"Signum releases a large stream of magic in a direction|n
 call LANG_A('SiF1',1,0,"Passive:|nSignum's weapon is in sword form, attacks deal more damage.|cFF00A5FF|nAttack range: 150|nDamage: 150% of the base (The attack counts as physical)|n|r|nActive:|nSignum transforms her weapon into snake form, attacks deal area damage.|n• Q, W, E abilities are replaced|cFF00A5FF|nAttack ran"+"ge: 600|nAoE: 400|nDamage: 100% of the base (The attack counts as physical)")
 call LANG_A('SiF2',1,0,"Passive:|nSignum's weapon is in snake form, attacks deal area damage.|cFF00A5FF|nAttack range: 600|nAoE: 400|nDamage: 100% of the base (The attack counts as physical)|n|r|nActive:|nSignum transforms her weapon into sword form, attacks deal more damage.|n• Q, W, E abilities are replaced|cFF00A5FF|n"+"Attack range: 150|nDamage: 150% of the base (The attack counts as physical)")
 call LANG_A('SiG1',1,0,"Signum empowers Laevatein with cartridges.|n|cFF00A5FFEmpowers the Q,W,E,R abilities.|nDamage (auto-attack): +0.5*|r|c003CFF3CAGI|r|cFF00A5FF|nDuration: 15 sec|nCooldown: 30 sec")
+call LANG_A('SiC1',3,0,"Enhances other Tinker abilities with each level learned:|n|n|cffffcc00Cluster Rockets|r - Larger Area.|n|cffffcc00Pocket Factory|r - Builds Clockwerk Goblins more quickly.|n|cffffcc00Robo-Goblin|r - Increases armor and Strength; enhances Demolish.|n|nAlso gives bonus damage and increases the Tinkers"+" movement speed.|n|n|cffffcc00Level 1|r - +2 damage, +10% movement.|n|cffffcc00Level 2|r - +4 damage, +20% movement.|n|cffffcc00Level 3|r - +6 damage, +30% movement.")
 call LANG_A('SiD1',1,0,"Signum uses the Panzergeist armor to block damage.|nBlocks damage if it is less than 2*|r|c003CFF3CAGI|r|cFF00A5FF|nConsumes: 15% Max MP|nDuration: 8 sec.|nCooldown: 30 seconds after the ability ends")
 call LANG_A('LamQ',0,0,"Elettrico Reverse, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,1,"Elettrico Reverse, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,2,"Elettrico Reverse, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,3,"Elettrico Reverse, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('LamQ',0,4,"Elettrico Reverse, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data81 takes nothing returns nothing
 call LANG_A('LamQ',1,0,"Lambo attacks all enemies around him, dealing damage and stunning them.|n• Damage absorbed by Lampo Scudo accumulates and is dealt by the next  Elettrico Reverse|n|cFF00A5FFDamage: 75 + 2*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nStun: 2 sec.|nPreparation: 0.3 sec|nCooldown: 15 sec.")
 call LANG_A('LamQ',1,1,"Lambo attacks all enemies around him, dealing damage and stunning them.|n• Damage absorbed by Lampo Scudo accumulates and is dealt by the next  Elettrico Reverse|n|cFF00A5FFDamage: 75 + 3*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nStun: 2 sec.|nPreparation: 0.3 sec|nCooldown: 15 sec.")
 call LANG_A('LamQ',1,2,"Lambo attacks all enemies around him, dealing damage and stunning them.|n• Damage absorbed by Lampo Scudo accumulates and is dealt by the next  Elettrico Reverse|n|cFF00A5FFDamage: 75 + 4*|r|c00FF5555STR|r|cFF00A5FF|nAoE: 400|nStun: 2 sec.|nPreparation: 0.3 sec|nCooldown: 15 sec.")
@@ -334356,8 +349071,6 @@ call LANG_A('LamQ',3,0,"Lambo attacks all enemies around him, dealing damage and
 call LANG_A('LamW',0,0,"Elettrico Cornata, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,1,"Elettrico Cornata, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,2,"Elettrico Cornata, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
-endfunction
-function LANG_Data81 takes nothing returns nothing
 call LANG_A('LamW',0,3,"Elettrico Cornata, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('LamW',0,4,"Elettrico Cornata, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('LamW',1,0,"Lambo draws electricity into his horns and attacks the enemy and everyone nearby with them.|n|n|cFF00A5FFDamage: 3*|r|c00FF5555STR|r|cFF00A5FF|nRange: 800|nAoE: 300|nStun: 1 sec.|nCooldown: 20 sec.")
@@ -334498,6 +349211,8 @@ call LANG_A('LDQ1',0,1,"Raging Bolt, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,2,"Raging Bolt, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,3,"Raging Bolt, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('LDQ1',0,4,"Raging Bolt, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data82 takes nothing returns nothing
 call LANG_A('LDQ1',1,0,"Laxus creates an electric ball above the target area and slams it into the ground after 1 sec, dealing damage and stunning all nearby enemies for 2 sec.|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF+ 75|nRange: 1200|nAoE: 500|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 20 sec.|r|n")
 call LANG_A('LDQ1',1,1,"Laxus creates an electric ball above the target area and slams it into the ground after 1 sec, dealing damage and stunning all nearby enemies for 2 sec.|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF+ 150|nRange: 1400|nAoE: 500|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 20 sec.|r|n")
 call LANG_A('LDQ1',1,2,"Laxus creates an electric ball above the target area and slams it into the ground after 1 sec, dealing damage and stunning all nearby enemies for 2 sec.|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF+ 225|nRange: 1600|nAoE: 500|nStun: 2 sec.|nCast time: +0.2 sec.|nCooldown: 20 sec.|r|n")
@@ -334508,8 +349223,6 @@ call LANG_A('LDQ1',3,0,"Laxus creates an electric ball above the target area and
 call LANG_A('AccD',1,0,"Accelerator spins up a destructive vortex: pulls enemies to the center and deals damage.|n|cFF00A5FF|nDamage: 0.2*|r|c003CFF3CAGI|r|cFF00A5FF (every 0.1)|nDamage (total): 8*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 1200|nAoE: 500|nDuration: 4 sec|nCast time: +0.25 sec.|nCooldown: 30 sec|r")
 call LANG_A('AccG',0,0,"Redirection, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,1,"Redirection, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
-endfunction
-function LANG_Data82 takes nothing returns nothing
 call LANG_A('AccG',0,2,"Redirection, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,3,"Redirection, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('AccG',0,4,"Redirection, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
@@ -334650,6 +349363,8 @@ call LANG_A('EsR1',1,4,"Dashes forward: the first enemy in the way is grabbed an
 call LANG_A('EsR1',2,0,"Pride Flare, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('EsR1',3,0,"Dashes forward: the first enemy in the way is grabbed and burns for 2 sec. among explosions, then a fiery finale.|n|n|cFF00A5FF|nDamage: 4/5/6/7/8*|r|c00FF5555STR|r|cFF00A5FF over 2 sec.|nRange: 1600|nCooldown: 30 sec.|r")
 call LANG_A('EsD1',1,0,"From level 25. Enormous magic in the edge of his hand: a cleaving strike of flame.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 35 sec.|r")
+endfunction
+function LANG_Data83 takes nothing returns nothing
 call LANG_A('EsD1',3,0,"From level 25. Enormous magic in the edge of his hand: a cleaving strike of flame.|n|n|cFF00A5FF|nDamage: 10*|r|c00FF5555STR|r|cFF00A5FF|nCooldown: 35 sec.|r")
 call LANG_A('EsF1',1,0,"A pillar of flame slows and burns enemies. A blazing sun then falls into it, dealing damage and stunning enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF by the explosion + 1.5*|r|c00FF5555STR|r|cFF00A5FF per sec. in the pillar|nAoE: 600|nRange: 1600|nSlow: 4 sec. (refreshed in the pill"+"ar)|nExplosion stun: 3 sec.|nCooldown: 24 sec.|r")
 call LANG_A('EsF1',3,0,"A pillar of flame slows and burns enemies. A blazing sun then falls into it, dealing damage and stunning enemies.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF by the explosion + 1.5*|r|c00FF5555STR|r|cFF00A5FF per sec. in the pillar|nAoE: 600|nRange: 1600|nSlow: 4 sec. (refreshed in the pill"+"ar)|nExplosion stun: 3 sec.|nCooldown: 24 sec.|r")
@@ -334660,8 +349375,6 @@ call LANG_A('EsT1',3,0,"Escanor has his own day — 4 minutes of fighting, start
 call LANG_A('FlF2',1,0,"The cursor's final strike: \"You're not going anywhere now.\"")
 call LANG_A('FlF2',3,0,"The cursor's final strike: \"You're not going anywhere now.\"")
 call LANG_A('FlQ1',0,0,"Cranberry Trap, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data83 takes nothing returns nothing
 call LANG_A('FlQ1',0,1,"Cranberry Trap, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('FlQ1',0,2,"Cranberry Trap, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('FlQ1',0,3,"Cranberry Trap, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
@@ -334802,6 +349515,8 @@ call LANG_A('SuW1',0,2,"Black Feather Volley, [|cffffcc00Level 3|r] (|cffffcc00W
 call LANG_A('SuW1',0,3,"Black Feather Volley, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('SuW1',0,4,"Black Feather Volley, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
 call LANG_A('SuW1',1,0,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
+endfunction
+function LANG_Data84 takes nothing returns nothing
 call LANG_A('SuW1',1,1,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
 call LANG_A('SuW1',1,2,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
 call LANG_A('SuW1',1,3,"• Suigintou flaps her wings and for 2 sec. showers everything in front of her with feathers (40 feathers).|n• If Mirror of N (G) is placed, the mirror repeats the volley.|n|cFF00A5FF|nDamage: 0.096\\0.12\\0.144\\0.168\\0.192*|r|c003CFF3CAGI|r|cFF00A5FF per feather — each one hits separately (t"+"he whole volley point-blank ~3\\3.75\\4.5\\5.25\\6)|nCooldown: 20 sec.|r")
@@ -334812,8 +349527,6 @@ call LANG_A('SuE1',0,0,"Feather Scatter, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,1,"Feather Scatter, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,2,"Feather Scatter, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',0,3,"Feather Scatter, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
-endfunction
-function LANG_Data84 takes nothing returns nothing
 call LANG_A('SuE1',0,4,"Feather Scatter, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
 call LANG_A('SuE1',1,0,"• Three feathers in a fan toward the cursor; after hitting, they stay on the ground for 12 sec.|n• For 8 sec. E is replaced by Floating Plume.|n• If Mirror of N (G) is placed, the mirror repeats the throw.|n|cFF00A5FF|nDamage: 2\\2.75\\3.5\\4.25\\5*|r|c003CFF3CAGI|r|cFF00A5FF (once per target,"+" from the first feather)|nCooldown: 25 sec.|r")
 call LANG_A('SuE1',1,1,"• Three feathers in a fan toward the cursor; after hitting, they stay on the ground for 12 sec.|n• For 8 sec. E is replaced by Floating Plume.|n• If Mirror of N (G) is placed, the mirror repeats the throw.|n|cFF00A5FF|nDamage: 2\\2.75\\3.5\\4.25\\5*|r|c003CFF3CAGI|r|cFF00A5FF (once per target,"+" from the first feather)|nCooldown: 25 sec.|r")
@@ -334954,6 +349667,8 @@ call LANG_A('SnR1',1,4,"Hado #91: spheres around Hirako rush into the area. The 
 call LANG_A('SnR1',2,0,"Hadō #91: Senju Kōten Taihō, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('SnR1',3,0,"Hado #91: spheres around Hirako rush into the area. The central sphere deals the damage to the whole area, those hit are slowed.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c003CFF3CAGI|r|cFF00A5FF|nAoE: 650|nRange: 1200|nSlow: 50% move and attack speed, 3 sec.|nCooldown: 22 sec.|r")
 call LANG_A('SnEc',0,0,"Cero, [|cffffcc00Level 1|r] (|cffffcc00D|r)")
+endfunction
+function LANG_Data85 takes nothing returns nothing
 call LANG_A('SnEc',0,1,"Cero, [|cffffcc00Level 2|r] (|cffffcc00D|r)")
 call LANG_A('SnEc',0,2,"Cero, [|cffffcc00Level 3|r] (|cffffcc00D|r)")
 call LANG_A('SnEc',0,3,"Cero, [|cffffcc00Level 4|r] (|cffffcc00D|r)")
@@ -334964,8 +349679,6 @@ call LANG_A('SnEc',1,2,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cF
 call LANG_A('SnEc',1,3,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 6*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('SnEc',1,4,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 7*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('SnEc',2,0,"Cero, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
-endfunction
-function LANG_Data85 takes nothing returns nothing
 call LANG_A('SnEc',3,0,"Cero like Ichigo's: a beam ahead stuns those hit.|n|n|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c003CFF3CAGI|r|cFF00A5FF|nBeam length: 2200|nStun: 2.5 sec.|nCooldown: 14 sec.|r")
 call LANG_A('ToEf',1,0,"After a 2.5 sec. charge Tōsen turns into the fly until the round ends: the mask stays on, stats +15%, Tōsen regains his sight (Blindness is removed). E becomes Flight, W Wing Chirr, R a double Cero (Hado is unavailable), T Los Nueve Aspectos, G Grillar Golpe.|n|n|cFF00A5FFAvailable: in the mask (E"+"), from level 25|nCharge: 2.5 sec.|nCost: 35% max MP + 120|nStats: +15% of total (bonuses included)|nMask bonuses: kept (move, attack, HP)|nRegeneration: 1.5% HP/sec., drops by 0.05% per sec. to 0|nDuration: until the round ends|r")
 call LANG_A('ToEf',3,0,"After a 2.5 sec. charge Tōsen turns into the fly until the round ends: the mask stays on, stats +15%, Tōsen regains his sight (Blindness is removed). E becomes Flight, W Wing Chirr, R a double Cero (Hado is unavailable), T Los Nueve Aspectos, G Grillar Golpe.|n|n|cFF00A5FFAvailable: in the mask (E"+"), from level 25|nCharge: 2.5 sec.|nCost: 35% max MP + 120|nStats: +15% of total (bonuses included)|nMask bonuses: kept (move, attack, HP)|nRegeneration: 1.5% HP/sec., drops by 0.05% per sec. to 0|nDuration: until the round ends|r")
@@ -335106,6 +349819,8 @@ call LANG_A('DMW1',1,4,"Dead Master dashes to a point, damaging and stunning ene
 call LANG_A('DMW1',2,0,"Desusaizu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
 call LANG_A('DMW1',3,0,"Dead Master dashes to a point, damaging and stunning enemies around the impact.|n• While E is active, Ctrl+E (from hero level 20) enables spending 1 soul to empower this cast.|n• Empowered: chains pull enemies along the dash, then the impact knocks them back and stuns after landing. Knockback de"+"als no additional damage.|n• Reaching 10 souls permanently increases range by 150.|n|n|cFF00A5FF|nDamage: 1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1100\\1200\\1300\\1400\\1500 (+150 at 10 souls)|nAoE: 400|nStun: 2 sec. / 1 sec. after empowered knockback|nCast time: +0.2 sec.|nCooldown: 20"+" sec.|r")
 call LANG_A('HtQ1',0,0,"Flash Fist Crush, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data86 takes nothing returns nothing
 call LANG_A('HtQ1',0,1,"Flash Fist Crush, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('HtQ1',0,2,"Flash Fist Crush, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('HtQ1',0,3,"Flash Fist Crush, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
@@ -335116,8 +349831,6 @@ call LANG_A('HtQ1',1,2,"Hit steps back, then lunges at his opponent and knocks t
 call LANG_A('HtQ1',1,3,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 160 + 3*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 400 + 5*|r|c003CFF3CAGI|r|cFF00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nFreeze: 0.2 sec."+"|nKnockback: 160|nCooldown: 6 sec.|r")
 call LANG_A('HtQ1',1,4,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 200 + 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 500 + 6*|r|c003CFF3CAGI|r|cFF00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nFreeze: 0.2 se"+"c.|nKnockback: 160|nCooldown: 6 sec.|r")
 call LANG_A('HtQ1',2,0,"Flash Fist Crush, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-endfunction
-function LANG_Data86 takes nothing returns nothing
 call LANG_A('HtQ1',3,0,"Hit steps back, then lunges at his opponent and knocks them back. His strikes leave marks that explode upon reaching three.|n|n|cFF00A5FF|nDamage: 40\\80\\120\\160\\200 + 1.5\\2\\2.5\\3\\3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 600|nBurst: 100\\200\\300\\400\\500 + 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF"+"00A5FF|nSilence: 1.5 sec., no regeneration: 4 sec.|nCooldown: 6 sec.|r")
 call LANG_A('HtW1',0,0,"Icy Glare, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('HtW1',0,1,"Icy Glare, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
@@ -335258,6 +349971,8 @@ call LANG_A('HdD1',1,0,"Devil form lasts until the end of the round.")
 call LANG_A('HdD1',3,0,"Devil form lasts until the round ends.|n|n|cFF00A5FFBasic attack: +200|nHP/MP: +2000|nHP/MP regeneration: +40/sec.|nControl duration: -80%|nArmor: +30|r|n|n|cffffcc00Devil abilities:|r|nQ — Temporal Rupture: area damage and roots on enemies hit.|nW — Demonic Curse: a curse strengthened by enemy "+"ability casts.|nE — Wings of Salvation: attributes, a shield and time-stop immunity for an ally.|nR — Rewritten World: an area that damages, slows and reduces resistance.|nD — Time Step: blink, return and cooldown reduction.|nF — Last Attempt: recall an ally selected anywhere on the map.|nT "+"— Time Stop: global time stop for 6 sec.")
 call LANG_A('HdF1',1,0,"Marks a living allied hero. Recasting returns them to the saved position. The ally can be selected anywhere on the map.|n|n|cFF00A5FFReturn window: 6 sec.|nCooldown after return: 20 sec.|nPress F again without a target to return the marked ally.|r|n|n|cffffcc00Ctrl+F|r switches between manual return"+" and automatic return after 6 sec.")
 call LANG_A('HdF1',3,0,"Marks a living allied hero. Recasting returns them to the saved position. The ally can be selected anywhere on the map.|n|n|cFF00A5FFReturn window: 6 sec.|nCooldown after return: 20 sec.|r|n|n|cffffcc00Ctrl+F|r switches between manual return and automatic return after 6 sec.")
+endfunction
+function LANG_Data87 takes nothing returns nothing
 call LANG_A('HdG1',1,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
 call LANG_A('HdG1',3,0,"Blinks in the chosen direction. Press D again within 3 sec. to return at no mana cost. The first blink reduces the remaining cooldown of the last Q/W/E/R by 30%, capped at 5 sec. The first blink also resets Q’s cooldown.|n|n|cFF00A5FFBlink: 1200|nCooldown: 15 sec.|r|n|n|cffffcc00Ctrl+D|r switches "+"between manual return and automatic return after 3 sec.")
 call LANG_A('HdG2',1,0,"Returns to the starting position. Available for 3 sec. after Time Step.")
@@ -335268,8 +349983,6 @@ call LANG_A('HmS0',1,3,"Raises her shield, blocking the next enemy hit. While ac
 call LANG_A('HmS0',1,4,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 10 sec.|r")
 call LANG_A('HmS0',3,0,"Raises her shield, blocking the next enemy hit. While active, Homura is immune to silence; costs 0 MP and can be cast while silenced.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFDuration: 4 sec.|nCost: 0 MP|nCooldown: 14/13/12/11/10 sec.|r")
 call LANG_A('HmP0',1,0,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 14 sec.|r")
-endfunction
-function LANG_Data87 takes nothing returns nothing
 call LANG_A('HmP0',1,1,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 13 sec.|r")
 call LANG_A('HmP0',1,2,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 12 sec.|r")
 call LANG_A('HmP0',1,3,"Fires two pistol shots. Each bullet hits the first enemy in its path.|nCasting reduces D cooldown by 2 sec.|n|n|cFF00A5FFTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nShots: 2|nCooldown: 11 sec.|r")
@@ -335410,6 +350123,8 @@ call LANG_A('GyF1',1,3,"Guy spins his nunchaku while moving, taking 60% less dam
 call LANG_A('GyF1',1,4,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 4×STR|nCooldown: 15 sec.|r")
 call LANG_A('GyF1',2,0,"Soshuga, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
 call LANG_A('GyF1',3,0,"Guy spins his nunchaku while moving, taking 60% less damage for 2 sec. For the next 8 sec., his next attack or qualifying technique adds three nunchaku strikes. Levels with Q.|n|n|cFF00A5FFCombo damage: 2/2.5/3/3.5/4×STR|nCooldown: 15 sec.|r")
+endfunction
+function LANG_Data88 takes nothing returns nothing
 call LANG_A('GyF2',1,0,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('GyF2',1,1,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
 call LANG_A('GyF2',1,2,"From gate 1, Guy appears in front of the enemy, launches them with an uppercut and drives them into the ground. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFDamage: 6×STR|nRange: 850|nStun: 1 sec.|nCooldown: 25 sec.|r")
@@ -335420,8 +350135,6 @@ call LANG_A('GyF2',3,0,"From gate 1, Guy appears in front of the enemy, launches
 call LANG_A('GyF3',1,0,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,1,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,2,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
-endfunction
-function LANG_Data88 takes nothing returns nothing
 call LANG_A('GyF3',1,3,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',1,4,"From gate 6, Guy launches the target and strikes with flaming fists for 2.25 sec., damaging enemies behind the target. The target falls and is knocked back. Guy takes 10% of the damage. Levels with Q.|n|n|cFF00A5FFCombo damage: 8×STR|nLanding stun: 0.5 sec.|nKnockback: 375|nImpact radius: 350|nRang"+"e: 850|nCooldown: 25 sec.|r")
 call LANG_A('GyF3',2,0,"Asakujaku, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
@@ -335562,18 +350275,274 @@ call LANG_A('VgR1',0,1,"Spirit Excalibur, [|cffffcc00Level 2|r] (|cffffcc00R|r)"
 call LANG_A('VgR1',0,2,"Spirit Excalibur, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('VgR1',0,3,"Spirit Excalibur, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('VgR1',0,4,"Spirit Excalibur, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('VgR1',1,0,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,1,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,2,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,3,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,4,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+endfunction
+function LANG_Data89 takes nothing returns nothing
+call LANG_A('VgR1',1,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,1,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,2,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,3,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,4,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
 call LANG_A('VgR1',2,0,"Spirit Excalibur, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('VgR1',3,0,"Vegito concentrates energy into a giant spirit blade and slams it down in front of him, dealing damage and stunning enemies for 2 sec.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nStun: 2 sec.|nCast time: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',3,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('GGG1',0,0,"Rising Vortex, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',0,1,"Rising Vortex, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',0,2,"Rising Vortex, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',0,3,"Rising Vortex, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',0,4,"Rising Vortex, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',1,0,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 2*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('GGG1',1,1,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 3*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('GGG1',1,2,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('GGG1',1,3,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('GGG1',1,4,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('GGG1',2,0,"Rising Vortex, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
+call LANG_A('GGG1',3,0,"Gogeta takes a stance and counterattacks a nearby enemy, sending them flying.|n|n|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c00FF5555STR|r|cFF00A5FF +50|nRange: 350|nDuration: 1 sec.|nStun: 1 sec.|nDoom on miss: 0.5 sec.|nCast time: +0.2 sec.|nCooldown: 13 sec. (+7 on successful counterattack)|n|r|r")
+call LANG_A('FrQ1',0,0,"Zoltraak, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',0,1,"Zoltraak, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',0,2,"Zoltraak, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',0,3,"Zoltraak, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',0,4,"Zoltraak, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',1,0,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 0.9*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 100 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ1',1,1,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 1.8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 120 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ1',1,2,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 2.7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 140 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ1',1,3,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 3.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 160 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ1',1,4,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 4.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 180 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ1',2,0,"Zoltraak, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ1',3,0,"Frieren fires a beam of offensive magic, Zoltraak, forward, piercing all enemies in a line. Within 10 sec. the ability can be cast again, up to 5 times per series; each subsequent cast costs twice as much mana.|n• Ctrl+Q: switch the Q form to Catastravia. The current cooldown carries over to the n"+"ew form.|n|n|cFF00A5FF|nDamage: 0.9\\1.8\\2.7\\3.6\\4.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 100\\120\\140\\160\\180 (x2 for each repeated cast)|nCooldown: 20 sec. |r|n")
+call LANG_A('FrQ2',0,0,"Zoltraak x2, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ2',0,1,"Zoltraak x2, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ2',0,2,"Zoltraak x2, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ2',0,3,"Zoltraak x2, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ2',0,4,"Zoltraak x2, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ2',1,0,"Repeated Zoltraak cast (2 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 1.05*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 200 |r|n")
+call LANG_A('FrQ2',1,1,"Repeated Zoltraak cast (2 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 2.1*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 240 |r|n")
+call LANG_A('FrQ2',1,2,"Repeated Zoltraak cast (2 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 3.15*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 280 |r|n")
+call LANG_A('FrQ2',1,3,"Repeated Zoltraak cast (2 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 4.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 320 |r|n")
+call LANG_A('FrQ2',1,4,"Repeated Zoltraak cast (2 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 5.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 360 |r|n")
+call LANG_A('FrQ3',0,0,"Zoltraak x3, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ3',0,1,"Zoltraak x3, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ3',0,2,"Zoltraak x3, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ3',0,3,"Zoltraak x3, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ3',0,4,"Zoltraak x3, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ3',1,0,"Repeated Zoltraak cast (3 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 1.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 400 |r|n")
+call LANG_A('FrQ3',1,1,"Repeated Zoltraak cast (3 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 2.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 480 |r|n")
+call LANG_A('FrQ3',1,2,"Repeated Zoltraak cast (3 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 3.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 560 |r|n")
+call LANG_A('FrQ3',1,3,"Repeated Zoltraak cast (3 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 4.8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 640 |r|n")
+call LANG_A('FrQ3',1,4,"Repeated Zoltraak cast (3 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 720 |r|n")
+call LANG_A('FrQ4',0,0,"Zoltraak x4, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ4',0,1,"Zoltraak x4, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ4',0,2,"Zoltraak x4, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ4',0,3,"Zoltraak x4, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ4',0,4,"Zoltraak x4, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ4',1,0,"Repeated Zoltraak cast (4 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 1.35*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 800 |r|n")
+call LANG_A('FrQ4',1,1,"Repeated Zoltraak cast (4 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 2.7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 960 |r|n")
+call LANG_A('FrQ4',1,2,"Repeated Zoltraak cast (4 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 4.05*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 1120 |r|n")
+call LANG_A('FrQ4',1,3,"Repeated Zoltraak cast (4 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 5.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 1280 |r|n")
+call LANG_A('FrQ4',1,4,"Repeated Zoltraak cast (4 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 6.75*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 1440 |r|n")
+call LANG_A('FrQ5',0,0,"Zoltraak x5, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ5',0,1,"Zoltraak x5, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ5',0,2,"Zoltraak x5, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ5',0,3,"Zoltraak x5, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ5',0,4,"Zoltraak x5, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrQ5',1,0,"Repeated Zoltraak cast (5 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 1600 |r|n")
+call LANG_A('FrQ5',1,1,"Repeated Zoltraak cast (5 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 1920 |r|n")
+call LANG_A('FrQ5',1,2,"Repeated Zoltraak cast (5 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 4.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 2240 |r|n")
+call LANG_A('FrQ5',1,3,"Repeated Zoltraak cast (5 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 2560 |r|n")
+call LANG_A('FrQ5',1,4,"Repeated Zoltraak cast (5 cast in the series): a beam of offensive magic forward, piercing all enemies in a line.|n• The series ends after the 5th cast or 10 sec. after the first, then a 20 sec. cooldown follows.|n• The Q form cannot be switched during the series; afterwards, switch it through C"+"trl+Q.|n|n|cFF00A5FF|nDamage: 7.5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nAoE: 330|nWind-up: 0.3 sec.|nCast time: +0.1 sec.|nMana: 2880 |r|n")
+call LANG_A('FrF1',1,0,"Frieren instantly teleports to the chosen point. After that, for 10 sec. a second teleport (F2) is available instead of F — Frieren only, no allies.|n• Passive: each ability cast permanently increases Frieren maximum mana by 0.02%.|n|n|cFF00A5FF|nRange: 2000|nMana: 150 (second teleport — 200)|"+"nCooldown: 45 sec. |r|n")
+call LANG_A('FrE1',0,0,"Destructive Lightning: Judradjim, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',0,1,"Destructive Lightning: Judradjim, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',0,2,"Destructive Lightning: Judradjim, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',0,3,"Destructive Lightning: Judradjim, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',0,4,"Destructive Lightning: Judradjim, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',1,0,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 4*|r|c0077F"+"FFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrE1',1,1,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 5*|r|c0077F"+"FFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrE1',1,2,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 6*|r|c0077F"+"FFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrE1',1,3,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 7*|r|c0077F"+"FFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrE1',1,4,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 8*|r|c0077F"+"FFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrE1',2,0,"Destructive Lightning: Judradjim, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+call LANG_A('FrE1',3,0,"Frieren raises her staff, gathers charge and fires a solid lightning beam at the chosen point; a lightning explosion occurs at the end of the beam. The beam and explosion damage and stun all enemies hit.|n• In T Mode, after casting, grants access to E2 for 6 sec.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7"+"\\8*|r|c0077FFFFINT|r|cFF00A5FF|nWind-up: 1 sec.|nRange: up to 2000|nBeam width: 350|nExplosion AoE: 400|nStun: 1.5 sec.|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrW1',0,0,"Defensive Magic, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',0,1,"Defensive Magic, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',0,2,"Defensive Magic, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',0,3,"Defensive Magic, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',0,4,"Defensive Magic, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',1,0,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 2*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 4 sec.|nRange: 1000|nCast "+"time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrW1',1,1,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 2.5*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 5 sec.|nRange: 1100|nCas"+"t time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrW1',1,2,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 3*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 6 sec.|nRange: 1200|nCast "+"time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrW1',1,3,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 3.5*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 6 sec.|nRange: 1300|nCas"+"t time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrW1',1,4,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 4*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 6 sec.|nRange: 1400|nCast "+"time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrW1',2,0,"Defensive Magic, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('FrW1',3,0,"Frieren surrounds herself or an ally with a hexagonal protective barrier that absorbs damage and follows the target. While the target is paused or invulnerable, the barrier duration does not tick down.|n|n|cFF00A5FF|nStrength: 2\\2.5\\3\\3.5\\4*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDuration: 4\\5\\6\\6"+"\\6 sec.|nRange: 1000\\1100\\1200\\1300\\1400|nCast time: +0.1 sec.|nCooldown: 26 sec. |r|n")
+call LANG_A('FrWT',0,0,"Defensive Magic: Absolute Barrier, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('FrWT',0,1,"Defensive Magic: Absolute Barrier, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('FrWT',0,2,"Defensive Magic: Absolute Barrier, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('FrWT',0,3,"Defensive Magic: Absolute Barrier, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('FrWT',0,4,"Defensive Magic: Absolute Barrier, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('FrWT',1,0,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 3 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
+call LANG_A('FrWT',1,1,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 4 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
+call LANG_A('FrWT',1,2,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 5 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
+call LANG_A('FrWT',1,3,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 6 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
+call LANG_A('FrWT',1,4,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 7 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
+call LANG_A('FrTT',0,0,"T Mode (|cffffcc00T|r)")
+call LANG_A('FrTT',1,0,"Turns the empowered mode on and off. While it is on:|n|n|cFF00A5FFW|r - instead of a shield, a dome of complete protection is placed (TW)|n|n|cFF00A5FFE|r - the Judradjim beam leaves lightning tentacles at the explosion point for 3 sec. (damage every ~0.25 sec. and micro-stun)|n|n|cFF00A5FFR|r - ins"+"tead of one pillar, a hellfire storm of 6 pillars (RT)|n|nInstant, no mana. Can be turned on and off at any moment.|n")
+call LANG_A('FrD1',1,0,"An instant mana explosion at the chosen point: destroys the shields and barriers of all enemies in the area, then damages them. Large domes touched by the explosion disappear. Does not remove invulnerabilities or transformations (Susanoo, Tekkai, etc.).|n• Self-cast: switch to D2 (flower field), f"+"ree.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 400|nRange: 1000|nCast time: +0.1 sec.|nCooldown: 40 sec. |r|n")
+call LANG_A('FrR1',0,0,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',0,1,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',0,2,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',0,3,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',0,4,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',1,0,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 40 sec. |r|n")
+call LANG_A('FrR1',1,1,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 35 sec. |r|n")
+call LANG_A('FrR1',1,2,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrR1',1,3,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrR1',1,4,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 9*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrR1',2,0,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('FrR1',3,0,"Frieren summons a pillar of hellfire at the chosen point, damaging all enemies in the area and slowing them.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c0077FFFFINT|r|cFF00A5FF|nSlow: 60% for 3 sec.|nAoE: 650|nDelay: 0.5 sec.|nRange: 1250|nCast time: +0.2 sec.|nCooldown: 40\\35\\30\\25\\20 sec. |r|n")
+call LANG_A('FrRT',0,0,"Vollzanbel: Hellfire Storm, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',0,1,"Vollzanbel: Hellfire Storm, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',0,2,"Vollzanbel: Hellfire Storm, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',0,3,"Vollzanbel: Hellfire Storm, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',0,4,"Vollzanbel: Hellfire Storm, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',1,0,"T Mode. Frieren summons a series of 4 hellfire pillars: the first falls at the chosen point, the rest near it.|n|n|cFF00A5FF|nDamage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF each pillar|nSlow: 60% for 3 sec.|nPillar AoE: 650|nCount: 4 (first after 0.5 sec., then every 0.42 sec.)|nRange: 1250|nCast time: +0."+"2 sec.|nCooldown: 40 sec. (shared with R) |r|n")
+call LANG_A('FrRT',1,1,"T Mode. Frieren summons a series of 4 hellfire pillars: the first falls at the chosen point, the rest near it.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF each pillar|nSlow: 60% for 3 sec.|nPillar AoE: 650|nCount: 4 (first after 0.5 sec., then every 0.42 sec.)|nRange: 1250|nCast time: +0.2 "+"sec.|nCooldown: 35 sec. (shared with R) |r|n")
+call LANG_A('FrRT',1,2,"T Mode. Frieren summons a series of 4 hellfire pillars: the first falls at the chosen point, the rest near it.|n|n|cFF00A5FF|nDamage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF each pillar|nSlow: 60% for 3 sec.|nPillar AoE: 650|nCount: 4 (first after 0.5 sec., then every 0.42 sec.)|nRange: 1250|nCast time: +0."+"2 sec.|nCooldown: 30 sec. (shared with R) |r|n")
+call LANG_A('FrRT',1,3,"T Mode. Frieren summons a series of 4 hellfire pillars: the first falls at the chosen point, the rest near it.|n|n|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF each pillar|nSlow: 60% for 3 sec.|nPillar AoE: 650|nCount: 4 (first after 0.5 sec., then every 0.42 sec.)|nRange: 1250|nCast time: +0.2 "+"sec.|nCooldown: 25 sec. (shared with R) |r|n")
+call LANG_A('FrRT',1,4,"T Mode. Frieren summons a series of 4 hellfire pillars: the first falls at the chosen point, the rest near it.|n|n|cFF00A5FF|nDamage: 4.5*|r|c0077FFFFINT|r|cFF00A5FF each pillar|nSlow: 60% for 3 sec.|nPillar AoE: 650|nCount: 4 (first after 0.5 sec., then every 0.42 sec.)|nRange: 1250|nCast time: +0."+"2 sec.|nCooldown: 20 sec. (shared with R) |r|n")
+call LANG_A('FrRT',2,0,"Vollzanbel: Hellfire Storm, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('FrRT',3,0,"A series of 4 fire pillars: the first at the chosen point, the rest nearby.\\n|cFF00A5FF\\nPillar damage: 2.5\\3\\3.5\\4\\4.5*|r|c0077FFFFINT|r|cFF00A5FF\\nPillar AoE: 650\\nMana: 150\\180\\210\\240\\270\\nCast time: +0.2 sec.\\nCooldown: 40\\35\\30\\25\\20 sec.|r|n")
+call LANG_A('FrG1',1,0,"Frieren raises her staff and summons a stone golem: it assembles from stones at the chosen point.|n• The golem lives for 20 sec.|n• In T Mode, while the golem is alive, the G button becomes G2 (golem leap) — after G in T Mode or immediately upon entering T if the golem is already summoned.|n"+"• Double-click the golem — Frieren climbs onto its shoulder (again to jump off): the golem follows her orders and takes 35% of the damage dealt to Frieren. Enemies cannot target her — their orders go to the golem. Q3 on a target makes Frieren jump off.|n|n|cFF00A5FF|nRange: 1000|nCast time: +0"+".2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrTA',1,0,"Frieren releases her concealed mana: she gathers power for 0.6 sec. (invulnerable), then a shockwave knocks back and stuns nearby enemies and T Mode turns on.|n• T Mode empowers W, E, R and G, grants the Q form Killing Magic: Zoltraak and replaces T with T2.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFIN"+"T|r|cFF00A5FF|nAoE: 750|nStun: 1 sec.|nHP: +1000|nMP: +1500|nAttack rate: -0.3|nMS: +50|nDuration: 25 sec.|nCooldown: 50 sec. |r|n")
+call LANG_A('FrTA',3,0,"Frieren releases her concealed mana: she gathers power for 0.6 sec. (invulnerable), then a shockwave knocks back and stuns nearby enemies and T Mode turns on.|n• T Mode empowers W, E, R and G, grants the Q form Killing Magic: Zoltraak and replaces T with T2.|n|n|cFF00A5FF|nDamage: 3*|r|c0077FFFFIN"+"T|r|cFF00A5FF|nAoE: 750|nStun: 1 sec.|nHP: +1000|nMP: +1500|nAttack rate: -0.3|nMS: +50|nDuration: 25 sec.|nCooldown: 50 sec. |r|n")
+call LANG_A('FrTB',1,0,"T Mode. Frieren spends 0.4 sec. creating a black hole above herself, and it flies in the chosen direction (about 2400 over 3.6 sec.). Enemies near the hole are pulled to its center, cannot move and take damage.|n• While the hole flies, T2 is replaced by the detonation button. If not detonated, the"+" hole explodes by itself at the end of its path.|n|n|cFF00A5FF|nFlight damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion: 6*|r|c0077FFFFINT|r|cFF00A5FF within 450 radius, 1 sec. stun|nCast time: +0.2 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrB1',0,0,"Catastravia, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrB1',0,1,"Catastravia, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrB1',0,2,"Catastravia, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrB1',0,3,"Catastravia, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrB1',0,4,"Catastravia, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrB1',1,0,"Frieren raises her staff and magic circles unfold around her in a wave. Beams of light fly from the circles one after another along curved arcs. Each hit stuns the target. The spell is channeled: if Frieren moves or receives another order, the barrage stops.|n• Can only target an enemy.|n• Ctrl+"+"Q: switch the Q form to Enhanced Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 0.07*|r|c0077FFFFINT|r|cFF00A5FF per beam, 30 beams|nStun: 0.09 sec. per hit|nDuration: 2.4 sec.|nRange: 1200|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrB1',1,1,"Frieren raises her staff and magic circles unfold around her in a wave. Beams of light fly from the circles one after another along curved arcs. Each hit stuns the target. The spell is channeled: if Frieren moves or receives another order, the barrage stops.|n• Can only target an enemy.|n• Ctrl+"+"Q: switch the Q form to Enhanced Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 0.14*|r|c0077FFFFINT|r|cFF00A5FF per beam, 30 beams|nStun: 0.09 sec. per hit|nDuration: 2.4 sec.|nRange: 1200|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrB1',1,2,"Frieren raises her staff and magic circles unfold around her in a wave. Beams of light fly from the circles one after another along curved arcs. Each hit stuns the target. The spell is channeled: if Frieren moves or receives another order, the barrage stops.|n• Can only target an enemy.|n• Ctrl+"+"Q: switch the Q form to Enhanced Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 0.21*|r|c0077FFFFINT|r|cFF00A5FF per beam, 30 beams|nStun: 0.09 sec. per hit|nDuration: 2.4 sec.|nRange: 1200|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrB1',1,3,"Frieren raises her staff and magic circles unfold around her in a wave. Beams of light fly from the circles one after another along curved arcs. Each hit stuns the target. The spell is channeled: if Frieren moves or receives another order, the barrage stops.|n• Can only target an enemy.|n• Ctrl+"+"Q: switch the Q form to Enhanced Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 0.28*|r|c0077FFFFINT|r|cFF00A5FF per beam, 30 beams|nStun: 0.09 sec. per hit|nDuration: 2.4 sec.|nRange: 1200|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrB1',1,4,"Frieren raises her staff and magic circles unfold around her in a wave. Beams of light fly from the circles one after another along curved arcs. Each hit stuns the target. The spell is channeled: if Frieren moves or receives another order, the barrage stops.|n• Can only target an enemy.|n• Ctrl+"+"Q: switch the Q form to Enhanced Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 0.35*|r|c0077FFFFINT|r|cFF00A5FF per beam, 30 beams|nStun: 0.09 sec. per hit|nDuration: 2.4 sec.|nRange: 1200|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrC1',0,0,"Enhanced Zoltraak, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrC1',0,1,"Enhanced Zoltraak, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrC1',0,2,"Enhanced Zoltraak, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+endfunction
+function LANG_Data90 takes nothing returns nothing
+call LANG_A('FrC1',0,3,"Enhanced Zoltraak, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrC1',0,4,"Enhanced Zoltraak, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrC1',1,0,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 2*|r|c0077FFFFINT|r|cFF00A5FF + 50|nDamage to nearby enemies: 0.7*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown: "+"20 sec. |r|n")
+call LANG_A('FrC1',1,1,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDamage to nearby enemies: 1.4*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,2,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 150|nDamage to nearby enemies: 2.1*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,3,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 200|nDamage to nearby enemies: 2.8*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,4,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 250|nDamage to nearby enemies: 3.5*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrK1',0,0,"Killing Magic: Zoltraak, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('FrK1',0,1,"Killing Magic: Zoltraak, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('FrK1',0,2,"Killing Magic: Zoltraak, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('FrK1',0,3,"Killing Magic: Zoltraak, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('FrK1',0,4,"Killing Magic: Zoltraak, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('FrK1',1,0,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrK1',1,1,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrK1',1,2,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrK1',1,3,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrK1',1,4,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrE2',0,0,"Judradjim: Lightning Tentacles, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('FrE2',0,1,"Judradjim: Lightning Tentacles, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('FrE2',0,2,"Judradjim: Lightning Tentacles, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('FrE2',0,3,"Judradjim: Lightning Tentacles, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('FrE2',0,4,"Judradjim: Lightning Tentacles, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('FrE2',1,0,"T Mode, within 6 sec. after Judradjim. Lightning tentacles appear at the chosen point for 3 sec., striking nearby enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 0.2*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nAoE: 400|nRange: 2000|nDuration: 3 sec.|nCast time: +0.1 sec.|nCooldown: 1 sec."+" |r|n")
+call LANG_A('FrE2',1,1,"T Mode, within 6 sec. after Judradjim. Lightning tentacles appear at the chosen point for 3 sec., striking nearby enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 0.25*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nAoE: 400|nRange: 2000|nDuration: 3 sec.|nCast time: +0.1 sec.|nCooldown: 1 sec"+". |r|n")
+call LANG_A('FrE2',1,2,"T Mode, within 6 sec. after Judradjim. Lightning tentacles appear at the chosen point for 3 sec., striking nearby enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 0.3*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nAoE: 400|nRange: 2000|nDuration: 3 sec.|nCast time: +0.1 sec.|nCooldown: 1 sec."+" |r|n")
+call LANG_A('FrE2',1,3,"T Mode, within 6 sec. after Judradjim. Lightning tentacles appear at the chosen point for 3 sec., striking nearby enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 0.35*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nAoE: 400|nRange: 2000|nDuration: 3 sec.|nCast time: +0.1 sec.|nCooldown: 1 sec"+". |r|n")
+call LANG_A('FrE2',1,4,"T Mode, within 6 sec. after Judradjim. Lightning tentacles appear at the chosen point for 3 sec., striking nearby enemies and briefly stunning them.|n|n|cFF00A5FF|nDamage: 0.4*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nAoE: 400|nRange: 2000|nDuration: 3 sec.|nCast time: +0.1 sec.|nCooldown: 1 sec."+" |r|n")
+call LANG_A('FrTD',0,0,"Black Hole Detonation (|cffffcc00T|r)")
+call LANG_A('FrTD',1,0,"Detonates the flying black hole where it currently is: |cffffcc006*INT|r damage to enemies within 450 radius and a 1 sec. stun.")
+call LANG_A('FrG2',1,0,"T Mode only, while the golem is alive: after G or immediately upon entering T if the golem is already summoned. The stone golem leaps to the chosen point (no farther than 1500 from itself) and stuns enemies on landing.|n• If the golem dies or disappears, the button becomes G again.|n|n|cFF00A5FF|n"+"Damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nAoE: 550|nLeap range: 1500|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
+call LANG_A('FrF2',0,0,"Teleport 2 (|cffffcc00F|r)")
+call LANG_A('FrF2',1,0,"Frieren second teleport: instantly moves to the chosen point. Available for 10 sec. after F.|n|n|cFF00A5FF|nRange: 2000|nMana: 200 |r|n")
+call LANG_A('FrD2',1,0,"Self-cast: switch back to D, free.|nFrieren summons a flower field in the chosen area: the flowers last 10 sec. and grant vision.|n|n|cFF00A5FF|nAoE: 550|nVision: 700 for 10 sec.|nRange: 1000|nMana: 500|nCast time: +0.1 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('GeQ1',0,0,"Mizudeppo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',0,1,"Mizudeppo no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',0,2,"Mizudeppo no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',0,3,"Mizudeppo no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',0,4,"Mizudeppo no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',1,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +0.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,1,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +1*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +1.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +2*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +2.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',2,0,"Mizudeppo no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 s"+"ec.: +0.511.522.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',0,1,"Mizufusen no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',0,2,"Mizufusen no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',0,3,"Mizufusen no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',0,4,"Mizufusen no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',1,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,1,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,2,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,3,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1.3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,4,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',2,0,"Mizufusen no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('GeW1',3,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.40.711.31.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeE1',0,0,"Kuchiyose: Ohamaguri, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',0,1,"Kuchiyose: Ohamaguri, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',0,2,"Kuchiyose: Ohamaguri, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',0,3,"Kuchiyose: Ohamaguri, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',0,4,"Kuchiyose: Ohamaguri, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',1,0,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 20% of Gengetsu Max HP|nDuration: 6 sec.|nCooldown: 50 sec.|r")
+call LANG_A('GeE1',1,1,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 25% of Gengetsu Max HP|nDuration: 8 sec.|nCooldown: 45 sec.|r")
+call LANG_A('GeE1',1,2,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 30% of Gengetsu Max HP|nDuration: 10 sec.|nCooldown: 40 sec.|r")
+call LANG_A('GeE1',1,3,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 35% of Gengetsu Max HP|nDuration: 12 sec.|nCooldown: 35 sec.|r")
+call LANG_A('GeE1',1,4,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 40% of Gengetsu Max HP|nDuration: 14 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeE1',2,0,"Kuchiyose: Ohamaguri, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+call LANG_A('GeE1',3,0,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 2025303540% of Gengetsu Max HP|nDuration: 68101214 sec.|nCooldown: 5045403530 sec.|r")
+call LANG_A('GeR1',0,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',0,1,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',0,2,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',0,3,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',0,4,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',1,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.2*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.3*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|"+"nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,1,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.4*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.35*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec."+"|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,2,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.6*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.4*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|"+"nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.8*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.45*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec."+"|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 2*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nR"+"ange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',2,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.21.41.61.82*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.30.350.40.450.5*|r|c0077FFFFINT|r|cF"+"F00A5FF every 0.25 sec.|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeT1',1,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
+call LANG_A('GeT1',2,0,"Joki Boy, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
+call LANG_A('GeT1',3,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
+call LANG_A('GeG1',0,0,"Mizudeppo Rendan, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',0,1,"Mizudeppo Rendan, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',0,2,"Mizudeppo Rendan, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',0,3,"Mizudeppo Rendan, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',0,4,"Mizudeppo Rendan, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',1,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,1,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,2,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,3,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.35*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,4,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',2,0,"Mizudeppo Rendan, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
+call LANG_A('GeG1',3,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.2/0.25/0.3/0.35/0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeF1',1,0,"• Gengetsu hides in mist. After leaving it, invisibility lasts for 2 sec.|n• Returning to the mist during that time cancels the countdown. Attacking or using another technique reveals Gengetsu.|cFF00A5FF|nAoE: 450|nDuration: up to 8 sec.|nAvailable: from level 6|nCooldown: 30 sec.|r")
+call LANG_A('GeF1',3,0,"• Gengetsu hides in mist. After leaving it, invisibility lasts for 2 sec.|n• Returning to the mist during that time cancels the countdown. Attacking or using another technique reveals Gengetsu.|cFF00A5FF|nAoE: 450|nDuration: up to 8 sec.|nAvailable: from level 6|nCooldown: 30 sec.|r")
+call LANG_A('GeD1',1,0,"• Gengetsu turns into a moving puddle, becoming invulnerable and untargetable.|n• When his body reforms, nearby enemies are knocked back and slowed. Using it again restores his normal form.|cFF00A5FF|nDamage reduction: 20% (passive)|nGengetsu's melee autoattack damage: 70% at distance 150 or les"+"s|nAoE: 400|nDuration: 3 sec.|nSlow: 25% for 1.5 sec.|nFrom level 25, on lethal damage leaves a slowing oil puddle for 3.5 sec.|nAvailable: from level 6|nCooldown: 30 sec. after exiting|r")
+call LANG_A('GeD1',3,0,"• Gengetsu turns into a moving puddle, becoming invulnerable and untargetable.|n• When his body reforms, nearby enemies are knocked back and slowed. Using it again restores his normal form.|cFF00A5FF|nDamage reduction: 20% (passive)|nGengetsu's melee autoattack damage: 70% at distance 150 or les"+"s|nAoE: 400|nDuration: 3 sec.|nSlow: 25% for 1.5 sec.|nFrom level 25, on lethal damage leaves a slowing oil puddle for 3.5 sec.|nAvailable: from level 6|nCooldown: 30 sec. after exiting|r")
+call LANG_A('GeT2',1,0,"• Joki Boy grows in size and explodes, scalding enemies with steam.|n• After the first explosion the double returns to its previous form; after the second it disappears. The explosion is unavailable during preparation and Oil Blade Strike.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 8"+"00|nSlow: 50% for 3 sec.|nCooldown: 15 sec.|r")
+call LANG_A('GeT2',3,0,"• Joki Boy grows in size and explodes, scalding enemies with steam.|n• After the first explosion the double returns to its previous form; after the second it disappears. The explosion is unavailable during preparation and Oil Blade Strike.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 8"+"00|nSlow: 50% for 3 sec.|nCooldown: 15 sec.|r")
+call LANG_A('GeG2',1,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeG2',3,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeM2',0,0,"Mizudeppo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('GeM2',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
+call LANG_A('GeM3',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('GeM3',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
+call LANG_A('GeM4',0,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('GeM4',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
+call LANG_A('GeM5',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
-endfunction
-function LANG_Data89 takes nothing returns nothing
 call LANG_It('I002',0,"Bracelets of Power")
 call LANG_It('I002',1,"Bracelets of Power")
 call LANG_It('I002',2,"Increase Hero Power by 6 and ost. |c00FFFF66AllStat|r by 3.")
@@ -335610,6 +350579,8 @@ call LANG_It('I00A',3,"Increase |c00FF5555STR|r by 20 and HP Regen by 20.")
 call LANG_It('I00B',0,"Vongola Sun Ring, Rank A")
 call LANG_It('I00B',1,"Vongola Sun Ring, Rank A")
 call LANG_It('I00B',2,"Increase |c00FF5555STR|r by 25 and HP Regen by 25.")
+endfunction
+function LANG_Data91 takes nothing returns nothing
 call LANG_It('I00B',3,"Increase |c00FF5555STR|r by 25 and HP Regen by 25.")
 call LANG_It('I00C',0,"Vongola Sun Ring")
 call LANG_It('I00C',1,"Vongola Sun Ring")
@@ -335724,8 +350695,6 @@ call LANG_It('I013',1,"Vongola Thunder Ring, Rank D")
 call LANG_It('I013',2,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I013',3,"Increase |c0077FFFFINT|r by 5, DEF by 2 and HP by 300.")
 call LANG_It('I014',0,"Vongola Thunder Ring, Rank C")
-endfunction
-function LANG_Data90 takes nothing returns nothing
 call LANG_It('I014',1,"Vongola Thunder Ring, Rank C")
 call LANG_It('I014',2,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
 call LANG_It('I014',3,"Increase |c0077FFFFINT|r by 10, DEF by 4 and HP by 500.")
@@ -335762,6 +350731,8 @@ call LANG_It('I01C',1,"Vongola Sky Ring, Rank A")
 call LANG_It('I01C',2,"Increase |c00FFFF66AllStat|r by 19, attack by 40.")
 call LANG_It('I01C',3,"Increase |c00FFFF66AllStat|r by 19, attack by 40.")
 call LANG_It('I01D',0,"Vongola Sky Ring")
+endfunction
+function LANG_Data92 takes nothing returns nothing
 call LANG_It('I01D',1,"Vongola Sky Ring")
 call LANG_It('I01D',2,"Increase |c00FFFF66AllStat|r by 22, attack by 50.")
 call LANG_It('I01D',3,"Increase |c00FFFF66AllStat|r by 22, attack by 50.")
@@ -335876,8 +350847,6 @@ call LANG_It('I025',1,"Gift :)")
 call LANG_It('I025',2,"A gift, a secret inside... :)")
 call LANG_It('I025',3,"A gift, a secret inside... :)")
 call LANG_It('I026',0,"Gift :)")
-endfunction
-function LANG_Data91 takes nothing returns nothing
 call LANG_It('I026',1,"Gift :)")
 call LANG_It('I026',2,"A gift, a secret inside... :)")
 call LANG_It('I026',3,"A gift, a secret inside... :)")
@@ -335914,6 +350883,8 @@ call LANG_It('I02E',1,"Hell Ring: \"Soul Eater\", Rank D")
 call LANG_It('I02E',2,"Increases attack by 15, AS by 9%, 10% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02E',3,"Increases attack by 15, AS by 9%, 10% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02F',0,"Hell Ring: \"Soul Eater\", Rank C")
+endfunction
+function LANG_Data93 takes nothing returns nothing
 call LANG_It('I02F',1,"Hell Ring: \"Soul Eater\", Rank C")
 call LANG_It('I02F',2,"Increases attack by 20, AS by 14%, 15% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02F',3,"Increases attack by 20, AS by 14%, 15% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
@@ -336028,8 +350999,6 @@ call LANG_It('I036',3,"Increase |c00FFFF66AllStat|r by 25, HP by 1000, HP Regen 
 call LANG_It('I037',0,"Bashosen")
 call LANG_It('I037',1,"Bashosen")
 call LANG_It('I037',2,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
-endfunction
-function LANG_Data92 takes nothing returns nothing
 call LANG_It('I037',3,"Increases |c0077FFFFINT|r by 60, increases the MP pool by 1000, HP by 500.|n|nActive: \"Fan Sweep\" - Creates an air wave that deals 6*|c0077FFFFINT|r damage and pushes enemies away, and also reduces outgoing damage by 50% for 4 sec.|n|nCooldown: 25 sec.")
 call LANG_It('IBN0',0,"Bashosen (Recipe)")
 call LANG_It('IBN0',1,"Bashosen (Recipe)")
@@ -336066,6 +351035,8 @@ call LANG_It('I03E',3,"Grants a 35% chance to dodge, when activated, increases y
 call LANG_It('I03F',0,"Anbu Set")
 call LANG_It('I03F',1,"Anbu Set")
 call LANG_It('I03F',2,"Gives a 35% chance to dodge, reduces physical damage to the owner by 50 damage, increases |c003CFF3CAGI|r by 35 units, |c00FF5555STR|r by 20 units, increases MP and HP reserves by 500 units, increases AS by 30%, each attack additionally deals 55 points of pure damage that penetrates resistances but "+"not shields, the effect does not stack.|n• Body Replacement Technique - upon receiving fatal damage, your character uses the replacement technique and restores 15% of HP, removing Necrosis and Ice Essence Frostbite (if they were present - only 7.5% HP). Only works on heroes with the main character"+"istic |c003CFF3CAGI|r. Cost: 25% MP. Cooldown: 35 sec.|nWhen activated: increases running speed to maximum for 4 sec.|n|nCD: 15 sec.")
+endfunction
+function LANG_Data94 takes nothing returns nothing
 call LANG_It('I03F',3,"Gives a 35% chance to dodge, reduces physical damage to the owner by 50 damage, increases |c003CFF3CAGI|r by 35 units, |c00FF5555STR|r by 20 units, increases MP and HP reserves by 500 units, increases AS by 30%, each attack additionally deals 55 points of pure damage that penetrates resistances but "+"not shields, the effect does not stack.|n• Body Replacement Technique - upon receiving fatal damage, your character uses the replacement technique and restores 15% of HP, removing Necrosis and Ice Essence Frostbite (if they were present - only 7.5% HP). Only works on heroes with the main character"+"istic |c003CFF3CAGI|r. Cost: 25% MP. Cooldown: 35 sec.|nWhen activated: increases running speed to maximum for 4 sec.|n|nCD: 15 sec.")
 call LANG_It('I03G',0,"Vongola Gloves Level 1")
 call LANG_It('I03G',1,"Vongola Gloves Level 1")
@@ -336180,8 +351151,6 @@ call LANG_It('I041',3,"Recovery 250 pts. HP for 10 seconds, you need to be in on
 call LANG_It('I042',0,"Captain's Set")
 call LANG_It('I042',1,"Captain's Set")
 call LANG_It('I042',2,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
-endfunction
-function LANG_Data93 takes nothing returns nothing
 call LANG_It('I042',3,"|c00FFFF66AllStat|r increases by 30, HP Regen by 20, DEF by 5, AS by 30%, Attack by 30.|n|nActive ability: \"Blink\" - teleportation over a short distance, after moving you will be accelerated by 25% for 4 seconds.|nRange: 750|nCDR: 25 sec.")
 call LANG_It('I043',0,"Blood Sphere")
 call LANG_It('I043',1,"Blood Sphere")
@@ -336218,6 +351187,8 @@ call LANG_It('IGn0',3,"Increase |c00FF5555STR|r by 50.|n|nThrow - Throw a spear 
 call LANG_It('I049',0,"Hell Ring: \"666\", Rank D")
 call LANG_It('I049',1,"Hell Ring: \"666\", Rank D")
 call LANG_It('I049',2,"Increases damage dealt by 20, reduces DEF of enemies within 500 by 3, |c00FFFF66AllStat|r by 3.")
+endfunction
+function LANG_Data95 takes nothing returns nothing
 call LANG_It('I049',3,"Increases damage dealt by 20, reduces DEF of enemies within 500 by 3, |c00FFFF66AllStat|r by 3.")
 call LANG_It('I04A',0,"Hell Ring: \"666\", Rank C")
 call LANG_It('I04A',1,"Hell Ring: \"666\", Rank C")
@@ -336332,8 +351303,6 @@ call LANG_It('I051',1,"Gegetsuburi (Recipe)")
 call LANG_It('I051',2,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30, each attack deals 80 additional damage. pure damage, penetrating resistances, but not shields.|n |nPassive: Stunning Blow|n|nRequires: Anbu Sword, Madao Hat, Medal of Courage, Recipe.")
 call LANG_It('I051',3,"Increase |c00FFFF66AllStat|r by 30, increase attack by 30, each attack deals 80 additional damage. pure damage, penetrating resistances, but not shields.|n |nPassive: Stunning Blow|n|nRequires: Anbu Sword, Madao Hat, Medal of Courage, Recipe.")
 call LANG_It('I052',0,"Staff of the West Wind (Recipe)")
-endfunction
-function LANG_Data94 takes nothing returns nothing
 call LANG_It('I052',1,"Staff of the West Wind (Recipe)")
 call LANG_It('I052',2,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
 call LANG_It('I052',3,"Increases |c00FFFF66AllStat|r by 30.|nActive ability: \"Western Wind\" - throws up yourself or an enemy for 2.5 sec. into the air, making him invulnerable.|n|cFFFF0000Cannot be used on enemies affected by Imagine Breaker.|r|n|nRange: 1000|nCooldown: 20 sec.|n|nRequires: Rank A Dark Staff, Wind Spher"+"e, Recipe.")
@@ -336370,6 +351339,8 @@ call LANG_It('I05A',1,"Fake Thunder Mare Ring")
 call LANG_It('I05A',2,"Increase |c00FFFF66AllStat|r by 22.")
 call LANG_It('I05A',3,"Increase |c00FFFF66AllStat|r by 22.")
 call LANG_It('I05B',0,"True Thunder Mare Ring")
+endfunction
+function LANG_Data96 takes nothing returns nothing
 call LANG_It('I05B',1,"True Thunder Mare Ring")
 call LANG_It('I05B',2,"Increase |c00FFFF66AllStat|r by 30, MP by 500. Upon taking damage greater than 5% Max HP, the hero who dealt the damage will be stunned for 0.75 seconds, when invulnerable - Silence for 0.5 seconds.|n|nActive: Burns 7% of Max MP + 10% of the current MP of enemies in a radius of 1100, if enemies have"+" no mana left, stuns them for 2 sec. If the character is invulnerable - works at 50% efficiency and if there is no MP - Inflicts silence for 2 sec.|n|nCD: 25 sec.")
 call LANG_It('I05B',3,"Increase |c00FFFF66AllStat|r by 30, MP by 500. Upon taking damage greater than 5% Max HP, the hero who dealt the damage will be stunned for 0.75 seconds, when invulnerable - Silence for 0.5 seconds.|n|nActive: Burns 7% of Max MP + 10% of the current MP of enemies in a radius of 1100, if enemies have"+" no mana left, stuns them for 2 sec. If the character is invulnerable - works at 50% efficiency and if there is no MP - Inflicts silence for 2 seconds.")
@@ -336484,8 +351455,6 @@ call LANG_It('I062',3,"Increase |c00FF5555STR|r by 20, reduces physical damage t
 call LANG_It('I063',0,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',1,"Cloud Mare Ring, Rank A")
 call LANG_It('I063',2,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
-endfunction
-function LANG_Data95 takes nothing returns nothing
 call LANG_It('I063',3,"Increase |c00FF5555STR|r by 25, reduces physical damage to the owner by 80 damage")
 call LANG_It('I064',0,"Fake Cloud Mare Ring")
 call LANG_It('I064',1,"Fake Cloud Mare Ring")
@@ -336522,6 +351491,8 @@ call LANG_It('I06D',3,"A gift, a secret inside... :)")
 call LANG_It('I06E',0,"Saiyan Set")
 call LANG_It('I06E',1,"Saiyan Set")
 call LANG_It('I06E',2,"Increase |c00FF5555STR|r by 40, |c003CFF3CAGI|r by 20, DEF by 10, damage by 50.|n|nPassive: Restores 4% HP and 2.5% MP when using abilities. Only works on heroes with the main stat |c00FF5555STR|r.|n|nActive ability: \"Scouter\" - ping players, also revealing their location for 2 seconds.|n|nCDR: 20"+" sec.")
+endfunction
+function LANG_Data97 takes nothing returns nothing
 call LANG_It('I06E',3,"Increase |c00FF5555STR|r by 40, |c003CFF3CAGI|r by 20, DEF by 10, damage by 50.|n|nPassive: Restores 4% HP and 2.5% MP when using abilities. Only works on heroes with the main stat |c00FF5555STR|r.|n|nActive ability: \"Scouter\" - ping players, also revealing their location for 2 seconds.|n|nCDR: 20"+" sec.")
 call LANG_It('I06F',0,"Saiyan Gloves")
 call LANG_It('I06F',1,"Saiyan Gloves")
@@ -336636,8 +351607,6 @@ call LANG_It('IOS2',2,"Increase |c0000FF00HP|r by 500, Regen HP by 5.|n|n• [|c
 call LANG_It('IOS3',0,"Weighty Argument")
 call LANG_It('IOS3',1,"Weighty Argument")
 call LANG_It('IOS3',2,"Increase |c00FFFF66AllStat|r by 12.|n|n• [|c008000FFPersistence Destroyer|r] - each damage dealt above 50 reduces the target's regeneration by 25% for 5 seconds. Suppressed by the Yukirin Clock and does not work with the Onizuka Set.")
-endfunction
-function LANG_Data96 takes nothing returns nothing
 call LANG_It('IOS4',0,"Onizuka's Earrings")
 call LANG_It('IOS4',1,"Onizuka's Earrings")
 call LANG_It('IOS4',2,"Increase |c0000FF00HP|r by 300, |c0077FFFFINT|r by 5, Regen MP by 50%.|n|n• [|c000080FFExtraordinary|r] - when dealing damage, restores HP in the amount of 5% Max HP. Cooldown: 10 seconds.")
@@ -336674,6 +351643,8 @@ call LANG_It('IHnR',0,"Hakka no Togame (Recipe)")
 call LANG_It('IHnR',1,"Hakka no Togame (Recipe)")
 call LANG_It('IHnR',2,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
 call LANG_It('IHnR',3,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
+endfunction
+function LANG_Data98 takes nothing returns nothing
 call LANG_It('IBSI',0,"Buster Sword")
 call LANG_It('IBSI',1,"Buster Sword")
 call LANG_It('IBSI',2,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80, reduces control effects by 20%, 25% chance to deal 2x damage when attacking.|n|nActive: \"Omnislash\" - Hits the enemy 7 times at high speed.|n|nDepending on the main stat, each successful Omnislash hit also imposes a certain effect:|n|c00FF"+"5555STR|r - Deals 1*|c00FF5555STR|r as magic damage.|n|c003CFF3CAGI|r - Restores 3% of Max HP +25 HP to the owner.|n|c0077FFFFINT|r - Takes 1% of Max MP +50 MP from the target and transfers them to the owner. Also, the hero's damage to shields and resistances is registered as 25% more.|nRange: 600|n"+"CD: 20 sec.|n|r")
@@ -336788,8 +351759,6 @@ call LANG_U('H00B',2,"Lambo")
 call LANG_U('H00B',3,"Lambo is a five-year-old child from the \"Bovino\" family who became the Vongola's storm guardian.")
 call LANG_U('H00C',3,"Tsuna is the tenth generation boss of the Vongola Family.|n|nRole: Caster, Escape, Exhauster|n|n")
 call LANG_U('H00D',3,"Ace - Commander of the whitebeard pirates, ate \"Mera-Mera\" fruit and became a fire man, also I am Luffy's older brother.|n|nRole: Disabler, Durable, Caster|n|n")
-endfunction
-function LANG_Data97 takes nothing returns nothing
 call LANG_U('H00E',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 call LANG_U('H00F',3,"Kimimaro - the strongest of the Sound Five, wields the \"Kekkei Genkai\" and obeys Orochimaru unquestioningly.|n|nRole: Durable, Caster, Assassin|n|n")
 call LANG_U('H12F',0,"Icon Holder")
@@ -336826,6 +351795,8 @@ call LANG_U('H01B',3,"Gamma is the captain of the third division of the Black Sp
 call LANG_U('H01C',3,"Urahara Kisuke is the former captain of the 12th Division, the creator of Hougyoku, and currently runs a small shop in the human world.|n|nRole: Caster, Disabler, Swordsman, Nuker|n|n")
 call LANG_U('H01D',3,"Maka Albarn is one of the Spartans.|n|nRole: Caster, Carry|n|n")
 call LANG_U('H01E',3,"Maka Albarn is one of the Spartans.")
+endfunction
+function LANG_Data99 takes nothing returns nothing
 call LANG_U('H01F',3,"Black Star - part of the Sparta squad, works in tandem with Tsubaki.|n|nRole: Caster, Durable|n|n")
 call LANG_U('H01G',3,"Black Star - part of the Sparta squad, works in tandem with Tsubaki.")
 call LANG_U('H01H',3,"Death the Kid - the son of a shinigami, uses two pistols, is on the Sparta team.|n|nRole: Caster, Carry, Exhauster|n|n")
@@ -336940,8 +351911,6 @@ call LANG_U('H04T',3,"Sinon is a sniper from the GGO game, the winner of the gol
 call LANG_U('H04Z',3,"Kakine - level 2 esper, level 5, controls dark matter.")
 call LANG_U('H050',3,"Byakuran is the boss of the \"Millefiore\" family, a carefree and cheerful guy who wants to enslave the whole world.")
 call LANG_U('H051',3,"Mashu Kyrielight is a Shielder-class demi-servant who protects Caldea.|n|nRole: Support, Durable, Initiator|n|n")
-endfunction
-function LANG_Data98 takes nothing returns nothing
 call LANG_U('H052',3,"Cell is a bio-android created from the cells of the universe's greatest fighters.|n|nRole: Caster, Durable, Exhauster|n|n")
 call LANG_U('H053',3,"Louise is a void spellcaster.|n|nRole: Caster, Support, Disabler, Escape|n|n")
 call LANG_U('H054',3,"Natsu is a fairy tail mage. Fire dragon slayer.|n|nRole: Caster|n|n")
@@ -336978,6 +351947,8 @@ call LANG_U('H06G',3,"Atalanta is an Archer class servant of the red faction in 
 call LANG_U('H06L',3,"Atalanta is the archer of the red faction.|n|nRole: Caster, Carry, Exhauster|n|n")
 call LANG_U('H06M',3,"Heroine X is a seybolice hunter.|n|nRole: Caster, Carry, Assassin, Escape, Swordsman.|n|n")
 call LANG_U('H06N',3,"Death the Kid - the son of a shinigami, uses two pistols, is on the Sparta team.|n|nRole: Caster, Carry, Exhauster|n|n")
+endfunction
+function LANG_Data100 takes nothing returns nothing
 call LANG_U('H06O',3,"Death the Kid - son of a shinigami, uses two pistols, is on the sparta team.")
 call LANG_U('H06P',3,"Saber Arturia is the heroic soul of King Arthur.|n|nRole: Carry, Swordsman|n|n")
 call LANG_U('H06Q',3,"Louise is a void spellcaster.|n|nRole: Support, Caster, Disabler, Escape|n|n")
@@ -337092,8 +352063,6 @@ call LANG_U('hB1W',0,"Flandre's Clone")
 call LANG_U('HRem',3,"Remilia Scarlet — a 500-year-old vampire, mistress of the Scarlet Devil Mansion from Touhou Project and Flandre's older sister. She controls fate.|n(Abilities and effects ported from the Chinese map bof, by AlTrOn)|n|nRole: Caster, Disabler.|n")
 call LANG_U('HSui',3,"Suigintou — the first doll of Rozen Maiden: black wings, a rapier and the mirror world N.|n(Abilities and effects ported from the Chinese map bof, by AlTrOn)|n|nRole: Carry, Nuker, Disabler.|n")
 call LANG_U('HShn',3,"Captain of the 5th Division and leader of the Visored — Shinigami who gained a Hollow's power. A lazy-looking joker who is calculating and cunning in battle: he lures the enemy into deception and strikes once they can no longer tell friend from foe.|n|nRole: Initiator, Disabler, Caster, Carry.|n")
-endfunction
-function LANG_Data99 takes nothing returns nothing
 call LANG_U('HDMa',3,"Dead Master — the dark reflection of Yomi from a parallel world: a very cruel girl made to kill. She sees Black Rock Shooter as her direct rival.|n|nRole: Caster, Disabler, Support|n")
 call LANG_U('HHit',3,"Hit is the legendary hitman of Universe 6. He skips time for a fraction of a second and strikes vital points: the target never even sees what happened. Every fight makes him stronger.|n|nRole: Assassin, Carry, Disabler|n")
 call LANG_U('HHom',2,"Homura Akemi")
@@ -337102,8 +352071,13 @@ call LANG_U('HHDv',2,"Homura Akemi")
 call LANG_U('HHDv',3,"In her Devil form, Homura reshapes reality itself. She curses enemies and shields allies from time stops.|n|nRole: Carry, Caster, Disabler, Support|n")
 call LANG_U('HIor',3,"Iori Yagami is the heir to the Yagami clan and Kyo Kusanagi’s rival. He fights with rapid strikes and purple flames.|n|nRole: Assassin, Carry|n")
 call LANG_U('HGai',2,"Might Guy")
-call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques.|n|nRole: Assassin, Caster, Initiator, Disabler|n")
-call LANG_U('HSak',3,"Sakuya Izayoi is the chief maid of the Scarlet Devil Mansion from Touhou Project, manipulating space and time.|n|nRole: Carry, Assassin, Caster, Disabler, Escape|n")
+call LANG_U('HGai',3,"Might Guy is a jonin of the Hidden Leaf and a master of taijutsu. He opens the Eight Gates to unleash his strongest techniques. (With thanks to AlTrOn for the hero.)|n|nRole: Assassin, Caster, Initiator, Disabler|n")
+call LANG_U('HSak',3,"Sakuya Izayoi is the maid of the Scarlet Devil Mansion who manipulates time and space.|n|nRole: Carry, Assassin, Caster, Disabler, Exhauster, Escape|n")
+call LANG_U('HFri',3,"Frieren is an elven mage who has lived for over a thousand years and was a member of the hero Himmel's party that defeated the Demon King. After his death, she set out on a long journey to better understand humans and magic.|n|n(With thanks to Beluga for the hero.) Role: Caster, Nuker, Disabler, Sup"+"port, Escape|n|n")
+call LANG_U('HFrG',0,"Frieren's Stone Golem")
+call LANG_U('HFrG',2,"Frieren's Stone Golem")
+call LANG_U('HFrG',3,"A stone golem summoned by the Stone Magic of Frieren. Lives for 20 sec., moves and hits slowly but hard.|n|n")
+call LANG_U('HGen',3,"Gengetsu Hozuki is the 2nd Mizukage, a master of water techniques, mist and illusions.|n(With thanks to Koptyai for the hero.) Role: Caster, Nuker, Disabler, Initiator, Support, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
 call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
@@ -337125,6 +352099,8 @@ call LANG_B('B00O',1,"This warrior is entwined with tree vines. He cannot move a
 call LANG_B('B00P',1,"This warrior is entwined with tree vines. He cannot move and gradually loses health.")
 call LANG_B('B00Q',0,"Clone")
 call LANG_B('B00Q',1,"Clone")
+endfunction
+function LANG_Data101 takes nothing returns nothing
 call LANG_B('B00V',0,"Illusion World")
 call LANG_B('B00V',1,"This warrior cast the Illusion World spell.")
 call LANG_B('B00W',0,"|c0000FF00Vongola Independence|r")
@@ -337244,8 +352220,6 @@ call LANG_B('B070',0,"Quincy Set")
 call LANG_B('B070',1,"Quincy Set")
 call LANG_B('B170',0,"Cloud Mare Acceleration")
 call LANG_B('B170',1,"Cloud Mare Acceleration")
-endfunction
-function LANG_Data100 takes nothing returns nothing
 call LANG_B('B071',0,"Quincy Set")
 call LANG_B('B071',1,"Quincy Set")
 call LANG_B('B072',0,"Kaleidoscepter Ruby")
@@ -337277,6 +352251,8 @@ call LANG_B('BHSF',1,"Incoming damage block")
 call LANG_B('BRR0',1,"Warrior slowed by 60% and all damage reduced by 80%.")
 call LANG_B('BME6',1,"Warrior slowed by 80%")
 call LANG_B('BHSP',1,"Warrior slowed by 40% and regen reduced by 20%")
+endfunction
+function LANG_Data102 takes nothing returns nothing
 call LANG_B('BHSW',1,"Damage taken reduced by 30%")
 call LANG_B('BDSE',1,"This warrior is slow. AS/MS: -30%")
 call LANG_B('BFr1',1,"This unit takes 10% less damage.")
@@ -337390,14 +352366,15 @@ call LANG_B('BfAS',1,"This unit is immune to silence.")
 call LANG_B('BfTS',0,"Time Stop Immunity")
 call LANG_B('BfTS',1,"This unit is immune to time stops.")
 call LANG_B('SkGr',1,"Increased movement speed from grazing enemy projectiles.")
+call LANG_B('GeB1',0,"Slow")
+call LANG_B('GeB1',1,"Movement speed reduced by 25%.")
+call LANG_B('GeB2',1,"Movement speed reduced by 50%.")
 call LANG_F("BONUS_ATTACK_SPEED"," - Each point increases attack speed|n - Each point increases movement speed by 0.7")
 call LANG_F("BONUS_MANAREGEN"," - Each point increases mana regeneration|n - Each point increases magic resistance by 0.05%")
 call LANG_F("COLON_LUMBER","Victory points.")
 call LANG_F("DAMAGETIP_CHAOS","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0C","Heroes deal less damage to fortified objects.")
 call LANG_F("DAMAGETIP_CHAOS_V0M","Heroes deal less damage to fortified objects.")
-endfunction
-function LANG_Data101 takes nothing returns nothing
 call LANG_F("DAMAGE_CHAOS","Type: |Cffffcc00Hero|R")
 call LANG_F("IDLE_PEON","Chest (|Cfffed312F8|R)")
 call LANG_F("IDLE_PEON_DESC","You can put things here.")
@@ -337414,6 +352391,8 @@ call ExecuteFunc("LANG_Init") // язык (RU / EN) — до всего, что 
 call IoriInit()
 call GuyInit()
 call SakuyaInit()
+call ScrChanInit()
+call GengetsuInit()
 call Sh_Init() //Shop32
 call InitTrig_LamboLearnE()
 call InitTrig_LamboChoice()
@@ -338868,7 +353847,7 @@ call SaveInteger(BOT_DB,'A0UO',0,1)
 call SaveReal(BOT_DB,'A0UO',1,1000.)
 call SaveInteger(BOT_DB,'H04C',4,'A0UQ')
 call SaveInteger(BOT_DB,'A0UQ',0,9)
-call SaveReal(BOT_DB,'A0UQ',1,2500.)
+call SaveReal(BOT_DB,'A0UQ',1,2250.)
 set BOT_Pool[27]='H04T'
 call SaveStr(BOT_DB,'H04T',30,"Sinon")
 call SaveInteger(BOT_DB,'H04T',0,'A17G')
@@ -342953,7 +357932,7 @@ local unit target=LoadUnitHandle(BOT_DB,playerId,52)
 local integer releaseTick=LoadInteger(BOT_DB,playerId,182)
 local boolean issued=false
 if releaseTick>0 and releaseTick<=BOT_Clock then
-    if GetUnitCurrentOrder(caster)==OrderId("channel") then
+    if ScrChanActive(caster) then
         if not BOT_Enemy(caster,target) then
             set target=BOT_Target(playerId)
         endif
