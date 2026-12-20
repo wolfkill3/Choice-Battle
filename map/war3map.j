@@ -34167,7 +34167,7 @@ local ability a=null
 loop
 exitwhen slot>11
 set u=Hero[slot]
-if GetUnitTypeId(u)=='HFri' and (controller==OwnerOf(u) or GetPlayerAlliance(OwnerOf(u),controller,ALLIANCE_SHARED_CONTROL)) and not IsUnitPaused(u) and GetUnitAbilityLevel(u,'FrQ1')>0 and LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==0 then
+if GetUnitTypeId(u)=='HFri' and (controller==OwnerOf(u) or GetPlayerAlliance(OwnerOf(u),controller,ALLIANCE_SHARED_CONTROL)) and not IsUnitPaused(u) and GetUnitAbilityLevel(u,'FrQ1')>0 and LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==0 and GetUnitCurrentOrder(u)!=OrderId("vengeance") and not LoadBoolean(HH,GetHandleId(u),StringHash("FrQ4_on")) then
 set from=Frieren_Q_CurrentForm(u)
 set to=Frieren_Q_NextForm(u,from)
 set cd=0
@@ -62403,7 +62403,9 @@ function HomuraDevilStepClear takes unit hdsOwner returns nothing
         call FlushChildHashtable(h,GetHandleId(hdsWindow))
         call TSE_DestroyTimer(hdsWindow)
     endif
-    call HomuraQueueTravelButtons(hdsOwner,false,0.)
+    if GetUnitTypeId(hdsOwner)=='HHDv' then
+        call HomuraQueueTravelButtons(hdsOwner,false,0.)
+    endif
     set hdsWindow=null
 endfunction
 
@@ -62521,6 +62523,10 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     if homuraRevertPaused then
         call MapPauseUnit(homuraFormUnit,false)
     endif
+    if not homuraFormDevil then
+        call IssueImmediateOrder(homuraFormUnit,"stop")
+        call HomuraDevilStepClear(homuraFormUnit)
+    endif
     if homuraFormDevil then
         set homuraMorphAbil='HmM1'
     else
@@ -62545,6 +62551,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         return
     endif
     if not homuraFormDevil then
+        call IssueImmediateOrder(homuraFormUnit,"stop")
         call HomuraDevilStepClear(homuraFormUnit)
         call SafeRemoveUnitAbility(homuraFormUnit,'HdG2')
     endif
@@ -66892,9 +66899,9 @@ call CBS_RngSet('FrG1',1000.,0.,0)
 call CBS_RngSet('FrG2',1500.,550.,0)
 call CBS_RngSet('FrF1',2000.,0.,0)
 call CBS_RngSet('FrQ2',2000.,330.,1)
-call CBS_RngSet('FrQ3',2000.,165.,1)
-call CBS_RngSet('FrQ4',2000.,165.,1)
-call CBS_RngSet('FrQ5',2000.,165.,1)
+call CBS_RngSet('FrQ3',2000.,330.,1)
+call CBS_RngSet('FrQ4',2000.,330.,1)
+call CBS_RngSet('FrQ5',2000.,330.,1)
 call CBS_RngSet('FrE2',2000.,400.,0)
 call CBS_RngSet('FrRT',1250.,650.,0)
 call CBS_RngSet('FrD2',1000.,550.,0)
@@ -68723,28 +68730,43 @@ if minReach>=reach or reach>6500. then
 set minReach=0.
 endif
 set castOrAttack=0.
-elseif altHeld and not aiming then
-set castOrAttack=GetUnitAttackRangeByIndex(selectedHero,0)
-endif
-endif
-endif
-else
-set CBS_RangeAim=0
-set CBS_RangeRecent=0
-set CBS_RangeRecentTicks=0
-endif
-// Reuse the attack ring for the shortest travel radius when a spell shows an interval.
 // Frieren range geometry: кольца по факту способности, а не по полям таблицы
-if id=='FrE1' then
-// луч до выбранной точки (макс. 2000), ширина 350, взрыв 400 в конце луча
+if id=='FrQ1' or id=='FrQ2' or id=='FrQ3' or id=='FrQ4' or id=='FrQ5' then
+set reach=2120.
+set nearWidth=330.
+set farWidth=330.
+set area=0.
+set finalFlashRadius=0.
+if aiming and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+else
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+endif
+set areaX=x+reach*Cos(angle)
+set areaY=y+reach*Sin(angle)
+elseif id=='FrK1' then
+set reach=3000.
+set nearWidth=430.
+set farWidth=430.
+set area=0.
+set finalFlashRadius=0.
+if aiming and slot<0 then
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+else
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+endif
+set areaX=x+reach*Cos(angle)
+set areaY=y+reach*Sin(angle)
+elseif id=='FrE1' then
+// луч до выбранной точки (200..2000), ширина 170 в каждую сторону, взрыв 400 в конце луча
 set reach=2000.
-set nearWidth=175.
-set farWidth=175.
+set nearWidth=170.
+set farWidth=170.
 set area=400.
 set finalFlashRadius=0.
 if aiming and slot<0 then
 set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
-set areaAlongHeading=RMinBJ(2000.,SR(x,y,GetMouseWorldX(),GetMouseWorldY()))
+set areaAlongHeading=RMaxBJ(200.,RMinBJ(2000.,SR(x,y,GetMouseWorldX(),GetMouseWorldY())))
 else
 set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
 set areaAlongHeading=2000.
@@ -68805,6 +68827,17 @@ set reach=0.
 set area=0.
 endif
 endif
+elseif altHeld and not aiming then
+set castOrAttack=GetUnitAttackRangeByIndex(selectedHero,0)
+endif
+endif
+endif
+else
+set CBS_RangeAim=0
+set CBS_RangeRecent=0
+set CBS_RangeRecentTicks=0
+endif
+// Reuse the attack ring for the shortest travel radius when a spell shows an interval.
 set rangeUnit=null
 if CBS_RangeOpt then
 call CBS_RangeDraw(0,RMaxBJ(castOrAttack,minReach),x,y)
@@ -71852,9 +71885,15 @@ function EndOfChoiceAct takes nothing returns nothing
         call IssueImmediateOrder(Hero[i], "stop")
         if GetUnitAbilityLevel(Hero[i],'A10B')>0 then
             call RemoveSavedInteger(HH,GetHandleId(Hero[i]),StringHash("CellDiskStage"))
-            call ShowUnitAbility(Hero[i],'A10B',true)
-            call ShowUnitAbility(Hero[i],'A20B',false)
-            call ShowUnitAbility(Hero[i],'A30B',false)
+            if not IsUnitAbilityVisible(Hero[i],'A10B') then
+                call ShowUnitAbility(Hero[i],'A10B',true)
+            endif
+            if IsUnitAbilityVisible(Hero[i],'A20B') then
+                call ShowUnitAbility(Hero[i],'A20B',false)
+            endif
+            if IsUnitAbilityVisible(Hero[i],'A30B') then
+                call ShowUnitAbility(Hero[i],'A30B',false)
+            endif
         endif
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B06L' ),false)
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B16L' ),false)
@@ -83413,10 +83452,6 @@ if nb>0 then
     if CurrentEventAttack and idc>=0 and idc<12 and c==Hero[idc] and ASO_K[idc]>0. then
         set nb=nb*(1.+ASO_K[idc])
     endif
-    if nb>GetUnitState(u,UNIT_STATE_LIFE) and duid=='H02H' then
-        call MapPauseUnit(u, false)
-        call UnitRemoveBuffs(u,true,false)
-    endif
     call SetEventDamage(nb)
     if nb>0 and (CurrentEventAttack or atkType==ATTACK_TYPE_HERO) and GetEventDamageType()!=DAMAGE_TYPE_UNIVERSAL and TSE_TargetFrozen(u) then
         set nb=nb*0.6
@@ -83436,6 +83471,10 @@ if nb>0 then
     if HomuraVowDamageSave(u,nb,isTargetEnemy) then
         call SetEventDamage(0.)
         set nb=0.
+    endif
+    if nb>0 and nb>GetUnitState(u,UNIT_STATE_LIFE) and (duid=='H02H' or duid=='H018') then
+        call MapPauseUnit(u, false)
+        call UnitRemoveBuffs(u,true,false)
     endif
     if CurrentEventAttack and nb>0. and suid=='HGai' and isTargetEnemy and LoadBoolean(HH,cid,SH_DMG_GuyNun) then
         call SaveUnitHandle(HH,SH_DMG_GuyF,1,c)
@@ -147782,7 +147821,7 @@ endfunction
 // юнита и отдаются заново через таймер 0 с (ShinjiInvOrder / ShinjiInvReissue). Туман хозяина — на герое
 // (SH_ShnMistOn / X / Y / R): для F (перезарядка из тумана).
 function ShinjiWCond takes nothing returns boolean
-return GetSpellAbilityId()=='SnW1' and udg_B==true and GetUnitTypeId(GetTriggerUnit())=='HShn'
+return GetSpellAbilityId()=='ShW1' and udg_B==true and GetUnitTypeId(GetTriggerUnit())=='HShn'
 endfunction
 function ShinjiInvReissue takes nothing returns nothing
 local timer t=GetExpiredTimer()
@@ -148244,7 +148283,7 @@ endfunction
 function ShinjiWCast takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local integer uid=GetHandleId(u)
-local integer lv=GetUnitAbilityLevel(u,'SnW1')
+local integer lv=GetUnitAbilityLevel(u,'ShW1')
 local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 call ShinjiSnd("HirakoW"+I2S(GetRandomInt(1,2)))
@@ -154324,7 +154363,7 @@ call SaveStr(HH,SH_ShnChanO,'SnR1',"breathoffrost")
 call SaveInteger(HH,SH_ShnChanT,'SnR1',2)
 call SaveStr(HH,SH_ShnChanO,'SnT1',"starfall")
 call SaveStr(HH,SH_ShnChanO,'SnTc',"stomp")
-call SaveStr(HH,SH_ShnChanO,'SnW1',"thunderclap")
+call SaveStr(HH,SH_ShnChanO,'ShW1',"thunderclap")
 call SaveStr(HH,SH_ShnChanO,'SuD1',"shockwave")
 call SaveInteger(HH,SH_ShnChanT,'SuD1',2)
 call SaveStr(HH,SH_ShnChanO,'SuD2',"thunderclap")
@@ -156640,7 +156679,7 @@ call SaveStr(HH,SH_AbOrd,'SnQ1',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'SnR1',"breathoffrost")
 call SaveStr(HH,SH_AbOrd,'SnT1',"starfall")
 call SaveStr(HH,SH_AbOrd,'SnTc',"stomp")
-call SaveStr(HH,SH_AbOrd,'SnW1',"thunderclap")
+call SaveStr(HH,SH_AbOrd,'ShW1',"thunderclap")
 call SaveStr(HH,SH_AbOrd,'Sshm',"ambush")
 call SaveStr(HH,SH_AbOrd,'SuD1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'SuD2',"thunderclap")
@@ -157087,7 +157126,7 @@ exitwhen i>11
 if i==0 then
 set a='SnQ1'
 elseif i==1 then
-set a='SnW1'
+set a='ShW1'
 elseif i==2 then
 set a='SnE1'
 elseif i==3 then
@@ -157462,7 +157501,7 @@ set t=null
 endfunction
 // D — Вращение Сакаканаде: волна 400 вокруг, урон 1*AGI и инверсия на 1.25 с — та же метка SH_ShnInv, что у W
 // (приказы по точке отражаются, ShinjiInvOrder)
-// 17 окт: D убран с героя, удар-вращение срабатывает на касте W (SnW1); туман делает ShinjiWCast
+// 17 окт: D убран с героя, удар-вращение срабатывает на касте W (ShW1); туман делает ShinjiWCast
 function ShinjiDCond takes nothing returns boolean
 // 21 окт: удар-вращение и слеш W убраны (W — каст 1 с и туман, ShinjiWCast)
 return false
@@ -157552,7 +157591,7 @@ local unit u=GetTriggerUnit()
 local player p=OwnerOf(u)
 local real x=GetUnitX(u)
 local real y=GetUnitY(u)
-local real dmg=(2+GetUnitAbilityLevel(u,'SnW1'))*GetHeroAgi(u,true) // 3..7*AGI (18 окт; было 3*AGI)
+local real dmg=(2+GetUnitAbilityLevel(u,'ShW1'))*GetHeroAgi(u,true) // 3..7*AGI (18 окт; было 3*AGI)
 local group g=CreateGroup()
 local unit e
 local integer i=0
@@ -167820,8 +167859,12 @@ if GetUnitTypeId(caster)!=0 and LoadInteger(HH,GetHandleId(caster),StringHash("C
     elseif stage=='A20B' then
         set nextStage='A30B'
     endif
-    call ShowUnitAbility(caster,stage,false)
-    call ShowUnitAbility(caster,nextStage,true)
+    if IsUnitAbilityVisible(caster,stage) then
+        call ShowUnitAbility(caster,stage,false)
+    endif
+    if not IsUnitAbilityVisible(caster,nextStage) then
+        call ShowUnitAbility(caster,nextStage,true)
+    endif
 endif
 call FlushChildHashtable(h,id)
 call TSE_DestroyTimer(swap)
@@ -167854,10 +167897,14 @@ call UnitAddAbility(u,'A10B')
 call UnitMakeAbilityPermanent(u,true,'A10B')
 call UnitAddAbility(u,'A20B')
 call UnitMakeAbilityPermanent(u,true,'A20B')
+if IsUnitAbilityVisible(u,'A20B') then
 call ShowUnitAbility(u,'A20B',false)
+endif
 call UnitAddAbility(u,'A30B')
 call UnitMakeAbilityPermanent(u,true,'A30B')
+if IsUnitAbilityVisible(u,'A30B') then
 call ShowUnitAbility(u,'A30B',false)
+endif
 endif
 call SetUnitAbilityLevel(u,'A10B',lvl)
 call SetUnitAbilityLevel(u,'A20B',lvl)
@@ -273322,7 +273369,6 @@ function HomuraRocketTick takes nothing returns nothing
     local real homuraNewX
     local real homuraPushAngle
     local real homuraNewY
-    local location homuraNewGround
     local real homuraFlyAngle=0.
     local real homuraFlyPitch=0.
     local real homuraBackX=0.
@@ -273338,10 +273384,7 @@ function HomuraRocketTick takes nothing returns nothing
                 set homuraRocketStartX=GetSpecialEffectX(homuraRocket)
                 set homuraRocketStartY=GetSpecialEffectY(homuraRocket)
                 set homuraRocketBaseZ=GetSpecialEffectZ(homuraRocket)
-                set homuraNewGround=Location(homuraNewX,homuraNewY)
-                set homuraRocketEndZ=GetLocationZ(homuraNewGround)
-                call RemoveLocation(homuraNewGround)
-                set homuraNewGround=null
+                set homuraRocketEndZ=GetTerrainHeightAt(homuraNewX,homuraNewY)
                 if homuraWarning!=null then
                     call SetSpecialEffectPositionWithZ(homuraWarning,homuraNewX,homuraNewY,homuraRocketEndZ+12.)
                 endif
@@ -273605,11 +273648,10 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     else
         call StartSound(SndN(4979))
     endif
-    set homuraGround=Location(homuraTargetX,homuraTargetY)
     if not homuraStopOnEnemy then
         set homuraCastWarning=AddSpecialEffect("Homura\\HomuraReticle.mdx",homuraTargetX,homuraTargetY)
         call SetSpecialEffectScale(homuraCastWarning,homuraBlastRadius/88.5)
-        call SetSpecialEffectZ(homuraCastWarning,GetLocationZ(homuraGround)+12.)
+        call SetSpecialEffectZ(homuraCastWarning,GetTerrainHeightAt(homuraTargetX,homuraTargetY)+12.)
         call SetSpecialEffectVertexColour(homuraCastWarning,255,142,93,198)
     endif
     call SaveEffectHandle(h,homuraCastId,1,homuraCastRocket)
@@ -273619,7 +273661,7 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     call SaveReal(h,homuraCastId,5,homuraStartX)
     call SaveReal(h,homuraCastId,6,homuraStartY)
     call SaveReal(h,homuraCastId,7,GetUnitZ(homuraCaster)+85.)
-    call SaveReal(h,homuraCastId,8,GetLocationZ(homuraGround)+85.*B2I(homuraStopOnEnemy))
+    call SaveReal(h,homuraCastId,8,GetTerrainHeightAt(homuraTargetX,homuraTargetY)+85.*B2I(homuraStopOnEnemy))
     call SaveReal(h,homuraCastId,10,homuraArcDamage)
     call SaveReal(h,homuraCastId,12,homuraFrames)
     call SaveReal(h,homuraCastId,13,homuraArcSize)
@@ -273628,7 +273670,6 @@ function HomuraLaunchArc takes unit homuraCaster,real homuraTargetX,real homuraT
     call SaveBoolean(h,homuraCastId,16,homuraStopOnEnemy)
     call SaveBoolean(h,homuraCastId,17,homuraIsGrenade)
     call SaveBoolean(h,homuraCastId,19,homuraArcStuns)
-    call RemoveLocation(homuraGround)
     call WaveRegisterEffect(homuraCastRocket,homuraCastTimer,homuraCastWarning)
     if homuraRocketCarrier!=null then
         set homuraRocketVisuals=CreateGroup()
@@ -303261,12 +303302,7 @@ endfunction
 
 // source lines 227582-227589
 function Frieren_W_Z takes real x,real y returns real
-// высота рельефа (копия Frieren_Q1_Z: та объявлена ниже по файлу, а JASS требует объявления до вызова)
-local location l=Location(x,y)
-local real z=GetLocationZ(l)
-call RemoveLocation(l)
-set l=null
-return z
+return GetTerrainHeightAt(x,y)
 endfunction
 
 // source lines 227590-227595
@@ -303575,13 +303611,23 @@ endfunction
 
 // source lines 227873-227905
 function Frieren_W_Act takes unit caster,unit target returns nothing
-local timer t=CreateTimer()
-local integer id=GetHandleId(t)
-local integer uid=GetHandleId(target)
-local integer lvl=GetUnitAbilityLevel(caster,'FrW1')
-local real hp=(1.5+0.5*lvl)*GetHeroInt(caster,true)+100
-local real dur=RMinBJ(6.,I2R(3+lvl))
-local integer kind=GetRandomInt(0,1)
+local timer t
+local integer id
+local integer uid
+local integer lvl
+local real hp
+local real dur
+local integer kind
+if target==null or IsUnitEnemy(target,GetOwningPlayer(caster)) then
+return
+endif
+set t=CreateTimer()
+set id=GetHandleId(t)
+set uid=GetHandleId(target)
+set lvl=GetUnitAbilityLevel(caster,'FrW1')
+set hp=(1.5+0.5*lvl)*GetHeroInt(caster,true)+100
+set dur=RMinBJ(6.,I2R(3+lvl))
+set kind=GetRandomInt(0,1)
 call Frieren_Anim(caster,6)
 // v145: звук появления щита — как у щита в WOS2 (FrierenG: Hero_Frieren_G)
 call sound_play("Sound\\Frieren\\Hero_Frieren_G.mp3",127)
@@ -303799,6 +303845,9 @@ function Frieren_TW_Cast takes unit caster,unit target,real x,real y returns not
 call Frieren_Anim(caster,6)
 call sound_play("Sound\\Frieren\\Hero_Frieren_G.mp3",127)
 call Frieren_Vision(caster,x,y,500.,3.+GetUnitAbilityLevel(caster,'FrWT'))
+if target!=null and IsUnitEnemy(target,GetOwningPlayer(caster)) then
+set target=null
+endif
 if target==null then
 set target=Frieren_TW_Pick(caster,x,y)
 endif
@@ -305016,7 +305065,7 @@ call EffectCreateAndMove(true,EffectID[20],GetRandomReal(0,360),1.5,1,1.5,100,10
 call EffectCreateAndMoveAn(true,EffectID[307],f,1,1.25,1.5,100,100,100,0,100,caster,0,f,3)
 call EffectCreateAndMove90(true,EffectID[12],f,1,1.25,1.5,60,80,100,20,100,caster,-50,f)
 call EffectCreateAndMove(true,EffectID[15],f,1,1,1.25,100,100,100,30,0,caster,100,f)
-set u=CreateUnit(GetOwningPlayer(caster),'e000',GetUnitX(caster),GetUnitY(caster),f)
+set u=CreateUnit(GetOwningPlayer(caster),'e200',GetUnitX(caster),GetUnitY(caster),f)
 call SetUnitModel(u,EffectID[1811])
 call UnitAddAbility(u,'Amrf')
 call SafeRemoveUnitAbility(u,'Amrf')
@@ -305395,7 +305444,7 @@ endfunction
 function Frieren_Q4_ImmOrder takes nothing returns nothing
 local integer id=LoadInteger(HH,GetHandleId(GetTriggeringTrigger()),StringHash("FrQ4_timer"))
 local unit u=GetTriggerUnit()
-if LoadBoolean(HH,GetHandleId(u),StringHash("FrQ4_self"))==false then
+if LoadBoolean(HH,GetHandleId(u),StringHash("FrQ4_self"))==false and LoadReal(HH,id,5)>=0.25 then
 call SaveBoolean(HH,id,8,true)
 endif
 set u=null
@@ -305759,12 +305808,7 @@ endfunction
 
 // source lines 324265-324272
 function Frieren_Q1_Z takes real x,real y returns real
-// высота рельефа в точке: BlzGetLocalSpecialEffectZ сразу после создания эффекта может вернуть 0 — тогда слой луча уходит под землю там, где рельеф выше
-local location l=Location(x,y)
-local real z=GetLocationZ(l)
-call RemoveLocation(l)
-set l=null
-return z
+return GetTerrainHeightAt(x,y)
 endfunction
 
 // source lines 324273-324284
@@ -305896,7 +305940,7 @@ call Frieren_VisionLine(caster,GetUnitX(uo),GetUnitY(uo),facing,2000.,2.)
 call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",GetUnitX(sg),GetUnitY(sg),0,1,1.6,GetUnitFlyHeight(uo)+135),0.6,true,CreateTimer())
 // полная длина пути луча (от круга): нужна, чтобы растягивать модель вслед за головой
 call SaveReal(HH,id,44,LoadReal(HH,id,8))
-set n0=CreateUnit(GetOwningPlayer(caster),'e000',GetUnitX(sg),GetUnitY(sg),facing)
+set n0=CreateUnit(GetOwningPlayer(caster),'e200',GetUnitX(sg),GetUnitY(sg),facing)
 call UnitSize(n0,1,1,1)
 call SetUnitFlyHeight(n0,0,0)
 call UnitColor(n0,100,100,100,100)
@@ -307410,6 +307454,8 @@ endfunction
 // source lines 325757-325768
 function Frieren_F_End takes unit c returns nothing
 local timer t=LoadTimerHandle(HH,GetHandleId(c),StringHash("FrFT"))
+local ability ab
+local real rem
 if t!=null then
 call FlushChildHashtable(HH,GetHandleId(t))
 call PauseTimer(t)
@@ -307418,6 +307464,15 @@ call RemoveSavedHandle(HH,GetHandleId(c),StringHash("FrFT"))
 endif
 call SafeRemoveUnitAbility(c,'FrF2')
 call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF1',true)
+set rem=LoadReal(HH,GetHandleId(c),StringHash("FrFCdUntil"))-TimerGetElapsed(ShnClock)
+if rem>0. and LoadInteger(HH,GetHandleId(c),StringHash("FrFCdRound"))==round then
+set ab=GetUnitAbility(c,'FrF1')
+if ab!=null then
+call StartAbilityCooldown(ab,45.)
+call SetAbilityRemainingCooldown(ab,rem)
+endif
+set ab=null
+endif
 set t=null
 endfunction
 
@@ -307429,8 +307484,17 @@ endfunction
 // source lines 325772-325784
 function Frieren_F_Act takes unit c,real x,real y returns nothing
 local timer t
+local ability ab
 call Frieren_F_Blink(c,x,y)
 call Frieren_F_End(c)
+call SaveReal(HH,GetHandleId(c),StringHash("FrFCdUntil"),TimerGetElapsed(ShnClock)+45.)
+call SaveInteger(HH,GetHandleId(c),StringHash("FrFCdRound"),round)
+set ab=GetUnitAbility(c,'FrF1')
+if ab!=null then
+call StartAbilityCooldown(ab,45.)
+call SetAbilityRemainingCooldown(ab,45.)
+endif
+set ab=null
 call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF1',false)
 call UnitAddAbility(c,'FrF2')
 call SetPlayerAbilityAvailable(GetOwningPlayer(c),'FrF2',true)
@@ -308835,16 +308899,16 @@ if GetLearnedSkill()=='FrQ1' then
 if GetUnitAbilityLevel(caster,'FrQ2')==0 then
 call UnitAddAbility(caster,'FrQ2')
 call UnitMakeAbilityPermanent(caster,true,'FrQ2')
-call ShowAbility2('FrQ2',false)
+call SetPlayerAbilityAvailable(skillPlayer,'FrQ2',false)
 call UnitAddAbility(caster,'FrQ3')
 call UnitMakeAbilityPermanent(caster,true,'FrQ3')
-call ShowAbility2('FrQ3',false)
+call SetPlayerAbilityAvailable(skillPlayer,'FrQ3',false)
 call UnitAddAbility(caster,'FrQ4')
 call UnitMakeAbilityPermanent(caster,true,'FrQ4')
-call ShowAbility2('FrQ4',false)
+call SetPlayerAbilityAvailable(skillPlayer,'FrQ4',false)
 call UnitAddAbility(caster,'FrQ5')
 call UnitMakeAbilityPermanent(caster,true,'FrQ5')
-call ShowAbility2('FrQ5',false)
+call SetPlayerAbilityAvailable(skillPlayer,'FrQ5',false)
 endif
 call SetUnitAbilityLevel(caster,'FrQ2',GetUnitAbilityLevel(caster,'FrQ1'))
 call SetUnitAbilityLevel(caster,'FrQ3',GetUnitAbilityLevel(caster,'FrQ1'))
@@ -322507,6 +322571,7 @@ function Sak_EndTimeStop takes unit skU returns nothing
     if skU==null then
         return
     endif
+    call TSE_StopSrc(skU)
     call Sak_ClearTsDome(skU)
     set skUid=GetHandleId(skU)
     call SaveBoolean(HH,skUid,StringHash("SakTsOn"),false)
@@ -325045,17 +325110,46 @@ endif
 set t=null
 endfunction
 function Gengetsu_Core_Protect takes unit u,integer k returns nothing
+local integer uid
+local integer cnt
+if u==null or GetUnitTypeId(u)==0 then
+return
+endif
+if LoadInteger(Gengetsu_Core_Combat,k,108)!=0 then
+return
+endif
+set uid=GetHandleId(u)
+set cnt=LoadInteger(Gengetsu_Core_Combat,uid,109)
+if cnt>0 then
+call SaveInteger(Gengetsu_Core_Combat,k,108,1)
+call SaveInteger(Gengetsu_Core_Combat,uid,109,cnt+1)
+return
+endif
 if not IsUnitInvulnerable(u)and GetUnitAbilityLevel(u,0x4176756C)==0 and UnitAddAbility(u,0x4176756C)then
-call SaveInteger(Gengetsu_Core_Combat,k,108,GetHandleId(GetUnitAbility(u,0x4176756C)))
+call SaveInteger(Gengetsu_Core_Combat,k,108,1)
+call SaveInteger(Gengetsu_Core_Combat,uid,109,1)
 endif
 endfunction
 function Gengetsu_Core_Unprotect takes unit u,integer k returns nothing
-local integer own=LoadInteger(Gengetsu_Core_Combat,k,108)
-if own!=0 then
+local integer uid
+local integer cnt
+if LoadInteger(Gengetsu_Core_Combat,k,108)==0 then
+return
+endif
 call RemoveSavedInteger(Gengetsu_Core_Combat,k,108)
-if GetUnitTypeId(u)!=0 and GetHandleId(GetUnitAbility(u,0x4176756C))==own then
+if u==null or GetUnitTypeId(u)==0 then
+return
+endif
+set uid=GetHandleId(u)
+set cnt=LoadInteger(Gengetsu_Core_Combat,uid,109)-1
+if cnt<=0 then
+call RemoveSavedInteger(Gengetsu_Core_Combat,uid,109)
+if GetUnitAbilityLevel(u,0x4176756C)>0 then
 call SafeRemoveUnitAbility(u,0x4176756C)
 endif
+call SetUnitInvulnerable(u,false)
+else
+call SaveInteger(Gengetsu_Core_Combat,uid,109,cnt)
 endif
 endfunction
 function Gengetsu_Core_PlaySound takes string path,real x,real y,integer volume,integer channel returns nothing
@@ -326260,22 +326354,32 @@ endfunction
 function Gengetsu_CQ_ClickTarget takes integer targetId,real x,real y returns unit
 local group g
 local unit ggx_v=null
+local unit best=null
+local real bestD=100.*100.
+local real dx
+local real dy
 if targetId==0 then
 return null
 endif
 set g=CreateGroup()
-call GroupEnumUnitsInRange(g,x,y,350.,null)
+call GroupEnumUnitsInRange(g,x,y,100.,null)
 loop
 set ggx_v=FirstOfGroup(g)
-exitwhen ggx_v==null or GetHandleId(ggx_v)==targetId
+exitwhen ggx_v==null
 call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_Core_Alive(ggx_v)and GetUnitAbilityLevel(ggx_v,'Aloc')==0 then
+set dx=GetUnitX(ggx_v)-x
+set dy=GetUnitY(ggx_v)-y
+if dx*dx+dy*dy<=bestD then
+set bestD=dx*dx+dy*dy
+set best=ggx_v
+endif
+endif
 endloop
 call DestroyGroup(g)
 set g=null
-if not Gengetsu_Core_Alive(ggx_v)then
-set ggx_v=null
-endif
-set Gengetsu_Clone_ReturnUnit=ggx_v
+set Gengetsu_Clone_ReturnUnit=best
+set best=null
 set ggx_v=null
 return Gengetsu_Clone_ReturnUnit
 endfunction
@@ -326409,7 +326513,7 @@ call SaveReal(Gengetsu_CW_Data,k,b+2,sy)
 call SaveReal(Gengetsu_CW_Data,k,b+3,z)
 call SaveReal(Gengetsu_CW_Data,k,b+4,tx)
 call SaveReal(Gengetsu_CW_Data,k,b+5,ty)
-call SaveReal(Gengetsu_CW_Data,k,b+6,GetAxisZEx(tx,ty,0,true,false))
+call SaveReal(Gengetsu_CW_Data,k,b+6,GetTerrainHeightAt(tx,ty))
 call SaveReal(Gengetsu_CW_Data,k,b+7,GetRandomReal(145.,390.))
 call SaveInteger(Gengetsu_CW_Data,k,b+8,IMaxBJ(23,R2I(SquareRoot(dx*dx+dy*dy)/Gengetsu_CW_FlightStep+.5)))
 set e=null
@@ -326433,8 +326537,8 @@ local real q=1.-t
 local real x=q*LoadReal(Gengetsu_CW_Data,k,b+1)+t*LoadReal(Gengetsu_CW_Data,k,b+4)
 local real y=q*LoadReal(Gengetsu_CW_Data,k,b+2)+t*LoadReal(Gengetsu_CW_Data,k,b+5)
 local real z=q*LoadReal(Gengetsu_CW_Data,k,b+3)+t*LoadReal(Gengetsu_CW_Data,k,b+6)+4.*t*q*LoadReal(Gengetsu_CW_Data,k,b+7)
-local real ground=GetAxisZEx(x,y,0,true,false)
-if age>=duration or z<=ground then
+local real ground=GetTerrainHeightAt(x,y)
+if age>=duration then
 call SaveInteger(Gengetsu_CW_Data,k,b+9,age+1)
 call SaveReal(Gengetsu_CW_Data,k,b+4,x)
 call SaveReal(Gengetsu_CW_Data,k,b+5,y)
@@ -326603,7 +326707,7 @@ call SaveReal(Gengetsu_CW_Data,k,4,y)
 call SaveReal(Gengetsu_CW_Data,k,5,tx)
 call SaveReal(Gengetsu_CW_Data,k,6,ty)
 call SaveReal(Gengetsu_CW_Data,k,7,angle+GetRandomReal(0.,6.2831853))
-call SaveReal(Gengetsu_CW_Data,k,8,GetAxisZEx(x,y,0,true,false)+GetUnitFlyHeight(u))
+call SaveReal(Gengetsu_CW_Data,k,8,GetTerrainHeightAt(x,y)+GetUnitFlyHeight(u))
 call SaveReal(Gengetsu_CW_Data,k,9,(Gengetsu_CW_DamageBase+Gengetsu_CW_DamagePerLevel*I2R(GetUnitAbilityLevel(u,'GeM3')))*0.)
 call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
@@ -328127,22 +328231,32 @@ endfunction
 function Gengetsu_Q_ClickTarget takes integer targetId,real x,real y returns unit
 local group g
 local unit ggx_v=null
+local unit best=null
+local real bestD=100.*100.
+local real dx
+local real dy
 if targetId==0 then
 return null
 endif
 set g=CreateGroup()
-call GroupEnumUnitsInRange(g,x,y,350.,null)
+call GroupEnumUnitsInRange(g,x,y,100.,null)
 loop
 set ggx_v=FirstOfGroup(g)
-exitwhen ggx_v==null or GetHandleId(ggx_v)==targetId
+exitwhen ggx_v==null
 call GroupRemoveUnit(g,ggx_v)
+if Gengetsu_Core_Alive(ggx_v)and GetUnitAbilityLevel(ggx_v,'Aloc')==0 then
+set dx=GetUnitX(ggx_v)-x
+set dy=GetUnitY(ggx_v)-y
+if dx*dx+dy*dy<=bestD then
+set bestD=dx*dx+dy*dy
+set best=ggx_v
+endif
+endif
 endloop
 call DestroyGroup(g)
 set g=null
-if not Gengetsu_Core_Alive(ggx_v)then
-set ggx_v=null
-endif
-set Gengetsu_Core_ReturnUnit=ggx_v
+set Gengetsu_Core_ReturnUnit=best
+set best=null
 set ggx_v=null
 return Gengetsu_Core_ReturnUnit
 endfunction
@@ -328336,7 +328450,7 @@ call SaveReal(Gengetsu_W_Data,k,b+2,sy)
 call SaveReal(Gengetsu_W_Data,k,b+3,z)
 call SaveReal(Gengetsu_W_Data,k,b+4,tx)
 call SaveReal(Gengetsu_W_Data,k,b+5,ty)
-call SaveReal(Gengetsu_W_Data,k,b+6,GetAxisZEx(tx,ty,0,true,false))
+call SaveReal(Gengetsu_W_Data,k,b+6,GetTerrainHeightAt(tx,ty))
 call SaveReal(Gengetsu_W_Data,k,b+7,GetRandomReal(145.,390.))
 call SaveInteger(Gengetsu_W_Data,k,b+8,IMaxBJ(23,R2I(SquareRoot(dx*dx+dy*dy)/Gengetsu_W_FlightStep+.5)))
 set e=null
@@ -328360,8 +328474,8 @@ local real q=1.-t
 local real x=q*LoadReal(Gengetsu_W_Data,k,b+1)+t*LoadReal(Gengetsu_W_Data,k,b+4)
 local real y=q*LoadReal(Gengetsu_W_Data,k,b+2)+t*LoadReal(Gengetsu_W_Data,k,b+5)
 local real z=q*LoadReal(Gengetsu_W_Data,k,b+3)+t*LoadReal(Gengetsu_W_Data,k,b+6)+4.*t*q*LoadReal(Gengetsu_W_Data,k,b+7)
-local real ground=GetAxisZEx(x,y,0,true,false)
-if age>=duration or z<=ground then
+local real ground=GetTerrainHeightAt(x,y)
+if age>=duration then
 call SaveInteger(Gengetsu_W_Data,k,b+9,age+1)
 call SaveReal(Gengetsu_W_Data,k,b+4,x)
 call SaveReal(Gengetsu_W_Data,k,b+5,y)
@@ -328535,7 +328649,7 @@ call SaveReal(Gengetsu_W_Data,k,4,y)
 call SaveReal(Gengetsu_W_Data,k,5,tx)
 call SaveReal(Gengetsu_W_Data,k,6,ty)
 call SaveReal(Gengetsu_W_Data,k,7,angle+GetRandomReal(0.,6.2831853))
-call SaveReal(Gengetsu_W_Data,k,8,GetAxisZEx(x,y,0,true,false)+GetUnitFlyHeight(u))
+call SaveReal(Gengetsu_W_Data,k,8,GetTerrainHeightAt(x,y)+GetUnitFlyHeight(u))
 call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLevel*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_WId)))*I2R(GetHeroInt(u,true)))
 call SaveBoolean(Gengetsu_W_Data,k,15,udg_B and DU2)
 call UnitAttackCancel(u)
@@ -329464,7 +329578,7 @@ call SetUnitAnimationByIndex(u,GetRandomInt(12,13))
 call SaveInteger(Gengetsu_Core_Mist,k,15,0)
 call SaveInteger(Gengetsu_Core_Mist,k,16,28)
 call SaveInteger(Gengetsu_Core_Mist,k,17,tick+Gengetsu_E_AttackInterval)
-elseif GetUnitCurrentAnimationId(u)!=0 then
+elseif LoadInteger(Gengetsu_Core_Mist,k,15)!=0 then
 call SetUnitAnimationByIndex(u,0)
 call SaveInteger(Gengetsu_Core_Mist,k,15,0)
 endif
@@ -329480,7 +329594,7 @@ else
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 call SetUnitX(u,tx)
 call SetUnitY(u,ty)
-if LoadInteger(Gengetsu_Core_Mist,k,15)!=1 or GetUnitCurrentAnimationId(u)!=3 then
+if LoadInteger(Gengetsu_Core_Mist,k,15)!=1 then
 call SetUnitAnimationByIndex(u,3)
 call SetUnitTimeScale(u,1.)
 call SaveInteger(Gengetsu_Core_Mist,k,15,1)
@@ -330726,7 +330840,7 @@ if LoadBoolean(Gengetsu_Core_Water,k,4)then
 call UnitEnableAttack(u,true,true)
 endif
 if LoadBoolean(Gengetsu_Core_Water,k,5)then
-call UnitEnableInventory(u,true,true)
+call UnitEnableInventoryCustom(u,true,true)
 endif
 call SetAbilityIntegerLevelField(GetUnitAbility(u,Gengetsu_Core_DId),ABILITY_ILF_MANA_COST,0,Gengetsu_D_ManaCost)
 call StartAbilityCooldown(GetUnitAbility(u,Gengetsu_Core_DId),Gengetsu_D_Cooldown)
@@ -330790,7 +330904,7 @@ call SaveBoolean(Gengetsu_Core_Water,k,4,IsUnitAttackEnabled(u))
 call SaveBoolean(Gengetsu_Core_Water,k,5,IsUnitInventoryEnabled(u))
 call UnitAttackCancel(u)
 call UnitEnableAttack(u,false,true)
-call UnitEnableInventory(u,false,true)
+call UnitEnableInventoryCustom(u,false,true)
 call Gengetsu_D_Locks(u,k,true)
 call SaveBoolean(Gengetsu_Core_Water,k,6,IsUnitTargetable(u))
 call Gengetsu_Core_Protect(u,k)
@@ -330890,23 +331004,10 @@ local real height=151.2
 local real x
 local real y
 local real z
-local real px=GetUnitModelObjectX(u,"4mkg00t0 l finger12")
-local real py=GetUnitModelObjectY(u,"4mkg00t0 l finger12")
-local real pz=GetUnitModelObjectZ(u,"4mkg00t0 l finger12")
 local sprite picture=GetProjectileSprite(p)
-if GetUnitCurrentAnimationId(u)==13 then
-set front=49.3
-set side=-21.
-set height=172.3
-endif
 set x=GetUnitX(u)+size*(front*Cos(a)-side*Sin(a))
 set y=GetUnitY(u)+size*(front*Sin(a)+side*Cos(a))
-set z=GetAxisZEx(GetUnitX(u),GetUnitY(u),0,true,false)+GetUnitFlyHeight(u)+height*size
-if Gengetsu_Core_Distance(x,y,px,py)<55.*size and RAbsBJ(pz-z)<70.*size then
-set x=px+.85*(px-GetUnitModelObjectX(u,"4mkg00t0 l finger11"))
-set y=py+.85*(py-GetUnitModelObjectY(u,"4mkg00t0 l finger11"))
-set z=pz+.85*(pz-GetUnitModelObjectZ(u,"4mkg00t0 l finger11"))
-endif
+set z=GetTerrainHeightAt(GetUnitX(u),GetUnitY(u))+GetUnitFlyHeight(u)+height*size
 if picture!=null then
 call SetSpritePositionWithZ(picture,x,y,z)
 endif
@@ -349725,18 +349826,18 @@ call LANG_A('SnQ1',1,3,"Shunpo to the enemy and a slash: stuns. Enemy under W �
 call LANG_A('SnQ1',1,4,"Shunpo to the enemy and a slash: stuns. Enemy under W — a strike from behind: stronger and stuns longer.|n|n|cFF00A5FF|nDamage: 75 + 6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 700|nFrom behind: +1*|r|c003CFF3CAGI|r|cFF00A5FF, stun 2 sec.|nStun: 1 sec.|nCooldown: 12 sec.|r")
 call LANG_A('SnQ1',2,0,"Sakanade: Slash, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
 call LANG_A('SnQ1',3,0,"Shunpo to the enemy and a slash: stuns. Enemy under W — a strike from behind: stronger and stuns longer.|n|n|cFF00A5FF|nDamage: 75 + 2\\3\\4\\5\\6*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 700|nFrom behind: +1*|r|c003CFF3CAGI|r|cFF00A5FF, stun 2 sec.|nStun: 1 sec.|nCooldown: 12 sec.|r")
-call LANG_A('SnW1',0,0,"Sakanade: Inverted World, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',0,1,"Sakanade: Inverted World, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',0,2,"Sakanade: Inverted World, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',0,3,"Sakanade: Inverted World, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',0,4,"Sakanade: Inverted World, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',1,0,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 500|nMist growth: 1 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
-call LANG_A('SnW1',1,1,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 600|nMist growth: 1.25 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
-call LANG_A('SnW1',1,2,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 700|nMist growth: 1.5 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
-call LANG_A('SnW1',1,3,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 800|nMist growth: 1.75 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
-call LANG_A('SnW1',1,4,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 900|nMist growth: 2 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
-call LANG_A('SnW1',2,0,"Sakanade: Inverted World, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('SnW1',3,0,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 500\\600\\700\\800\\900|nMist growth: 1\\1.25\\1.5\\1.75\\2 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',0,0,"Sakanade: Inverted World, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',0,1,"Sakanade: Inverted World, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',0,2,"Sakanade: Inverted World, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',0,3,"Sakanade: Inverted World, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',0,4,"Sakanade: Inverted World, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',1,0,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 500|nMist growth: 1 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',1,1,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 600|nMist growth: 1.25 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',1,2,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 700|nMist growth: 1.5 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',1,3,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 800|nMist growth: 1.75 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',1,4,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 900|nMist growth: 2 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
+call LANG_A('ShW1',2,0,"Sakanade: Inverted World, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('ShW1',3,0,"\"Fall, Sakanade\": Hirako draws the sword and spins Sakanade by its ring, then a mist grows around him and follows him. Enemies in the mist are inverted (orders go the opposite way), slowed and miss. Whoever removes the effect with Imagine Breaker, Clear Sky or Medusa is immune to it for 10 sec. T "+"confusion takes priority.|n|n|cFF00A5FF|nMist AoE: 500\\600\\700\\800\\900|nMist growth: 1\\1.25\\1.5\\1.75\\2 sec.|nDuration: 6 sec.|nSlow: 20% move speed|nMiss: 50%|nFirst touch of the mist: order cancelled (except invulnerable)|nCast time: +1.5 sec.|nCooldown: 22 sec.|r")
 call LANG_A('SnE1',0,0,"Hollow Mask, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('SnE1',0,1,"Hollow Mask, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('SnE1',0,2,"Hollow Mask, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -354107,9 +354208,9 @@ call SaveStr(BOT_DB,'HShn',30,"Hirako Shinji")
 call SaveInteger(BOT_DB,'HShn',0,'SnQ1')
 call SaveInteger(BOT_DB,'SnQ1',0,1)
 call SaveReal(BOT_DB,'SnQ1',1,690.)
-call SaveInteger(BOT_DB,'HShn',1,'SnW1')
-call SaveInteger(BOT_DB,'SnW1',0,0)
-call SaveReal(BOT_DB,'SnW1',1,750.)
+call SaveInteger(BOT_DB,'HShn',1,'ShW1')
+call SaveInteger(BOT_DB,'ShW1',0,0)
+call SaveReal(BOT_DB,'ShW1',1,750.)
 call SaveInteger(BOT_DB,'HShn',2,'SnE1')
 call SaveInteger(BOT_DB,'SnE1',0,3)
 call SaveReal(BOT_DB,'SnE1',1,0.)
