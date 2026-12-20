@@ -25,7 +25,7 @@ T / D / F / G
 **Gengetsu Hozuki**
 - New hero (INT, thanks to Koptyai) — the 2nd Mizukage, master of water techniques, mist, and illusions.
 Q / W / R / G
-- Mizudeppo no Jutsu (water shot), Mizufusen no Jutsu (water balloons), Suiton: Suiryumaki no Jutsu (water vortex), and Mizudeppo Rendan / Oil Blade Strike (G).
+- Mizudeppo no Jutsu (chargeable water shot with a live growing range/AoE indicator and auto-fire on interrupt), Mizufusen no Jutsu (water balloons), Suiton: Suiryumaki no Jutsu (water vortex), and Mizudeppo Rendan / Oil Blade Strike (G).
 E / T / D / F
 - Kuchiyose: Ohamaguri (giant clam mirage mimicking his spells), Joki Boy (steam clone with Daibakuha explosion), Suika no Jutsu (liquefaction defense, D), and Ninpo: Kirigakure no Jutsu (mist, F).
 
@@ -36,6 +36,10 @@ G
 **Inori Yuzuriha**
 T
 - Reworked Bios: radius 2500 -> 2250; allies immediately gain +10 AllStat, then each stat grows by 1% of its value every 2 sec. (instead of flat +5/sec. up to 200). After interruption, Inori retains the bonus for 6 sec.
+
+**Kazuma Satou**
+E
+- Dynamically displays the growing range ring and hit corridor while charging.
 
 **Sakuya Izayoi**
 - New hero (AGI) — maid of the Scarlet Devil Mansion who manipulates knives, time, and space.

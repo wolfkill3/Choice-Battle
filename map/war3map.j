@@ -2888,7 +2888,7 @@ constant integer Gengetsu_CQ_QuickFireTick=31
 constant integer Gengetsu_CQ_QuickEndTick=84
 constant real Gengetsu_CQ_StrongHoldFrame=.60/1.934
 constant real Gengetsu_CQ_StrongFireFrame=.62/1.934
-constant real Gengetsu_CQ_MinRange=1000.
+constant real Gengetsu_CQ_MinRange=1500.
 constant integer Gengetsu_CQ_QuickAnim=19
 constant integer Gengetsu_CQ_StrongAnim=22
 constant integer Gengetsu_CQ_VoiceVolume=127
@@ -2901,7 +2901,7 @@ constant real Gengetsu_CQ_RangeStep=500.
 constant real Gengetsu_CQ_DamageStep=.5
 constant real Gengetsu_CQ_DamageBase=.5
 constant real Gengetsu_CQ_BulletScale=.352
-constant real Gengetsu_CQ_SingleSpeed=3400.
+constant real Gengetsu_CQ_SingleSpeed=4800.
 constant real Gengetsu_CQ_Interval=.02
 constant real Gengetsu_CQ_HitScale=2.
 constant string Gengetsu_CQ_Bullet="Q\\(Koptyai)_Gen_WaterBullet.mdx"
@@ -2916,9 +2916,9 @@ constant string Gengetsu_CQ_CastVoice="Gengetsu_JP_03.wav"
 constant real Gengetsu_CQ_RingSize=.40
 constant integer Gengetsu_CQ_RingTicks=3
 constant integer Gengetsu_CW_BubbleCount=20
-constant integer Gengetsu_CW_SwitchTick=75
-constant integer Gengetsu_CW_LaunchTick=100
-constant integer Gengetsu_CW_ReleaseTick=145
+constant integer Gengetsu_CW_SwitchTick=38
+constant integer Gengetsu_CW_LaunchTick=50
+constant integer Gengetsu_CW_ReleaseTick=72
 constant real Gengetsu_CW_FormRadius=250.
 constant real Gengetsu_CW_Area=500.
 constant real Gengetsu_CW_Interval=.02
@@ -2996,7 +2996,7 @@ constant integer Gengetsu_Q_QuickFireTick=31
 constant integer Gengetsu_Q_QuickEndTick=84
 constant real Gengetsu_Q_StrongHoldFrame=.60/1.934
 constant real Gengetsu_Q_StrongFireFrame=.62/1.934
-constant real Gengetsu_Q_MinRange=1000.
+constant real Gengetsu_Q_MinRange=1500.
 constant integer Gengetsu_Q_QuickAnim=19
 constant integer Gengetsu_Q_StrongAnim=22
 constant integer Gengetsu_Q_VoiceVolume=127
@@ -3009,7 +3009,7 @@ constant real Gengetsu_Q_RangeStep=500.
 constant real Gengetsu_Q_DamageStep=.5
 constant real Gengetsu_Q_DamageBase=1.
 constant real Gengetsu_Q_BulletScale=.352
-constant real Gengetsu_Q_SingleSpeed=3400.
+constant real Gengetsu_Q_SingleSpeed=4800.
 constant real Gengetsu_Q_Interval=.02
 constant real Gengetsu_Q_HitScale=2.
 constant string Gengetsu_Q_Bullet="Q\\(Koptyai)_Gen_WaterBullet.mdx"
@@ -3025,15 +3025,15 @@ constant string Gengetsu_Q_CastVoice="Gengetsu_JP_03.wav"
 constant real Gengetsu_Q_RingSize=.40
 constant integer Gengetsu_Q_RingTicks=3
 constant integer Gengetsu_W_BubbleCount=20
-constant integer Gengetsu_W_SwitchTick=75
-constant integer Gengetsu_W_LaunchTick=100
-constant integer Gengetsu_W_ReleaseTick=145
+constant integer Gengetsu_W_SwitchTick=38
+constant integer Gengetsu_W_LaunchTick=50
+constant integer Gengetsu_W_ReleaseTick=72
 constant real Gengetsu_W_FormRadius=250.
 constant real Gengetsu_W_Area=500.
 constant real Gengetsu_W_HitRadius=150.
 constant real Gengetsu_W_Interval=.02
-constant real Gengetsu_W_DamageBase=.1
-constant real Gengetsu_W_DamagePerLevel=.3
+constant real Gengetsu_W_DamageBase=1.
+constant real Gengetsu_W_DamagePerLevel=1.
 constant integer Gengetsu_W_FormAnim=26
 constant integer Gengetsu_W_LaunchAnim=23
 constant real Gengetsu_W_BubbleScale=.8
@@ -3073,8 +3073,8 @@ constant real Gengetsu_E_Radius=1200.
 constant integer Gengetsu_E_DurationTicks=400
 constant integer Gengetsu_E_FirstMirageTick=40
 constant real Gengetsu_E_Interval=.05
-constant real Gengetsu_E_SealTime=.8
-constant real Gengetsu_E_SummonTime=2.133
+constant real Gengetsu_E_SealTime=.4
+constant real Gengetsu_E_SummonTime=.95
 constant real Gengetsu_E_MistOffset=780.
 constant integer Gengetsu_E_MistAlpha=72
 constant real Gengetsu_E_NearSound=3300.
@@ -3120,8 +3120,8 @@ constant real Gengetsu_R_VortexScale=1.50
 constant real Gengetsu_R_VortexHeight=.68
 constant real Gengetsu_R_RingScale=2.05
 constant real Gengetsu_R_WaterScale=1.25
-constant real Gengetsu_R_SurfaceDelay=.20
-constant real Gengetsu_R_BirthDelay=.175
+constant real Gengetsu_R_SurfaceDelay=.10
+constant real Gengetsu_R_BirthDelay=.10
 constant string Gengetsu_R_Voice="Gengetsu_WaterDragon(R).wav"
 constant string Gengetsu_R_Dragon="(Koptyai)_Gen_R_Dragon.mdx"
 constant string Gengetsu_R_Ring="whirlpool.mdx"
@@ -4350,7 +4350,13 @@ return
 endif
 // Gengetsu Q/G1: ПКМ — выстрел/поворот, а не приказ движения. Синхронный stop внутри ISSUED_POINT_ORDER не отменяет smart в WC3,
 // поэтому гасим движение через 0-таймер ScrChanStopLater, а для Q сразу запускаем выстрел по координатам приказа.
-if scrAid=='GeQ1' and (oid==OrderId("smart") or oid==OrderId("move") or oid==OrderId("attack")) then
+if scrAid=='GeQ1' and oid==OrderId("attack") then
+call ScrChanStopLater(u)
+set t=null
+set u=null
+return
+endif
+if scrAid=='GeQ1' and (oid==OrderId("smart") or oid==OrderId("move")) then
 call SaveUnitHandle(HH,0,StringHash("GeQClkU"),u)
 call SaveUnitHandle(HH,0,StringHash("GeQClkT"),GetOrderTargetUnit())
 if GetOrderTargetUnit()!=null then
@@ -26781,6 +26787,24 @@ function WaveTrackCastEffect takes unit waveFront,effect waveCastFx,real waveDur
     call SaveInteger(h,GetHandleId(waveExpiry),0,waveFrontId)
     call SaveEffectHandle(h,GetHandleId(waveExpiry),1,waveCastFx)
     call TSE_TimerStart(waveExpiry,waveDuration,false,function WaveExpireCastEffect)
+    set waveExpiry=null
+endfunction
+
+function WaveDetachCastEffect takes unit waveFront returns nothing
+    local integer waveFrontId
+    local timer waveExpiry
+    if waveFront==null then
+        return
+    endif
+    set waveFrontId=GetHandleId(waveFront)
+    set waveExpiry=LoadTimerHandle(HH,waveFrontId,StringHash("WaveEffectTimer"))
+    call RemoveSavedHandle(HH,waveFrontId,StringHash("WaveEffectTimer"))
+    call RemoveSavedHandle(HH,waveFrontId,StringHash("WaveCastEffect"))
+    if waveExpiry!=null then
+        call PauseTimer(waveExpiry)
+        call FlushChildHashtable(h,GetHandleId(waveExpiry))
+        call TSE_DestroyTimer(waveExpiry)
+    endif
     set waveExpiry=null
 endfunction
 
@@ -66906,7 +66930,7 @@ call CBS_RngSet('FrE2',2000.,400.,0)
 call CBS_RngSet('FrRT',1250.,650.,0)
 call CBS_RngSet('FrD2',1000.,550.,0)
 call CBS_RngSet('FrF2',2000.,0.,0)
-call CBS_RngSet('GeQ1',1000.,75.,1)
+call CBS_RngSet('GeQ1',1500.,75.,1)
 call CBS_RngSet('GeW1',1500.,500.,0)
 call CBS_RngSet('GeE1',1000.,1200.,0)
 call CBS_RngSet('GeR1',1500.,500.,0)
@@ -67879,6 +67903,9 @@ local unit selectedHero=null
 local unit rangeUnit=null
 local timer finalFlashCharge=null
 local integer finalFlashChargeId
+local timer chargeTimer=null
+local integer chargeId=0
+local integer chargePaid=0
 local integer slot=-1
 local integer entry=-1
 local integer id=0
@@ -67929,6 +67956,23 @@ set angle=Atan2(LoadReal(h,finalFlashChargeId,6)-y,LoadReal(h,finalFlashChargeId
 set nearWidth=VEGETA_FLASH_INITIAL_RADIUS
 set farWidth=30.
 set finalFlashRadius=LoadReal(h,finalFlashChargeId,13)
+elseif GetUnitTypeId(selectedHero)==Gengetsu_Core_Hero and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(selectedHero),100)!=null and not LoadBoolean(Gengetsu_Core_Combat,GetHandleId(LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(selectedHero),100)),11) then
+set chargeTimer=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(selectedHero),100)
+set chargeId=GetHandleId(chargeTimer)
+set chargePaid=LoadInteger(Gengetsu_Core_Combat,chargeId,27)
+set reach=Gengetsu_Q_MinRange+Gengetsu_Q_RangeStep*I2R(chargePaid)
+set nearWidth=RMinBJ(Gengetsu_Q_MaxRadius,Gengetsu_Q_BaseRadius+Gengetsu_Q_RadiusStep*I2R(chargePaid))
+set farWidth=nearWidth
+set angle=Atan2(GetMouseWorldY()-y,GetMouseWorldX()-x)
+set id=Gengetsu_Core_QId
+elseif LoadTimerHandle(HH,GetHandleId(selectedHero),StringHash("KazumaECharge"))!=null then
+set chargeTimer=LoadTimerHandle(HH,GetHandleId(selectedHero),StringHash("KazumaECharge"))
+set chargeId=GetHandleId(chargeTimer)
+set reach=LoadReal(h,chargeId,5)
+set nearWidth=110.
+set farWidth=110.
+set angle=GetUnitFacing(selectedHero)*bj_DEGTORAD
+set id='Ao6V'
 else
 if altHeld or not aiming or CBS_RangeAim==0 then
 set slot=CBS_RangeHoveredSlot()
@@ -68851,6 +68895,7 @@ call CBS_RangeDraw(2,0.,0.,0.)
 call CBS_RangeDrawBoundaries(x,y,angle,0.,0.,0.,0.,0)
 endif
 set finalFlashCharge=null
+set chargeTimer=null
 set selectedHero=null
 endfunction
 function CBS_QcSend takes integer cbId returns nothing
@@ -153737,8 +153782,8 @@ call SaveStr(HH,SH_ShnChanO,'FrG1',"starfall")
 call SaveInteger(HH,SH_ShnChanT,'FrG1',2)
 call SaveStr(HH,SH_ShnChanO,'FrG2',"forkedlightning")
 call SaveInteger(HH,SH_ShnChanT,'FrG2',2)
-call SaveStr(HH,SH_ShnChanO,'FrK1',"stampede")
-call SaveInteger(HH,SH_ShnChanT,'FrK1',3)
+call SaveStr(HH,SH_ShnChanO,'FrK1',"shockwave")
+call SaveInteger(HH,SH_ShnChanT,'FrK1',2)
 call SaveStr(HH,SH_ShnChanO,'FrQ1',"shadowstrike")
 call SaveInteger(HH,SH_ShnChanT,'FrQ1',3)
 call SaveStr(HH,SH_ShnChanO,'FrQ2',"fingerofdeath")
@@ -156190,7 +156235,7 @@ call SaveStr(HH,SH_AbOrd,'FrF1',"tranquility")
 call SaveStr(HH,SH_AbOrd,'FrF2',"elementalfury")
 call SaveStr(HH,SH_AbOrd,'FrG1',"starfall")
 call SaveStr(HH,SH_AbOrd,'FrG2',"forkedlightning")
-call SaveStr(HH,SH_AbOrd,'FrK1',"stampede")
+call SaveStr(HH,SH_AbOrd,'FrK1',"shockwave")
 call SaveStr(HH,SH_AbOrd,'FrQ1',"shadowstrike")
 call SaveStr(HH,SH_AbOrd,'FrQ2',"fingerofdeath")
 call SaveStr(HH,SH_AbOrd,'FrQ3',"volcano")
@@ -221029,6 +221074,7 @@ call SaveReal(h,id,4,dmg+dmgInc)
 call SaveReal(h,id,5,range+10)
 call SaveReal(h,GetHandleId(u),SH_KazumaTime,time+0.05)
 else
+call RemoveSavedHandle(HH,GetHandleId(u),StringHash("KazumaECharge"))
 set soundplay=SndN(3066) // Sound\Music\mp3Music\KazumaE2.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
@@ -221081,6 +221127,7 @@ call UnitAddAbility(u,'A2DU')
 call TriggerRegisterUnitEvent(tt,u,EVENT_UNIT_ISSUED_TARGET_ORDER)
 call TriggerRegisterUnitEvent(tt,u,EVENT_UNIT_ISSUED_POINT_ORDER)
 call TriggerAddAction(tt,function EKazumaStopOrders)
+call SaveTimerHandle(HH,GetHandleId(u),StringHash("KazumaECharge"),t)
 call TSE_TimerStart(t,0.05,true,function EKazumaCast2)
 set u=null
 set t=null
@@ -305893,6 +305940,7 @@ if sg!=null then
 call MyRemoveUnit(sg,0.)
 endif
 if HaveSavedHandle(HH,id,41) then
+call WaveDetachCastEffect(Dummy)
 call DestroyEffect(LoadEffectHandle(HH,id,41))
 endif
 call DestroyGroup(gr)
@@ -305970,6 +306018,7 @@ set caster=LoadUnitHandle(HH,id,1)
 set facing=LoadReal(HH,id,3)
 // луч отбит: модель Зольтраака стоит у круга и не может развернуться — гасим её
 if HaveSavedHandle(HH,id,41) then
+call WaveDetachCastEffect(Dummy)
 call DestroyEffect(LoadEffectHandle(HH,id,41))
 call RemoveSavedHandle(HH,id,41)
 endif
@@ -306021,6 +306070,7 @@ endif
 if dist<=0 then
 // конец пути: луч держится 0.15 сек и гаснет (анимация смерти модели), большой белый взрыв
 if HaveSavedHandle(HH,id,41) then
+call WaveDetachCastEffect(Dummy)
 call RemoveEffect(LoadEffectHandle(HH,id,41),0.15,true,CreateTimer())
 endif
 call Frieren_Q2_Boom(x0,y0)
@@ -325650,16 +325700,19 @@ if a==null then
 if b!=null then
 call RemoveItem(b)
 endif
+call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),200+i)
 else
 if b==null then
 call UnitAddItemToSlotById(u,0x49673030,i)
 set b=UnitItemInSlot(u,i)
+call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),200+i)
 endif
 if b!=null then
 call SetItemDroppable(b,false)
 call SetItemPawnable(b,false)
 call SetItemDropOnDeath(b,false)
-if BlzGetItemIconPath(b)!=BlzGetItemIconPath(a)or GetItemName(b)!=GetItemName(a)then
+if LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),200+i)!=GetItemTypeId(a)then
+call SaveInteger(Gengetsu_Core_Mist,GetHandleId(u),200+i,GetItemTypeId(a))
 call BlzSetItemIconPath(b,BlzGetItemIconPath(a))
 call BlzSetItemName(b,GetItemName(a))
 call BlzSetItemExtendedTooltip(b,BlzGetItemExtendedTooltip(a))
@@ -326156,8 +326209,10 @@ local integer ggx_n
 if not Gengetsu_Core_Alive(u)then
 call Gengetsu_CQ_EndCast(t)
 elseif IsUnitStunned(u)then
+call Gengetsu_CQ_FireCharged(k)
 call Gengetsu_CQ_EndCast(t)
 elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Clone_Combat,k,18),LoadReal(Gengetsu_Clone_Combat,k,19))>8.then
+call Gengetsu_CQ_FireCharged(k)
 call Gengetsu_CQ_EndCast(t)
 else
 call SaveInteger(Gengetsu_Clone_Combat,k,6,tick)
@@ -326211,18 +326266,6 @@ set u=null
 set t=null
 endfunction
 function Gengetsu_CQ_OnDamaged takes nothing returns nothing
-local unit u=GetTriggerUnit()
-local unit src=GetEventDamageSource()
-local timer t=null
-if u!=null and src!=null and u!=src and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
-set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
-if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
-call Gengetsu_CQ_EndCast(t)
-endif
-endif
-set t=null
-set src=null
-set u=null
 endfunction
 function Gengetsu_CQ_OnDeath takes nothing returns nothing
 local unit u=GetTriggerUnit()
@@ -328029,10 +328072,13 @@ local integer ggx_n
 if not Gengetsu_Core_Alive(u)then
 call Gengetsu_Q_EndCast(t)
 elseif not ScrChanActive(u)then
+call Gengetsu_Q_FireCharged(k)
 call Gengetsu_Q_EndCast(t)
 elseif IsUnitStunned(u)or Bof_RevEnd(u)then
+call Gengetsu_Q_FireCharged(k)
 call Gengetsu_Q_EndCast(t)
 elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>48.then
+call Gengetsu_Q_FireCharged(k)
 call Gengetsu_Q_EndCast(t)
 else
 call SaveInteger(Gengetsu_Core_Combat,k,6,tick)
@@ -328086,18 +328132,6 @@ set u=null
 set t=null
 endfunction
 function Gengetsu_Q_OnDamaged takes nothing returns nothing
-local unit u=GetTriggerUnit()
-local unit src=GetEventDamageSource()
-local timer t=null
-if u!=null and src!=null and u!=src and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
-set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
-if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
-call Gengetsu_Q_EndCast(t)
-endif
-endif
-set t=null
-set src=null
-set u=null
 endfunction
 function Gengetsu_Q_OnDeath takes nothing returns nothing
 local unit u=GetTriggerUnit()
@@ -328317,6 +328351,7 @@ set k=GetHandleId(t)
 set u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
 if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==p and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)==t and not IsUnitPaused(u)and not (TSE_On and (IsUnitInGroup(u,TSE_G)or IsUnitInGroup(u,TSE_RG)))then
 if IsUnitStunned(u)or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>48.then
+call Gengetsu_Q_FireCharged(k)
 call Gengetsu_Q_EndCast(t)
 elseif stop then
 call Gengetsu_Q_EndCast(t)
@@ -328392,8 +328427,9 @@ set attacked=null
 set damaged=null
 set death=null
 endfunction
-function Gengetsu_W_Hit takes unit u,real x,real y,real damage returns nothing
+function Gengetsu_W_Hit takes unit u,integer k,real x,real y,real damage returns nothing
 local group g=CreateGroup()
+local group hit=LoadGroupHandle(Gengetsu_W_Data,k,16)
 local unit ggx_v
 call GroupEnumUnitsInRange(g,x,y,Gengetsu_W_HitRadius,null)
 loop
@@ -328401,7 +328437,12 @@ set ggx_v=FirstOfGroup(g)
 exitwhen ggx_v==null
 call GroupRemoveUnit(g,ggx_v)
 if Gengetsu_Core_Alive(ggx_v)and IsUnitEnemy(ggx_v,GetOwningPlayer(u))and not IsUnitType(ggx_v,UNIT_TYPE_STRUCTURE)and not IsUnitInvulnerable(ggx_v)then
+if hit==null or not IsUnitInGroup(ggx_v,hit)then
+if hit!=null then
+call GroupAddUnit(hit,ggx_v)
+endif
 call Bof_Dmg(u,ggx_v,damage)
+endif
 if Gengetsu_Core_Alive(ggx_v)and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
 call Gengetsu_Core_Control((ggx_v),2,R2I(Gengetsu_Core_SlowDuration*20.+.5))
 endif
@@ -328409,6 +328450,7 @@ endif
 endloop
 call DestroyGroup(g)
 set g=null
+set hit=null
 set ggx_v=null
 endfunction
 function Gengetsu_W_ClearEffect takes integer k,integer b returns nothing
@@ -328457,10 +328499,10 @@ set e=null
 endfunction
 function Gengetsu_W_Rise takes integer k,integer b,integer age returns nothing
 local effect e=LoadEffectHandle(Gengetsu_W_Data,k,b)
-local real t=RMinBJ(1.,I2R(age)/26.)
+local real t=RMinBJ(1.,I2R(age)/14.)
 local real low=LoadReal(Gengetsu_W_Data,k,8)+32.
 local real z=low+(LoadReal(Gengetsu_W_Data,k,b+3)-low)*t*t*(3.-2.*t)
-if age==24 and GetSpecialEffectCurrentAnimationId(e)!=0 then
+if age==12 and GetSpecialEffectCurrentAnimationId(e)!=0 then
 call SetSpecialEffectAnimationByIndex(e,0)
 endif
 call SetSpecialEffectPositionWithZ(e,LoadReal(Gengetsu_W_Data,k,b+1),LoadReal(Gengetsu_W_Data,k,b+2),z)
@@ -328484,7 +328526,7 @@ call SetSpecialEffectPositionWithZ(e,x,y,ground)
 call SetSpecialEffectAnimationByIndex(e,2)
 call SetSpecialEffectAnimationOffsetPercent(e,0.)
 call Gengetsu_Core_PlaySound(Gengetsu_Core_ImpactSound,x,y,32,5)
-call Gengetsu_W_Hit(LoadUnitHandle(Gengetsu_W_Data,k,1),x,y,LoadReal(Gengetsu_W_Data,k,9))
+call Gengetsu_W_Hit(LoadUnitHandle(Gengetsu_W_Data,k,1),k,x,y,LoadReal(Gengetsu_W_Data,k,9))
 else
 call SetSpecialEffectPositionWithZ(e,x,y,z)
 endif
@@ -328554,8 +328596,9 @@ local integer b
 local integer age
 local integer landed
 local integer anim=Gengetsu_W_FormAnim
-local real phase=I2R(tick)*Gengetsu_W_Interval/3.433
+local real phase=I2R(tick)*Gengetsu_W_Interval*2./3.433
 local boolean cancel=false
+local group hit=null
 call SaveInteger(Gengetsu_W_Data,k,2,tick)
 if LoadBoolean(Gengetsu_W_Data,k,15)and (not udg_B or not DU2)then
 set cancel=true
@@ -328569,11 +328612,11 @@ call Gengetsu_W_FreeHero(u,k)
 else
 if tick>=Gengetsu_W_SwitchTick then
 set anim=Gengetsu_W_LaunchAnim
-set phase=I2R(tick-Gengetsu_W_SwitchTick)*Gengetsu_W_Interval/1.4
+set phase=I2R(tick-Gengetsu_W_SwitchTick)*Gengetsu_W_Interval*2./1.4
 endif
 if tick==Gengetsu_W_SwitchTick or GetUnitCurrentAnimationId(u)!=anim then
 call SetUnitAnimationByIndex(u,anim)
-call SetUnitTimeScale(u,1.)
+call SetUnitTimeScale(u,2.)
 if GetUnitCurrentAnimationId(u)==anim then
 call SetUnitAnimationOffsetPercent(u,phase)
 endif
@@ -328611,10 +328654,16 @@ if cancel or tick==Gengetsu_W_LaunchTick then
 call Gengetsu_W_ClearEffect(k,11)
 endif
 if cancel or LoadInteger(Gengetsu_W_Data,k,10)==Gengetsu_W_BubbleCount then
+set hit=LoadGroupHandle(Gengetsu_W_Data,k,16)
+if hit!=null then
+call DestroyGroup(hit)
+set hit=null
+endif
 call PauseTimer(clock)
 call FlushChildHashtable(Gengetsu_W_Data,k)
 call TSE_DestroyTimer(clock)
 endif
+set hit=null
 set clock=null
 set u=null
 endfunction
@@ -328652,12 +328701,13 @@ call SaveReal(Gengetsu_W_Data,k,7,angle+GetRandomReal(0.,6.2831853))
 call SaveReal(Gengetsu_W_Data,k,8,GetTerrainHeightAt(x,y)+GetUnitFlyHeight(u))
 call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLevel*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_WId)))*I2R(GetHeroInt(u,true)))
 call SaveBoolean(Gengetsu_W_Data,k,15,udg_B and DU2)
+call SaveGroupHandle(Gengetsu_W_Data,k,16,CreateGroup())
 call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
 call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_WId)
 call MapPauseUnit(u,true)
 call SetUnitFacingInstant(u,angle*bj_RADTODEG)
-call SetUnitTimeScale(u,1.)
+call SetUnitTimeScale(u,2.)
 call SetUnitAnimationByIndex(u,Gengetsu_W_FormAnim)
 call Gengetsu_Core_Protect(u,k)
 call Gengetsu_W_StartLoop(k,x,y)
@@ -329114,9 +329164,7 @@ call RemoveSavedBoolean(Gengetsu_Core_Mist,id,53)
 call Gengetsu_E_DropVeil(u)
 if LoadBoolean(Gengetsu_Core_Mist,id,55)then
 call RemoveSavedBoolean(Gengetsu_Core_Mist,id,55)
-if GetUnitSprite(u)!=null then
-call SetSpriteAlpha(GetUnitSprite(u),255)
-endif
+call SetUnitVertexColor(u,255,255,255,255)
 if Gengetsu_Core_Alive(u)and LoadInteger(Gengetsu_Core_Mist,id,51)>0 then
 call Gengetsu_E_ApplyVeil(u)
 endif
@@ -329192,7 +329240,7 @@ local effect e=LoadEffectHandle(Gengetsu_Core_Mist,k,0)
 local real q=RMinBJ(1.,LoadReal(Gengetsu_Core_Mist,k,1)+LoadReal(Gengetsu_Core_Mist,k,2))
 local real x=LoadReal(Gengetsu_Core_Mist,k,3)+q*LoadReal(Gengetsu_Core_Mist,k,5)
 local real y=LoadReal(Gengetsu_Core_Mist,k,4)+q*LoadReal(Gengetsu_Core_Mist,k,6)
-call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false)+85.)
+call SetSpecialEffectPositionWithZ(e,x,y,GetTerrainHeightAt(x,y)+85.)
 if q>=1.or not HaveSavedHandle(Gengetsu_Core_Mist,LoadInteger(Gengetsu_Core_Mist,k,7),10)then
 call Gengetsu_Core_Fade(e,2,.43)
 call Gengetsu_Core_CloseMistTimer(t)
@@ -329677,7 +329725,7 @@ local effect e
 set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(x,GetRectMaxX(bj_mapInitialPlayableArea)))
 set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(y,GetRectMaxY(bj_mapInitialPlayableArea)))
 set e=AddSpecialEffect(Gengetsu_E_MistField,x,y)
-call SetSpecialEffectPositionWithZ(e,x,y,GetAxisZEx(x,y,0,true,false))
+call SetSpecialEffectPositionWithZ(e,x,y,GetTerrainHeightAt(x,y))
 call SetSpecialEffectFacing(e,facing)
 call SetSpecialEffectAlpha(e,Gengetsu_E_MistAlpha)
 call SetSpecialEffectAnimationByIndex(e,0)
@@ -329740,7 +329788,10 @@ local timer old=LoadTimerHandle(Gengetsu_Core_Mist,GetHandleId(u),50)
 local integer i=0
 local real a
 local effect shell
-local boolean preparing=IsUnitPaused(u)
+local boolean preparing=LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),59)==k
+if preparing then
+call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),59)
+endif
 if GetUnitTypeId(u)!=0 then
 call MapPauseUnit(u,false)
 endif
@@ -329758,7 +329809,7 @@ call SaveReal(Gengetsu_Core_Mist,k,8,GetUnitMaxLife(u)*(Gengetsu_E_MirageBase+Ge
 call Gengetsu_Core_Visual(Gengetsu_E_Smoke,0,((x)*1.0),((y)*1.0),0.,3.2,.60,0)
 call Gengetsu_E_Audio(Gengetsu_Core_Roar,x,y,127,5,Gengetsu_E_RoarDuration)
 set shell=AddSpecialEffect(Gengetsu_E_Clam,x,y)
-call SetSpecialEffectPositionWithZ(shell,x,y,GetAxisZEx(x,y,0,true,false))
+call SetSpecialEffectPositionWithZ(shell,x,y,GetTerrainHeightAt(x,y))
 call SetSpecialEffectFacing(shell,GetUnitFacing(u))
 call SetSpecialEffectAnimationByIndex(shell,0)
 call QueueSpecialEffectAnimationByIndex(shell,1)
@@ -329788,12 +329839,18 @@ set t=null
 endfunction
 function Gengetsu_E_Second takes nothing returns nothing
 local timer t=GetExpiredTimer()
-local unit u=LoadUnitHandle(Gengetsu_Core_Mist,GetHandleId(t),0)
-if Gengetsu_Core_Alive(u)and IsUnitPaused(u)and not IsUnitStunned(u)then
+local integer k=GetHandleId(t)
+local unit u=LoadUnitHandle(Gengetsu_Core_Mist,k,0)
+if Gengetsu_Core_Alive(u)and LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),59)==k and not IsUnitStunned(u)then
+call SetUnitTimeScale(u,2.)
 call SetUnitAnimationByIndex(u,25)
 call TSE_TimerStart(t,Gengetsu_E_SummonTime,false,function Gengetsu_E_Start)
 else
+if LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),59)==k then
+call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),59)
+endif
 if GetUnitTypeId(u)!=0 then
+call SetUnitTimeScale(u,1.)
 call MapPauseUnit(u,false)
 endif
 call Gengetsu_Core_CloseMistTimer(t)
@@ -329813,6 +329870,7 @@ if spell==Gengetsu_Core_EId then
 set t=CreateTimer()
 set k=GetHandleId(t)
 call SaveUnitHandle(Gengetsu_Core_Mist,k,0,u)
+call SaveInteger(Gengetsu_Core_Mist,GetHandleId(u),59,k)
 call SaveReal(Gengetsu_Core_Mist,k,1,GetSpellTargetX())
 call SaveReal(Gengetsu_Core_Mist,k,2,GetSpellTargetY())
 call UnitAttackCancel(u)
@@ -329820,7 +329878,7 @@ call IssueImmediateOrder(u,"stop")
 call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_EId)
 call MapPauseUnit(u,true)
 call SetUnitFacingInstant(u,Atan2(LoadReal(Gengetsu_Core_Mist,k,2)-y,LoadReal(Gengetsu_Core_Mist,k,1)-x)*bj_RADTODEG)
-call SetUnitTimeScale(u,1.)
+call SetUnitTimeScale(u,2.)
 call SetUnitAnimationByIndex(u,11)
 call Gengetsu_Core_CheckPose(u,11,.667)
 call Gengetsu_E_Signs(x,y)
@@ -330090,10 +330148,10 @@ set ggx_d=RMinBJ(Gengetsu_R_PullStep,ggx_d-35.)
 call Gengetsu_R_Slide(ggx_v,GetUnitX(ggx_v)+ggx_d*Cos(a),GetUnitY(ggx_v)+ggx_d*Sin(a))
 endif
 if tick>0 and ModuloInteger(tick,Gengetsu_R_DamageInterval)==0 then
-call Bof_Dmg(u,ggx_v,power*Gengetsu_R_PulseFactor)
+call Bof_Dmg(u,ggx_v,LoadReal(Gengetsu_Core_Water,k,17))
 endif
-if(tick==0 or tick==Gengetsu_R_DurationTicks)and Gengetsu_Core_Alive(ggx_v)then
-call Bof_Dmg(u,ggx_v,power*Gengetsu_R_ImpactFactor)
+if tick==0 and Gengetsu_Core_Alive(ggx_v)then
+call Bof_Dmg(u,ggx_v,power)
 endif
 endif
 endloop
@@ -330220,7 +330278,7 @@ call TSE_TimerStart(t,Gengetsu_R_Interval,true,function Gengetsu_R_Vortex)
 set e=null
 endfunction
 function Gengetsu_R_Advance takes integer k,integer ggx_n returns nothing
-local real p=I2R(ggx_n*20-1033)/967.
+local real p=RMinBJ(1.,I2R(ggx_n*38-1033)/967.)
 local real angle=LoadReal(Gengetsu_Core_Water,k,5)
 local real distance=LoadReal(Gengetsu_Core_Water,k,6)
 local real size=LoadReal(Gengetsu_Core_Water,k,18)
@@ -330294,7 +330352,7 @@ endif
 endif
 set ggx_n=ggx_n+1
 call SaveInteger(Gengetsu_Core_Water,k,25,ggx_n)
-if ggx_n==10 then
+if ggx_n==6 then
 if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or Bof_RevEnd(u)then
 call Gengetsu_Core_HideEffect(LoadEffectHandle(Gengetsu_Core_Water,k,8))
 call Gengetsu_R_Dry(k)
@@ -330311,10 +330369,10 @@ endif
 endif
 endif
 if not cancelled then
-if ggx_n*20>=2000 then
+if ggx_n*38>=2000 then
 call Gengetsu_R_Impact(t)
-elseif ggx_n*20>1033 then
-if(ggx_n-1)*20<=1033 then
+elseif ggx_n*38>1033 then
+if(ggx_n-1)*38<=1033 then
 call Gengetsu_R_Dry(k)
 if dum==null and u!=null then
 set dum=CreateUnit(GetOwningPlayer(u),'e200',LoadReal(Gengetsu_Core_Water,k,1),LoadReal(Gengetsu_Core_Water,k,2),LoadReal(Gengetsu_Core_Water,k,5)*bj_RADTODEG)
@@ -330371,14 +330429,14 @@ call Gengetsu_R_Dry(k)
 call Gengetsu_Core_CloseWaterTimer(t)
 elseif phase==0 then
 call SaveInteger(Gengetsu_Core_Water,k,16,1)
-call TSE_TimerStart(t,.10,false,function Gengetsu_R_Charge)
+call TSE_TimerStart(t,.05,false,function Gengetsu_R_Charge)
 elseif phase==1 then
-call Gengetsu_R_Sequence(e,1,1.)
+call Gengetsu_R_Sequence(e,1,1.9)
 call SaveInteger(Gengetsu_Core_Water,k,16,2)
-call TSE_TimerStart(t,.10,false,function Gengetsu_R_Charge)
+call TSE_TimerStart(t,.05,false,function Gengetsu_R_Charge)
 else
 call SaveInteger(Gengetsu_Core_Water,k,25,0)
-call Gengetsu_R_Sequence(e,2,1.)
+call Gengetsu_R_Sequence(e,2,1.9)
 call TSE_TimerStart(t,.02,true,function Gengetsu_R_Flight)
 endif
 set e=null
@@ -330414,11 +330472,11 @@ call SaveInteger(Gengetsu_Core_Water,k,16,0)
 call SaveReal(Gengetsu_Core_Water,k,18,size)
 call Gengetsu_R_WaterSound(x,y)
 call SaveEffectHandle(Gengetsu_Core_Water,k,63,Gengetsu_Core_Effect(Gengetsu_R_Foam,x,y,Gengetsu_R_FoamScale*size,0,.56))
-set e=Gengetsu_Core_Effect(Gengetsu_R_Dragon,x,y,size,0,.567/.50)
+set e=Gengetsu_Core_Effect(Gengetsu_R_Dragon,x,y,size,0,.567/.28)
 call Gengetsu_Core_Position(e,x,y,0.)
 call SetSpecialEffectFacing(e,a*bj_RADTODEG)
 call SaveEffectHandle(Gengetsu_Core_Water,k,8,e)
-call TSE_TimerStart(t,.40,false,function Gengetsu_R_Charge)
+call TSE_TimerStart(t,.22,false,function Gengetsu_R_Charge)
 set e=null
 set t=null
 endfunction
@@ -330528,7 +330586,8 @@ call SaveReal(Gengetsu_Core_Water,k,3,tx)
 call SaveReal(Gengetsu_Core_Water,k,4,ty)
 call SaveReal(Gengetsu_Core_Water,k,5,a)
 call SaveReal(Gengetsu_Core_Water,k,6,Gengetsu_Core_Distance(x,y,tx,ty))
-call SaveReal(Gengetsu_Core_Water,k,7,(Gengetsu_R_InitialFactor+Gengetsu_R_LevelFactor*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_RId)))*I2R(GetHeroInt(u,true)))
+call SaveReal(Gengetsu_Core_Water,k,7,(1.5+0.5*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_RId)))*I2R(GetHeroInt(u,true)))
+call SaveReal(Gengetsu_Core_Water,k,17,(3.5+0.5*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_RId)))*I2R(GetHeroInt(u,true))/12.)
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 call SetUnitTimeScale(u,1.)
 call Gengetsu_Core_Protect(u,k)
@@ -331056,7 +331115,7 @@ call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
 else
 call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
 endif
-elseif GetUnitTypeId(u)==Gengetsu_Core_Hero and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
+elseif GetUnitTypeId(u)==Gengetsu_Core_Hero and GetHeroLevel(u)>=Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
 if Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),GetUnitX(ggx_v),GetUnitY(ggx_v))<=Gengetsu_D_MeleeRange then
 call SetUnitWeaponTypeByIndex(u,0,ConvertWeaponType(1))
 call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
@@ -331079,10 +331138,10 @@ set u=null
 endfunction
 function Gengetsu_D_Damage takes nothing returns nothing
 local unit u=GetTriggerUnit()
-if GetUnitTypeId(GetEventDamageSource())==Gengetsu_Core_Hero and GetUnitAbilityLevel(GetEventDamageSource(),Gengetsu_Core_DId)>0 and GetEventIsAttack()and not GetEventIsRanged()and GetEventDamage()>0.then
+if GetUnitTypeId(GetEventDamageSource())==Gengetsu_Core_Hero and GetHeroLevel(GetEventDamageSource())>=Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(GetEventDamageSource(),Gengetsu_Core_DId)>0 and GetEventIsAttack()and Gengetsu_Core_Distance(GetUnitX(GetEventDamageSource()),GetUnitY(GetEventDamageSource()),GetUnitX(u),GetUnitY(u))<=Gengetsu_D_MeleeRange and GetEventDamage()>0.then
 call SetEventDamage(GetEventDamage()*Gengetsu_D_MeleeFactor)
 endif
-if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 and GetEventDamage()>0.then
+if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetHeroLevel(u)>=Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 and GetEventDamage()>0.then
 if HaveSavedHandle(Gengetsu_Core_Water,GetHandleId(u),60)then
 call SetEventDamage(0.)
 else
@@ -331112,7 +331171,6 @@ endif
 set t=null
 endfunction
 function Gengetsu_D_LastWords takes unit u returns nothing
-call Gengetsu_Core_PlaySound(Gengetsu_D_DeathVoice,GetUnitX(u),GetUnitY(u),127,0)
 if GetHeroLevel(u)>=Gengetsu_D_OilLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
 call Gengetsu_D_Oil(u)
 endif
@@ -331162,8 +331220,6 @@ local unit u
 local group g=CreateGroup()
 call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_SPELL_EFFECT,function Gengetsu_D_Cast)
 call Gengetsu_Core_Listen(EVENT_PLAYER_HERO_LEVEL,function Gengetsu_D_Level)
-call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH,function Gengetsu_D_Drop)
-call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_ATTACKED,function Gengetsu_D_Attack)
 call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DAMAGED,function Gengetsu_D_Damage)
 call Gengetsu_Core_Listen(EVENT_PLAYER_UNIT_DEATH,function Gengetsu_D_Death)
 call GroupEnumUnitsInRect(g,bj_mapInitialPlayableArea,null)
@@ -331820,19 +331876,19 @@ function Gengetsu_UnlockSyncUnit takes unit u returns nothing
 if u==null or GetUnitTypeId(u)!=Gengetsu_Core_Hero then
 return
 endif
-if GetHeroLevel(u)<Gengetsu_D_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_DId)>0 then
-call SafeRemoveUnitAbility(u,Gengetsu_Core_DId)
+if GetUnitAbilityLevel(u,Gengetsu_Core_DId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_DId)
 endif
-if GetHeroLevel(u)<Gengetsu_F_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_FId)>0 then
-call SafeRemoveUnitAbility(u,Gengetsu_Core_FId)
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_DId)
+if GetUnitAbilityLevel(u,Gengetsu_Core_FId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_FId)
 endif
-if GetHeroLevel(u)<Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
-call SafeRemoveUnitAbility(u,Gengetsu_Core_GId)
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_FId)
+if GetUnitAbilityLevel(u,Gengetsu_Core_GId)==0 then
+call UnitAddAbility(u,Gengetsu_Core_GId)
 endif
-call Gengetsu_D_Unlock(u)
-call Gengetsu_F_Learn(u)
-call Gengetsu_G_Unlock(u)
-if GetHeroLevel(u)>=Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
+call UnitMakeAbilityPermanent(u,true,Gengetsu_Core_GId)
+if GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
 if GetUnitAbilityLevel(u,Gengetsu_Core_GId)!=IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId))) then
 call SetUnitAbilityLevel(u,Gengetsu_Core_GId,IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId))))
 endif
@@ -350663,25 +350719,25 @@ call LANG_A('GeQ1',0,1,"Mizudeppo no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00Q|r
 call LANG_A('GeQ1',0,2,"Mizudeppo no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',0,3,"Mizudeppo no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',0,4,"Mizudeppo no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('GeQ1',1,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +0.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,1,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +1*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +1.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +2*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.:"+" +2.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.5*|r|c0077FFFFINT"+"|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,1,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1*|r|c0077FFFFINT|r"+"|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1.5*|r|c0077FFFFINT"+"|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +2*|r|c0077FFFFINT|r"+"|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +2.5*|r|c0077FFFFINT"+"|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeQ1',2,0,"Mizudeppo no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• Enemy damage interrupts the charge; if chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 s"+"ec.: +0.511.522.5*|r|c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1000|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.511.522.5*|r|"+"c0077FFFFINT|r|cFF00A5FF, +500 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeW1',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,1,"Mizufusen no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,2,"Mizufusen no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,3,"Mizufusen no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,4,"Mizufusen no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('GeW1',1,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,1,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.7*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,2,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,3,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1.3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,4,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 1.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,1,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,2,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,3,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,4,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeW1',2,0,"Mizufusen no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('GeW1',3,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging and slowing enemies.|cFF00A5FF|nDamage per bubble: 0.40.711.31.6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',3,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 23456*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeE1',0,0,"Kuchiyose: Ohamaguri, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('GeE1',0,1,"Kuchiyose: Ohamaguri, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('GeE1',0,2,"Kuchiyose: Ohamaguri, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -350699,13 +350755,13 @@ call LANG_A('GeR1',0,1,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 2|r] (|cff
 call LANG_A('GeR1',0,2,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,3,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,4,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('GeR1',1,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.2*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.3*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|"+"nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,1,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.4*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.35*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec."+"|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,2,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.6*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.4*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|"+"nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.8*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.45*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec."+"|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 2*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.5*|r|c0077FFFFINT|r|cFF00A5FF every 0.25 sec.|nR"+"ange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4*|r|c0077FFFFINT|r|cFF00A5FF (total: 6*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,1,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 7*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,2,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5*|r|c0077FFFFINT|r|cFF00A5FF (total: 8*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 9*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 6*|r|c0077FFFFINT|r|cFF00A5FF (total: 10*|r|c0077FF"+"FFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeR1',2,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial and final damage: 1.21.41.61.82*|r|c0077FFFFINT|r|cFF00A5FF each|nPeriodic damage: 0.30.350.40.450.5*|r|c0077FFFFINT|r|cF"+"F00A5FF every 0.25 sec.|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 22.533.54*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 44.555.56*|r|c0077FFFFINT|r|cFF00A5FF (tota"+"l: 678910*|r|c0077FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeT1',1,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
 call LANG_A('GeT1',2,0,"Joki Boy, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('GeT1',3,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
