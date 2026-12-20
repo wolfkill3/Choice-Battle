@@ -45620,7 +45620,7 @@ endif
 endfunction
 
 // Табло Фландре: заряды клонов T и время до следующего (+1 раз в 20 c)
-// Дантес: заряды Q (2 с 25 уровня) и E (2 всегда; с 25 уровня каждый восстанавливается отдельно)
+// Дантес: заряды Q (2 с 25 уровня) и E (2 всегда, перезарядка после обоих зарядов)
 function DantesChargeMax takes unit dcU,integer dcAid returns integer
 if dcU==null or GetUnitAbilityLevel(dcU,dcAid)<=0 then
 return 0
@@ -45701,7 +45701,7 @@ local integer dcAid=LoadInteger(HH,dcId,1)
 local integer dcSpent=0
 if dcU!=null then
 set dcSpent=LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))-1
-if dcAid=='CS01' and GetHeroLevel(dcU)<25 then
+if dcAid=='CS01' then
 set dcSpent=0
 endif
 if dcSpent<0 then
@@ -45737,7 +45737,7 @@ set dcSpent=LoadInteger(HH,GetHandleId(dcU),DantesChargeKey(dcAid))
 if dcSpent<=0 or HaveSavedHandle(HH,GetHandleId(dcU),DantesChargeTimerKey(dcAid)) then
 return
 endif
-if dcAid=='CS01' and GetHeroLevel(dcU)<25 and dcSpent<2 then
+if dcAid=='CS01' and dcSpent<2 then
 return
 endif
 set dcTimer=CreateTimer()
@@ -45868,7 +45868,7 @@ endif
 set str=str+"|c0040C8FFE|r: "+I2S(DantesChargesLeft(u,'CS01'))+"/"+I2S(DantesChargeMax(u,'CS01'))
 set nx=DantesChargeRechargeRemaining(u,'CS01')
 if nx>0. then
-set str=str+" (+1 in "+I2S(R2I(nx+0.99))+" s)"
+set str=str+" (+2 in "+I2S(R2I(nx+0.99))+" s)"
 endif
 endif
 if str!="" then
@@ -346853,13 +346853,13 @@ call LANG_A('CS01',0,1,"Afterglow, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,2,"Afterglow, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,3,"Afterglow, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('CS01',0,4,"Afterglow, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('CS01',1,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26 sec"+".")
-call LANG_A('CS01',1,1,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 24 s"+"ec.")
-call LANG_A('CS01',1,2,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 22 sec"+".")
-call LANG_A('CS01',1,3,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20 s"+"ec.")
-call LANG_A('CS01',1,4,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 18 sec"+".")
+call LANG_A('CS01',1,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26 sec.")
+call LANG_A('CS01',1,1,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 24 sec.")
+call LANG_A('CS01',1,2,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 22 sec.")
+call LANG_A('CS01',1,3,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 3.5*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 20 sec.")
+call LANG_A('CS01',1,4,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 18 sec.")
 call LANG_A('CS01',2,0,"Afterglow, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('CS01',3,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero); from level 25, each charge recharges separately. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2/2.5/3/3.5/4*|r|c003CFF3CAGI|r|cFF00A5FF|nCool"+"down: 26/24/22/20/18 seconds")
+call LANG_A('CS01',3,0,"Dantes covers a distance of 1100. in the specified direction. Has two charges (right orbs above the hero), after which it recharges. If Dantes has F active and does not deal damage, the buff does not subside.|n|n|cFF00A5FFDamage: 2/2.5/3/3.5/4*|r|c003CFF3CAGI|r|cFF00A5FF|nCooldown: 26/24/22/20/18 se"+"conds")
 call LANG_A('CS02',1,0,"Active: Gain shield and resistance penetration on your next ability, and increase it by +15% damage.|nPassive: 1% MP regeneration per second, 15% chance to deal 200% damage with an auto attack.|n|cFF00A5FFDuration: 15 sec.|nCooldown: 15 sec.")
 call LANG_A('CS05',0,0,"Enfer Château d'If: Tiger, Burn Brightly, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('CS05',2,0,"Enfer Château d'If: Tiger, Burn Brightly, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
