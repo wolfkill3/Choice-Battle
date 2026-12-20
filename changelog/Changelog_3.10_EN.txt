@@ -1,0 +1,61 @@
+@here
+3.10
+- Added new heroes: Frieren, Gengetsu Hozuki, and Sakuya Izayoi.
+- Foreign Time Stop adaptation: time manipulators entering another hero's Time Stop now receive a brief slow (−25% MS/AS for 1 sec.).
+- Improved channeled abilities: cleaner handling during Time Stop, crowd control, and item usage.
+- Fixed leftover projectiles and waves remaining after abilities finish.
+
+**Heroes**
+**Archetype / Black Goku / Dante**
+- Added Time Stop resistance (Time Resistant).
+
+**Edmond Dantès**
+Q
+- From level 25, has 2 charges (left orbs above the hero), each recharging in 15 sec.
+E
+- Added dash charge indicators (right orbs above the hero and UI panel).
+
+**Frieren**
+- New hero (INT, thanks to Beluga) — an elven mage with a vast magical arsenal.
+Q / W / E / R
+- Zoltraak (scales up to 5 beams), Defensive Magic (barrier), Destructive Lightning: Judradjim, and Hellfire Summoning: Vollzanbel. In Mana Release mode (T), all four spells are empowered and transform.
+T / D / F / G
+- T mode toggle between Mana Release and Black Hole Magic (with detonation); Dispelling Magic / Flower Field (D), Teleport (F), and Stone Magic summoning a Stone Golem (G).
+
+**Gengetsu Hozuki**
+- New hero (INT, thanks to Koptyai) — the 2nd Mizukage, master of water techniques, mist, and illusions.
+Q / W / R / G
+- Mizudeppo no Jutsu (water shot), Mizufusen no Jutsu (water balloons), Suiton: Suiryumaki no Jutsu (water vortex), and Mizudeppo Rendan / Oil Blade Strike (G).
+E / T / D / F
+- Kuchiyose: Ohamaguri (giant clam mirage mimicking his spells), Joki Boy (steam clone with Daibakuha explosion), Suika no Jutsu (liquefaction defense, D), and Ninpo: Kirigakure no Jutsu (mist, F).
+
+**Gogeta**
+G
+- Added new ability Rising Vortex: a 1-sec. counter-stance that counters a nearby enemy (350 range), dealing 2/3/4/5/6×STR + 50 damage, knocking them back, and stunning for 1 sec. Cooldown 13 sec. (+7 sec. on successful counter; 0.5 sec. Doom on miss).
+
+**Inori Yuzuriha**
+T
+- Reworked Bios: radius 2500 -> 2250; allies immediately gain +10 AllStat, then each stat grows by 1% of its value every 2 sec. (instead of flat +5/sec. up to 200). After interruption, Inori retains the bonus for 6 sec.
+
+**Sakuya Izayoi**
+- New hero (AGI) — maid of the Scarlet Devil Mansion who manipulates knives, time, and space.
+D
+- Private Square: toggleable 800 AoE field that slows enemies and enemy projectiles by 50% while draining Time. Passives: Fragile Time (reduced max HP, protective buffs expire faster), picking up ground knives deals damage, restores Time, and resets E cooldown, and Graze (near-miss enemy projectiles) grants Time and movement speed.
+Q / W / E
+- Knife Throw (1250 range, drops knives on the ground and restores Time on hit), Knife Scatter / Misdirection (scatters knives and launches all ground knives in 1200 AoE toward the target), and Spatial Blink (900 range teleport to an ally, enemy, or knife).
+R / T / F / G
+- Private Square (R): Time resource (max 12 sec.) and 4-sec. delayed clone, swapping grants invulnerability, heal, and a 5-knife fan; Sakuya's World (T) stops time in a 1500 radius and unlocks Killing Doll (T2); Time Paradox (F, lv 16+) toggles clone echo mode and provides a lethal-damage save; Inscribe Red Soul (G) dashes and unleashes a knife-empowered slash storm that destroys enemy projectiles.
+
+**Vegito**
+Q
+- Big Bang Beam damage reduced by 1×STR at all levels (1/2/3/4/5×STR + 50).
+E
+- Spirit Sword moved from R to E; damage adjusted to 3/4/5/6/7×STR.
+R
+- Added new ability Spirit Excalibur: slams a giant Ki blade in an 1800 line (300 AoE), dealing 4/5/6/7/8×STR damage and stunning for 2 sec. Cooldown 25 sec.
+D
+- Saiyan Barrier moved from E to D (1 level, 6 sec. duration, 30 sec. cooldown): completely blocks a single hit, triggering before Boros Armor and Void Sphere.
+
+**Items**
+**Mare Storm Ring**
+- Lightning proc now triggers only from abilities, not basic attacks.

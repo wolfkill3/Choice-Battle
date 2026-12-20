@@ -2848,7 +2848,7 @@ constant integer Gengetsu_Core_StunBuff=0x43424332
 constant real Gengetsu_Core_SlowDuration=1.5
 constant integer Gengetsu_Core_UnwantedSpell=17
 constant string Gengetsu_Core_Sync="GQ16"
-constant string Gengetsu_Core_Splash="1bing_91.mdx"
+constant string Gengetsu_Core_Splash="Kisame\\1bing_91.mdx"
 constant string Gengetsu_Core_Pool="war3mapImported\\File00003531.mdx"
 constant string Gengetsu_Core_MistModel="(Koptyai)_Gen_Mist.mdx"
 constant string Gengetsu_Core_Bullet="(Koptyai)_Gen_WaterBullet.mdx"
@@ -4182,7 +4182,7 @@ return
 endif
 // Таймстоп не прерывает канал и не тратит его длительность: тик идёт на обычном таймере,
 // но пока кастер заморожен TSE, время канала стоит. Контроль и таргет-пауза при этом всё равно прерывают.
-set scrFrozen=TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG))
+set scrFrozen=(TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG))) or LoadInteger(HH,GetHandleId(u),StringHash("HitFz"))>0 or LoadInteger(HH,GetHandleId(u),StringHash("HitSoft"))>0 or LoadInteger(HH,GetHandleId(u),StringHash("HitTPauseCount"))>0
 if not scrFrozen then
 if left>0 then
 set left=left-0.05
@@ -4298,6 +4298,25 @@ endif
 set scrT=null
 set u=null
 endfunction
+function ScrChanStopLaterAct takes nothing returns nothing
+local timer st=GetExpiredTimer()
+local integer sid=GetHandleId(st)
+local unit su=LoadUnitHandle(HH,sid,1)
+if su!=null and ScrChanActive(su) then
+call SaveBoolean(HH,GetHandleId(su),StringHash("ScrChanSuppressStop"),true)
+call IssueImmediateOrder(su,"stop")
+endif
+call FlushChildHashtable(HH,sid)
+call DestroyTimer(st)
+set su=null
+set st=null
+endfunction
+function ScrChanStopLater takes unit u returns nothing
+local timer st=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(st),1,u)
+call TimerStart(st,0.,false,function ScrChanStopLaterAct)
+set st=null
+endfunction
 function ScrChanOrder takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local integer oid=GetIssuedOrderId()
@@ -4309,7 +4328,7 @@ if oid>=852002 and oid<=852007 then
 set u=null
 return
 endif
-if TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG)) and oid==OrderId("stop") then
+if IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG) or LoadInteger(HH,GetHandleId(u),StringHash("HitFz"))>0 or LoadInteger(HH,GetHandleId(u),StringHash("HitSoft"))>0 or LoadInteger(HH,GetHandleId(u),StringHash("HitTPauseCount"))>0 then
 set u=null
 return
 endif
@@ -4329,11 +4348,25 @@ set t=null
 set u=null
 return
 endif
-// Gengetsu Q/G1: ПКМ — прицеливание/поворот, а не приказ движения. Глушим движковый smart/move стопом,
-// сам каст обрабатывает мышь через sync. Нажатие способности при этом канал прерывает как обычно.
-if (scrAid=='GeQ1' or scrAid=='GeG1') and (oid==OrderId("smart") or oid==OrderId("move")) then
-call SaveBoolean(HH,id,StringHash("ScrChanSuppressStop"),true)
-call IssueImmediateOrder(u,"stop")
+// Gengetsu Q/G1: ПКМ — выстрел/поворот, а не приказ движения. Синхронный stop внутри ISSUED_POINT_ORDER не отменяет smart в WC3,
+// поэтому гасим движение через 0-таймер ScrChanStopLater, а для Q сразу запускаем выстрел по координатам приказа.
+if scrAid=='GeQ1' and (oid==OrderId("smart") or oid==OrderId("move") or oid==OrderId("attack")) then
+call SaveUnitHandle(HH,0,StringHash("GeQClkU"),u)
+call SaveUnitHandle(HH,0,StringHash("GeQClkT"),GetOrderTargetUnit())
+if GetOrderTargetUnit()!=null then
+call SaveReal(HH,0,StringHash("GeQClkX"),GetUnitX(GetOrderTargetUnit()))
+call SaveReal(HH,0,StringHash("GeQClkY"),GetUnitY(GetOrderTargetUnit()))
+else
+call SaveReal(HH,0,StringHash("GeQClkX"),GetOrderPointX())
+call SaveReal(HH,0,StringHash("GeQClkY"),GetOrderPointY())
+endif
+call ExecuteFunc("Gengetsu_Q_OrderClick")
+set t=null
+set u=null
+return
+endif
+if scrAid=='GeG1' and (oid==OrderId("smart") or oid==OrderId("move") or oid==OrderId("attack")) then
+call ScrChanStopLater(u)
 set t=null
 set u=null
 return
@@ -66852,8 +66885,8 @@ call CBS_RngSet('FrWT',1000.,400.,0)
 call CBS_RngSet('FrE1',2000.,400.,0)
 call CBS_RngSet('FrR1',1250.,650.,0)
 call CBS_RngSet('FrTA',0.,750.,2)
-call CBS_RngSet('FrTB',2400.,450.,0)
-call CBS_RngSet('FrTD',0.,450.,0)
+call CBS_RngSet('FrTB',2400.,450.,1)
+call CBS_RngSet('FrTD',0.,450.,2)
 call CBS_RngSet('FrD1',1000.,400.,0)
 call CBS_RngSet('FrG1',1000.,0.,0)
 call CBS_RngSet('FrG2',1500.,550.,0)
@@ -66870,7 +66903,7 @@ call CBS_RngSet('GeQ1',1000.,75.,1)
 call CBS_RngSet('GeW1',1500.,500.,0)
 call CBS_RngSet('GeE1',1000.,1200.,0)
 call CBS_RngSet('GeR1',1500.,500.,0)
-call CBS_RngSet('GeG1',2000.,0.,1)
+call CBS_RngSet('GeG1',2000.,100.,1)
 call CBS_RngSet('GeD1',0.,400.,2)
 call CBS_RngSet('GeF1',0.,450.,2)
 call CBS_RngSet('GeT1',0.,800.,2)
@@ -304486,7 +304519,7 @@ function Frieren_Q2_Fire takes unit caster,unit target,integer mid,integer k,rea
 local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 local effect e
-local unit dum=CreateUnit(GetOwningPlayer(caster),'e000',x,y,Atan2(GetUnitY(target)-y,GetUnitX(target)-x)*bj_RADTODEG)
+local unit dum=CreateUnit(GetOwningPlayer(caster),'e200',x,y,Atan2(GetUnitY(target)-y,GetUnitX(target)-x)*bj_RADTODEG)
 call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(HH,id,48,dum)
 call WaveRegisterShared(dum,t)
@@ -307108,7 +307141,10 @@ local real k
 local boolean done=false
 call SaveReal(HH,id,2,time)
 if golem==null or GetUnitTypeId(golem)==0 or UnitIsAlive(golem)==false then
-// голем погиб: G2 больше нельзя нажать
+// голем погиб: рассыпается камнями и убирается (вместо падения трупом)
+if golem!=null and GetUnitTypeId(golem)!=0 then
+call Frieren_G_Crumble(golem)
+else
 if LoadUnitHandle(HH,id,3)!=null and LoadUnitHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrGolem"))==golem then
 call Frieren_G_Restore(LoadUnitHandle(HH,id,3))
 if HaveSavedHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrRideT")) then
@@ -307116,8 +307152,6 @@ call Frieren_G_Dismount(LoadUnitHandle(HH,id,3))
 endif
 call RemoveSavedHandle(HH,GetHandleId(LoadUnitHandle(HH,id,3)),StringHash("FrGolem"))
 endif
-if golem!=null then
-call FlushChildHashtable(HH,GetHandleId(golem))
 endif
 set done=true
 elseif (LoadBoolean(HH,id,4) and not udg_B) or time>=21.2 then
@@ -307781,7 +307815,7 @@ if GetUnitAbilityLevel(caster,'FrTB')>0 then
 call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'FrTB',false)
 call UnitAddAbility(caster,'FrTD')
 endif
-set dum=CreateUnit(GetOwningPlayer(caster),'e000',hx,hy,f*bj_RADTODEG)
+set dum=CreateUnit(GetOwningPlayer(caster),'e200',hx,hy,f*bj_RADTODEG)
 call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(HH,id,28,dum)
 call WaveRegisterShared(dum,t)
@@ -321458,6 +321492,7 @@ endfunction
 function Sak_KillEff takes effect skEff returns nothing
     if skEff!=null then
         call RemoveSavedBoolean(HH,GetHandleId(skEff),StringHash("TSEOwnFx"))
+        call SetSpecialEffectVisible(skEff,false)
         call SetSpecialEffectAlpha(skEff,0)
         call SetSpecialEffectScale(skEff,0.)
         call SetSpecialEffectZ(skEff,-1000.)
@@ -322500,14 +322535,21 @@ function Sak_CloneTick takes nothing returns nothing
     local real skCf=0.
     local integer skCa=0
     local effect skClone=null
-    if skU==null or GetUnitTypeId(skU)==0 then
+    if skU==null or GetUnitTypeId(skU)==0 or LoadTimerHandle(HH,GetHandleId(skU),StringHash("SakCloneTmr"))!=skT then
+        set skClone=LoadEffectHandle(HH,skTid,2)
+        if skClone!=null then
+            call Sak_KillEff(skClone)
+            set skClone=null
+        endif
         if skU!=null then
             set skUid=GetHandleId(skU)
-            set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-            if skClone!=null then
-                call Sak_KillEff(skClone)
-                set skClone=null
-                call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+            if LoadTimerHandle(HH,skUid,StringHash("SakCloneTmr"))==skT then
+                set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+                if skClone!=null then
+                    call Sak_KillEff(skClone)
+                    set skClone=null
+                    call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+                endif
             endif
         endif
         call FlushChildHashtable(HH,skTid)
@@ -322519,6 +322561,12 @@ function Sak_CloneTick takes nothing returns nothing
     endif
     set skUid=GetHandleId(skU)
     if not UnitIsAlive(skU) or not udg_B then
+        set skClone=LoadEffectHandle(HH,skTid,2)
+        if skClone!=null then
+            call Sak_KillEff(skClone)
+            set skClone=null
+            call RemoveSavedHandle(HH,skTid,2)
+        endif
         set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
         if skClone!=null then
             call Sak_KillEff(skClone)
@@ -322554,11 +322602,12 @@ function Sak_CloneTick takes nothing returns nothing
     call SaveReal(HH,skUid,StringHash("SakCloneX"),skCx)
     call SaveReal(HH,skUid,StringHash("SakCloneY"),skCy)
     call SaveReal(HH,skUid,StringHash("SakCloneF"),skCf)
-    set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+    set skClone=LoadEffectHandle(HH,skTid,2)
     if skClone==null then
         set skClone=AddSpecialEffect("Sakuya\\sakuya.mdx",skCx,skCy)
         call SetSpecialEffectScale(skClone,1.0)
         call SetSpecialEffectAlpha(skClone,110)
+        call SaveEffectHandle(HH,skTid,2,skClone)
         call SaveEffectHandle(HH,skUid,StringHash("SakCloneEff"),skClone)
         call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),-1)
     endif
@@ -323338,6 +323387,7 @@ function Sak_EnsureHero takes unit skU returns nothing
     set skT=CreateTimer()
     set skTid=GetHandleId(skT)
     call SaveUnitHandle(HH,skTid,1,skU)
+    call SaveTimerHandle(HH,skUid,StringHash("SakCloneTmr"),skT)
     call TimerStart(skT,0.02,true,function Sak_CloneTick)
     set skT=CreateTimer()
     set skTid=GetHandleId(skT)
@@ -325208,6 +325258,13 @@ call SetAbilityRemainingCooldown(a,0.)
 endif
 set a=null
 endfunction
+function Gengetsu_Core_StartCooldown takes unit u,integer id returns nothing
+local ability a=GetUnitAbility(u,id)
+if a!=null and GetUnitAbilityLevel(u,id)>0 then
+call StartAbilityCooldown(a,GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_COOLDOWN,GetUnitAbilityLevel(u,id)-1))
+endif
+set a=null
+endfunction
 function Gengetsu_Core_RejectPatrol takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local unit u=LoadUnitHandle(Gengetsu_Core_Water,GetHandleId(t),0)
@@ -325501,13 +325558,8 @@ call RemoveItem(b)
 endif
 else
 if b==null then
-set b=CreateItem(0x49673030,GetUnitX(u),GetUnitY(u))
-call BlzSetAbilityBooleanLevelField(GetUnitAbility(u,'GeM6'),ABILITY_BLF_CAN_GET_ITEMS,0,true)
-if not UnitAddItemToSlot(u,b,i)then
-call RemoveItem(b)
-set b=null
-endif
-call BlzSetAbilityBooleanLevelField(GetUnitAbility(u,'GeM6'),ABILITY_BLF_CAN_GET_ITEMS,0,false)
+call UnitAddItemToSlotById(u,0x49673030,i)
+set b=UnitItemInSlot(u,i)
 endif
 if b!=null then
 call SetItemDroppable(b,false)
@@ -326065,10 +326117,10 @@ set u=null
 set t=null
 endfunction
 function Gengetsu_CQ_OnDamaged takes nothing returns nothing
-local unit u=GetEventDamageTarget()
+local unit u=GetTriggerUnit()
 local unit src=GetEventDamageSource()
 local timer t=null
-if u!=null and src!=null and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
+if u!=null and src!=null and u!=src and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
 set t=LoadTimerHandle(Gengetsu_Clone_Combat,GetHandleId(u),100)
 if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
 call Gengetsu_CQ_EndCast(t)
@@ -327111,13 +327163,8 @@ local real z=GetUnitFlyHeight(u)+height*size
 local real along
 local real across
 local effect e
-local unit dum
 set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxX(bj_mapInitialPlayableArea),x))
 set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxY(bj_mapInitialPlayableArea),y))
-set dum=CreateUnit(GetOwningPlayer(u),'e000',x,y,a*bj_RADTODEG)
-call SetUnitVertexColor(dum,255,255,255,0)
-call SaveUnitHandle(Gengetsu_Core_Combat,k,12,dum)
-call WaveRegisterShared(dum,t)
 set e=AddSpecialEffect(Gengetsu_CG_Needle,x,y)
 call SetSpecialEffectAnimationByIndex(e,0)
 call SetSpecialEffectFacing(e,a*bj_RADTODEG)
@@ -327728,7 +327775,7 @@ local real x=GetUnitX(source)+forward*Cos(a)-side*Sin(a)
 local real y=GetUnitY(source)+forward*Sin(a)+side*Cos(a)
 local real range=RMaxBJ(0.,Gengetsu_Q_MinRange+Gengetsu_Q_RangeStep*I2R(paid)-forward)
 local effect e=LoadEffectHandle(Gengetsu_Core_Combat,castKey,28)
-local unit dum=CreateUnit(GetOwningPlayer(source),'e000',x,y,a*bj_RADTODEG)
+local unit dum=CreateUnit(GetOwningPlayer(source),'e200',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(Gengetsu_Core_Combat,k,42,dum)
 call WaveRegisterShared(dum,t)
@@ -327881,7 +327928,7 @@ elseif not ScrChanActive(u)then
 call Gengetsu_Q_EndCast(t)
 elseif IsUnitStunned(u)or Bof_RevEnd(u)then
 call Gengetsu_Q_EndCast(t)
-elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>8.then
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>48.then
 call Gengetsu_Q_EndCast(t)
 else
 call SaveInteger(Gengetsu_Core_Combat,k,6,tick)
@@ -327935,10 +327982,10 @@ set u=null
 set t=null
 endfunction
 function Gengetsu_Q_OnDamaged takes nothing returns nothing
-local unit u=GetEventDamageTarget()
+local unit u=GetTriggerUnit()
 local unit src=GetEventDamageSource()
 local timer t=null
-if u!=null and src!=null and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
+if u!=null and src!=null and u!=src and IsUnitEnemy(src,GetOwningPlayer(u))and GetEventDamage()>0.then
 set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
 if t!=null and GetUnitTypeId(src)!=Gengetsu_Core_Mirage and not(GetUnitTypeId(src)==Gengetsu_Core_Joki and GetEventIsAttack())then
 call Gengetsu_Q_EndCast(t)
@@ -327998,6 +328045,7 @@ call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
 call ScrChanStartEx(u,-1.,false,OrderId("channel"))
 call ScrChanMarkAid(u,Gengetsu_Core_QId)
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_QId)
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 call SetUnitTimeScale(u,1.)
 call Gengetsu_Q_StartAnim(u,Gengetsu_Q_QuickAnim)
@@ -328098,6 +328146,47 @@ set Gengetsu_Core_ReturnUnit=ggx_v
 set ggx_v=null
 return Gengetsu_Core_ReturnUnit
 endfunction
+function Gengetsu_Q_OrderClick takes nothing returns nothing
+local unit u=LoadUnitHandle(HH,0,StringHash("GeQClkU"))
+local unit ggx_v=LoadUnitHandle(HH,0,StringHash("GeQClkT"))
+local real x=LoadReal(HH,0,StringHash("GeQClkX"))
+local real y=LoadReal(HH,0,StringHash("GeQClkY"))
+local timer t=null
+local integer k=0
+if u!=null and Gengetsu_Core_Alive(u) and not IsUnitPaused(u) and not IsUnitStunned(u) and not (TSE_On and (IsUnitInGroup(u,TSE_G) or IsUnitInGroup(u,TSE_RG))) then
+set t=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
+if t!=null then
+set k=GetHandleId(t)
+if RectContainsCoords(bj_mapInitialPlayableArea,x,y) then
+if not LoadBoolean(Gengetsu_Core_Combat,k,11) and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+call SaveReal(Gengetsu_Core_Combat,k,4,Atan2(y-GetUnitY(u),x-GetUnitX(u)))
+call SetUnitFacingInstant(u,LoadReal(Gengetsu_Core_Combat,k,4)*bj_RADTODEG)
+endif
+if LoadBoolean(Gengetsu_Core_Combat,k,22) or LoadInteger(Gengetsu_Core_Combat,k,6)<Gengetsu_Q_StrongAfter then
+call SaveReal(Gengetsu_Core_Combat,k,24,x)
+call SaveReal(Gengetsu_Core_Combat,k,25,y)
+call SaveUnitHandle(Gengetsu_Core_Combat,k,26,ggx_v)
+if not LoadBoolean(Gengetsu_Core_Combat,k,22) then
+call Gengetsu_Q_BeginQuickRelease(k,u)
+endif
+call ScrChanStopLater(u)
+else
+if not LoadBoolean(Gengetsu_Core_Combat,k,11) then
+call SaveBoolean(Gengetsu_Core_Combat,k,33,true)
+call Gengetsu_Q_ReleaseStrongAnim(u)
+call Gengetsu_Q_FireCharged(k)
+call Gengetsu_Q_EndCast(t)
+else
+call Gengetsu_Q_EndCast(t)
+endif
+endif
+endif
+endif
+endif
+set t=null
+set ggx_v=null
+set u=null
+endfunction
 function Gengetsu_Q_MouseSync takes nothing returns nothing
 local player p=GetTriggerSyncPlayer()
 local string data=GetTriggerSyncData()
@@ -328113,7 +328202,7 @@ if t!=null then
 set k=GetHandleId(t)
 set u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
 if Gengetsu_Core_Alive(u)and GetOwningPlayer(u)==p and LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)==t and not IsUnitPaused(u)and not (TSE_On and (IsUnitInGroup(u,TSE_G)or IsUnitInGroup(u,TSE_RG)))then
-if IsUnitStunned(u)or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>8.then
+if IsUnitStunned(u)or Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,18),LoadReal(Gengetsu_Core_Combat,k,19))>48.then
 call Gengetsu_Q_EndCast(t)
 elseif stop then
 call Gengetsu_Q_EndCast(t)
@@ -328451,6 +328540,7 @@ call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLev
 call SaveBoolean(Gengetsu_W_Data,k,15,udg_B and DU2)
 call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_WId)
 call MapPauseUnit(u,true)
 call SetUnitFacingInstant(u,angle*bj_RADTODEG)
 call SetUnitTimeScale(u,1.)
@@ -328606,7 +328696,7 @@ local effect e
 local unit dum
 set x=RMaxBJ(GetRectMinX(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxX(bj_mapInitialPlayableArea),x))
 set y=RMaxBJ(GetRectMinY(bj_mapInitialPlayableArea),RMinBJ(GetRectMaxY(bj_mapInitialPlayableArea),y))
-set dum=CreateUnit(GetOwningPlayer(u),'e000',x,y,a*bj_RADTODEG)
+set dum=CreateUnit(GetOwningPlayer(u),'e200',x,y,a*bj_RADTODEG)
 call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(Gengetsu_Core_Combat,k,12,dum)
 call WaveRegisterShared(dum,t)
@@ -328711,7 +328801,7 @@ local integer shot=tick-Gengetsu_G_Ready-1
 local real a=LoadReal(Gengetsu_Core_Combat,k,5)
 if not Gengetsu_Core_Alive(u)or IsUnitStunned(u)or not ScrChanActive(u)or Bof_RevEnd(u)or LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),102)!=t or tick>=Gengetsu_G_BarrageEnd then
 call Gengetsu_G_End(t)
-elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,3),LoadReal(Gengetsu_Core_Combat,k,4))>8.then
+elseif Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),LoadReal(Gengetsu_Core_Combat,k,3),LoadReal(Gengetsu_Core_Combat,k,4))>48.then
 call Gengetsu_G_End(t)
 else
 call SaveInteger(Gengetsu_Core_Combat,k,6,tick)
@@ -328757,6 +328847,7 @@ call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
 call ScrChanStartEx(u,-1.,false,OrderId("acidbomb"))
 call ScrChanMarkAid(u,Gengetsu_Core_GId)
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_GId)
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 call Gengetsu_G_Pose(u,0)
 call Gengetsu_Core_PlaySound(Gengetsu_G_Voice,x,y,127,0)
@@ -329612,6 +329703,7 @@ call SaveReal(Gengetsu_Core_Mist,k,1,GetSpellTargetX())
 call SaveReal(Gengetsu_Core_Mist,k,2,GetSpellTargetY())
 call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_EId)
 call MapPauseUnit(u,true)
 call SetUnitFacingInstant(u,Atan2(LoadReal(Gengetsu_Core_Mist,k,2)-y,LoadReal(Gengetsu_Core_Mist,k,1)-x)*bj_RADTODEG)
 call SetUnitTimeScale(u,1.)
@@ -330111,7 +330203,7 @@ elseif ggx_n*20>1033 then
 if(ggx_n-1)*20<=1033 then
 call Gengetsu_R_Dry(k)
 if dum==null and u!=null then
-set dum=CreateUnit(GetOwningPlayer(u),'e000',LoadReal(Gengetsu_Core_Water,k,1),LoadReal(Gengetsu_Core_Water,k,2),LoadReal(Gengetsu_Core_Water,k,5)*bj_RADTODEG)
+set dum=CreateUnit(GetOwningPlayer(u),'e200',LoadReal(Gengetsu_Core_Water,k,1),LoadReal(Gengetsu_Core_Water,k,2),LoadReal(Gengetsu_Core_Water,k,5)*bj_RADTODEG)
 call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(Gengetsu_Core_Water,k,28,dum)
 call WaveRegisterShared(dum,t)
@@ -330342,6 +330434,7 @@ local unit u=GetTriggerUnit()
 if GetSpellAbilityId()==Gengetsu_Core_RId and GetUnitTypeId(u)==Gengetsu_Core_Hero and Gengetsu_Core_Alive(u)then
 if LoadTimerHandle(Gengetsu_Core_Water,GetHandleId(u),60)==null and not HaveSavedHandle(Gengetsu_Core_Combat,GetHandleId(u),100)then
 call Gengetsu_R_Start(u,GetSpellTargetX(),GetSpellTargetY())
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_RId)
 endif
 endif
 set u=null
@@ -330884,7 +330977,7 @@ set ggx_v=null
 set u=null
 endfunction
 function Gengetsu_D_Damage takes nothing returns nothing
-local unit u=GetEventDamageTarget()
+local unit u=GetTriggerUnit()
 if GetUnitTypeId(GetEventDamageSource())==Gengetsu_Core_Hero and GetUnitAbilityLevel(GetEventDamageSource(),Gengetsu_Core_DId)>0 and GetEventIsAttack()and not GetEventIsRanged()and GetEventDamage()>0.then
 call SetEventDamage(GetEventDamage()*Gengetsu_D_MeleeFactor)
 endif
@@ -331351,7 +331444,7 @@ set t=null
 endfunction
 function Gengetsu_T_Attack takes nothing returns nothing
 local unit boy=GetEventDamageSource()
-local unit ggx_v=GetEventDamageTarget()
+local unit ggx_v=GetTriggerUnit()
 local timer t
 local timer hit
 local boolean landed=GetEventDamage()>0.
@@ -331575,7 +331668,7 @@ set pulse=null
 set clock=null
 endfunction
 function Gengetsu_T_Lethal takes nothing returns nothing
-local unit u=GetEventDamageTarget()
+local unit u=GetTriggerUnit()
 local integer id=GetHandleId(u)
 local timer t
 if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetEventDamage()>0.then
@@ -331639,7 +331732,9 @@ call Gengetsu_D_Unlock(u)
 call Gengetsu_F_Learn(u)
 call Gengetsu_G_Unlock(u)
 if GetHeroLevel(u)>=Gengetsu_G_UnlockLevel and GetUnitAbilityLevel(u,Gengetsu_Core_GId)>0 then
+if GetUnitAbilityLevel(u,Gengetsu_Core_GId)!=IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId))) then
 call SetUnitAbilityLevel(u,Gengetsu_Core_GId,IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId))))
+endif
 endif
 endfunction
 function Gengetsu_UnlockSyncEvent takes nothing returns nothing
