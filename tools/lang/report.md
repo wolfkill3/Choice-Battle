@@ -5,7 +5,7 @@ EN object texts: table/en
 ## Object texts
 {
  "ability": {
-  "entries": 13611,
+  "entries": 13601,
   "idsOnlyInEN": 0,
   "enWithCyrillic": 0
  },
@@ -28,7 +28,7 @@ EN object texts: table/en
   "entries": 15
  }
 }
-calls: 15431, chunks: 103
+calls: 15421, chunks: 103
 
 ## Code strings
 {"pairs":0,"converted":0,"literals":0,"timerTitles":0,"quests":0}
@@ -318,7 +318,7 @@ skipped: 0
 - 319218: call SetAbilityStringField(GetUnitAbility(caster,'GyE1'),ABILITY_SF_ICON_NORMAL,pth)
 - 323369: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG5.blp")
 - 323372: call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG.blp")
-- 331114: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
-- 331116: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
-- 331121: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
-- 331130: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
+- 331152: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
+- 331154: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
+- 331159: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,"")
+- 331168: call SetUnitWeaponStringField(u,UNIT_WEAPON_SF_ATTACK_PROJECTILE_ART,0,Gengetsu_Core_Bullet)
