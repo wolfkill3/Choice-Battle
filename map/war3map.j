@@ -10705,6 +10705,9 @@ function StatusIndicatorTipInit takes nothing returns nothing
     call SaveInteger(HH,SB_TIPTAB,StringHash("ReplaceableTextures\\CommandButtons\\BTNKamidzeTouma.blp"),'A16M')
     call SaveInteger(HH,SB_TIPITEM,StringHash("ReplaceableTextures\\CommandButtons\\BTNBorosArmorBroken.blp"),'I13R')
     call SaveInteger(HH,SB_TIPTAB,StringHash("war3mapImported\\BTNOmegaBlast.blp"),'A1A5')
+    call SaveInteger(HH,SB_TIPTAB,StringHash("ReplaceableTextures\\CommandButtons\\BTNFrDefensiveMagic.blp"),'FrW1')
+    call SaveInteger(HH,SB_TIPTAB,StringHash("ReplaceableTextures\\CommandButtons\\BTNFrAbsoluteBarrier.blp"),'FrWT')
+    call SaveInteger(HH,SB_TIPTAB,StringHash("ReplaceableTextures\\CommandButtons\\BTNFrManaRelease.blp"),'FrTA')
 endfunction
 // «Название, (|cffffcc00W|r)» -> «Название»: отрезаем хвост с клавишей/уровнем
 function StatusIndicatorTipClean takes string t returns string
@@ -10858,7 +10861,7 @@ function HeroHasShield takes unit hsu returns boolean
     if LoadReal(h,hsi,Shield_KarnaD)>0 or LoadBoolean(h,hsi,Shield_RengokuE) or LoadBoolean(h,hsi,Shield_YujiE) or LoadBoolean(h,hsi,SH_MeiT_Shield) or LoadBoolean(HH,hsi,SH_GaaraTshield) then
         return true
     endif
-    if LoadBoolean(HH,hsi,SH_MadaraSusR) or LoadBoolean(HH,hsi,SH_MadaraSusT) or LoadBoolean(HH,hsi,SH_MadaraSusT2) then
+    if LoadBoolean(HH,hsi,SH_MadaraSusR) or LoadBoolean(HH,hsi,SH_MadaraSusT) or LoadBoolean(HH,hsi,SH_MadaraSusT2) or LoadInteger(HH,hsi,StringHash("FrWF_tok"))!=0 then
         return true
     endif
     return false
@@ -16221,6 +16224,12 @@ function CreateModeIndicatorWithPauseForm_Periodic takes nothing returns nothing
         else
             set duration=I2R(LoadInteger(bof_HT,GetHandleId(escLifeTimer),1))*.25+TimerGetRemaining(escLifeTimer)
         endif
+    endif
+    if mode_name=="ReplaceableTextures\\CommandButtons\\BTNFrManaRelease.blp" and LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode"))==false then
+        set duration=0.
+    endif
+    if mode_name=="ReplaceableTextures\\CommandButtons\\BTNFrAbsoluteBarrier.blp" and LoadInteger(HH,GetHandleId(caster),StringHash("FrWF_tok"))==0 then
+        set duration=0.
     endif
     if position>0 then
         if LoadBoolean(HH,idp,position-1)==false then
@@ -70462,12 +70471,12 @@ local real cbX
 local real cbY
 local unit cbT
 local unit cbB=null
-local real cbPickRadius=80.
+local real cbPickRadius=55.
 local real cbR
 local boolean cbEnemyOnly=cbId=='A08W' or cbId=='A0CT' or cbId=='A0GP'
 local boolean cbValidTarget
 if cbId=='HmF1' or cbId=='HdF1' then
-    set cbPickRadius=140.
+    set cbPickRadius=90.
 endif
 set cbR=cbPickRadius*cbPickRadius
 // Select from synchronized world coordinates, with a wider tolerance for Recall.
@@ -70505,7 +70514,7 @@ local unit cbU
 local item cbI
 local unit cbT
 local unit cbB=null
-local real cbR=100.*100.
+local real cbR=60.*60.
 if cbP>9 or Hero[cbP]==null or cbS<0 or cbS>8 then
 return
 endif
@@ -70539,7 +70548,7 @@ endif
 endif
 if cbI!=null then
 if UnitUseItemPoint(cbU,cbI,cbX,cbY)==false then
-call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,100.,null)
+call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,60.,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
 exitwhen cbT==null
@@ -70664,7 +70673,7 @@ local integer cbO
 local integer cbLv
 local unit cbT=null
 local unit cbB=null
-local real cbR=100.*100.
+local real cbR=60.*60.
 local string cbOs
 if GetTriggerSyncPrefix()=="CBQI" then
 call CBS_QiSync()
@@ -70855,7 +70864,7 @@ set cbT=null
 return
 endif
 if IssuePointOrderById(cbU,cbO,cbX,cbY)==false then // CastAbilityGround / CastAbilityTarget убраны (12 окт): при спаме с задержкой синхронизации применяли выключенную стадию (Нанаи) в обход приказа — крит игры
-call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,100.,null)
+call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,60.,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
 exitwhen cbT==null
@@ -303956,7 +303965,7 @@ call SaveReal(HH,id,3,dur)
 call SaveBoolean(HH,id,4,udg_B)
 call SaveInteger(HH,id,9,kind)
 call SaveReal(HH,id,10,GetUnitFacing(target)*bj_DEGTORAD)
-call CreateModeIndicatorWithPauseFormAbility(target,"ReplaceableTextures\\CommandButtons\\BTNNeutralManaShield.blp",dur,'FrWS')
+call CreateModeIndicatorWithPauseFormAbility(target,"ReplaceableTextures\\CommandButtons\\BTNFrDefensiveMagic.blp",dur,'FrWS')
 call TSE_TimerStart(t,0.02,true,function Frieren_W_Tick)
 set t=null
 endfunction
@@ -304096,6 +304105,7 @@ call SetSpecialEffectHeight(e,GetUnitFlyHeight(target)+135)
 call SaveEffectHandle(HH,id,2,e)
 call SaveReal(HH,id,3,2+GetUnitAbilityLevel(caster,'FrWT'))
 call SaveBoolean(HH,id,4,udg_B)
+call CreateModeIndicatorWithPauseForm(target,"ReplaceableTextures\\CommandButtons\\BTNFrAbsoluteBarrier.blp",2+GetUnitAbilityLevel(caster,'FrWT'))
 call TSE_TimerStart(t,0.03,true,function Frieren_TWU_Tick)
 set e=null
 set t=null
@@ -308563,6 +308573,7 @@ call SaveReal(HH,id,2,0.)
 call PauseUnit(c,false)
 call SetUnitInvulnerable(c,false)
 call Frieren_T1_Burst(c,GetUnitX(c),GetUnitY(c))
+call CreateModeIndicatorWithPauseForm(c,"ReplaceableTextures\\CommandButtons\\BTNFrManaRelease.blp",25.)
 endif
 else
 if time>=.2 and not LoadBoolean(HH,id,22) then
