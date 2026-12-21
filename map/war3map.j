@@ -2233,6 +2233,7 @@ integer array lvl11
 integer array lvl12
 integer array lvl14
 integer array lvl15
+integer array lvl16
 integer array lvl17
 integer array lvl18
 integer array lvl20
@@ -48385,7 +48386,7 @@ call TriggerAddCondition(gg_trg_UltimateItems,Condition(function Trig_UltimateIt
 call TriggerAddAction(gg_trg_UltimateItems,function Trig_UltimateItems_Actions)
 endfunction
 function Trig_Killer_Conditions takes nothing returns boolean
-return GetUnitTypeId(GetTriggerUnit())!='hAFm' and IsUnitType(GetTriggerUnit(),UNIT_TYPE_HERO)and GetUnitAbilityLevel(GetTriggerUnit(),'A14Y')==0 and  GetUnitTypeId(GetTriggerUnit())!='HSaC'   and GetUnitTypeId(GetTriggerUnit())!='HASC' and GetUnitTypeId(GetTriggerUnit())!='HAST'  and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='Ho13' and GetUnitTypeId(GetTriggerUnit())!='H34X' and GetUnitTypeId(GetTriggerUnit())!='H14F' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H035' and GetUnitTypeId(GetTriggerUnit())!='H007' and GetUnitTypeId(GetTriggerUnit())!='H00Q' and OwnerOf(GetTriggerUnit())!=PlayerV(14)
+return GetUnitTypeId(GetTriggerUnit())!='hAFm' and GetUnitTypeId(GetTriggerUnit())!='HFrG' and IsUnitType(GetTriggerUnit(),UNIT_TYPE_HERO)and GetUnitAbilityLevel(GetTriggerUnit(),'A14Y')==0 and  GetUnitTypeId(GetTriggerUnit())!='HSaC'   and GetUnitTypeId(GetTriggerUnit())!='HASC' and GetUnitTypeId(GetTriggerUnit())!='HAST'  and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='Ho13' and GetUnitTypeId(GetTriggerUnit())!='H34X' and GetUnitTypeId(GetTriggerUnit())!='H14F' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H035' and GetUnitTypeId(GetTriggerUnit())!='H007' and GetUnitTypeId(GetTriggerUnit())!='H00Q' and OwnerOf(GetTriggerUnit())!=PlayerV(14)
 endfunction
 function KillerSound takes integer id,integer id2 returns nothing
 local integer i=0
@@ -49591,6 +49592,10 @@ endif
 if GetHeroLevel(u)>=15 and lvl15[pid]!=1 then
 call CreateUnit(OwnerOf(u),'h446',RX,RY,0)
 set lvl15[pid]=1
+endif
+if GetHeroLevel(u)>=16 and lvl16[pid]!=1 then
+call CreateUnit(OwnerOf(u),'h646',RX,RY,0)
+set lvl16[pid]=1
 endif
 if GetHeroLevel(u)>=17 and lvl17[pid]!=1 then
 call CreateUnit(OwnerOf(u),'h104',RX,RY,0)
@@ -53805,6 +53810,7 @@ call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(Ge
 call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))*.5+.02)
 endif
 if GetUnitTypeId(krsel)=='HFri' and GetUnitAbilityLevel(krsel,'FrQ1')>0 and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
+if AbilityVariationCommandVisible(krsel,Frieren_Q_CurrentForm(krsel)) then
 call ShowFrame(GetFrameByName("AbilityVarBarIcon",8),true)
 set krs=Frieren_Q_NextIcon(krsel)
 call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,0,true)
@@ -53814,6 +53820,10 @@ call SetFrameText(GetFrameByName("AbilityVarBarTooltipText",8),Lng("Ctrl+Q: см
 call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),LoadBoolean(HH,GetHandleId(GetFrameByName("AbilityVarBarIcon",8)),BUTTONHOVER))
 call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))+.03)
 call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))*.5+.02)
+else
+call ShowFrame(GetFrameByName("AbilityVarBarIcon",8),false)
+call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),false)
+endif
 endif
 if GetUnitTypeId(krsel)=='H01L' and GetUnitAbilityLevel(krsel,'A0CX')>0 and IsUnitAbilityVisible(krsel,'A0CX') and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
 call ShowFrame(GetFrameByName("AbilityVarBarIcon",11),true)
@@ -60337,6 +60347,10 @@ function Trig_LVL2_Actions takes nothing returns nothing
             call RemoveUnit(E)
             //call BJDebugMsg("20")
         endif
+        if LvlS<16 and GetUnitTypeId(E)=='h646' then
+            set lvl16[PId(OwnerOf(E))]=0
+            call RemoveUnit(E)
+        endif
         if LvlS<25 and GetUnitTypeId(E)=='h546' then
             set lvl25[PId(OwnerOf(E))]=0
             call RemoveUnit(E)
@@ -66213,6 +66227,12 @@ if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==
         return cbId
     endif
 endif
+if GetUnitTypeId(Hero[cbP])=='HFri' and ((cbBound<0 and cbCode==81) or cbBound==8) and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1t"))==0 then
+set cbId=Frieren_Q_CurrentForm(Hero[cbP])
+if GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
+return cbId
+endif
+endif
 if GetUnitTypeId(Hero[cbP])=='HHit' and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("HitFst"))>0 then
 if (cbBound<0 and cbCode==70) or cbBound==5 then
 return 'HtFc'
@@ -70587,6 +70607,20 @@ set cbA=null
 endif
 return cbTt==1 or cbTt==3
 endfunction
+// чисто таргетная (только по юниту): автоподхват юнита у курсора работает только для них
+function CBS_QcUnitOnly takes unit cbU,integer cbId returns boolean
+local integer cbTt=1
+local ability cbA
+if CBS_QcNcl(cbU,cbId)!="" then
+set cbTt=GetAbilityBaseIntegerLevelFieldById(cbId,ABILITY_ILF_TARGET_TYPE,CBS_QcLv(cbU,cbId))
+set cbA=GetUnitAbility(cbU,cbId)
+if cbA!=null and HaveSavedInteger(HH,StringHash("QcTT"),GetHandleId(cbA)) then
+set cbTt=LoadInteger(HH,StringHash("QcTT"),GetHandleId(cbA))
+endif
+set cbA=null
+endif
+return cbTt==1
+endfunction
 // другие стадии на той же кнопке (та же позиция на панели; Q / E Нанаи — стадии выключаются SetPlayerAbilityAvailable):
 // приказ выключенной игра отклоняет — срабатывает видимая. cbT — юнит у курсора (сначала по нему). Общий код
 function CBS_QcStages takes integer cbP,integer cbId,real cbX,real cbY,unit cbT returns boolean
@@ -70608,7 +70642,7 @@ if cbO!=0 and CBS_QcNcl(cbU,cbS)!="" and not CBS_QcUnitOk(cbU,cbS) and GetAbilit
 set cbU=null
 return true
 endif
-if cbO!=0 and ((cbT!=null and CBS_QcUnitOk(cbU,cbS) and IssueTargetOrderById(cbU,cbO,cbT)) or IssuePointOrderById(cbU,cbO,cbX,cbY)) then
+if cbO!=0 and ((cbT!=null and CBS_QcUnitOnly(cbU,cbS) and IssueTargetOrderById(cbU,cbO,cbT)) or IssuePointOrderById(cbU,cbO,cbX,cbY)) then
 set cbU=null
 return true
 endif
@@ -70802,9 +70836,9 @@ set cbA=null
 return
 endif
 endif
-// курсор на юните — сначала приказ по нему (как клик по юниту), иначе как раньше
+// курсор на юните — автоподхват юнита только для чисто таргетных способностей (cbTt==1)
 set cbT=CBS_QcCursorUnit(cbD,cbU,0)
-if cbT!=null and CBS_Tok(cbD,3)!="1" and CBS_QcUnitOk(cbU,cbId) and IssueTargetOrderById(cbU,cbO,cbT) then
+if cbT!=null and CBS_Tok(cbD,3)!="1" and CBS_QcUnitOnly(cbU,cbId) and IssueTargetOrderById(cbU,cbO,cbT) then
 set cbU=null
 set cbA=null
 set cbT=null
@@ -71628,9 +71662,9 @@ if DraftOn and (not DraftDone or DraftGoT!=null) then
 return false
 endif
 if FFAMode==false then
-return OwnerOf(n)!=PlayerV(14)and GetUnitAbilityLevel(n,'A14Y')==0 and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='H03O' and GetUnitTypeId(n)!='H007' and GetUnitTypeId(n)!='Ho13' and GetUnitTypeId(n)!='H34X' and GetUnitTypeId(n)!='H14F' and GetUnitTypeId(n)!='H035' and IsUnitType(n,UNIT_TYPE_HERO)==true and udg_B==true and(GroupIsDeath(udg_CG[1])and GroupIsDeath(udg_CG[2])) or (GroupIsDeath(udg_CG[1])and GroupIsDeath(udg_CG[3])) or (GroupIsDeath(udg_CG[2])and GroupIsDeath(udg_CG[3]))
+return OwnerOf(n)!=PlayerV(14)and GetUnitAbilityLevel(n,'A14Y')==0 and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='H03O' and GetUnitTypeId(n)!='H007' and GetUnitTypeId(n)!='Ho13' and GetUnitTypeId(n)!='H34X' and GetUnitTypeId(n)!='H14F' and GetUnitTypeId(n)!='H035' and GetUnitTypeId(n)!='HFrG' and IsUnitType(n,UNIT_TYPE_HERO)==true and udg_B==true and(GroupIsDeath(udg_CG[1])and GroupIsDeath(udg_CG[2])) or (GroupIsDeath(udg_CG[1])and GroupIsDeath(udg_CG[3])) or (GroupIsDeath(udg_CG[2])and GroupIsDeath(udg_CG[3]))
 else
-return OwnerOf(n)!=PlayerV(14)and GetUnitAbilityLevel(n,'A14Y')==0 and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='H03O' and GetUnitTypeId(n)!='H007' and GetUnitTypeId(n)!='Ho13' and GetUnitTypeId(n)!='H34X' and GetUnitTypeId(n)!='H14F' and GetUnitTypeId(n)!='H035' and IsUnitType(n,UNIT_TYPE_HERO)==true and udg_B==true and GroupAlive(udg_CG[4])<=1
+return OwnerOf(n)!=PlayerV(14)and GetUnitAbilityLevel(n,'A14Y')==0 and GetUnitTypeId(GetTriggerUnit())!='H03W' and GetUnitTypeId(GetTriggerUnit())!='H03X' and GetUnitTypeId(GetTriggerUnit())!='H03V' and GetUnitTypeId(GetTriggerUnit())!='H03U' and GetUnitTypeId(GetTriggerUnit())!='H03T' and GetUnitTypeId(GetTriggerUnit())!='H03Y' and GetUnitTypeId(GetTriggerUnit())!='H03O' and GetUnitTypeId(n)!='H007' and GetUnitTypeId(n)!='Ho13' and GetUnitTypeId(n)!='H34X' and GetUnitTypeId(n)!='H14F' and GetUnitTypeId(n)!='H035' and GetUnitTypeId(n)!='HFrG' and IsUnitType(n,UNIT_TYPE_HERO)==true and udg_B==true and GroupAlive(udg_CG[4])<=1
 endif
 endfunction
 function ClearGroupBelfegorMark takes unit newCaster returns nothing
@@ -243359,7 +243393,7 @@ endfunction
 
 
 function Trig_MadokaDDeath_Actions takes nothing returns nothing
-    if IsUnitType(GetDyingUnit(), UNIT_TYPE_HERO) and IsUnitIllusion(GetDyingUnit())==false and GetKillingUnit()!=null then
+    if IsUnitType(GetDyingUnit(), UNIT_TYPE_HERO) and IsUnitIllusion(GetDyingUnit())==false and GetUnitTypeId(GetDyingUnit())!='HFrG' and GetKillingUnit()!=null then
         set bjLCG=CreateGroup()
                 call GroupEnumUnitsInRect(bjLCG, bj_mapInitialPlayableArea, Base)
                 loop
@@ -304195,6 +304229,7 @@ function Frieren_SetTMode takes unit u,boolean on returns nothing
 local player p=GetOwningPlayer(u)
 local integer from='FrWT'
 local integer to='FrW1'
+local integer curQ=0
 local ability a
 local real cd=0
 // повторный вызов того же режима ничего не делает, иначе он затёр бы перезарядку пустой
@@ -304204,6 +304239,33 @@ return
 endif
 call SaveBoolean(HH,GetHandleId(u),StringHash("FrTmode"),on)
 call Frieren_SyncLevels(u)
+// При активации T автоматически ставится Q4 (FrK1), если не активны вариации Q1 x2/x3/x4/x5 (FrQ1t==0)
+if on and LoadInteger(HH,GetHandleId(u),StringHash("FrQ1t"))==0 and GetUnitAbilityLevel(u,'FrQ1')>0 then
+if GetUnitAbilityLevel(u,'FrK1')==0 then
+call UnitAddAbility(u,'FrK1')
+call UnitMakeAbilityPermanent(u,true,'FrK1')
+call SetUnitAbilityLevel(u,'FrK1',GetUnitAbilityLevel(u,'FrQ1'))
+endif
+set curQ=Frieren_Q_CurrentForm(u)
+if curQ!='FrK1' then
+set a=GetUnitAbility(u,curQ)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(p,curQ,false)
+call SetPlayerAbilityAvailable(p,'FrK1',true)
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ_form"),'FrK1')
+call SetUnitAbilityLevel(u,'FrK1',GetUnitAbilityLevel(u,'FrQ1'))
+set a=GetUnitAbility(u,'FrK1')
+if a!=null then
+if cd>0 then
+call StartAbilityCooldown(a,cd)
+endif
+call SetAbilityRemainingCooldown(a,cd)
+endif
+set cd=0
+endif
+endif
 // Q4 есть только в T: по окончании T выбранная Q4 меняется на Q1, перезарядка переносится
 if on==false and LoadInteger(HH,GetHandleId(u),StringHash("FrQ_form"))=='FrK1' then
 set a=GetUnitAbility(u,'FrK1')
@@ -305704,7 +305766,7 @@ if SR(GetUnitX(u),GetUnitY(u),x,y)>40 then
 call SaveReal(HH,id,4,Angle2(GetUnitX(u),GetUnitY(u),x,y))
 endif
 call Frieren_Q4_Stop(u)
-else
+elseif o!=OrderId("shockwave") and LoadReal(HH,id,5)>=0.25 then
 // любая другая способность или предмет по цели/точке прерывает луч
 call SaveBoolean(HH,id,8,true)
 endif
@@ -307326,28 +307388,46 @@ set t=null
 endfunction
 
 // source lines 325371-325393
-function Frieren_G_Select takes nothing returns nothing
-local unit golem=GetTriggerUnit()
-local unit fr
-local real now
-if GetUnitTypeId(golem)!='HFrG' or GetOwningPlayer(golem)!=GetTriggerPlayer() then
-set golem=null
-return
+// Двойной ЛКМ по голему (через EVENT_PLAYER_MOUSE_DOWN + SendSyncData, чтобы работало и по уже выделенному голему без десинка)
+function Frieren_G_Mouse takes nothing returns nothing
+local player p=GetTriggerPlayer()
+local unit fr=Hero[PId(p)]
+local unit golem=null
+if p==GetLocalPlayer() and GetTriggerPlayerMouseButton()==MOUSE_BUTTON_TYPE_LEFT and not ShOpened and not Sh_Typing() and not IsCursorInTargetMode() and fr!=null and GetUnitTypeId(fr)=='HFri' and UnitIsAlive(fr) then
+set golem=LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+if golem!=null and GetUnitTypeId(golem)=='HFrG' and UnitIsAlive(golem) and not LoadBoolean(HH,GetHandleId(golem),StringHash("FrGBusy")) and SR(GetMouseWorldX(),GetMouseWorldY(),GetUnitX(golem),GetUnitY(golem))<=240. then
+call SendSyncData("FRGL","1")
 endif
-set fr=LoadUnitHandle(HH,GetHandleId(golem),StringHash("FrGolemOwner"))
+endif
+set golem=null
+set fr=null
+set p=null
+endfunction
+
+function Frieren_G_MouseSync takes nothing returns nothing
+local player p=GetTriggerSyncPlayer()
+local unit fr=Hero[PId(p)]
+local unit golem=null
+local real now=0.
+if fr!=null and GetUnitTypeId(fr)=='HFri' and UnitIsAlive(fr) then
+set golem=LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
+if golem!=null and GetUnitTypeId(golem)=='HFrG' and UnitIsAlive(golem) and not LoadBoolean(HH,GetHandleId(golem),StringHash("FrGBusy")) then
 set now=Frieren_G_Now()
-if fr!=null and UnitIsAlive(fr) and LoadUnitHandle(HH,GetHandleId(fr),StringHash("FrGolem"))==golem and now-LoadReal(HH,GetHandleId(golem),StringHash("FrGSel"))<=.45 and not LoadBoolean(HH,GetHandleId(golem),StringHash("FrGBusy")) then
-call SaveReal(HH,GetHandleId(golem),StringHash("FrGSel"),-10.)
+if now-LoadReal(HH,GetHandleId(golem),StringHash("FrGLClk"))<=.55 then
+call SaveReal(HH,GetHandleId(golem),StringHash("FrGLClk"),-10.)
 if HaveSavedHandle(HH,GetHandleId(fr),StringHash("FrRideT")) then
 call Frieren_G_Dismount(fr)
 else
 call Frieren_G_Mount(fr,golem)
 endif
 else
-call SaveReal(HH,GetHandleId(golem),StringHash("FrGSel"),now)
+call SaveReal(HH,GetHandleId(golem),StringHash("FrGLClk"),now)
+endif
+endif
 endif
 set golem=null
 set fr=null
+set p=null
 endfunction
 
 // source lines 325394-325400
@@ -307440,10 +307520,18 @@ call SaveBoolean(HH,0,StringHash("FrGInit"),true)
 set t=CreateTrigger()
 loop
 exitwhen i==bj_MAX_PLAYER_SLOTS
-call TriggerRegisterPlayerUnitEvent(t,Player(i),EVENT_PLAYER_UNIT_SELECTED,null)
+call TriggerRegisterPlayerEvent(t,Player(i),EVENT_PLAYER_MOUSE_DOWN)
 set i=i+1
 endloop
-call TriggerAddAction(t,function Frieren_G_Select)
+call TriggerAddAction(t,function Frieren_G_Mouse)
+set t=CreateTrigger()
+set i=0
+loop
+exitwhen i==bj_MAX_PLAYER_SLOTS
+call TriggerRegisterPlayerSyncEvent(t,Player(i),"FRGL",false)
+set i=i+1
+endloop
+call TriggerAddAction(t,function Frieren_G_MouseSync)
 set t=CreateTrigger()
 set i=0
 loop
@@ -322869,12 +322957,10 @@ function Sak_EndTimeStop takes unit skU returns nothing
     call SaveReal(HH,skUid,StringHash("SakTsLeft"),0.)
     call SaveReal(HH,skUid,StringHash("SakTsNoRegenUntil"),TimerGetElapsed(ShnClock)+2.0)
     call SaveInteger(HH,skUid,StringHash("SakT2CastCnt"),0)
-    if IsUnitAbilityVisible(skU,'SkT2') then
-        call ShowUnitAbility(skU,'SkT2',false)
+    if GetUnitAbilityLevel(skU,'SkT2')>0 then
+        call SafeRemoveUnitAbility(skU,'SkT2')
     endif
-    if not IsUnitAbilityVisible(skU,'SkT1') then
-        call ShowUnitAbility(skU,'SkT1',true)
-    endif
+    call SetPlayerAbilityAvailable(OwnerOf(skU),'SkT1',true)
     call Sak_UpdateBoard(skU)
 endfunction
 
@@ -322986,12 +323072,10 @@ function Sak_EndWRecast takes unit skU returns nothing
     endif
     set skUid=GetHandleId(skU)
     call SaveReal(HH,skUid,StringHash("SakWRecastUntil"),0.)
-    if IsUnitAbilityVisible(skU,'SkW2') then
-        call ShowUnitAbility(skU,'SkW2',false)
+    if GetUnitAbilityLevel(skU,'SkW2')>0 then
+        call SafeRemoveUnitAbility(skU,'SkW2')
     endif
-    if GetUnitAbilityLevel(skU,'SkW1')>0 and not IsUnitAbilityVisible(skU,'SkW1') then
-        call ShowUnitAbility(skU,'SkW1',true)
-    endif
+    call SetPlayerAbilityAvailable(OwnerOf(skU),'SkW1',true)
 endfunction
 
 function Sak_SyncManaOne takes unit skU,integer skAb,boolean skFOn returns nothing
@@ -324924,15 +325008,11 @@ function SakuyaCast takes nothing returns nothing
         call SaveInteger(HH,skUid,StringHash("SakLastCast"),'SkW1')
         if GetUnitAbilityLevel(skU,'SkW2')==0 then
             call UnitAddAbility(skU,'SkW2')
+            call UnitMakeAbilityPermanent(skU,true,'SkW2')
         endif
         call SetUnitAbilityLevel(skU,'SkW2',skLv)
         call Sak_SyncManaOne(skU,'SkW2',LoadBoolean(HH,skUid,StringHash("SakParadox")))
-        if IsUnitAbilityVisible(skU,'SkW1') then
-            call ShowUnitAbility(skU,'SkW1',false)
-        endif
-        if not IsUnitAbilityVisible(skU,'SkW2') then
-            call ShowUnitAbility(skU,'SkW2',true)
-        endif
+        call SetPlayerAbilityAvailable(OwnerOf(skU),'SkW1',false)
         call Sak_ResetAbilCd(skU,'SkW2')
     elseif skAb=='SkW2' then
         set skTx=GetSpellTargetX()
@@ -325195,14 +325275,10 @@ function SakuyaCast takes nothing returns nothing
             call TSE_StartArea(skU,skDur,skX,skY,1500.)
             if GetUnitAbilityLevel(skU,'SkT2')==0 then
                 call UnitAddAbility(skU,'SkT2')
+                call UnitMakeAbilityPermanent(skU,true,'SkT2')
                 call Sak_SyncManaOne(skU,'SkT2',LoadBoolean(HH,skUid,StringHash("SakParadox")))
             endif
-            if IsUnitAbilityVisible(skU,'SkT1') then
-                call ShowUnitAbility(skU,'SkT1',false)
-            endif
-            if not IsUnitAbilityVisible(skU,'SkT2') then
-                call ShowUnitAbility(skU,'SkT2',true)
-            endif
+            call SetPlayerAbilityAvailable(OwnerOf(skU),'SkT1',false)
             call Sak_UpdateBoard(skU)
         endif
     elseif skAb=='SkT2' then
@@ -328637,7 +328713,7 @@ call Gengetsu_Q_EndCast(t)
 call IssueImmediateOrder(u,"stop")
 elseif RectContainsCoords(bj_mapInitialPlayableArea,x,y)then
 set ggx_v=Gengetsu_Q_ClickTarget(S2I(Gengetsu_Q_Token(data,3)),x,y)
-if not LoadBoolean(Gengetsu_Core_Combat,k,11)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
+if not LoadBoolean(Gengetsu_Core_Combat,k,11)and not LoadBoolean(Gengetsu_Core_Combat,k,22)and Gengetsu_Core_Distance(GetUnitX(u),GetUnitY(u),x,y)>.01 then
 call SaveReal(Gengetsu_Core_Combat,k,4,Atan2(y-GetUnitY(u),x-GetUnitX(u)))
 call SetUnitFacingInstant(u,LoadReal(Gengetsu_Core_Combat,k,4)*bj_RADTODEG)
 endif
@@ -352568,6 +352644,7 @@ call LANG_U('h146',0,"Level 5")
 call LANG_U('h246',0,"Level 20")
 call LANG_U('h346',0,"Level 10")
 call LANG_U('h446',0,"Level 15")
+call LANG_U('h646',0,"Level 16")
 call LANG_U('h546',0,"Level 25")
 call LANG_U('n008',0,"Box")
 call LANG_U('HSab',3,"Sabrac - The best assassin of his kind who always carries out orders. Is the crimson king, also called the \"sword of destruction\" or \"monster\".|n|nRole: Assassin, Durable, Swordsman|n|n")
@@ -352633,9 +352710,9 @@ call LANG_B('B00X',1,"Pouring Rain")
 call LANG_B('B00Y',0,"Thunder Shield")
 call LANG_B('B00Y',1,"Thunder Shield")
 call LANG_B('B00Z',0,"Clear Sky")
-call LANG_B('B00Z',1,"Clear Sky")
 endfunction
 function LANG_Data101 takes nothing returns nothing
+call LANG_B('B00Z',1,"Clear Sky")
 call LANG_B('B010',1,"This warrior is slow.")
 call LANG_B('B011',1,"This warrior is protected from damage.")
 call LANG_B('B014',1,"Strawberry yogurt.")
@@ -352785,9 +352862,9 @@ call LANG_B('BSGS',1,"This warrior is slowed down. AS/MS: -70%")
 call LANG_B('BKKQ',1,"This warrior is slowed and also takes 15% more damage. AS/MS: -20%")
 call LANG_B('BKKE',1,"This warrior is accelerated and also takes 25% less damage. AS/MS: +25%")
 call LANG_B('BKkR',1,"This warrior deals 30% less damage.")
-call LANG_B('BKk2',1,"This warrior takes 40% less damage and deals 20% more damage.")
 endfunction
 function LANG_Data102 takes nothing returns nothing
+call LANG_B('BKk2',1,"This warrior takes 40% less damage and deals 20% more damage.")
 call LANG_B('BW02',1,"In the body of this hero are fragments of Gin's Zanpakutō. Number of shards = the level of this buff.")
 call LANG_B('BW03',1,"Wendy has enhanced her abilities and stats.")
 call LANG_B('BWE0',1,"This warrior deals bonus damage and stuns.")
@@ -359089,11 +359166,9 @@ set ally=Hero[allySlot]
 if ally!=null and ally!=caster and UnitIsAlive(ally) and IsUnitAlly(ally,OwnerOf(caster)) and not Sh_InZone(ally) and Bof_InZone(zone,GetUnitX(ally),GetUnitY(ally),0.) then
 set allyRole=BOT_PositionRole(SG_Canonical(GetUnitTypeId(ally)))
 set allyScore=BOT_Distance(caster,ally)
-if enemy!=null or (allyRole!=1 and allyRole!=2) or allySlot<slot then
+if allyRole!=1 and allyRole!=2 then
 if role==2 and allyScore>1400. then
     set allyScore=99999.
-elseif allyRole==1 or allyRole==2 then
-    set allyScore=allyScore+400.
 endif
 if allyScore<nearest then
 set nearest=allyScore
