@@ -1454,6 +1454,8 @@ integer CBS_QcKey=-1
 integer CBS_QcWait=0
 // квиккаст предмета: слот + 1 (0 — нет)
 integer CBS_QcIt=0
+boolean CBS_QcLmbWas=false
+boolean CBS_QcLmbPend=false
 group CBS_QcG=null
 framehandle CBS_OfMini=null
 framehandle array CBS_MmIco
@@ -66212,13 +66214,13 @@ if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==
     endif
 endif
 if GetUnitTypeId(Hero[cbP])=='HHit' and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("HitFst"))>0 then
-if cbCode==70 then
+if (cbBound<0 and cbCode==70) or cbBound==5 then
 return 'HtFc'
-elseif cbCode==81 then
+elseif (cbBound<0 and cbCode==81) or cbBound==8 then
 return 'HtF2'
-elseif cbCode==87 then
+elseif (cbBound<0 and cbCode==87) or cbBound==9 then
 return 'HtF3'
-elseif cbCode==69 then
+elseif (cbBound<0 and cbCode==69) or cbBound==10 then
 return 'HtF4'
 endif
 endif
@@ -68984,6 +68986,10 @@ function CBS_QcTick takes boolean cbB returns nothing
 local integer cbK=0
 local integer cbE=-1
 local boolean cbP
+local boolean cbLmb=IsMouseKeyPressed(MOUSE_BUTTON_TYPE_LEFT)
+local real cbMy
+local integer cbHSlot
+local integer cbHEntry
 local integer cbPl=CBS_Me(PId(GetLocalPlayer()))
 loop
 exitwhen cbK>=CBS_KeyN
@@ -68997,8 +69003,70 @@ endloop
 if cbB or cbPl>9 or Hero[cbPl]==null or IsUnitSelected(Hero[cbPl],GetLocalPlayer())==false then
 set CBS_QcAb=0
 set CBS_QcIt=0
+set CBS_QcLmbPend=false
+set CBS_QcLmbWas=cbLmb
 return
 endif
+if not CBS_QC and not CBS_SC then
+if cbE>=0 then
+set CBS_QcAb=CBS_AbByKey(CBS_KeyCode[cbE])
+set CBS_QcIt=0
+if CBS_QcAb==0 and CBS_ItSlotByKey(cbE)>=0 and CBS_ItT[cbPl*9+CBS_ItSlotByKey(cbE)]!=0 then
+set CBS_QcIt=CBS_ItSlotByKey(cbE)+1
+set CBS_QcAb=-1
+endif
+set CBS_QcKey=cbE
+set CBS_QcWait=0
+set CBS_QcLmbPend=false
+elseif CBS_QcAb==0 and IsCursorInTargetMode() then
+set cbHSlot=CBS_RangeHoveredSlot()
+if cbHSlot>=0 then
+set cbHEntry=CBS_RangeEntry(cbPl,cbHSlot,0)
+if cbHEntry>=0 then
+set CBS_QcAb=CBS_Ab[cbHEntry]
+set CBS_QcIt=0
+set CBS_QcKey=-1
+set CBS_QcWait=0
+set CBS_QcLmbPend=false
+endif
+endif
+endif
+if CBS_QcAb==0 then
+set CBS_QcLmbPend=false
+set CBS_QcLmbWas=cbLmb
+return
+endif
+set CBS_QcWait=CBS_QcWait+1
+if not IsCursorInTargetMode() then
+if CBS_QcWait>5 or CBS_QcLmbPend then
+set CBS_QcAb=0
+set CBS_QcIt=0
+set CBS_QcLmbPend=false
+endif
+set CBS_QcLmbWas=cbLmb
+return
+endif
+if CBS_QcLmbPend then
+set CBS_QcLmbPend=false
+if CBS_QcIt==0 and CBS_QcKey>=0 and CBS_AbByKeyT(CBS_KeyCode[CBS_QcKey],true)!=0 then
+set CBS_QcAb=CBS_AbByKeyT(CBS_KeyCode[CBS_QcKey],true)
+endif
+call CBS_QcSend(CBS_QcAb)
+set CBS_QcAb=0
+set CBS_QcLmbWas=cbLmb
+return
+endif
+if cbLmb and not CBS_QcLmbWas then
+set cbMy=GetMouseScreenRelativeY()
+if (cbMy>=0.18 and cbMy<=0.96) or CBS_InFr(GetOriginFrame(ORIGIN_FRAME_PORTRAIT,0),GetMouseScreenRelativeX(),cbMy) then
+set CBS_QcLmbPend=true
+endif
+endif
+set CBS_QcLmbWas=cbLmb
+return
+endif
+set CBS_QcLmbPend=false
+set CBS_QcLmbWas=cbLmb
 if cbE>=0 and CBS_QcAb==0 then
 set CBS_QcAb=CBS_AbByKey(CBS_KeyCode[cbE])
 set CBS_QcIt=0
@@ -69280,9 +69348,7 @@ endif
 set cbS=cbS+1
 endloop
 endif
-if CBS_QC or CBS_SC then
 call CBS_QcTick(cbP)
-endif
 call CBS_RangeTick()
 set cbK=0
 loop
@@ -69609,7 +69675,7 @@ set CBS_RangeKeyCode=18
 set CBS_RangeKey=OSKEY_ALT
 set CBS_RangeKeyWait=false
 loop
-exitwhen cbI>29
+exitwhen cbI>32
 set CBS_Bind[cbI]=0
 set cbI=cbI+1
 endloop
@@ -285810,6 +285876,18 @@ call SaveStr(SG_DB,'HGai',0,"I01F I01M I01M I046 I06E I048 I05T I00D I13R I042 I
 call SaveStr(SG_DB,'HGai',1,"I01F I01M I01M I046 I13R I00D I06E I068 I042 I05T IPlA I04T I06R I03P I03A")
 call SaveInteger(SG_DB,'HGai',20,10)
 call SaveInteger(SG_DB,'HGai',21,3)
+call SaveStr(SG_DB,'HSak',0,"I01F I01M I01M I046 I012 I03F I02V I05T I1S4 IBBi I04L IPlA I06Q I03Q I04T")
+call SaveStr(SG_DB,'HSak',1,"I01F I01M I01M I046 I04V I012 I00Q I1S4 I05T I042 IPlA I04T I06Q I04L I03Q")
+call SaveInteger(SG_DB,'HSak',20,10)
+call SaveInteger(SG_DB,'HSak',21,3)
+call SaveStr(SG_DB,'HFri',0,"I01F I01M I01M I054 I040 I00W I037 I06Q I06W I00K I043 I04L I06R I018 I04T")
+call SaveStr(SG_DB,'HFri',1,"I01F I01M I01M I054 I04V I040 I018 I066 I06R I043 I00K I06Q I04T I03P I06W")
+call SaveInteger(SG_DB,'HFri',20,11)
+call SaveInteger(SG_DB,'HFri',21,3)
+call SaveStr(SG_DB,'HGen',0,"I01F I01M I01M I054 I040 I00K I037 I06Q I06W I00W I043 I04L I06R I018 I04T")
+call SaveStr(SG_DB,'HGen',1,"I01F I01M I01M I054 I04V I040 I066 I018 I06R I043 I00K I06Q I04T I03P I06W")
+call SaveInteger(SG_DB,'HGen',20,11)
+call SaveInteger(SG_DB,'HGen',21,3)
 call SaveInteger(SG_DB,-2,'H006','H006')
 call SaveInteger(SG_DB,-2,'H007','H006')
 call SaveInteger(SG_DB,-2,'H009','H10L')
@@ -286360,9 +286438,15 @@ call SaveStr(SG_DB,'HHit',22,"Hit")
 call SaveStr(SG_DB,'HHom',22,"Homura Akemi")
 call SaveStr(SG_DB,'HIor',22,"Iori Yagami")
 call SaveStr(SG_DB,'HGai',22,"Might Guy")
+call SaveStr(SG_DB,'HSak',22,"Sakuya Izayoi")
+call SaveStr(SG_DB,'HFri',22,"Frieren")
+call SaveStr(SG_DB,'HGen',22,"Gengetsu Hozuki")
 call SaveStr(SG_DB,'HGai',23,"Майто Гай")
 call SaveStr(SG_DB,'HHom',23,"Хомура Акэми Акеми")
 call SaveStr(SG_DB,'HIor',23,"Иори Ягами")
+call SaveStr(SG_DB,'HSak',23,"Сакуя Идзаёй")
+call SaveStr(SG_DB,'HFri',23,"Фрирен")
+call SaveStr(SG_DB,'HGen',23,"Гэнгэцу Хозуки Ходзуки")
 endfunction
 
 function SG_DataInit takes nothing returns nothing
@@ -288472,7 +288556,10 @@ set SG_Roster[141]='HHit'
 set SG_Roster[142]='HHom'
 set SG_Roster[143]='HIor'
 set SG_Roster[144]='HGai'
-set SG_RosterN=145
+set SG_Roster[145]='HSak'
+set SG_Roster[146]='HFri'
+set SG_Roster[147]='HGen'
+set SG_RosterN=148
 set SG_DragTrg=CreateTrigger()
 set SG_DropTrg=CreateTrigger()
 call TriggerAddAction(SG_DragTrg,function SG_DragStart)
@@ -305399,8 +305486,8 @@ if dist<420 and LoadBoolean(HH,id,26)==false then
 call SaveBoolean(HH,id,26,true)
 call SetUnitAnimationByIndex(caster,1)
 endif
-call SetUnitX(caster,PolX(x,RMinBJ(105,dist-170),a))
-call SetUnitY(caster,PolY(y,RMinBJ(105,dist-170),a))
+call SetUnitX(caster,PolX(x,RMinBJ(105,dist-100),a))
+call SetUnitY(caster,PolY(y,RMinBJ(105,dist-100),a))
 // шлейф W Кеншина (юнит с лентами) идёт за Фрирен; след каждые 0.08 сек
 if HaveSavedHandle(HH,id,34) then
 call SetUnitX(LoadUnitHandle(HH,id,34),GetUnitX(caster))
@@ -352819,9 +352906,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
@@ -359490,7 +359577,6 @@ return false
 endif
 call BOT_MarkPicked(bi,chosen)
 set BOT_Type[bi]=chosen
-call SetPlayerController(p,MAP_CONTROL_COMPUTER)
 set botShortName=LoadStr(BOT_DB,chosen,30)
 if botShortName=="" or botShortName==null then
 set botShortName=GetObjectName(chosen)
@@ -359793,7 +359879,7 @@ local integer mode=S2I(CBS_Tok(data,0))
 local real x=S2R(CBS_Tok(data,1))
 local real y=S2R(CBS_Tok(data,2))
 local integer bi=0
-if not BOT_Enabled or owner<0 or owner>=10 or Hero[owner]==null or GetPlayerController(p)!=MAP_CONTROL_USER or not UnitIsAlive(Hero[owner]) or not udg_B or mode<0 or mode>4 or BOT_EmoteWait[owner]>BOT_Clock then
+if not BOT_Enabled or owner<0 or owner>=10 or BOT_Active[owner] or Hero[owner]==null or GetPlayerController(p)!=MAP_CONTROL_USER or not UnitIsAlive(Hero[owner]) or not udg_B or mode<0 or mode>4 or BOT_EmoteWait[owner]>BOT_Clock then
 set p=null
 return
 endif
@@ -359932,7 +360018,7 @@ local integer psBot=0
 local string psData=GetTriggerSyncData()
 local real psX=S2R(CBS_Tok(psData,0))
 local real psY=S2R(CBS_Tok(psData,1))
-if not BOT_Enabled or not udg_B or psOwner<0 or psOwner>=10 or GetPlayerController(psPlayer)!=MAP_CONTROL_USER or not UnitIsAlive(Hero[psOwner]) or LoadInteger(BOT_DB,psOwner,130)>BOT_Clock then
+if not BOT_Enabled or not udg_B or psOwner<0 or psOwner>=10 or BOT_Active[psOwner] or GetPlayerController(psPlayer)!=MAP_CONTROL_USER or not UnitIsAlive(Hero[psOwner]) or LoadInteger(BOT_DB,psOwner,130)>BOT_Clock then
 set psPlayer=null
 return
 endif
