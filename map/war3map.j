@@ -3182,8 +3182,8 @@ constant string Gengetsu_T2_Smile="(Koptyai)_Gen_JokiSmile.mdx"
 constant string Gengetsu_T2_Voice="Gengetsu_JokiBoom(T2).wav"
 constant string Gengetsu_T2_Growth="Gengetsu_Inflate(T2).wav"
 constant string Gengetsu_T2_Burst="Gengetsu_BurstGate(T2).wav"
-constant real Gengetsu_T_SearchRadius=800.
-constant real Gengetsu_T_Leash=600.
+constant real Gengetsu_T_SearchRadius=1200.
+constant real Gengetsu_T_Leash=900.
 constant real Gengetsu_T_AttackFactor=1.5
 constant real Gengetsu_T_Cooldown=60.
 constant integer Gengetsu_T_LifeTicks=1200
@@ -65789,7 +65789,7 @@ endloop
 set cbK=0
 loop
 exitwhen cbK>=CBS_CommandN
-call ShowFrame(CBS_CommandFr[cbK],cbC and (cbK<CBS_BotFirst or (cbRed and (cbK<CBS_BotTestFirst or udg_test))))
+call ShowFrame(CBS_CommandFr[cbK],cbC and (cbK<CBS_BotFirst or (cbRed and (cbK<CBS_BotFirst+2 or (cbK<CBS_BotTestFirst and BOT_Enabled) or (cbK>=CBS_BotTestFirst and udg_test)))))
 set cbK=cbK+1
 endloop
 endfunction
@@ -66990,9 +66990,9 @@ call CBS_RngSet('GeR1',1500.,500.,0)
 call CBS_RngSet('GeG1',2000.,100.,1)
 call CBS_RngSet('GeD1',0.,400.,2)
 call CBS_RngSet('GeF1',0.,450.,2)
-call CBS_RngSet('GeT1',0.,800.,2)
+call CBS_RngSet('GeT1',0.,1200.,2)
 call CBS_RngSet('GeT2',0.,800.,2)
-call CBS_RngSet('GeG2',1000.,0.,0)
+call CBS_RngSet('GeG2',1600.,0.,0)
 call CBS_RngLv('A02X',3,0.,0.)
 call CBS_RngLv('A02Q',1,800.,0.)
 call CBS_RngLv('A02Q',2,900.,0.)
@@ -117070,6 +117070,45 @@ call TSE_DestroyTimer(t2)
 call FlushChildHashtable(h,id1)
 set u=null
 endfunction
+function FinalKamehamehaDamageTick takes nothing returns nothing
+local timer dt=GetExpiredTimer()
+local integer did=GetHandleId(dt)
+local unit u=LoadUnitHandle(h,did,0)
+local player p=LoadPlayerHandle(h,did,1)
+local real x1=LoadReal(h,did,2)
+local real y1=LoadReal(h,did,3)
+local real dmg=LoadReal(h,did,4)
+local real left=LoadReal(h,did,5)-0.05
+local group hitG=LoadGroupHandle(h,did,6)
+local unit c
+if udg_B and DU2 and u!=null and GetUnitTypeId(u)!=0 and hitG!=null then
+call GroupEnumUnitsInRange(DG,x1,y1,700,Base)
+loop
+set c=FirstOfGroup(DG)
+exitwhen c==null
+call GroupRemoveUnit(DG,c)
+if Condition_Base(p,c) and not IsUnitInGroup(c,hitG) then
+call GroupAddUnit(hitG,c)
+call myCustomDamage(u,c,dmg,false,false,null,null,null)
+endif
+endloop
+endif
+if left<=0. or not udg_B or not DU2 or u==null or GetUnitTypeId(u)==0 then
+if hitG!=null then
+call DestroyGroup(hitG)
+endif
+call PauseTimer(dt)
+call FlushChildHashtable(h,did)
+call TSE_DestroyTimer(dt)
+else
+call SaveReal(h,did,5,left)
+endif
+set c=null
+set hitG=null
+set p=null
+set u=null
+set dt=null
+endfunction
 function FinalKamehamehaCast2 takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local timer t2=CreateTimer()
@@ -117092,6 +117131,9 @@ local real a=Atan2(y1-y,x1-x)
 local real dmg=11*GetHeroStr(u,true)
 local real time=LoadReal(h,id,3)
 local trigger tt=LoadTriggerHandle(h,id,11)
+local timer dt=null
+local integer did=0
+local group hitG=null
 if time<2 then
 call SaveReal(h,id,3,time+0.05)
 call SaveReal(HH,GetHandleId(l__d),TIME_HASH,time+0.05)
@@ -117166,15 +117208,29 @@ call EffectCreateAndMoveAn(true,EffectID[870],GetRandomReal(0,360),1.5,5,1,100,1
 call EffectCreateAndMoveAn(true,EffectID[753],a*bj_RADTODEG,1,4.5,0.5,100,100,100,70,30,n,0,a*bj_RADTODEG,1)
 call EffectCreateAndMove(true,EffectID[1416],a*bj_RADTODEG,1,2,0.75,80,80,100,60,0,n,0,a*bj_RADTODEG)
 call EffectCreateAndMove(true,EffectID[574],GetRandomInt(0,360),1,4,2,100,100,100,60,30,n,0,GetRandomInt(0,360))
+set dt=CreateTimer()
+set did=GetHandleId(dt)
+set hitG=CreateGroup()
+call SaveUnitHandle(h,did,0,u)
+call SavePlayerHandle(h,did,1,p)
+call SaveReal(h,did,2,x1)
+call SaveReal(h,did,3,y1)
+call SaveReal(h,did,4,dmg)
+call SaveReal(h,did,5,1.)
+call SaveGroupHandle(h,did,6,hitG)
 call GroupEnumUnitsInRange(DG,x1,y1,700,Base)
 loop
 set E=FirstOfGroup(DG)
 call GroupRemoveUnit(DG,E)
 exitwhen E==null
-if Condition_Base(p,E) then
+if Condition_Base(p,E) and not IsUnitInGroup(E,hitG) then
+call GroupAddUnit(hitG,E)
 call myCustomDamage(u,E,dmg,false,false,null,null,null)
 endif
 endloop
+call TSE_TimerStart(dt,0.05,true,function FinalKamehamehaDamageTick)
+set hitG=null
+set dt=null
 call SaveUnitHandle(h,id1,0,u)
 call RemoveUnit(l__d)
 call TriggerClearActions(tt)
@@ -135647,7 +135703,7 @@ exitwhen E==null
 if Condition_Base(p,E)then
 call SetUnitAnimation(E,"death")
 call myCustomDamage(u,E,dmg,false,false,null,null,null)
-call SlowUnit(u,E,0.5,0,3,0,false)
+call SlowUnit(u,E,0.65,0,3,0,false)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -144999,7 +145055,7 @@ endif
             call SaveUnitHandle(h,idg,GetHandleId(c),c)
             call myCustomDamage(u,c,dmg,false,false,null,null,null)
             if not (ReverseActiveId(GetHandleId(c)) and not ReverseBlocked(c)) then
-                call SetControlToUnit(u,c,2,"stun")
+                call SetControlToUnit(u,c,1,"stun")
             endif
         endif
     endloop
@@ -329928,6 +329984,7 @@ local boolean preparing=LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),59)==k
 if preparing then
 call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),59)
 endif
+call Gengetsu_Core_Unprotect(u,k)
 if GetUnitTypeId(u)!=0 then
 call MapPauseUnit(u,false)
 endif
@@ -329985,6 +330042,7 @@ else
 if LoadInteger(Gengetsu_Core_Mist,GetHandleId(u),59)==k then
 call RemoveSavedInteger(Gengetsu_Core_Mist,GetHandleId(u),59)
 endif
+call Gengetsu_Core_Unprotect(u,k)
 if GetUnitTypeId(u)!=0 then
 call SetUnitTimeScale(u,1.)
 call MapPauseUnit(u,false)
@@ -330013,6 +330071,7 @@ call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
 call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_EId)
 call MapPauseUnit(u,true)
+call Gengetsu_Core_Protect(u,k)
 call SetUnitFacingInstant(u,Atan2(LoadReal(Gengetsu_Core_Mist,k,2)-y,LoadReal(Gengetsu_Core_Mist,k,1)-x)*bj_RADTODEG)
 call SetUnitTimeScale(u,2.)
 call SetUnitAnimationByIndex(u,11)
@@ -340499,8 +340558,8 @@ call LANG_A('A0IU',1,3,"The first of Kimimaro's five dances, in which he instant
 call LANG_A('A0IU',1,4,"The first of Kimimaro's five dances, in which he instantly moves towards his opponent and pushes them.|n|n|cFF00A5FF|nDamage: 8*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 700|nCast time: +0.25 sec.|nCooldown: 25 seconds|r")
 call LANG_A('A0IU',2,0,"Yanagi no Mai, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
 call LANG_A('A0IU',3,0,"The first of Kimimaro's five dances, in which he instantly moves towards his opponent and pushes them.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c003CFF3CAGI|r|cFF00A5FF|nRange: 700|nCast time: +0.15 sec.|nCooldown: 25 seconds|r")
-call LANG_A('A0IV',1,0,"A powerful beam that deals catastrophic damage. The target point can be moved during the first 1.5 sec.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1100|nAoE: 700|nCast time: +0.18 sec.|nCooldown: 35 sec.|r")
-call LANG_A('A0IV',3,0,"A powerful beam that deals catastrophic damage. The target point can be moved during the first 1.5 sec.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1100|nAoE: 700|nCast time: +0.18 sec.|nCooldown: 35 sec.|r")
+call LANG_A('A0IV',1,0,"A powerful beam that deals catastrophic damage over 1 sec. (once per target). The target point can be moved during the first 1.5 sec.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1100|nAoE: 700|nCast time: +0.18 sec.|nCooldown: 35 sec.|r")
+call LANG_A('A0IV',3,0,"A powerful beam that deals catastrophic damage over 1 sec. (once per target). The target point can be moved during the first 1.5 sec.|n|n|cFF00A5FF|nDamage: 11*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1100|nAoE: 700|nCast time: +0.18 sec.|nCooldown: 35 sec.|r")
 call LANG_A('A0IY',0,0,"Mantello di Vongola Primo, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
 call LANG_A('A0IY',1,0,"Tsuna uses the robes of the first Vongola for protection.|n|n|cFF00A5FFDamage Blocked: 650 + 15% Max HP|nDuration: 5 sec.|nCooldown: 30 sec. |r")
 call LANG_A('A0IY',2,0,"Roll's Armor, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
@@ -346584,13 +346643,13 @@ call LANG_A('A2FF',0,1,"Stardust Fall, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('A2FF',0,2,"Stardust Fall, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('A2FF',0,3,"Stardust Fall, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('A2FF',0,4,"Stardust Fall, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('A2FF',1,0,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
-call LANG_A('A2FF',1,1,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
-call LANG_A('A2FF',1,2,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
-call LANG_A('A2FF',1,3,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
-call LANG_A('A2FF',1,4,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',1,0,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',1,1,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',1,2,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',1,3,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',1,4,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 9*|r|c00FF5555STR|r|cFF00A5FF per second (2 sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
 call LANG_A('A2FF',2,0,"Stardust Fall, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('A2FF',3,0,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c00FF5555STR|r|cFF00A5FF per second (2. sec duration)|nRange: 1050|nAoE: 650|nSlow: 50%|nCooldown: 29 seconds|r")
+call LANG_A('A2FF',3,0,"Gogeta jumps towards the target area, firing a barrage of projectiles at the target area, slowing enemies for 3 seconds.|n|n|cFF00A5FF|nDamage: 5\\6\\7\\8\\9*|r|c00FF5555STR|r|cFF00A5FF per second (2. sec duration)|nRange: 1050|nAoE: 650|nSlow: 65%|nCooldown: 29 seconds|r")
 call LANG_A('A2FK',1,0,"Kiyohime's every hit fuels her frenzy, increasing her strength by 1 for the rest of the round. After level 12, gains 2 Strength and 1 Agility until the end of the level.")
 call LANG_A('A2FK',2,0,"Bone Armor, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('A2FK',3,0,"Kimimaro's bones reduce damage he takes.|n|n|cFF00A5FFDamage Absorbed: 5% - 10%\\20%\\30%\\40%\\50%|r")
@@ -350654,13 +350713,13 @@ call LANG_A('VgR1',0,1,"Spirit Excalibur, [|cffffcc00Level 2|r] (|cffffcc00R|r)"
 call LANG_A('VgR1',0,2,"Spirit Excalibur, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('VgR1',0,3,"Spirit Excalibur, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('VgR1',0,4,"Spirit Excalibur, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('VgR1',1,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,1,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,2,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,3,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
-call LANG_A('VgR1',1,4,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,1,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,2,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,3,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',1,4,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
 call LANG_A('VgR1',2,0,"Spirit Excalibur, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('VgR1',3,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 2 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
+call LANG_A('VgR1',3,0,"Vegito forms a giant blade of Ki energy and slams it down in front of him, damaging and stunning enemies in its path.|n|n|cFF00A5FF|nDamage: 4\\5\\6\\7\\8*|r|c00FF5555STR|r|cFF00A5FF|nRange: 1800|nAoE: 300|nVision along the line: 1 sec.|nDuration: 1 sec.|nPreparation: 0.8 sec.|nCooldown: 25 sec.|r")
 call LANG_A('GGG1',0,0,"Rising Vortex, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('GGG1',0,1,"Rising Vortex, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('GGG1',0,2,"Rising Vortex, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
@@ -350889,9 +350948,9 @@ call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to th
 call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 6*|r|c0077FFFFINT|r|cFF00A5FF (total: 10*|r|c0077FF"+"FFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeR1',2,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 22.533.54*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 44.555.56*|r|c0077FFFFINT|r|cFF00A5FF (tota"+"l: 678910*|r|c0077FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeT1',1,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
+call LANG_A('GeT1',1,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 1200|nE"+"xplosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
 call LANG_A('GeT1',2,0,"Joki Boy, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
-call LANG_A('GeT1',3,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 800|nEx"+"plosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
+call LANG_A('GeT1',3,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 1200|nE"+"xplosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
 call LANG_A('GeG1',0,0,"Mizudeppo Rendan, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('GeG1',0,1,"Mizudeppo Rendan, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('GeG1',0,2,"Mizudeppo Rendan, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
@@ -350910,8 +350969,8 @@ call LANG_A('GeD1',1,0,"• Gengetsu turns into a moving puddle, becoming invuln
 call LANG_A('GeD1',3,0,"• Gengetsu turns into a moving puddle, becoming invulnerable and untargetable.|n• When his body reforms, nearby enemies are knocked back and slowed. Using it again restores his normal form.|cFF00A5FF|nDamage reduction: 20% (passive)|nGengetsu's melee autoattack damage: 70% at distance 150 or les"+"s|nAoE: 400|nDuration: 3 sec.|nSlow: 25% for 1.5 sec.|nFrom level 25, on lethal damage leaves a slowing oil puddle for 3.5 sec.|nAvailable: from level 6|nCooldown: 30 sec. after exiting|r")
 call LANG_A('GeT2',1,0,"• Joki Boy grows in size and explodes, scalding enemies with steam.|n• After the first explosion the double returns to its previous form; after the second it disappears. The explosion is unavailable during preparation and Oil Blade Strike.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 8"+"00|nSlow: 50% for 3 sec.|nCooldown: 15 sec.|r")
 call LANG_A('GeT2',3,0,"• Joki Boy grows in size and explodes, scalding enemies with steam.|n• After the first explosion the double returns to its previous form; after the second it disappears. The explosion is unavailable during preparation and Oil Blade Strike.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 8"+"00|nSlow: 50% for 3 sec.|nCooldown: 15 sec.|r")
-call LANG_A('GeG2',1,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeG2',3,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1000|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeG2',1,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeG2',3,0,"• Gengetsu orders Joki Boy to swiftly attack the selected enemy with its oil blade, damaging and stunning it.|n• The order is unavailable during the explosion and while the double is recovering.|cFF00A5FF|nDamage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1600|nStun: 0.3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeM2',0,0,"Mizudeppo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('GeM2',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
 call LANG_A('GeM3',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
@@ -359644,18 +359703,26 @@ endloop
 if (bi>=10 or p!=PlayerV(bi)) and not (GetPlayerId(p)>=10 and GetPlayerId(p)<12 and GetPlayerController(p)==MAP_CONTROL_USER) then
 call DisplayTimedTextToPlayer(p,0,0,4,Lng("Команда ботов доступна первому активному игроку.","The first active player can enable bots."))
 elseif command=="-botdelay" then
-    call DisplayTimedTextToPlayer(p,0,0,5,Lng("Задержка ботов, мс: ","Bot order delay in ms: ")+I2S(BOT_OrderDelayMs)+"  (-botdelay 0-200)")
-elseif SubString(command,0,10)=="-botdelay " then
-    set delayText=SubString(command,10,StringLength(command))
-    set delayMs=S2I(delayText)
-    if delayText==I2S(delayMs) and delayMs>=0 and delayMs<=200 then
-        set BOT_OrderDelayMs=delayMs
-        if CBS_BotDelay!=null then
-            call SetFrameText(CBS_BotDelay,Lng("Задержка: ","Delay: ")+I2S(BOT_OrderDelayMs)+Lng(" мс"," ms"))
-        endif
-        call DisplayTimedTextToPlayer(p,0,0,5,Lng("Задержка ботов, мс: ","Bot order delay in ms: ")+I2S(BOT_OrderDelayMs))
+    if not BOT_Enabled then
+        call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сначала включите ботов (-bots).","Enable bots first (-bots)."))
     else
-        call DisplayTimedTextToPlayer(p,0,0,5,"-botdelay 0-200")
+        call DisplayTimedTextToPlayer(p,0,0,5,Lng("Задержка ботов, мс: ","Bot order delay in ms: ")+I2S(BOT_OrderDelayMs)+"  (-botdelay 0-200)")
+    endif
+elseif SubString(command,0,10)=="-botdelay " then
+    if not BOT_Enabled then
+        call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сначала включите ботов (-bots).","Enable bots first (-bots)."))
+    else
+        set delayText=SubString(command,10,StringLength(command))
+        set delayMs=S2I(delayText)
+        if delayText==I2S(delayMs) and delayMs>=0 and delayMs<=200 then
+            set BOT_OrderDelayMs=delayMs
+            if CBS_BotDelay!=null then
+                call SetFrameText(CBS_BotDelay,Lng("Задержка: ","Delay: ")+I2S(BOT_OrderDelayMs)+Lng(" мс"," ms"))
+            endif
+            call DisplayTimedTextToPlayer(p,0,0,5,Lng("Задержка ботов, мс: ","Bot order delay in ms: ")+I2S(BOT_OrderDelayMs))
+        else
+            call DisplayTimedTextToPlayer(p,0,0,5,"-botdelay 0-200")
+        endif
     endif
 elseif SubString(command,0,10)=="-botreroll" then
 if udg_test then
@@ -359706,9 +359773,9 @@ local integer action=S2I(data)
 if p==Player(0) and GetPlayerController(p)==MAP_CONTROL_USER and GetPlayerSlotState(p)==PLAYER_SLOT_STATE_PLAYING and data==I2S(action) then
 if action==500 then
 call BOT_RunCommand(p,"-bots")
-elseif action==501 then
+elseif action==501 and BOT_Enabled then
 call BOT_RunCommand(p,"-botdelay "+I2S(IMaxBJ(0,BOT_OrderDelayMs-10)))
-elseif action==502 then
+elseif action==502 and BOT_Enabled then
 call BOT_RunCommand(p,"-botdelay "+I2S(IMinBJ(200,BOT_OrderDelayMs+10)))
 elseif action==503 and udg_test then
 call BOT_RunCommand(p,"-botreroll")

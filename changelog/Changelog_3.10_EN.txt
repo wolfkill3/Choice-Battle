@@ -4,6 +4,7 @@
 - Foreign Time Stop adaptation: time manipulators entering another hero's Time Stop now receive a brief slow (−25% MS/AS for 1 sec.).
 - Improved channeled abilities: cleaner handling during Time Stop, crowd control, and item usage.
 - Fixed leftover projectiles and waves remaining after abilities finish.
+- The Red player can now adjust bot reaction delay/strength (via the UI or `-botdelay`) without test mode, as long as bots are enabled.
 
 **Heroes**
 **Archetype / Black Goku / Dante**
@@ -30,6 +31,8 @@ E / T / D / F
 - Kuchiyose: Ohamaguri (giant clam mirage mimicking his spells), Joki Boy (steam clone with Daibakuha explosion), Suika no Jutsu (liquefaction defense, D), and Ninpo: Kirigakure no Jutsu (mist, F).
 
 **Gogeta**
+R
+- Stardust Fall slow increased from 50% to 65%.
 G
 - Added new ability Rising Vortex: a 1-sec. counter-stance that counters a nearby enemy (350 range), dealing 2/3/4/5/6×STR + 50 damage, knocking them back, and stunning for 1 sec. Cooldown 13 sec. (+7 sec. on successful counter; 0.5 sec. Doom on miss).
 
@@ -56,7 +59,9 @@ Q
 E
 - Spirit Sword moved from R to E; damage adjusted to 3/4/5/6/7×STR.
 R
-- Added new ability Spirit Excalibur: slams a giant Ki blade in an 1800 line (300 AoE), dealing 4/5/6/7/8×STR damage and stunning for 2 sec. Cooldown 25 sec.
+- Added new ability Spirit Excalibur: slams a giant Ki blade in an 1800 line (300 AoE), dealing 4/5/6/7/8×STR damage and stunning for 1 sec. Cooldown 25 sec.
+T
+- Now deals its full damage over a 1-sec. window in the area (at most once per target), so enemies entering slightly later still take full damage.
 D
 - Saiyan Barrier moved from E to D (1 level, 6 sec. duration, 30 sec. cooldown): completely blocks a single hit, triggering before Boros Armor and Void Sphere.
 
