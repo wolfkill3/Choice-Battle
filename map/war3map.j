@@ -2663,6 +2663,7 @@ timer GRM_T=null
 // Остановка времени, модуль движка (TSE_*): юниты, баффы, откаты, время жизни, эффекты, снаряды.
 // Таймеры способностей — через обёртки TSE_TimerStart / TSE_DestroyTimer (весь код ниже модуля).
 boolean TSE_On=false
+real TSE_ResElapsed=0.
 boolean TSE_ReleasingHeldDamage=false
 boolean TSE_DiscardHeldAfterRelease=false
 unit TSE_Src=null
@@ -3006,7 +3007,7 @@ constant real Gengetsu_Q_MaxRadius=250.
 constant real Gengetsu_Q_BaseRadius=75.
 constant real Gengetsu_Q_RadiusStep=25.
 constant real Gengetsu_Q_RangeStep=125.
-constant real Gengetsu_Q_DamageStep=.25
+constant real Gengetsu_Q_DamageStep=.125
 constant real Gengetsu_Q_DamageBase=1.
 constant real Gengetsu_Q_BulletScale=.352
 constant real Gengetsu_Q_SingleSpeed=4800.
@@ -3828,7 +3829,7 @@ endfunction
 // для игрока стоит время (его таймеры, ожидания, звуки): не исключён; при остановке по области — его герой заморожен
 function TSE_PlayerResistant takes player tsrp returns boolean
 local unit tsrh=Hero[PId(tsrp)]
-local boolean tsrb=tsrh!=null and GetUnitAbilityLevel(tsrh,'TSrs')>0 and GetUnitAbilityLevel(tsrh,'TSkr')==0 and not LoadBoolean(TSE_HT,-1,GetUnitTypeId(tsrh))
+local boolean tsrb=tsrh!=null and GetUnitAbilityLevel(tsrh,'TSrs')>0 and GetUnitAbilityLevel(tsrh,'TSkr')==0 and not LoadBoolean(TSE_HT,-1,GetUnitTypeId(tsrh)) and (not TSE_On or TSE_ResElapsed<3.)
 set tsrh=null
 return tsrb
 endfunction
@@ -4409,6 +4410,8 @@ call SaveReal(ScrChanHT,'A00Y',StringHash("ScrChanDur")+5,-1.0)
 call SaveInteger(ScrChanHT,'A00Y',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'A01L',StringHash("ScrChanDur"),4.0)
 call SaveInteger(ScrChanHT,'A01L',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A01X',StringHash("ScrChanDur"),2.0)
+call SaveInteger(ScrChanHT,'A01X',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur"),3.0)
 call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+1,3.0)
 call SaveReal(ScrChanHT,'A08K',StringHash("ScrChanDur")+2,4.0)
@@ -4432,11 +4435,30 @@ call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+3,4.0)
 call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+4,5.0)
 call SaveReal(ScrChanHT,'A0DC',StringHash("ScrChanDur")+5,6.0)
 call SaveInteger(ScrChanHT,'A0DC',StringHash("ScrChanOrd"),OrderId("channel"))
-// A0DF, A0DI are not ScrChan channels: no ScrChan registration.
+// A0DF is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0DI',StringHash("ScrChanDur"),2.1)
+call SaveInteger(ScrChanHT,'A0DI',StringHash("ScrChanOrd"),OrderId("slow"))
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur"),2.0)
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur")+1,2.0)
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur")+2,3.0)
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur")+4,5.0)
+call SaveReal(ScrChanHT,'A0DK',StringHash("ScrChanDur")+5,6.0)
+call SaveInteger(ScrChanHT,'A0DK',StringHash("ScrChanOrd"),OrderId("root"))
 call SaveReal(ScrChanHT,'A0G0',StringHash("ScrChanDur"),7.0)
 call SaveInteger(ScrChanHT,'A0G0',StringHash("ScrChanOrd"),OrderId("charm"))
-call SaveReal(ScrChanHT,'A0KR',StringHash("ScrChanDur"),1.05)
-call SaveInteger(ScrChanHT,'A0KR',StringHash("ScrChanOrd"),OrderId("roar"))
+call SaveReal(ScrChanHT,'A0JD',StringHash("ScrChanDur"),1.0)
+call SaveInteger(ScrChanHT,'A0JD',StringHash("ScrChanOrd"),OrderId("curse"))
+call SaveReal(ScrChanHT,'A0KH',StringHash("ScrChanDur"),4.0)
+call SaveInteger(ScrChanHT,'A0KH',StringHash("ScrChanOrd"),OrderId("channel"))
+// A0KR (Kizaru T) is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur"),3.0)
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur")+1,3.0)
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur")+2,4.0)
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur")+3,5.0)
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur")+4,6.0)
+call SaveReal(ScrChanHT,'A0MC',StringHash("ScrChanDur")+5,7.0)
+call SaveInteger(ScrChanHT,'A0MC',StringHash("ScrChanOrd"),OrderId("curse"))
 call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur"),2.0)
 call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+1,2.0)
 call SaveReal(ScrChanHT,'A0QR',StringHash("ScrChanDur")+2,3.0)
@@ -4458,6 +4480,10 @@ call SaveReal(ScrChanHT,'A0UY',StringHash("ScrChanDur"),4.0)
 call SaveInteger(ScrChanHT,'A0UY',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'A0XJ',StringHash("ScrChanDur"),12.0)
 call SaveInteger(ScrChanHT,'A0XJ',StringHash("ScrChanOrd"),OrderId("root"))
+call SaveReal(ScrChanHT,'A1FD',StringHash("ScrChanDur"),5.0)
+call SaveInteger(ScrChanHT,'A1FD',StringHash("ScrChanOrd"),OrderId("channel"))
+call SaveReal(ScrChanHT,'A34E',StringHash("ScrChanDur"),3.0)
+call SaveInteger(ScrChanHT,'A34E',StringHash("ScrChanOrd"),OrderId("channel"))
 // A13X is not a ScrChan channel: no ScrChan registration.
 call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur"),1.0)
 call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+1,1.0)
@@ -4536,6 +4562,13 @@ call SaveReal(ScrChanHT,'RenQ',StringHash("ScrChanDur")+5,2.0)
 call SaveInteger(ScrChanHT,'RenQ',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'BelW',StringHash("ScrChanDur"),1.0)
 call SaveInteger(ScrChanHT,'BelW',StringHash("ScrChanOrd"),OrderId("charm"))
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur"),1.0)
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur")+1,1.0)
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur")+2,1.5)
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur")+3,2.0)
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur")+4,2.5)
+call SaveReal(ScrChanHT,'SNW1',StringHash("ScrChanDur")+5,3.0)
+call SaveInteger(ScrChanHT,'SNW1',StringHash("ScrChanOrd"),OrderId("channel"))
 endfunction
 function ScrChanInit takes nothing returns nothing
 local trigger trg=CreateTrigger()
@@ -8977,26 +9010,43 @@ endfunction
 
 function TSE_ResRefresh takes nothing returns nothing
 local unit trfu=GetEnumUnit()
+local buff trfb=null
+local real trff=0.25
 if not TSE_PlayerResistant(OwnerOf(trfu)) or TSE_PlayerExempt(OwnerOf(trfu)) or IsUnitType(trfu,UNIT_TYPE_DEAD) or (TSE_Area and not IsUnitInRangeXY(trfu,TSE_AX,TSE_AY,TSE_AR)) then
 if LoadInteger(HH,GetHandleId(trfu),StringHash("HitSoft"))==0 then
 call UnitRemoveAbility(trfu,'BTRs')
 endif
 call TSE_ResAuraClear(trfu)
 call GroupRemoveUnit(TSE_RG,trfu)
+else
+set trfb=GetUnitBuff(trfu,'BTRs')
+if trfb!=null then
+set trff=RMinBJ(1.,0.25+0.75*(TSE_ResElapsed/3.))
+call SetBuffRealField(trfb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,trff)
+call SetBuffRealField(trfb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,trff)
+set trfb=null
+endif
 endif
 set trfu=null
 endfunction
 function TSE_Slow takes unit su returns nothing
-local buff sb
-if GetUnitBuff(su,'BTRs')==null then
+local buff sb=GetUnitBuff(su,'BTRs')
+local real factor=0.25
+if TSE_On and TSE_PlayerResistant(OwnerOf(su)) then
+set factor=RMinBJ(1.,0.25+0.75*(TSE_ResElapsed/3.))
+endif
+if sb==null then
 set sb=CreateBuff('BTRs')
-call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,.5)
-call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,.5)
+call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,factor)
+call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,factor)
 call SetBuffRemainingDuration(sb,999999.)
 call SetBuffDispellable(sb,false)
 call UnitAddBuff(su,sb)
-set sb=null
+else
+call SetBuffRealField(sb,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,factor)
+call SetBuffRealField(sb,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,factor)
 endif
+set sb=null
 endfunction
 
 function TSE_ResUnit takes unit tru returns nothing
@@ -9589,6 +9639,7 @@ endfunction
 
 function TSE_TickF takes nothing returns nothing
 set TSE_TickN=TSE_TickN+1
+set TSE_ResElapsed=TSE_ResElapsed+0.1
 call ForGroup(TSE_RG,function TSE_ResRefresh)
 call TSE_ScanUnits()
 call TSE_ExemptScan()
@@ -9666,6 +9717,7 @@ if not TSE_On then
 return
 endif
 set TSE_On=false
+set TSE_ResElapsed=0.
 set TSE_FiltOn=false
 if TSE_Dbg then
 call DisplayTextToPlayer(PlayerV(0),0,0,"|cff808080TSE: юнитов "+I2S(CountUnitsInGroup(TSE_G))+", эффектов "+I2S(HandleListGetEffectCount(TSE_Eff))+", снарядов "+I2S(HandleListGetProjectileCount(TSE_Prj))+", таймеров на паузе "+I2S(TSE_DbgTm)+", даммиков Aloc "+I2S(TSE_DbgAloc)+"|r")
@@ -9926,6 +9978,7 @@ if TSE_On then
 call TSE_Stop()
 endif
 set TSE_On=true
+set TSE_ResElapsed=0.
 set TSE_SrcN=0
 call TSE_SrcAdd(src,dur)
 set TSE_Src=src
@@ -26971,7 +27024,7 @@ function WaveCancelled takes handle waveFront returns boolean
     local unit waveUnit=null
     local timer waveCleanup=null
     if waveFront==null then
-        return true
+        return false
     endif
     set waveKey=GetHandleId(waveFront)
     if LoadBoolean(HH,waveKey,StringHash("CancelWave")) then
@@ -71928,16 +71981,12 @@ function EndOfChoiceAct takes nothing returns nothing
             call SetUnitAbilityLevel(Hero[i], 'MaDs', 1)
         endif
         call IssueImmediateOrder(Hero[i], "stop")
-        if GetUnitAbilityLevel(Hero[i],'A10B')>0 then
+        if GetUnitAbilityLevel(Hero[i],'A10B')>0 or GetUnitAbilityLevel(Hero[i],'A20B')>0 or GetUnitAbilityLevel(Hero[i],'A30B')>0 then
             call RemoveSavedInteger(HH,GetHandleId(Hero[i]),StringHash("CellDiskStage"))
-            if not IsUnitAbilityVisible(Hero[i],'A10B') then
+            call SafeRemoveUnitAbility(Hero[i],'A20B')
+            call SafeRemoveUnitAbility(Hero[i],'A30B')
+            if GetUnitAbilityLevel(Hero[i],'A10B')>0 and not IsUnitAbilityVisible(Hero[i],'A10B') then
                 call ShowUnitAbility(Hero[i],'A10B',true)
-            endif
-            if IsUnitAbilityVisible(Hero[i],'A20B') then
-                call ShowUnitAbility(Hero[i],'A20B',false)
-            endif
-            if IsUnitAbilityVisible(Hero[i],'A30B') then
-                call ShowUnitAbility(Hero[i],'A30B',false)
             endif
         endif
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B06L' ),false)
@@ -89135,6 +89184,9 @@ local integer njidg=0
 set njidg=GetHandleId(g)
 call SaveReal(h,id,7,time+0.05)
 if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel")) then
+if time==0 or ModuloInteger(R2I(time*20.+0.5),10)==0 then
+call SetUnitAnimation(u,"spell four")
+endif
 call SetUnitScale(LoadUnitHandle(h,id,8),1.6,1.6,1.6)
 call SetUnitVertexColor(LoadUnitHandle(h,id,8),70,70,250,220)
 call SetUnitXY_1(LoadUnitHandle(h,id,8),x,y,false)
@@ -99214,6 +99266,9 @@ local real dmg=GetHeroInt(u,true)+Urahara_DMG(u,0.1)
 local real time=LoadReal(h,id,4)
 call SaveReal(h,id,4,time+0.18)
 if time<2.5 and ScrChanActive(u) then 
+if GetUnitCurrentAnimationId(u)!=7 then
+call SetUnitAnimationByIndex(u,7)
+endif
 
 call SetUnitInvulnerable(u,true)
 
@@ -101956,7 +102011,10 @@ local unit nevanMuzzle
 if GetUnitAbilityLevel(u,'A28U')>0 then
 set dmg=dmg+dmg*.1
 endif
-if GetUnitCurrentOrder(u)==OrderId("slow")then
+if ScrChanActive(u) then
+if GetUnitCurrentAnimationId(u)!=2 then
+call SetUnitAnimationByIndex(u,2)
+endif
 set nevanMuzzle=CreateUnit(p,'e0K4',x,y,a*bj_RADTODEG)
 call UnitApplyTimedLife(nevanMuzzle,'BTLF',1)
 set n=CreateUnit(p,'e0K2',x+45*Cos(a),y+45*Sin(a),a*bj_RADTODEG)
@@ -102558,7 +102616,10 @@ function DanceMCast2 takes nothing returns nothing //dante R
         if GetUnitAbilityLevel(u,'A28U')>0 then
                 set dmg=dmg+dmg*.1
         endif
-        if ScrChanActive(u) or ScrChanActive(u) then
+        if ScrChanActive(u) then
+            if GetUnitCurrentAnimationId(u)!=3 then
+                call SetUnitAnimationByIndex(u,3)
+            endif
             set n=CreateUnit(p,'e0GJ',x,y,0)
             call UnitApplyTimedLife(n,'BTLF',0.2)
             call SetUnitTimeScale(n,0)
@@ -102804,6 +102865,9 @@ if GetUnitAbilityLevel(u,'A28U')>0 then
         set dmg=dmg+dmg*.1
 endif
         if ScrChanActive(u)then
+            if GetUnitCurrentAnimationId(u)!=17 then
+                call SetUnitAnimationByIndex(u,17)
+            endif
                 //call SetUnitInvulnerable(u, true)
         if IsTerrainPathable(x+30*Cos(a),y+30*Sin(a),PATHING_TYPE_FLYABILITY)==false then
         call SetUnitXY_1(u,x+30*Cos(a),y+30*Sin(a),false)
@@ -102846,6 +102910,7 @@ endif
                 call SetUnitInvulnerable(u, false)
                 call DestroyGroup(g)
                 call SetUnitTimeScale(u,1)
+                call SetUnitAnimation(u,"stand")
                 call PauseTimer(t)
                 call TSE_DestroyTimer(t)
                 call FlushChildHashtable(h,id)
@@ -124520,7 +124585,7 @@ set soundplay=SndN(1466) // Sound\Music\mp3Music\YsakaniNoMagatama.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
-if time<=1 and not ScrChanActive(u) then
+if time<=1 and (u==null or not UnitIsAlive(u)) then
 if (GetLocalPlayer()==p or GetPlayerAlliance(p,GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and GetUnitSelected(GetLocalPlayer())==l__d then
 call ClearSelection()
 call SelectUnit(u,true)
@@ -126746,6 +126811,9 @@ local group g=LoadGroupHandle(h,id,2)
 local integer l__idg=GetHandleId(g)
 local integer l__ide
 if (ScrChanActive(u) or GetUnitCurrentOrder(u)==OrderId("channel"))then
+if time==0 then
+call SetUnitAnimation(u,"attack")
+endif
 call GroupEnumUnitsInRange(g,x,y,275,Base)
 call SetUnitFacing(u,GetRandomReal(0,359))
 call UnitApplyTimedLife(CreateUnit(p,'e0H0',x,y,GetRandomReal(0,359)),'BTLF',0.2)
@@ -126820,6 +126888,9 @@ function TorandoBeeLoop takes nothing returns nothing
         endif
         
         if ScrChanActive(LoadUnitHandle(HH,MUIHandle(),CasterHash)) and GetUnitTypeId(LoadUnitHandle(HH,MUIHandle(),CasterHash)) == 'H03I' then
+                if time>0 and ModuloInteger(time,5)==0 then
+                    call SetUnitAnimation(LoadUnitHandle(HH,MUIHandle(),CasterHash), "spell channel")
+                endif
                 call SetUnitInvulnerable(LoadUnitHandle(HH,MUIHandle(),CasterHash),true)
                 set EFF = AddSpecialEffect("war3mapImported\\DustWave.mdx",x,y)
                 call SetSpecialEffectFacing(EFF , GetRandomReal(0,359))
@@ -156243,7 +156314,6 @@ call SaveStr(HH,SH_AbOrd,'FrQ4',"lavamonster")
 call SaveStr(HH,SH_AbOrd,'FrQ5',"clusterrockets")
 call SaveStr(HH,SH_AbOrd,'FrR1',"rainoffire")
 call SaveStr(HH,SH_AbOrd,'FrRT',"breathoffire")
-call SaveStr(HH,SH_AbOrd,'FrSl',"cripple")
 call SaveStr(HH,SH_AbOrd,'FrT1',"avengerform")
 call SaveStr(HH,SH_AbOrd,'FrTA',"howlofterror")
 call SaveStr(HH,SH_AbOrd,'FrTB',"blizzard")
@@ -167897,18 +167967,35 @@ local integer id=GetHandleId(swap)
 local unit caster=LoadUnitHandle(h,id,0)
 local integer stage=LoadInteger(h,id,1)
 local integer nextStage='A10B'
+local integer lvl=0
 if GetUnitTypeId(caster)!=0 and LoadInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))==stage then
     call RemoveSavedInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))
+    set lvl=IMaxBJ(1,GetUnitAbilityLevel(caster,'A10A'))
     if stage=='A10B' then
         set nextStage='A20B'
+        if IsUnitAbilityVisible(caster,'A10B') then
+            call ShowUnitAbility(caster,'A10B',false)
+        endif
+        call SafeRemoveUnitAbility(caster,'A30B')
+        if GetUnitAbilityLevel(caster,'A20B')==0 then
+            call UnitAddAbility(caster,'A20B')
+            call UnitMakeAbilityPermanent(caster,true,'A20B')
+        endif
+        call SetUnitAbilityLevel(caster,'A20B',lvl)
     elseif stage=='A20B' then
         set nextStage='A30B'
-    endif
-    if IsUnitAbilityVisible(caster,stage) then
-        call ShowUnitAbility(caster,stage,false)
-    endif
-    if not IsUnitAbilityVisible(caster,nextStage) then
-        call ShowUnitAbility(caster,nextStage,true)
+        call SafeRemoveUnitAbility(caster,'A20B')
+        if GetUnitAbilityLevel(caster,'A30B')==0 then
+            call UnitAddAbility(caster,'A30B')
+            call UnitMakeAbilityPermanent(caster,true,'A30B')
+        endif
+        call SetUnitAbilityLevel(caster,'A30B',lvl)
+    else
+        call SafeRemoveUnitAbility(caster,'A20B')
+        call SafeRemoveUnitAbility(caster,'A30B')
+        if GetUnitAbilityLevel(caster,'A10B')>0 and not IsUnitAbilityVisible(caster,'A10B') then
+            call ShowUnitAbility(caster,'A10B',true)
+        endif
     endif
 endif
 call FlushChildHashtable(h,id)
@@ -167940,20 +168027,16 @@ local integer str=SH_skill
 if lvl==1 then
 call UnitAddAbility(u,'A10B')
 call UnitMakeAbilityPermanent(u,true,'A10B')
-call UnitAddAbility(u,'A20B')
-call UnitMakeAbilityPermanent(u,true,'A20B')
-if IsUnitAbilityVisible(u,'A20B') then
-call ShowUnitAbility(u,'A20B',false)
 endif
-call UnitAddAbility(u,'A30B')
-call UnitMakeAbilityPermanent(u,true,'A30B')
-if IsUnitAbilityVisible(u,'A30B') then
-call ShowUnitAbility(u,'A30B',false)
-endif
-endif
+if GetUnitAbilityLevel(u,'A10B')>0 then
 call SetUnitAbilityLevel(u,'A10B',lvl)
+endif
+if GetUnitAbilityLevel(u,'A20B')>0 then
 call SetUnitAbilityLevel(u,'A20B',lvl)
+endif
+if GetUnitAbilityLevel(u,'A30B')>0 then
 call SetUnitAbilityLevel(u,'A30B',lvl)
+endif
 set u=null
 endfunction
 function InitTrig_DestructoLearn takes nothing returns nothing
@@ -305065,7 +305148,6 @@ call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_2.mp3",127)
 // разломы уменьшены: 0.3 и 0.2 (были 0.42 и 0.28)
 call Frieren_Q3_Fx("Frieren\\frieren_q3crack.mdl",x,y,GetRandomReal(0,359),0.857,0.3,1,0)
 call Frieren_Q3_Fx("Frieren\\frieren_q3crack.mdl",x,y,GetRandomReal(0,359),0.857,0.2,1,0)
-call Frieren_Q3_Dot(caster,x,y)
 endfunction
 
 // source lines 323497-323522
@@ -305086,7 +305168,7 @@ if Condition_Base_Random(caster,u) then
 if u==target then
 call DamageU(false,caster,u,damage)
 else
-call DamageU(false,caster,u,0.7*GetUnitAbilityLevel(caster,'FrC1')*GetHeroInt(caster,true))
+call DamageU(false,caster,u,0.6*GetUnitAbilityLevel(caster,'FrC1')*GetHeroInt(caster,true))
 endif
 endif
 endloop
@@ -305634,7 +305716,7 @@ return u
 endfunction
 
 // source lines 324050-324078
-function Frieren_Q4_Damage takes unit caster,real x,real y,real facing,real length,real damage,real stun returns nothing
+function Frieren_Q4_Damage takes unit caster,real x,real y,real facing,real length,real damage,real repeatDmg,real stun,group hitG returns nothing
 local group g=CreateGroup()
 local unit u
 local real dx=PolX(0,1,facing)
@@ -305642,6 +305724,8 @@ local real dy=PolY(0,1,facing)
 local real px
 local real py
 local real along
+local integer hits=0
+local real curStun=0.
 call GroupEnumUnitsInRange(g,PolX(x,(200+length)*0.5,facing),PolY(y,(200+length)*0.5,facing),(length-200)*0.5+450,null)
 loop
 set u=FirstOfGroup(g)
@@ -305652,9 +305736,22 @@ set px=GetUnitX(u)-x
 set py=GetUnitY(u)-y
 set along=px*dx+py*dy
 if along>=150 and along<=length+60 and RAbsBJ(px*dy-py*dx)<=430 then
+if hitG!=null and IsUnitInGroup(u,hitG)==false then
+call GroupAddUnit(hitG,u)
+call SaveInteger(HH,GetHandleId(hitG),GetHandleId(u),0)
+set curStun=stun
 call DamageU(false,caster,u,damage)
-if stun>0 then
-call SetControlToUnit(caster,u,stun,"stun")
+elseif hitG!=null then
+set hits=LoadInteger(HH,GetHandleId(hitG),GetHandleId(u))+1
+call SaveInteger(HH,GetHandleId(hitG),GetHandleId(u),hits)
+set curStun=RMaxBJ(0.1,stun-0.05*hits)
+call DamageU(false,caster,u,repeatDmg)
+else
+set curStun=stun
+call DamageU(false,caster,u,damage)
+endif
+if curStun>0 then
+call SetControlToUnit(caster,u,curStun,"stun")
 endif
 endif
 endif
@@ -305742,7 +305839,7 @@ endloop
 if ModuloInteger(step,8)==1 then
 call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)-GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.0125)
 call Frieren_VisionLine(caster,x,y,facing,3000.,0.5)
-call Frieren_Q4_Damage(caster,x,y,facing,3000,LoadReal(HH,id,15),0.3)
+call Frieren_Q4_Damage(caster,x,y,facing,3000,LoadReal(HH,id,15),LoadReal(HH,id,32),0.3,LoadGroupHandle(HH,id,31))
 endif
 endif
 endif
@@ -305779,6 +305876,8 @@ endif
 set j=j+1
 endloop
 call RemoveUnit(circle)
+call FlushChildHashtable(HH,GetHandleId(LoadGroupHandle(HH,id,31)))
+call DestroyGroup(LoadGroupHandle(HH,id,31))
 call FlushChildHashtable(HH,GetHandleId(tr))
 call DestroyTrigger(tr)
 call FlushChildHashtable(HH,GetHandleId(LoadTriggerHandle(HH,id,21)))
@@ -305817,8 +305916,10 @@ call SaveReal(HH,id,4,facing)
 call SaveBoolean(HH,id,7,udg_B)
 call SaveTriggerHandle(HH,id,9,tr)
 call SaveReal(HH,id,12,GetUnitAcquireRange(caster))
-// как у Бьякурана T: урон удара = INT
-call SaveReal(HH,id,15,GetHeroInt(caster,true)*1.15+GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.015)
+// 1-й удар по каждой цели: 5*INT + 10% макс. маны; последующие удары: 0.4*INT + 0.5% макс. маны
+call SaveReal(HH,id,15,GetHeroInt(caster,true)*5.+GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.10)
+call SaveReal(HH,id,32,GetHeroInt(caster,true)*0.4+GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.005)
+call SaveGroupHandle(HH,id,31,CreateGroup())
 set circle=CreateUnit(GetOwningPlayer(caster),'090e',PolX(GetUnitX(caster),350,facing),PolY(GetUnitY(caster),350,facing),facing)
 call SetUnitModel(circle,"Frieren\\frieren_bigsign.mdl")
 call UnitAddAbility(circle,'Amrf')
@@ -306646,13 +306747,8 @@ endfunction
 
 // source lines 324973-324981
 function Frieren_R_Slow takes unit caster,unit target returns nothing
-// замедление 60% (v144, было 40%): FrSl — копия GrSl (Cripple) с 60%; GrSl не трогаем, он общий с Гарпом.
-// Через дамми h019 — тот же приём, что Garp_Slow
-local unit slw=CreateUnit(GetOwningPlayer(caster),'h019',GetUnitX(target),GetUnitY(target),0.)
-call UnitAddAbility(slw,'FrSl')
-call IssueTargetOrder(slw,"cripple",target)
-call UnitApplyTimedLife(slw,'BTLF',1.)
-set slw=null
+// замедление 60% на 3 сек. через систему контроля SlowUnit (без дамми h019 и FrSl)
+call SlowUnit(caster,target,0.6,0.,3.,0.,false)
 endfunction
 
 // source lines 324982-325020
@@ -307832,7 +307928,9 @@ exitwhen u==null
 if Condition_Base(GetOwningPlayer(caster),u) and UnitIsAlive(u) and not IsUnitInvulnerable(u) then
 set dd=SR(hx,hy,GetUnitX(u),GetUnitY(u))
 set f=Atan2(hy-GetUnitY(u),hx-GetUnitX(u))
+if ModuloInteger(LoadInteger(HH,id,19),4)==0 and TSE_CasterOrder(u)!=0 then
 call IssueImmediateOrder(u,"stop")
+endif
 if IsUnitInGroup(u,gr)==false then
 call GroupAddUnit(gr,u)
 call SetUnitPathing(u,false)
@@ -325430,7 +325528,7 @@ local timer t=null
 local integer k=0
 if a!=null and lvl>0 then
 set cd=GetAbilityBaseRealLevelFieldById(id,ABILITY_RLF_COOLDOWN,IMaxBJ(0,lvl-1))
-if id==Gengetsu_Core_GId and cd<=0. then
+if (id==Gengetsu_Core_GId or id==Gengetsu_Core_G2Id) and cd<=0. then
 set cd=30.
 endif
 if cd>0. then
@@ -328023,7 +328121,7 @@ local unit u=LoadUnitHandle(Gengetsu_Core_Combat,k,1)
 local real a=LoadReal(Gengetsu_Core_Combat,k,4)
 local integer paid=LoadInteger(Gengetsu_Core_Combat,k,27)
 local integer lvl=IMaxBJ(1,GetUnitAbilityLevel(u,Gengetsu_Core_QId))
-local real damage=LoadReal(Gengetsu_Core_Combat,k,5)+I2R(GetHeroInt(u,true))*(.25+Gengetsu_Q_DamageStep*I2R(lvl))*I2R(paid)
+local real damage=LoadReal(Gengetsu_Core_Combat,k,5)+I2R(GetHeroInt(u,true))*(.375+Gengetsu_Q_DamageStep*I2R(lvl))*I2R(paid)
 if not LoadBoolean(Gengetsu_Core_Combat,k,11)and Gengetsu_Core_Alive(u)then
 call Gengetsu_Q_WaterStop(k)
 call SaveBoolean(Gengetsu_Core_Combat,k,11,true)
@@ -331370,6 +331468,7 @@ call Gengetsu_Core_CheckPose(u,0,2.)
 set ggx_v=GetSpellTargetUnit()
 if Gengetsu_Core_Enemy(ggx_v,GetOwningPlayer(u))then
 call Gengetsu_Core_JokiLock(u,Gengetsu_Core_T2Id)
+call Gengetsu_Core_StartCooldown(u,Gengetsu_Core_G2Id)
 call SaveUnitHandle(Gengetsu_Core_JokiStateTable,k,5,ggx_v)
 call Gengetsu_Core_JokiHalt(k)
 call Gengetsu_Core_JokiState(k,3,0)
@@ -350196,7 +350295,7 @@ call LANG_A('A0VS',2,0,"Health Rewind")
 call LANG_A('A0VS',3,0,"Restores 25% of the health lost over the last 4 sec. Self-cast only.|n|nMana: 100|nCooldown: 25 sec.")
 call LANG_A('KIBK',0,0,"Key of Bab-ilu")
 call LANG_A('KIBK',1,0,"Increase HP by 450, DEF by 5, Attack by 40, AS by 50%.|n|nPassive Ability: \"Paphos Dosage\" - damage over 30 deals an additional 30 (chaos, blockable). Does not work with the Onizuka Set. CDR: 1 sec.|n|nPassive Ability: \"Treasury\" - gold for kills +20%, for the end of the round +10%.|n|nPassive A"+"bility: \"Execution\" - the owner's damage finishes off an enemy hero left with less than 3% HP. Does not work on targets with a shield.")
-call LANG_A('TSrs',1,0,"During time stop, this hero can move, attack, cast abilities and use items, but movement and attack speed are reduced by 50%. Ability and item cooldowns remain frozen. Does not stack with Time Manipulator.")
+call LANG_A('TSrs',1,0,"During the first 3 sec. of time stop, this hero can move, attack, cast abilities and use items, but movement and attack speed gradually slow from 25% to 100%. Ability and item cooldowns remain frozen. After 3 sec., this hero is completely stopped. Does not stack with Time Manipulator.")
 call LANG_A('IsQc',0,0,"Cancel Licht Regen (|cffffcc00Q|r)")
 call LANG_A('IsQc',1,0,"Stops firing and restores normal Q. Its cooldown continues from the start of the barrage.")
 call LANG_A('MaTc',0,0,"Aim poison (|cffffcc00T|r)")
@@ -350709,11 +350808,11 @@ call LANG_A('FrC1',0,1,"Enhanced Zoltraak, [|cffffcc00Level 2|r] (|cffffcc00Q|r)
 call LANG_A('FrC1',0,2,"Enhanced Zoltraak, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('FrC1',0,3,"Enhanced Zoltraak, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('FrC1',0,4,"Enhanced Zoltraak, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('FrC1',1,0,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 2*|r|c0077FFFFINT|r|cFF00A5FF + 50|nDamage to nearby enemies: 0.7*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown: "+"20 sec. |r|n")
-call LANG_A('FrC1',1,1,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDamage to nearby enemies: 1.4*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
-call LANG_A('FrC1',1,2,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 150|nDamage to nearby enemies: 2.1*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
-call LANG_A('FrC1',1,3,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 200|nDamage to nearby enemies: 2.8*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
-call LANG_A('FrC1',1,4,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 250|nDamage to nearby enemies: 3.5*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,0,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 2*|r|c0077FFFFINT|r|cFF00A5FF + 50|nDamage to nearby enemies: 0.6*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown: "+"20 sec. |r|n")
+call LANG_A('FrC1',1,1,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 100|nDamage to nearby enemies: 1.2*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,2,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 150|nDamage to nearby enemies: 1.8*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,3,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 200|nDamage to nearby enemies: 2.4*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
+call LANG_A('FrC1',1,4,"Frieren dashes to the chosen enemy and unleashes a huge Zoltraak explosion. She is invulnerable from the start of the dash until the explosion. The caught enemy hangs paused in the air and is stunned for 1.5 sec. after the explosion.|n• Can only target an enemy.|n• Ctrl+Q: switch the Q form (in "+"T Mode to Killing Magic: Zoltraak, otherwise to Zoltraak). The current cooldown carries over to the new form.|n|n|cFF00A5FF|nTarget damage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 250|nDamage to nearby enemies: 3.0*|r|c0077FFFFINT|r|cFF00A5FF|nExplosion AoE: 675|nRange: 1000|nCast time: +0.2 sec.|nCooldown:"+" 20 sec. |r|n")
 call LANG_A('FrK1',0,0,"Killing Magic: Zoltraak, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('FrK1',0,1,"Killing Magic: Zoltraak, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('FrK1',0,2,"Killing Magic: Zoltraak, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -350721,11 +350820,11 @@ endfunction
 function LANG_Data90 takes nothing returns nothing
 call LANG_A('FrK1',0,3,"Killing Magic: Zoltraak, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('FrK1',0,4,"Killing Magic: Zoltraak, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('FrK1',1,0,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
-call LANG_A('FrK1',1,1,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
-call LANG_A('FrK1',1,2,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
-call LANG_A('FrK1',1,3,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
-call LANG_A('FrK1',1,4,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 1.15*|r|c0077FFFFINT|r|cFF00A5FF + 1.5% max mana every 0.25 sec.|nStun: 0.3 sec. per hit|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r"+"|n")
+call LANG_A('FrK1',1,0,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 10% max mana (1st hit per target), then 0.4*|r|c0077FFFFINT|r|cFF00A5FF + 0.5% max mana every 0.24 sec.|nStun: 0.3 sec. on 1st hit (-0.05 sec. each next hit, min"+" 0.1 sec.)|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrK1',1,1,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 10% max mana (1st hit per target), then 0.4*|r|c0077FFFFINT|r|cFF00A5FF + 0.5% max mana every 0.24 sec.|nStun: 0.3 sec. on 1st hit (-0.05 sec. each next hit, min"+" 0.1 sec.)|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrK1',1,2,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 10% max mana (1st hit per target), then 0.4*|r|c0077FFFFINT|r|cFF00A5FF + 0.5% max mana every 0.24 sec.|nStun: 0.3 sec. on 1st hit (-0.05 sec. each next hit, min"+" 0.1 sec.)|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrK1',1,3,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 10% max mana (1st hit per target), then 0.4*|r|c0077FFFFINT|r|cFF00A5FF + 0.5% max mana every 0.24 sec.|nStun: 0.3 sec. on 1st hit (-0.05 sec. each next hit, min"+" 0.1 sec.)|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
+call LANG_A('FrK1',1,4,"T Mode only. Frieren fires the dark beam of the original, killing Zoltraak. The beam is steered by clicking on the ground or units. While it lasts, Frieren stands still and is invulnerable; each hit spends 1.25% of her maximum mana, and the beam ends on stop or when mana is nearly empty.|n• Ctrl+Q"+": switch the Q form to Zoltraak. The current cooldown carries over to the new form.|n|n|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 10% max mana (1st hit per target), then 0.4*|r|c0077FFFFINT|r|cFF00A5FF + 0.5% max mana every 0.24 sec.|nStun: 0.3 sec. on 1st hit (-0.05 sec. each next hit, min"+" 0.1 sec.)|nRange: 3000|nDuration: 4 sec.|nMana per hit: 1.25% max mana|nCast time: +0.2 sec.|nCooldown: 30 sec. |r|n")
 call LANG_A('FrE2',0,0,"Judradjim: Lightning Tentacles, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('FrE2',0,1,"Judradjim: Lightning Tentacles, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('FrE2',0,2,"Judradjim: Lightning Tentacles, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -350748,12 +350847,12 @@ call LANG_A('GeQ1',0,2,"Mizudeppo no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00Q|r
 call LANG_A('GeQ1',0,3,"Mizudeppo no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',0,4,"Mizudeppo no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',1,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 1*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.5*|r|c0077FFFFINT"+"|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,1,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.75*|r|c0077FFFFIN"+"T|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1*|r|c0077FFFFINT|r"+"|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1.25*|r|c0077FFFFIN"+"T|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1.5*|r|c0077FFFFINT"+"|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,1,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.625*|r|c0077FFFFI"+"NT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.75*|r|c0077FFFFIN"+"T|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.875*|r|c0077FFFFI"+"NT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1*|r|c0077FFFFINT|r"+"|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeQ1',2,0,"Mizudeppo no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.50.7511.251.5"+"*|r|c0077FFFFINT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.50.6250.750.8"+"751*|r|c0077FFFFINT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeW1',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,1,"Mizufusen no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,2,"Mizufusen no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
