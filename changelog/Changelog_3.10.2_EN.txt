@@ -12,6 +12,14 @@
 - Added T / W / TW status bar indicators and updated tooltips; fixed shield detection.
 - Added the Level 20 requirement indicator on the corresponding button.
 
+**Gajeel Redfox**
+- Improved bot: fixed ability ranges (Q/W/E/R/T), added a full combo with earlier F form activation, W spamming (including at empty ground when wearing Saiyan Set), and escaping AoEs with E.
+
+**Haku**
+F
+- Fixed a bug where jumping into an existing mirror did not cancel its expiration timer, causing the mirror to vanish while Haku was inside.
+- Improved bot: fixed R/T ranges, now prioritizes free jumps into nearby mirrors when closing distance, and properly dashes toward enemies with F at 480–900 range.
+
 **Yoruichi Shihōin**
 T
 - Shunryū Kokubyō Senki: fixed a bug where casting only played the voice line without transforming or dashing (including after duels).
