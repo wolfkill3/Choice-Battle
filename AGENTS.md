@@ -2,7 +2,7 @@
 
 This repository is a Warcraft III map stored in **w3x2lni (LNI)** format using **JASS + UjAPI**.
 
-> **Single source of truth:** Antigravity's plugin lives in `.agents/plugins/wc3-jass/` (already tracked in git: 26 skills, 5 specialist agent guides, and `rules/AGENTS.md`). This root `AGENTS.md` makes the exact same rules, skills, and toolkit immediately discoverable to **OpenAI Codex**. When updating rules, keep this file in sync with `.agents/plugins/wc3-jass/rules/AGENTS.md`.
+> **Single source of truth:** This root `AGENTS.md` is loaded by both **Antigravity** and **OpenAI Codex**. The plugin's 27 skills, CLI helper scripts, and 5 specialist agent guides live in `.agents/plugins/wc3-jass/` (tracked in git).
 
 ## Project Layout
 
@@ -11,7 +11,7 @@ This repository is a Warcraft III map stored in **w3x2lni (LNI)** format using *
 - `resource/`, `sound/` — Imported textures (`.blp`, `.tga`), models (`.mdx`), and audio.
 - `tools/` — Project automation scripts (`channel/`, `guides/`, `icons/`, `lang/`, `roles/`).
 - `map/*AssembleMap.bat` — Machine-specific `pjass` + `w2l.exe slk` build scripts.
-- `.agents/plugins/wc3-jass/` — Plugin with 26 skills (`skills/*/SKILL.md`), CLI helper scripts (`skills/*/scripts/*.cjs`), and 5 specialist profiles (`agents/*.md`).
+- `.agents/plugins/wc3-jass/` — Plugin with 27 skills (`skills/*/SKILL.md`), CLI helper scripts (`skills/*/scripts/*.cjs`), and 5 specialist profiles (`agents/*.md`).
 
 ## Context Hygiene & Incremental Edits (Critical for Large Files)
 
@@ -98,6 +98,7 @@ Before working on a specialized topic, read the matching `SKILL.md`:
 | `choice-battle-channel-abilities` | `.agents/plugins/wc3-jass/skills/choice-battle-channel-abilities/SKILL.md` | Configure Channel (`ANcl`) abilities using `tools/channel/` without Base Order ID conflicts. |
 | `choice-battle-crash-debug` | `.agents/plugins/wc3-jass/skills/choice-battle-crash-debug/SKILL.md` | Diagnose fatal crashes (`Errors/*.txt`), loading-screen exits, and desyncs via `cb-crash-scan.cjs`. |
 | `choice-battle-damage-control` | `.agents/plugins/wc3-jass/skills/choice-battle-damage-control/SKILL.md` | Damage, CC, pause/invulnerability, shields, HeroSkins, and quickcast (`myCustomDamage`, `SetControlToUnit`, `MapPauseUnit`, `cb-combat-audit.cjs`). |
+| `choice-battle-effect-authoring` | `.agents/plugins/wc3-jass/skills/choice-battle-effect-authoring/SKILL.md` | Programmatically create/fix `.mdx` effects & `.blp` textures, diagnose artifacts from video, package `.mix` via MPQEditor. |
 | `choice-battle-hero-authoring` | `.agents/plugins/wc3-jass/skills/choice-battle-hero-authoring/SKILL.md` | End-to-end checklist for adding or reworking heroes. |
 | `choice-battle-hero-porting` | `.agents/plugins/wc3-jass/skills/choice-battle-hero-porting/SKILL.md` | Port external heroes via BofLib, replacing japi/DzAPI with UjAPI. |
 | `choice-battle-icons` | `.agents/plugins/wc3-jass/skills/choice-battle-icons/SKILL.md` | Create BTN/DISBTN/PAS/DISPAS icons strictly via Button Manager and `tools/icons/`. |

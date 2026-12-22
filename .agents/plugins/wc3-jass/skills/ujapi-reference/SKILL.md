@@ -29,8 +29,8 @@ node "$uj" search SetUnitScale --limit 20
 
 ## 2. Verified WC3 1.26 + UjAPI Pitfalls
 
-- **Loading-Screen Silent Exits (`AntiHackEnable*`)**:
-  - Keep all `AntiHackEnable*` flags explicitly disabled (`false`). Enabling them can cause silent client exits during map load or startup.
+- **`AntiHackEnable*` Flags**:
+  - `AntiHackEnable*` only kicks clients when cheats/hacks are detected — do **not** treat it as a proven cause of generic loading-screen silent exits without concrete log/code evidence.
 - **Loading-Screen Stalls & Op-Limit**:
   - Keep `main` / loading-screen init minimal. Heavy `LANG_Data*` chunks, string-table caching, and `SND_Arr*` sound creation must run on post-start timers (`LANG_LoadTick`, `SND_ArrStep`), keeping synced tick work identical across RU and EN clients.
 - **`CAbility` Counter Underflow Crash (`UnitRemoveAbility`)**:
