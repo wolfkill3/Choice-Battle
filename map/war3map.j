@@ -358379,9 +358379,7 @@ if mirrorTimer!=null then
     return true
 endif
 if enemy!=null and not BOT_BlockedTarget(caster,enemy) then
-    if distToEnemy>=350. and distToEnemy<=900. and Haku_FChargesLeft(caster)>0 and BOT_Ready(caster,'HaF0') then
-        set ok=BOT_Use(bi,'HaF0',enemy)
-    elseif distToEnemy>450. then
+    if distToEnemy>450. then
         set mirrors=CreateGroup()
         call GroupEnumUnitsInRange(mirrors,GetUnitX(caster),GetUnitY(caster),480.,null)
         loop
@@ -358401,6 +358399,17 @@ if enemy!=null and not BOT_BlockedTarget(caster,enemy) then
         if bestMirror!=null then
             call Haku_FClickPoint(caster,GetUnitX(bestMirror),GetUnitY(bestMirror),bestMirror)
             set ok=true
+        endif
+    endif
+    if not ok and distToEnemy>=350. and distToEnemy<=900. and Haku_FChargesLeft(caster)>0 and BOT_Ready(caster,'HaF0') then
+        if distToEnemy<=480. then
+            set ok=BOT_Use(bi,'HaF0',enemy)
+        else
+            set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+            set angle=Atan2(GetUnitY(enemy)-GetUnitY(caster),GetUnitX(enemy)-GetUnitX(caster))
+            set x=Bof_X(zone,GetUnitX(caster)+480.*Cos(angle))
+            set y=Bof_Y(zone,GetUnitY(caster)+480.*Sin(angle))
+            set ok=BOT_QueuePoint(caster,BOT_Order(caster,'HaF0'),x,y)
         endif
     endif
 endif
