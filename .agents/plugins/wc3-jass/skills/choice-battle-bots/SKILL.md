@@ -1,6 +1,6 @@
 ---
 name: choice-battle-bots
-description: Design, add, debug, and audit Choice Battle AI bots (BOT_* engine in map/war3map.j): inspect hero ability target types/orders/triggers, wire BOT_Data/BOT_Combo/BOT_Form/BOT_Extras/BOT_Support/BOT_Escape/BOT_Items, and run automated bot audits via cb-bots.cjs. Use when adding new bots, fixing bot combos/skills/items, or auditing BOT_Pool.
+description: "Design, add, debug, and audit Choice Battle AI bots (BOT_* engine in map/war3map.j): inspect hero ability target types/orders/triggers, wire BOT_Data/BOT_Combo/BOT_Form/BOT_Extras/BOT_Support/BOT_Escape/BOT_Items, and run automated bot audits via cb-bots.cjs. Use when adding new bots, fixing bot combos/skills/items, or auditing BOT_Pool."
 ---
 
 # Choice Battle Bots (`choice-battle-bots`)

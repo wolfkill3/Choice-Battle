@@ -1,6 +1,6 @@
 ---
 name: choice-battle-hero-authoring
-description: End-to-end checklist for adding or reworking Choice Battle heroes: object tables (unit/ability/buff + EN + LANG_DATA), tavern/roles, Alt range rings (CBS_RangeHT), deferred sound loading, Bear Form transformations, Time Stop compatibility, SafeRemoveUnitAbility, and bot integration.
+description: "End-to-end checklist for adding or reworking Choice Battle heroes: object tables (unit/ability/buff + EN + LANG_DATA), tavern/roles, Alt range rings (CBS_RangeHT), deferred sound loading, Bear Form transformations, Time Stop compatibility, SafeRemoveUnitAbility, and bot integration."
 ---
 
 # Choice Battle Hero Authoring & Rework (`choice-battle-hero-authoring`)

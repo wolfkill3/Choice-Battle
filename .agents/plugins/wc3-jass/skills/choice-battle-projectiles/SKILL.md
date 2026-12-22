@@ -1,6 +1,6 @@
 ---
 name: choice-battle-projectiles
-description: Design and audit Choice Battle projectiles: trajectory/Z-height, Time Stop freezing/restoration (0 < speed < 1), interception/reflection ownership transfer, and cleanup on all exit paths.
+description: "Design and audit Choice Battle projectiles: trajectory/Z-height, Time Stop freezing/restoration (0 < speed < 1), interception/reflection ownership transfer, and cleanup on all exit paths."
 ---
 
 # Choice Battle Projectiles & Interception (`choice-battle-projectiles`)

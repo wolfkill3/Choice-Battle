@@ -1,6 +1,6 @@
 ---
 name: cb-heroes
-description: Specialist for creating new Choice Battle heroes, reworking kits, and porting external heroes (BofLib): unit/ability tables, RU+EN localization, tavern/roles/skins, Bear Form, deferred sounds, and bot integration.
+description: "Specialist for creating new Choice Battle heroes, reworking kits, and porting external heroes (BofLib): unit/ability tables, RU+EN localization, tavern/roles/skins, Bear Form, deferred sounds, and bot integration."
 ---
 
 # Choice Battle Hero Creator & Porter (`cb-heroes`)

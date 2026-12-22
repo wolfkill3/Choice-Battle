@@ -1,6 +1,6 @@
 ---
 name: ability-viewer
-description: Work efficiently with Choice Battle AbilityViewer across Home and Work PCs: audit hero/ability visuals (models, BLP textures, sounds, animations, UjAPI natives) in LNI or .w3x maps, inspect broken BLP textures across packs/war3.mpq, and maintain AbilityViewer scripts without bloating context.
+description: "Work efficiently with Choice Battle AbilityViewer across Home and Work PCs: audit hero/ability visuals (models, BLP textures, sounds, animations, UjAPI natives) in LNI or .w3x maps, inspect broken BLP textures across packs/war3.mpq, and maintain AbilityViewer scripts without bloating context."
 ---
 
 # AbilityViewer Workflow & Visual Audit

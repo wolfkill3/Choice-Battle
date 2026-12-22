@@ -70737,6 +70737,7 @@ local integer cbO
 local integer cbPx=GetAbilityBaseIntegerFieldById(cbId,ABILITY_IF_BUTTON_POSITION_NORMAL_X)
 local integer cbPy=GetAbilityBaseIntegerFieldById(cbId,ABILITY_IF_BUTTON_POSITION_NORMAL_Y)
 if cbId=='HtFc' or cbId=='HtF2' or cbId=='HtF3' or cbId=='HtF4' then
+set cbU=null
 return false
 endif
 loop
@@ -70992,8 +70993,8 @@ endfunction
 
 
 function CBS_Build takes nothing returns nothing
-local trigger cbT=CreateTrigger()
-local trigger cbS=CreateTrigger()
+local trigger cbT=null
+local trigger cbS=null
 local trigger rangeHoverTrigger
 local integer cbK=0
 local framehandle cbF
@@ -71004,6 +71005,8 @@ local integer commandStart
 if HPB_Menu==null or CBS_FrN>0 then
 return
 endif
+set cbT=CreateTrigger()
+set cbS=CreateTrigger()
 call TriggerAddAction(cbT,function CBS_Click)
 loop
 exitwhen cbK>11

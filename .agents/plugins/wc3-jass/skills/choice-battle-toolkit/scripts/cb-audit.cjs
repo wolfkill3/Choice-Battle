@@ -54,7 +54,7 @@ for (let i = 0; i < lines.length; i++) {
 }
 
 const handleTypes = new Set(['unit', 'group', 'location', 'timer', 'effect', 'trigger', 'boolexpr', 'force', 'rect', 'image', 'lightning', 'texttag', 'sound', 'framehandle', 'ability']);
-const dangerLP = /\b(CreateUnit|CreateUnitAtLoc|RemoveUnit|KillUnit|SetUnitX|SetUnitY|SetUnitPosition|CreateTimer|DestroyTimer|TimerStart|CreateGroup|DestroyGroup|Location\s*\(|GetUnitLoc|GetSpellTargetLoc|CreateTrigger|DestroyTrigger|TriggerExecute|GetRandomInt|GetRandomReal|AddSpecialEffect\s*\(|AddSpecialEffectTarget\s*\()\b/;
+const dangerLP = /\b(?:CreateUnit|CreateUnitAtLoc|RemoveUnit|KillUnit|SetUnitX|SetUnitY|SetUnitPosition|CreateTimer|DestroyTimer|TimerStart|CreateGroup|DestroyGroup|GetUnitLoc|GetSpellTargetLoc|CreateTrigger|DestroyTrigger|TriggerExecute|GetRandomInt|GetRandomReal)\b|\b(?:Location|AddSpecialEffect|AddSpecialEffectTarget)\s*\(/;
 
 const issues = [];
 let fn = null, touchedCount = 0;
@@ -73,6 +73,23 @@ for (let i = 0; i < lines.length; i++) {
         if (!fullMode && !loc.arr && !loc.init) issues.push({ fn: fn.name, kind: 'UNINIT_LOCAL', var: loc.name, line: loc.line });
         if (!loc.arr && handleTypes.has(loc.type) && !new RegExp(`set\\s+${loc.name}\\s*=\\s*null\\b`).test(bodyTxt)) {
           if (!fullMode) issues.push({ fn: fn.name, kind: 'HANDLE_NOT_NULLED', var: loc.name, line: loc.line });
+        } else if (!fullMode && !loc.arr && handleTypes.has(loc.type)) {
+          // Check early returns where handle local was assigned (non-null) and not nulled before return.
+          const assignRe = new RegExp(`^set\\s+${loc.name}\\s*=\\s*(?!null\\b)`);
+          const nullRe = new RegExp(`^set\\s+${loc.name}\\s*=\\s*null\\b`);
+          let dirty = !!(loc.init && !/^\s*=\s*null\b/.test(loc.init));
+          let depth = 0;
+          for (let j = 0; j < fn.body.length; j++) {
+            const bl = fn.body[j];
+            if (/^(?:if|loop)\b/.test(bl)) depth++;
+            else if (/^(?:endif|endloop)\b/.test(bl)) depth = Math.max(0, depth - 1);
+            if (assignRe.test(bl)) dirty = true;
+            else if (nullRe.test(bl)) dirty = false;
+            else if (/^return\b/.test(bl) && dirty && depth > 0 && !new RegExp(`^return\\s+${loc.name}\\b`).test(bl)) {
+              issues.push({ fn: fn.name, kind: 'EARLY_RETURN_NOT_NULLED', var: loc.name, line: loc.line });
+              break;
+            }
+          }
         }
       }
     }
@@ -81,7 +98,7 @@ for (let i = 0; i < lines.length; i++) {
   }
   if (!l || l.startsWith('//')) continue;
   const lm = fn.body.length === 0 && l.match(/^local\s+(\w+)(\s+array)?\s+(\w+)(\s*=\s*.*)?$/);
-  if (lm) { fn.locals.push({ type: lm[1], arr: !!lm[2], name: lm[3], init: !!lm[4], line: i + 1 }); continue; }
+  if (lm) { fn.locals.push({ type: lm[1], arr: !!lm[2], name: lm[3], init: lm[4] || '', line: i + 1 }); continue; }
   if (/^local\s+/.test(l) && fn.touched) issues.push({ fn: fn.name, kind: 'LATE_LOCAL', line: i + 1 });
   fn.body.push(l);
   if (/^if\b/.test(l)) { fn.depth++; if (/\bGetLocalPlayer\s*\(/.test(l) && !fn.inLP) fn.inLP = fn.depth; }

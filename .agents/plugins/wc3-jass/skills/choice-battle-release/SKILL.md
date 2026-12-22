@@ -1,6 +1,6 @@
 ---
 name: choice-battle-release
-description: Prepare and ship Choice Battle releases: player-facing RU+EN changelogs (stripped of internal function/rawcode details), pre-release pjass/audit/build checks, copying changelogs to C:\Games\Choice (or C:\Choice), and bumping the map version across all 7 repository files. Use when preparing a release, writing changelogs, or bumping the version.
+description: "Prepare and ship Choice Battle releases: player-facing RU+EN changelogs (stripped of internal function/rawcode details), pre-release pjass/audit/build checks, copying changelogs to C:\\Games\\Choice (or C:\\Choice), and bumping the map version across all 7 repository files. Use when preparing a release, writing changelogs, or bumping the version."
 ---
 
 # Choice Battle Release & Versioning (`choice-battle-release`)

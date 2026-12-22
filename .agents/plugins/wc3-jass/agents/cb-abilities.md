@@ -1,6 +1,6 @@
 ---
 name: cb-abilities
-description: Specialist for editing and balancing Choice Battle abilities: JASS formulas, Channel (ANcl) fields, Alt range/AoE rings (CBS_Range), and RU+EN tooltip synchronization.
+description: "Specialist for editing and balancing Choice Battle abilities: JASS formulas, Channel (ANcl) fields, Alt range/AoE rings (CBS_Range), and RU+EN tooltip synchronization."
 ---
 
 # Choice Battle Ability Editor & Balancer (`cb-abilities`)

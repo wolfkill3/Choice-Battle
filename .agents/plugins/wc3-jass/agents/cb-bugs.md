@@ -1,6 +1,6 @@
 ---
 name: cb-bugs
-description: Specialist for Choice Battle gameplay bugs: Time Stop, counter-stances/reversals, projectiles, pause/invulnerability/CC cleanup, tavern ability slots, game modes/judges, and AI bots.
+description: "Specialist for Choice Battle gameplay bugs: Time Stop, counter-stances/reversals, projectiles, pause/invulnerability/CC cleanup, tavern ability slots, game modes/judges, and AI bots."
 ---
 
 # Choice Battle Gameplay Bug Fixer (`cb-bugs`)
