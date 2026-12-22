@@ -1,0 +1,17 @@
+@here
+3.10.2
+- Fixed a bug where several abilities and timers stopped working for the rest of the game after duels ended.
+- Added exact bot team size selection (`1x1`, `2x2`, `3x3`, `4x4`, `5x5`) via `-bots [1-5 | 1x1..5x5]` and buttons in the bot settings menu.
+- Optimized bots for 5v5 matches by spreading AI updates across multiple frames with no loss in reaction speed.
+- Added bot rules for duels and Shirou's T arena: duelists only target their duel opponent, ignore outside pings/emotes, and do not try to stay near supports; inside Shirou's T arena bots stay within its circular boundary instead of running into corners.
+- Tightened the cursor auto-target snapping radius for quickcasts.
+
+**Heroes**
+**Frieren**
+- D / D2: switching forms now uses Ctrl+D with a shared cooldown.
+- Added T / W / TW status bar indicators and updated tooltips; fixed shield detection.
+- Added the Level 20 requirement indicator on the corresponding button.
+
+**Yoruichi Shihōin**
+T
+- Shunryū Kokubyō Senki: fixed a bug where casting only played the voice line without transforming or dashing (including after duels).

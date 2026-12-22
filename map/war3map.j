@@ -105,10 +105,13 @@ boolean BOT_Locked=false
 boolean array BOT_Active
 boolean array BOT_Casting
 integer BOT_Clock=0
+integer BOT_SubTick=0
+integer BOT_TeamSize=5
 integer BOT_OrderDelayMs=10
 timer array BOT_ThinkTimer
 timer array BOT_OrderTimer
 boolean array BOT_OrderPending
+boolean array BOT_EquipPending
 group BOT_SearchGroup=CreateGroup()
 integer array BOT_PublicPingUntil
 real array BOT_PublicPingX
@@ -1457,6 +1460,8 @@ integer CBS_QcIt=0
 boolean CBS_QcLmbWas=false
 boolean CBS_QcLmbPend=false
 group CBS_QcG=null
+group Sak_TmpG=null
+group Frieren_TmpG=null
 framehandle CBS_OfMini=null
 framehandle array CBS_MmIco
 framehandle array CBS_MmBg
@@ -34279,6 +34284,61 @@ endloop
 set a=null
 set u=null
 endfunction
+function Frieren_D_CurrentForm takes unit u returns integer
+if GetUnitAbilityLevel(u,'FrD2')>0 and IsUnitAbilityVisible(u,'FrD2') then
+return 'FrD2'
+endif
+return 'FrD1'
+endfunction
+function Frieren_D_NextForm takes integer from returns integer
+if from=='FrD1' then
+return 'FrD2'
+endif
+return 'FrD1'
+endfunction
+function Frieren_D_NextIcon takes unit u returns string
+return GetAbilityBaseStringFieldById(Frieren_D_NextForm(Frieren_D_CurrentForm(u)),ABILITY_SF_ICON_NORMAL)
+endfunction
+function Frieren_D_NextName takes unit u returns string
+return GetAbilityBaseStringFieldById(Frieren_D_NextForm(Frieren_D_CurrentForm(u)),ABILITY_SF_NAME)
+endfunction
+function Frieren_D_CtrlToggle takes player controller returns nothing
+local integer slot=0
+local unit u=null
+local integer from=0
+local integer to=0
+local real cd=0
+local ability a=null
+loop
+exitwhen slot>11
+set u=Hero[slot]
+if GetUnitTypeId(u)=='HFri' and GetHeroLevel(u)>=20 and (controller==OwnerOf(u) or GetPlayerAlliance(OwnerOf(u),controller,ALLIANCE_SHARED_CONTROL)) and not IsUnitPaused(u) then
+set from=Frieren_D_CurrentForm(u)
+if GetUnitAbilityLevel(u,from)>0 and IsUnitAbilityVisible(u,from) then
+set to=Frieren_D_NextForm(from)
+set cd=0
+set a=GetUnitAbility(u,from)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+if GetUnitAbilityLevel(u,to)==0 then
+call UnitAddAbility(u,to)
+call UnitMakeAbilityPermanent(u,true,to)
+endif
+call SetPlayerAbilityAvailable(OwnerOf(u),from,false)
+call SetPlayerAbilityAvailable(OwnerOf(u),to,true)
+set a=GetUnitAbility(u,to)
+if a!=null and cd>0 then
+call StartAbilityCooldown(a,cd)
+call SetAbilityRemainingCooldown(a,cd)
+endif
+endif
+endif
+set slot=slot+1
+endloop
+set a=null
+set u=null
+endfunction
 //FrierenCtrlQEnd
 function Haku_QIcon takes boolean facingMode returns string
 if facingMode then
@@ -34383,6 +34443,9 @@ function ApplyAbilityMode takes player p,integer modeButton,unit modeSelected re
     if but==GetFrameByName("AbilityVarBarIcon",8) then
         call Haku_QToggle(p)
 call Frieren_Q_CtrlToggle(p)
+    endif
+    if but==GetFrameByName("AbilityVarBarIcon",4) then
+        call Frieren_D_CtrlToggle(p)
     endif
     if but==GetFrameByName("AbilityVarBarIcon",11) then
         call Mayuri_RCycle(p)
@@ -53825,13 +53888,31 @@ set krs=Frieren_Q_NextIcon(krsel)
 call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,0,true)
 call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,1,true)
 call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",8),krs,2,true)
-call SetFrameText(GetFrameByName("AbilityVarBarTooltipText",8),Lng("Ctrl+Q: сменить форму Q на "+Frieren_Q_NextName(krsel),"Ctrl+Q: switch Q form to "+Frieren_Q_NextName(krsel)))
+call SetFrameText(GetFrameByName("AbilityVarBarTooltipText",8),GetAbilityBaseStringFieldById(Frieren_Q_NextForm(krsel,Frieren_Q_CurrentForm(krsel)),ABILITY_SF_NAME)+", \n\n"+GetAbilityBaseStringLevelFieldById(Frieren_Q_NextForm(krsel,Frieren_Q_CurrentForm(krsel)),ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,IMaxBJ(0,GetUnitAbilityLevel(krsel,'FrQ1')-1)))
 call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),LoadBoolean(HH,GetHandleId(GetFrameByName("AbilityVarBarIcon",8)),BUTTONHOVER))
-call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))+.03)
-call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))*.5+.02)
+call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",8),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8))+0.03)
+call SetFrameTextAlignment(GetFrameByName("AbilityVarBarTooltipText",8),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",8),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",8),FRAMEPOINT_CENTER,-.06,(0.5*GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",8)))+.02)
 else
 call ShowFrame(GetFrameByName("AbilityVarBarIcon",8),false)
 call ShowFrame(GetFrameByName("AbilityVarBarTooltip",8),false)
+endif
+endif
+if GetUnitTypeId(krsel)=='HFri' and GetHeroLevel(krsel)>=20 and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
+if AbilityVariationCommandVisible(krsel,Frieren_D_CurrentForm(krsel)) then
+call ShowFrame(GetFrameByName("AbilityVarBarIcon",4),true)
+set krs=Frieren_D_NextIcon(krsel)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",4),krs,0,true)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",4),krs,1,true)
+call SetFrameTexture(GetFrameByName("AbilityVarBarIcon",4),krs,2,true)
+call SetFrameText(GetFrameByName("AbilityVarBarTooltipText",4),GetAbilityBaseStringFieldById(Frieren_D_NextForm(Frieren_D_CurrentForm(krsel)),ABILITY_SF_NAME)+", \n\n"+GetAbilityBaseStringLevelFieldById(Frieren_D_NextForm(Frieren_D_CurrentForm(krsel)),ABILITY_SLF_TOOLTIP_NORMAL_EXTENDED,0))
+call ShowFrame(GetFrameByName("AbilityVarBarTooltip",4),LoadBoolean(HH,GetHandleId(GetFrameByName("AbilityVarBarIcon",4)),BUTTONHOVER))
+call SetFrameSize(GetFrameByName("AbilityVarBarTooltip",4),.24,GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",4))+0.03)
+call SetFrameTextAlignment(GetFrameByName("AbilityVarBarTooltipText",4),TEXT_JUSTIFY_LEFT,TEXT_JUSTIFY_LEFT)
+call SetFrameRelativePoint(GetFrameByName("AbilityVarBarTooltip",4),FRAMEPOINT_CENTER,GetFrameByName("AbilityVarBarIcon",4),FRAMEPOINT_CENTER,-.06,(0.5*GetFrameHeight(GetFrameByName("AbilityVarBarTooltipText",4)))+.02)
+else
+call ShowFrame(GetFrameByName("AbilityVarBarIcon",4),false)
+call ShowFrame(GetFrameByName("AbilityVarBarTooltip",4),false)
 endif
 endif
 if GetUnitTypeId(krsel)=='H01L' and GetUnitAbilityLevel(krsel,'A0CX')>0 and IsUnitAbilityVisible(krsel,'A0CX') and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
@@ -65814,7 +65895,7 @@ endloop
 set cbK=0
 loop
 exitwhen cbK>=CBS_CommandN
-call ShowFrame(CBS_CommandFr[cbK],cbC and (cbK<CBS_BotFirst or (cbRed and (cbK<CBS_BotFirst+2 or (cbK<CBS_BotTestFirst and BOT_Enabled) or (cbK>=CBS_BotTestFirst and udg_test)))))
+call ShowFrame(CBS_CommandFr[cbK],cbC and (cbK<CBS_BotFirst or (cbRed and (cbK<CBS_BotFirst+7 or (cbK<CBS_BotTestFirst and BOT_Enabled) or (cbK>=CBS_BotTestFirst and udg_test)))))
 set cbK=cbK+1
 endloop
 endfunction
@@ -69864,7 +69945,7 @@ function CBS_Click takes nothing returns nothing
 local integer cbK
 if TrigP()==GetLocalPlayer() then
 set cbK=GetFrameContext(GetTriggerFrame())
-if cbK>=500 and cbK<=513 then
+if cbK>=500 and cbK<=518 then
 if GetLocalPlayer()==Player(0) then
 call SendSyncData("CBBT",I2S(cbK))
 endif
@@ -71074,19 +71155,25 @@ set CBS_BotTitle=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotTitle",HPB_Menu
 call CBS_Add(CBS_BotTitle)
 call CBS_Button(500,"",.016,-.060,.147,cbT)
 set CBS_BotFill=CBS_Fr[CBS_FrN-1]
-set CBS_BotDelay=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotDelay",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.102)
+set cbK=0
+loop
+exitwhen cbK==5
+call CBS_Button(514+cbK,I2S(cbK+1)+"x"+I2S(cbK+1),.016+.037*cbK,-.090,.034,cbT)
+set cbK=cbK+1
+endloop
+set CBS_BotDelay=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotDelay",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.124)
 call CBS_Add(CBS_BotDelay)
-call CBS_Button(501,"-10",.016,-.120,.045,cbT)
-call CBS_Button(502,"+10",.067,-.120,.045,cbT)
+call CBS_Button(501,"-10",.016,-.142,.045,cbT)
+call CBS_Button(502,"+10",.067,-.142,.045,cbT)
 set CBS_BotTestFirst=CBS_BotFirst+CBS_FrN-commandStart
-call CBS_Button(503,"",.016,-.171,.147,cbT)
+call CBS_Button(503,"",.016,-.182,.147,cbT)
 set CBS_BotReroll=CBS_Fr[CBS_FrN-1]
-set CBS_BotSlots=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotSlots",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.212)
+set CBS_BotSlots=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSBotSlots",HPB_Menu,"",0),.011,0xFFFFFFFF,.016,-.218)
 call CBS_Add(CBS_BotSlots)
 set cbK=0
 loop
 exitwhen cbK==10
-call CBS_Button(504+cbK,I2S(cbK+1),.016+.041*ModuloInteger(cbK,5),-.225-.031*(cbK/5),.035,cbT)
+call CBS_Button(504+cbK,I2S(cbK+1),.016+.041*ModuloInteger(cbK,5),-.231-.031*(cbK/5),.035,cbT)
 set cbK=cbK+1
 endloop
 set cbK=commandStart
@@ -71414,6 +71501,8 @@ set cbK=cbK+1
 endloop
 // приказ квиккаста — всем
 set CBS_QcG=CreateGroup()
+set Sak_TmpG=CreateGroup()
+set Frieren_TmpG=CreateGroup()
 set cbS=CreateTrigger()
 set cbK=0
 loop
@@ -72874,6 +72963,7 @@ call LANG_TdTitle(udg_TB,"До начала раунда:","Before the start of 
 call ResetToGameCamera(1.0)
 call TimerDialogDisplay(udg_TB,true)
 set udg_B=false
+set DU2=true
 set round=round+1
 set Rounds=true
 if FFAMode==false then
@@ -73549,6 +73639,7 @@ call PauseTimer(TD3)
 call PauseTimer(TD4)
 set BOT_Locked=true
 set udg_B=true
+set DU2=true
 call ShowFrame( KingOfHillIcon, false)
 loop
 exitwhen i>=10
@@ -278088,7 +278179,8 @@ function YoruichiTCast2 takes nothing returns nothing
     local timer t=GetExpiredTimer()
     local integer id=GetHandleId(t)
     local unit u=LoadUnitHandle(h,id,0)
-    if LoadReal(h,id,5)==0.6 then
+    if LoadReal(h,id,5)<=0.6 and not LoadBoolean(h,id,10) then
+        call SaveBoolean(h,id,10,true)
         call SetUnitInvulnerable(u,false)
         call MorphUnitToTypeId(u,'H35X')
         call SetUnitInvulnerable(u,true)
@@ -304013,7 +304105,8 @@ call FlushChildHashtable(HH,id)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 else
-set g=CreateGroup()
+set g=Frieren_TmpG
+call GroupClear(g)
 call GroupEnumUnitsInRange(g,x,y,600,null)
 loop
 set u=FirstOfGroup(g)
@@ -304030,7 +304123,6 @@ call SetUnitXY_1(u,x+401*Cos(a),y+401*Sin(a),false)
 endif
 endif
 endloop
-call DestroyGroup(g)
 set g=null
 endif
 set inside=null
@@ -305253,7 +305345,8 @@ local group g
 local unit u
 call SaveInteger(HH,id,2,k)
 if udg_B==LoadBoolean(HH,id,7) and UnitIsAlive(caster) then
-set g=CreateGroup()
+set g=Frieren_TmpG
+call GroupClear(g)
 call GroupEnumUnitsInRange(g,LoadReal(HH,id,3),LoadReal(HH,id,4),675,Base)
 loop
 set u=FirstOfGroup(g)
@@ -305263,7 +305356,6 @@ if Condition_Base_Random(caster,u) then
 call DamageU(false,caster,u,0.1*GetUnitAbilityLevel(caster,'FrC1')*GetHeroInt(caster,true))
 endif
 endloop
-call DestroyGroup(g)
 else
 set k=99
 endif
@@ -307778,7 +307870,8 @@ call DestroyEffect(Frieren_Q1_Eff(3021,tx,ty,ang*bj_RADTODEG+180.,1.25,4.85,125.
 call DestroyEffect(Frieren_Q1_Eff(3022,tx,ty,GetRandomReal(0,359),1.25,2.,5.,0.,255,255,255,255))
 call DestroyEffect(Frieren_Q1_Eff(3023,tx+25.*Cos(ang),ty+25.*Sin(ang),1.,1.15,2.475,125.,0.,255,255,255,255))
 if UnitIsAlive(caster) then
-set g=CreateGroup()
+set g=Frieren_TmpG
+call GroupClear(g)
 call GroupEnumUnitsInRange(g,tx,ty,550.,Base)
 loop
 set u=FirstOfGroup(g)
@@ -307791,7 +307884,6 @@ call SetControlToUnit(u,u,1,"stun")
 endif
 endif
 endloop
-call DestroyGroup(g)
 endif
 endif
 call FlushChildHashtable(HH,id)
@@ -309119,20 +309211,14 @@ if GetSpellAbilityId()=='FrF2' then
 call Frieren_F2_Act(caster,x1,y1)
 endif
 if GetSpellAbilityId()=='FrD2' then
-// v145: нажатие на себя — обратно на D; по цели-юниту — поле в его точке
-if target==caster then
-call Frieren_D_Switch(caster,'FrD2','FrD1')
-elseif target!=null then
+if target!=null then
 call Frieren_D2_Act(caster,GetUnitX(target),GetUnitY(target))
 else
 call Frieren_D2_Act(caster,x1,y1)
 endif
 endif
 if GetSpellAbilityId()=='FrD1' then
-// v145: нажатие на себя — переключение на D2 (поле цветов), как формы Q
-if target==caster then
-call Frieren_D_Switch(caster,'FrD1','FrD2')
-elseif target!=null then
+if target!=null then
 call Frieren_D_Act(caster,GetUnitX(target),GetUnitY(target))
 else
 call Frieren_D_Act(caster,x1,y1)
@@ -322500,7 +322586,8 @@ function Sak_QTick takes nothing returns nothing
         call Sak_WindTrail(skX,skY,60.,skAng*bj_RADTODEG,0.48,2.2,165,0.55)
     endif
     call SaveReal(HH,skTid,91,skTr)
-    set skGrp=CreateGroup()
+    set skGrp=Sak_TmpG
+    call GroupClear(skGrp)
     call GroupEnumUnitsInRange(skGrp,skX,skY,120.,null)
     loop
         set skE=FirstOfGroup(skGrp)
@@ -322510,7 +322597,6 @@ function Sak_QTick takes nothing returns nothing
             set skHit=skE
         endif
     endloop
-    call DestroyGroup(skGrp)
     set skGrp=null
     set skE=null
     if skHit!=null then
@@ -322677,7 +322763,8 @@ function Sak_WRecastTick takes nothing returns nothing
         call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
     call SaveReal(HH,skTid,91,skTr)
-    set skGrp=CreateGroup()
+    set skGrp=Sak_TmpG
+    call GroupClear(skGrp)
     call GroupEnumUnitsInRange(skGrp,skX,skY,100.,null)
     loop
         set skE=FirstOfGroup(skGrp)
@@ -322687,7 +322774,6 @@ function Sak_WRecastTick takes nothing returns nothing
             set skHit=skE
         endif
     endloop
-    call DestroyGroup(skGrp)
     set skGrp=null
     set skE=null
     if skHit!=null then
@@ -322823,7 +322909,8 @@ function Sak_RTick takes nothing returns nothing
         call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
     call SaveReal(HH,skTid,91,skTr)
-    set skGrp=CreateGroup()
+    set skGrp=Sak_TmpG
+    call GroupClear(skGrp)
     call GroupEnumUnitsInRange(skGrp,skX,skY,110.,null)
     loop
         set skE=FirstOfGroup(skGrp)
@@ -322842,7 +322929,6 @@ function Sak_RTick takes nothing returns nothing
             call Sak_SpawnKnife(skU,GetUnitX(skE),GetUnitY(skE))
         endif
     endloop
-    call DestroyGroup(skGrp)
     set skGrp=null
     set skE=null
     if skDist>=1125. or not RectContainsCoords(bj_mapInitialPlayableArea,skX,skY) then
@@ -323503,7 +323589,8 @@ function Sak_FastTick takes nothing returns nothing
         call HandleListDestroy(skHl)
         set skHl=null
         // Slow enemies in 800 AoE (-50%, or -25% for time-immune)
-        set skGrp=CreateGroup()
+        set skGrp=Sak_TmpG
+        call GroupClear(skGrp)
         call GroupEnumUnitsInRange(skGrp,skX,skY,800.,null)
         loop
             set skE=FirstOfGroup(skGrp)
@@ -323519,7 +323606,6 @@ function Sak_FastTick takes nothing returns nothing
                 call SaveReal(HH,GetHandleId(skE),StringHash("SakDHitAt"),skNow)
             endif
         endloop
-        call DestroyGroup(skGrp)
         set skGrp=null
         set skE=null
         // Slow enemy custom Aloc skill projectiles in 800 AoE by 50% (safe synced position pullback; no SetProjectileSpeed desync)
@@ -324509,7 +324595,8 @@ function Sak_GTick takes nothing returns nothing
     if skGg!=null then
         set skUx=GetUnitX(skU)
         set skUy=GetUnitY(skU)
-        set skTmp=CreateGroup()
+        set skTmp=Sak_TmpG
+        call GroupClear(skTmp)
         call GroupAddGroup(skGg,skTmp)
         loop
             set skE=FirstOfGroup(skTmp)
@@ -324524,7 +324611,6 @@ function Sak_GTick takes nothing returns nothing
                 call MapPauseUnit(skE,true)
             endif
         endloop
-        call DestroyGroup(skTmp)
         set skTmp=null
         set skE=null
     endif
@@ -324555,7 +324641,8 @@ function Sak_GTick takes nothing returns nothing
         if not LoadBoolean(HH,skTid,13) then
             set skKg=LoadGroupHandle(HH,GetHandleId(skU),StringHash("SakKnifeGrp"))
             if skKg!=null then
-                set skTmp=CreateGroup()
+                set skTmp=Sak_TmpG
+                call GroupClear(skTmp)
                 call GroupAddGroup(skKg,skTmp)
                 loop
                     set skK=FirstOfGroup(skTmp)
@@ -324565,7 +324652,6 @@ function Sak_GTick takes nothing returns nothing
                         call SaveBoolean(HH,skTid,13,true)
                     endif
                 endloop
-                call DestroyGroup(skTmp)
                 set skTmp=null
                 set skKg=null
                 set skK=null
@@ -324574,7 +324660,8 @@ function Sak_GTick takes nothing returns nothing
         if LoadBoolean(HH,skTid,13) then
             call Sak_EraseProjs(skU,skUx,skUy,200.)
         endif
-        set skGrp=CreateGroup()
+        set skGrp=Sak_TmpG
+        call GroupClear(skGrp)
         call GroupEnumUnitsInRange(skGrp,skUx,skUy,220.,null)
         loop
             set skE=FirstOfGroup(skGrp)
@@ -324582,7 +324669,7 @@ function Sak_GTick takes nothing returns nothing
             call GroupRemoveUnit(skGrp,skE)
             if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
                 if Bof_Rev(skU,skE) then
-                    call DestroyGroup(skGrp)
+                    call GroupClear(skGrp)
                     set skGrp=null
                     call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
                     call Sak_GFinish(skTid,skT,skU)
@@ -324598,7 +324685,6 @@ function Sak_GTick takes nothing returns nothing
                 endif
             endif
         endloop
-        call DestroyGroup(skGrp)
         set skGrp=null
         set skSpd=skSpd-skDec
         set skDec=skDec-skDd
@@ -324612,7 +324698,8 @@ function Sak_GTick takes nothing returns nothing
         set skUy=GetUnitY(skU)
         set skKg=LoadGroupHandle(HH,skUid,StringHash("SakKnifeGrp"))
         if skKg!=null then
-            set skTmp=CreateGroup()
+            set skTmp=Sak_TmpG
+            call GroupClear(skTmp)
             call GroupAddGroup(skKg,skTmp)
             loop
                 set skK=FirstOfGroup(skTmp)
@@ -324627,7 +324714,6 @@ function Sak_GTick takes nothing returns nothing
                     endif
                 endif
             endloop
-            call DestroyGroup(skTmp)
             set skTmp=null
             set skKg=null
             set skK=null
@@ -324705,7 +324791,8 @@ function Sak_GTick takes nothing returns nothing
             if LoadBoolean(HH,skTid,13) then
                 call Sak_EraseProjs(skU,skUx,skUy,200.)
             endif
-            set skGrp=CreateGroup()
+            set skGrp=Sak_TmpG
+            call GroupClear(skGrp)
             call GroupEnumUnitsInRange(skGrp,skUx,skUy,450.,null)
             loop
                 set skE=FirstOfGroup(skGrp)
@@ -324713,7 +324800,7 @@ function Sak_GTick takes nothing returns nothing
                 call GroupRemoveUnit(skGrp,skE)
                 if Condition_Base(OwnerOf(skU),skE) and GetUnitAbilityLevel(skE,'Avul')==0 then
                     if Bof_Rev(skU,skE) then
-                        call DestroyGroup(skGrp)
+                        call GroupClear(skGrp)
                         set skGrp=null
                         call SaveBoolean(HH,GetHandleId(skU),SH_bofRevd,false)
                         call Sak_GFinish(skTid,skT,skU)
@@ -324738,7 +324825,6 @@ function Sak_GTick takes nothing returns nothing
                     endif
                 endif
             endloop
-            call DestroyGroup(skGrp)
             set skGrp=null
             call SaveInteger(HH,skTid,7,skLeft)
         endif
@@ -331406,7 +331492,7 @@ local sprite picture
 if p!=null and IsProjectileAlive(p)then
 set x=GetProjectileX(p)
 set y=GetProjectileY(p)
-set f=RMinBJ(1.-I2R(tick)/16.,Gengetsu_Core_Distance(x,y,GetProjectileTargetX(p),GetProjectileTargetY(p))/LoadReal(Gengetsu_Core_Water,k,5))
+set f=RMinBJ(1.-I2R(tick)/8.,Gengetsu_Core_Distance(x,y,GetProjectileTargetX(p),GetProjectileTargetY(p))/LoadReal(Gengetsu_Core_Water,k,5))
 set picture=GetProjectileSprite(p)
 if picture!=null then
 call SetSpritePositionWithZ(picture,x+f*LoadReal(Gengetsu_Core_Water,k,2),y+f*LoadReal(Gengetsu_Core_Water,k,3),GetProjectileZ(p)+f*LoadReal(Gengetsu_Core_Water,k,4))
@@ -331444,7 +331530,7 @@ call SaveReal(Gengetsu_Core_Water,k,2,x-GetProjectileX(p))
 call SaveReal(Gengetsu_Core_Water,k,3,y-GetProjectileY(p))
 call SaveReal(Gengetsu_Core_Water,k,4,z-GetProjectileZ(p))
 call SaveReal(Gengetsu_Core_Water,k,5,RMaxBJ(1.,Gengetsu_Core_Distance(GetProjectileX(p),GetProjectileY(p),GetProjectileTargetX(p),GetProjectileTargetY(p))))
-call TSE_TimerStart(t,.01,true,function Gengetsu_D_DropTick)
+call TSE_TimerStart(t,.02,true,function Gengetsu_D_DropTick)
 set picture=null
 set t=null
 endfunction
@@ -350997,7 +351083,7 @@ call LANG_A('FrWT',1,3,"T Mode. Clicking open ground places a large stationary d
 call LANG_A('FrWT',1,4,"T Mode. Clicking open ground places a large stationary dome: allies inside take no damage, enemies are pushed out and cannot enter. Clicking a hero or near one: a small dome that follows the target and fully protects only it.|n|n|cFF00A5FF|nLarge dome radius: 400|nDuration: 7 sec.|nRange: 1000|nCast"+" time: +0.2 sec.|nCooldown: 26 sec. (shared with W) |r|n")
 call LANG_A('FrTT',0,0,"T Mode (|cffffcc00T|r)")
 call LANG_A('FrTT',1,0,"Turns the empowered mode on and off. While it is on:|n|n|cFF00A5FFW|r - instead of a shield, a dome of complete protection is placed (TW)|n|n|cFF00A5FFE|r - the Judradjim beam leaves lightning tentacles at the explosion point for 3 sec. (damage every ~0.25 sec. and micro-stun)|n|n|cFF00A5FFR|r - ins"+"tead of one pillar, a hellfire storm of 6 pillars (RT)|n|nInstant, no mana. Can be turned on and off at any moment.|n")
-call LANG_A('FrD1',1,0,"An instant mana explosion at the chosen point: destroys the shields and barriers of all enemies in the area, then damages them. Large domes touched by the explosion disappear. Does not remove invulnerabilities or transformations (Susanoo, Tekkai, etc.).|n• Self-cast: switch to D2 (flower field), f"+"ree.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 400|nRange: 1000|nCast time: +0.1 sec.|nCooldown: 40 sec. |r|n")
+call LANG_A('FrD1',1,0,"An instant mana explosion at the chosen point: destroys the shields and barriers of all enemies in the area, then damages them. Large domes touched by the explosion disappear. Does not remove invulnerabilities or transformations (Susanoo, Tekkai, etc.).|n• Ctrl+D: switch to D2 (flower field), shar"+"ed cooldown.|n|n|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nAoE: 400|nRange: 1000|nCast time: +0.1 sec.|nCooldown: 40 sec. |r|n")
 call LANG_A('FrR1',0,0,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('FrR1',0,1,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('FrR1',0,2,"Hellfire Summoning: Vollzanbel, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -351073,7 +351159,7 @@ call LANG_A('FrTD',1,0,"Detonates the flying black hole where it currently is: |
 call LANG_A('FrG2',1,0,"T Mode only, while the golem is alive: after G or immediately upon entering T if the golem is already summoned. The stone golem leaps to the chosen point (no farther than 1500 from itself) and stuns enemies on landing.|n• If the golem dies or disappears, the button becomes G again.|n|n|cFF00A5FF|n"+"Damage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nAoE: 550|nLeap range: 1500|nCast time: +0.1 sec.|nCooldown: 20 sec. |r|n")
 call LANG_A('FrF2',0,0,"Teleport 2 (|cffffcc00F|r)")
 call LANG_A('FrF2',1,0,"Frieren second teleport: instantly moves to the chosen point. Available for 10 sec. after F.|n|n|cFF00A5FF|nRange: 2000|nMana: 200 |r|n")
-call LANG_A('FrD2',1,0,"Self-cast: switch back to D, free.|nFrieren summons a flower field in the chosen area: the flowers last 10 sec. and grant vision.|n|n|cFF00A5FF|nAoE: 550|nVision: 700 for 10 sec.|nRange: 1000|nMana: 500|nCast time: +0.1 sec.|nCooldown: 25 sec. |r|n")
+call LANG_A('FrD2',1,0,"Ctrl+D: switch back to D, shared cooldown.|nFrieren summons a flower field in the chosen area: the flowers last 10 sec. and grant vision.|n|n|cFF00A5FF|nAoE: 550|nVision: 700 for 10 sec.|nRange: 1000|nMana: 500|nCast time: +0.1 sec.|nCooldown: 25 sec. |r|n")
 call LANG_A('GeQ1',0,0,"Mizudeppo no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',0,1,"Mizudeppo no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
 call LANG_A('GeQ1',0,2,"Mizudeppo no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
@@ -352994,9 +353080,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10.1 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10.2 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10.2 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10.2 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing
@@ -355438,7 +355524,7 @@ function BOT_QueueItemTarget takes unit actor,item usedItem,unit target returns 
 return BOT_QueueAction(actor,6,0,target,usedItem,0.,0.,0)
 endfunction
 function BOT_Enemy takes unit u,unit e returns boolean
-return e!=null and e!=u and UnitIsAlive(e) and IsUnitEnemy(e,OwnerOf(u)) and IsUnitVisible(e,OwnerOf(u)) and not IsUnitInvulnerable(e) and not Sh_InZone(e) and Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),GetUnitX(e),GetUnitY(e),0.)
+return e!=null and e!=u and UnitIsAlive(e) and IsUnitEnemy(e,OwnerOf(u)) and IsUnitVisible(e,OwnerOf(u)) and not IsUnitInvulnerable(e) and not Sh_InZone(e) and Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),GetUnitX(e),GetUnitY(e),0.) and (not IsUnitInGroup(u,gf) or IsUnitInGroup(e,gf))
 endfunction
 function BOT_ActiveItemReady takes unit carrier,integer itemType,integer abilityId returns boolean
 local integer slot=0
@@ -356896,10 +356982,19 @@ endfunction
 function BOT_MeteorAt takes integer slot,real x,real y returns boolean
 return BOT_MeteorActive(slot) and SR(x,y,LoadReal(BOT_DB,slot,254),LoadReal(BOT_DB,slot,255))<1400.
 endfunction
+function BOT_InUBW takes unit u returns boolean
+return u!=null and Bof_Zone(GetUnitX(u),GetUnitY(u))==gg_rct_UBW2
+endfunction
+function BOT_InDuel takes unit u returns boolean
+return u!=null and (IsUnitInGroup(u,gf) or Bof_Zone(GetUnitX(u),GetUnitY(u))==gg_rct_Arena)
+endfunction
 function BOT_Move takes unit u,real x,real y returns boolean
 local rect bmZone=Bof_Zone(GetUnitX(u),GetUnitY(u))
 local real bmX=Bof_X(bmZone,x)
 local real bmY=Bof_Y(bmZone,y)
+local real ubwCx
+local real ubwCy
+local real ubwDist
 local real bmAngle
 local integer bmStep=0
 local integer bmDir
@@ -356916,6 +357011,17 @@ local real bmUY=GetUnitY(u)
 local integer bmOrder=GetUnitCurrentOrder(u)
 local real meteorX
 local real meteorY
+if bmZone==gg_rct_UBW2 then
+    // UBWCast3 pushes units back beyond radius 1820 around gg_rct_UBW1.
+    set ubwCx=GetRectCenterX(gg_rct_UBW1)
+    set ubwCy=GetRectCenterY(gg_rct_UBW1)
+    set ubwDist=SR(ubwCx,ubwCy,bmX,bmY)
+    if ubwDist>1650. then
+        set bmAngle=Atan2(bmY-ubwCy,bmX-ubwCx)
+        set bmX=ubwCx+1650.*Cos(bmAngle)
+        set bmY=ubwCy+1650.*Sin(bmAngle)
+    endif
+endif
 if BOT_MeteorAt(bmPlayer,bmX,bmY) then
     set meteorX=LoadReal(BOT_DB,bmPlayer,254)
     set meteorY=LoadReal(BOT_DB,bmPlayer,255)
@@ -359313,6 +359419,10 @@ local rect zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
 local real x=GetRectCenterX(zone)+160.*I2R(ModuloInteger(slot,5)-2)
 local real y=GetRectCenterY(zone)
 local boolean advancing=false
+if zone==gg_rct_UBW2 then
+    set x=GetRectCenterX(gg_rct_UBW1)+120.*I2R(ModuloInteger(slot,5)-2)
+    set y=GetRectCenterY(gg_rct_UBW1)
+endif
 if SR(GetUnitX(caster),GetUnitY(caster),x,y)>350. then
     set advancing=BOT_Move(caster,x,y)
 else
@@ -359499,12 +359609,16 @@ set u=null
 set e=null
 return
 endif
-if (positionRole!=3 or hp<.65) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
+if BOT_Mode[bi]>0 and BOT_Until[bi]>BOT_Clock and (BOT_InDuel(u) or BOT_InUBW(u)) and not Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),BOT_X[bi],BOT_Y[bi],0.) then
+    set BOT_Until[bi]=0
+    set BOT_Mode[bi]=0
+endif
+if not BOT_InDuel(u) and (positionRole!=3 or hp<.65) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
 set u=null
 set e=null
 return
 endif
-set shouldRetreat=(positionRole!=3 or hp<.45) and ((BOT_Type[bi]!='H00K' and BOT_Type[bi]!='H014') or hp<.60) and BOT_ShouldRetreat(bi)
+set shouldRetreat=(not BOT_InDuel(u) or hp<.30) and (positionRole!=3 or hp<.45) and ((BOT_Type[bi]!='H00K' and BOT_Type[bi]!='H014') or hp<.60) and BOT_ShouldRetreat(bi)
 if not shouldRetreat and BOT_CastOnStun(bi) then
 set u=null
 set e=null
@@ -359722,6 +359836,11 @@ endfunction
 function BOT_Fill takes nothing returns nothing
 local integer bi=0
 local integer made=0
+local integer t0=0
+local integer t1=0
+local integer total=0
+local integer tm=0
+local boolean occ
 local player p
 if not BOT_Enabled or (BOT_Locked and not udg_test) or pick!=0 or cmb or (DraftOn and not DraftDone) then
 return
@@ -359729,12 +359848,34 @@ endif
 loop
 exitwhen bi>=10
 set p=PlayerV(bi)
-if not BOT_Active[bi] and BOT_CanFill(bi) then
+set occ=BOT_Active[bi] or SlotJudge[bi]!=0 or JudgeSlot[bi]!=0 or Hero[bi]!=null or udg_Hero[bi+1]!=null or (GetPlayerController(p)==MAP_CONTROL_USER and GetPlayerSlotState(p)==PLAYER_SLOT_STATE_PLAYING)
+if occ then
+set total=total+1
+if TeamOfP(bi)==0 then
+set t0=t0+1
+else
+set t1=t1+1
+endif
+endif
+set bi=bi+1
+endloop
+set bi=0
+loop
+exitwhen bi>=10
+set p=PlayerV(bi)
+set tm=TeamOfP(bi)
+if not BOT_Active[bi] and BOT_CanFill(bi) and ((FFAMode and total<BOT_TeamSize*2) or (not FFAMode and ((tm==0 and t0<BOT_TeamSize) or (tm!=0 and t1<BOT_TeamSize)))) then
 // Do not reuse a departed human's hero or a judge-controlled slot.
 if Hero[bi]==null and udg_Hero[bi+1]==null then
 set BOT_Active[bi]=true
 if BOT_Create(bi,BOT_ChooseHero()) then
 set made=made+1
+set total=total+1
+if tm==0 then
+set t0=t0+1
+else
+set t1=t1+1
+endif
 else
 set BOT_Active[bi]=false
 endif
@@ -359867,6 +360008,8 @@ local integer rerolled=0
 local integer requestedSlot=0
 local integer delayMs
 local string delayText
+local string sizeText
+local integer sizeVal=0
 // The first live human slot is the host for this command, including games without red.
 loop
 exitwhen bi>=10 or (GetPlayerController(PlayerV(bi))==MAP_CONTROL_USER and GetPlayerSlotState(PlayerV(bi))==PLAYER_SLOT_STATE_PLAYING)
@@ -359926,11 +360069,32 @@ endif
 elseif not udg_test and (BOT_Locked or round>1 or udg_B) then
 call DisplayTimedTextToPlayer(p,0,0,4,Lng("Ботов можно включить только до первого раунда.","Bots can only be enabled before the first round."))
 else
+if SubString(command,0,6)=="-bots " then
+set sizeText=SubString(command,6,StringLength(command))
+if sizeText=="1" or sizeText=="1x1" or sizeText=="1v1" then
+set sizeVal=1
+elseif sizeText=="2" or sizeText=="2x2" or sizeText=="2v2" then
+set sizeVal=2
+elseif sizeText=="3" or sizeText=="3x3" or sizeText=="3v3" then
+set sizeVal=3
+elseif sizeText=="4" or sizeText=="4x4" or sizeText=="4v4" then
+set sizeVal=4
+elseif sizeText=="5" or sizeText=="5x5" or sizeText=="5v5" then
+set sizeVal=5
+else
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Использование: -bots [1-5 | 1x1..5x5]","Usage: -bots [1-5 | 1x1..5x5]"))
+set p=null
+return
+endif
+set BOT_TeamSize=sizeVal
+endif
 call BOT_EnsureData()
 set BOT_Enabled=true
 call BOT_Fill()
 if pick!=0 or cmb or (DraftOn and not DraftDone) then
-call DisplayTimedTextToPlayer(p,0,0,5,Lng("Боты включены. Свободные слоты заполнятся после выбора героев.","Bots enabled. Empty slots will be filled after hero selection."))
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Боты включены (","Bots enabled (")+I2S(BOT_TeamSize)+"x"+I2S(BOT_TeamSize)+Lng("). Свободные слоты заполнятся после выбора героев.","). Empty slots will fill after hero selection."))
+else
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Боты: режим ","Bots: mode ")+I2S(BOT_TeamSize)+"x"+I2S(BOT_TeamSize))
 endif
 endif
 set p=null
@@ -359953,6 +360117,8 @@ elseif action==503 and udg_test then
 call BOT_RunCommand(p,"-botreroll")
 elseif action>=504 and action<=513 and udg_test then
 call BOT_RunCommand(p,"-botreroll "+I2S(action-503))
+elseif action>=514 and action<=518 then
+call BOT_RunCommand(p,"-bots "+I2S(action-513))
 endif
 endif
 set p=null
@@ -360057,13 +360223,17 @@ local integer slot=0
 local timer thinkTimer
 local integer timerId
 local boolean equipAtRoundStart
+set BOT_SubTick=ModuloInteger(BOT_SubTick+1,5)
+if BOT_SubTick==0 then
 set BOT_Clock=BOT_Clock+1
+endif
 if not BOT_Enabled then
 return
 endif
 if not BOT_DataReady then
 call BOT_EnsureData()
 endif
+if BOT_SubTick==0 then
 if ModuloInteger(BOT_Clock,4)==0 then
 call BOT_Alliances()
 endif
@@ -360072,9 +360242,20 @@ call BOT_Fill()
 endif
 set equipAtRoundStart=udg_B and not LoadBoolean(BOT_DB,-5,0)
 call SaveBoolean(BOT_DB,-5,0,udg_B)
+if equipAtRoundStart then
+set slot=0
+loop
+exitwhen slot>=10
+set BOT_EquipPending[slot]=true
+set slot=slot+1
+endloop
+endif
+endif
+// Stagger bot AI across 5 x 0.05s subticks (2 bots/tick max) so 5v5 never spikes on one frame.
+set slot=0
 loop
     exitwhen slot>=10
-    if BOT_Active[slot] then
+    if BOT_Active[slot] and ModuloInteger(slot,5)==BOT_SubTick then
         set thinkTimer=BOT_ThinkTimer[slot]
         if thinkTimer==null then
             set thinkTimer=CreateTimer()
@@ -360082,8 +360263,9 @@ loop
             call SaveInteger(BOT_DB,GetHandleId(thinkTimer),0,slot)
         endif
         set timerId=GetHandleId(thinkTimer)
-        call SaveBoolean(BOT_DB,timerId,1,equipAtRoundStart)
-        // Each bot gets its own JASS execution budget in the same tick.
+        call SaveBoolean(BOT_DB,timerId,1,BOT_EquipPending[slot])
+        set BOT_EquipPending[slot]=false
+        // Each bot gets its own JASS execution budget in its assigned subtick.
         call TimerStart(thinkTimer,0.,false,function BOT_ThinkTick)
     endif
     set slot=slot+1
@@ -360154,6 +360336,7 @@ exitwhen bi>=12
 call TriggerRegisterPlayerEvent(ping,Player(bi),EVENT_PLAYER_MINIMAP_PING)
 call TriggerRegisterPlayerSyncEvent(pingSync,Player(bi),"BPNG",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-bots",true)
+call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-bots ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botdelay",true)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botdelay ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botreroll",true)
@@ -360174,7 +360357,7 @@ call TriggerAddAction(sync,function BOT_EmojiSync)
 call TriggerAddAction(spell,function BOT_SpellEvent)
 call TriggerAddAction(threat,function BOT_Threat)
 call TriggerAddAction(armor,function BOT_CombatDamage)
-call TimerStart(CreateTimer(),0.25,true,function BOT_Tick)
+call TimerStart(CreateTimer(),0.05,true,function BOT_Tick)
 set ping=null
 set pingSync=null
 set chat=null
