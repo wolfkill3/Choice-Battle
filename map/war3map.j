@@ -4483,7 +4483,8 @@ call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+3,11.0)
 call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+4,13.0)
 call SaveReal(ScrChanHT,'A0UK',StringHash("ScrChanDur")+5,15.0)
 call SaveInteger(ScrChanHT,'A0UK',StringHash("ScrChanOrd"),OrderId("channel"))
-// A0UQ is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A0UQ',StringHash("ScrChanDur"),40.0)
+call SaveInteger(ScrChanHT,'A0UQ',StringHash("ScrChanOrd"),OrderId("doom"))
 call SaveReal(ScrChanHT,'A0UY',StringHash("ScrChanDur"),4.0)
 call SaveInteger(ScrChanHT,'A0UY',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'A0XJ',StringHash("ScrChanDur"),12.0)
@@ -4492,7 +4493,8 @@ call SaveReal(ScrChanHT,'A1FD',StringHash("ScrChanDur"),5.0)
 call SaveInteger(ScrChanHT,'A1FD',StringHash("ScrChanOrd"),OrderId("channel"))
 call SaveReal(ScrChanHT,'A34E',StringHash("ScrChanDur"),3.0)
 call SaveInteger(ScrChanHT,'A34E',StringHash("ScrChanOrd"),OrderId("channel"))
-// A13X is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'A13X',StringHash("ScrChanDur"),10.0)
+call SaveInteger(ScrChanHT,'A13X',StringHash("ScrChanOrd"),OrderId("hex"))
 call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur"),1.0)
 call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+1,1.0)
 call SaveReal(ScrChanHT,'A3G2',StringHash("ScrChanDur")+2,1.5)
@@ -4515,10 +4517,24 @@ call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+3,1.5)
 call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+4,1.5)
 call SaveReal(ScrChanHT,'DMG1',StringHash("ScrChanDur")+5,1.5)
 call SaveInteger(ScrChanHT,'DMG1',StringHash("ScrChanOrd"),OrderId("acidbomb"))
-// HSF1, HSQ1 are not ScrChan channels: no ScrChan registration.
+call SaveReal(ScrChanHT,'HSF1',StringHash("ScrChanDur"),4.0)
+call SaveInteger(ScrChanHT,'HSF1',StringHash("ScrChanOrd"),OrderId("drain"))
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur"),3.0)
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur")+1,3.0)
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur")+2,3.5)
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur")+3,4.0)
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur")+4,4.5)
+call SaveReal(ScrChanHT,'HSQ1',StringHash("ScrChanDur")+5,5.0)
+call SaveInteger(ScrChanHT,'HSQ1',StringHash("ScrChanOrd"),OrderId("spiritlink"))
 call SaveReal(ScrChanHT,'IcE3',StringHash("ScrChanDur"),7.0)
 call SaveInteger(ScrChanHT,'IcE3',StringHash("ScrChanOrd"),OrderId("curse"))
-// IoR1 is not a ScrChan channel: no ScrChan registration.
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur"),1.0)
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+1,1.0)
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+2,1.5)
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+3,2.0)
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+4,2.5)
+call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+5,3.0)
+call SaveInteger(ScrChanHT,'IoR1',StringHash("ScrChanOrd"),OrderId("carrionscarabs"))
 call SaveReal(ScrChanHT,'JNF1',StringHash("ScrChanDur"),5.0)
 call SaveInteger(ScrChanHT,'JNF1',StringHash("ScrChanOrd"),OrderId("charm"))
 // SNW1 is not a true channel: no ScrChan registration.
@@ -74158,6 +74174,7 @@ local timer expiry=GetExpiredTimer()
 local integer expiryId=GetHandleId(expiry)
 local unit mirror=LoadUnitHandle(h,expiryId,0)
 call RemoveSavedHandle(HH,GetHandleId(mirror),StringHash("HakuFMirrorExpiry"))
+call Haku_FMirrorCancelExpiry(mirror)
 call RemoveSavedHandle(HH,GetHandleId(mirror),StringHash("HakuFMirrorCaster"))
 call RemoveUnit(mirror)
 call FlushChildHashtable(h,expiryId)
@@ -106153,6 +106170,7 @@ local unit caster=LoadUnitHandle(HH,GetHandleId(mirror),StringHash("HakuFMirrorC
 local unit breaker=GetKillingUnit()
 local timer mirrorTimer=LoadTimerHandle(HH,GetHandleId(caster),StringHash("HakuFMirror"))
 local integer mirrorId=GetHandleId(mirrorTimer)
+call Haku_FMirrorCancelExpiry(mirror)
 call RemoveSavedHandle(HH,GetHandleId(mirror),StringHash("HakuFMirrorCaster"))
 if UnitIsAlive(caster) and mirrorTimer!=null and LoadInteger(h,mirrorId,1)==1 and LoadUnitHandle(h,mirrorId,17)==mirror then
     if breaker==null then
@@ -106240,6 +106258,7 @@ if mirrorUnit!=null then
 if UnitIsAlive(mirrorUnit) then
 call Haku_FMirrorLeave(mirrorUnit)
 else
+call Haku_FMirrorCancelExpiry(mirrorUnit)
 call RemoveUnit(mirrorUnit)
 endif
 endif
@@ -106291,6 +106310,7 @@ if existingMirror==null then
 set mirrorUnit=Haku_FMakeMirror(mirrorCaster,mirrorX,mirrorY,mirrorAngle*bj_RADTODEG+180.)
 call Haku_FSpend(mirrorCaster)
 else
+call Haku_FMirrorCancelExpiry(existingMirror)
 set mirrorUnit=existingMirror
 endif
 call SaveUnitHandle(h,mirrorId,17,mirrorUnit)
@@ -163045,7 +163065,8 @@ local integer gainStr=0
 local integer gainAgi=0
 local integer gainInt=0
 call SaveInteger(h,id,12,tick)
-if GetUnitAbilityLevel(u,'cbc9')>0 or GetUnitCurrentOrder(u)!=OrderId("doom") or time==0 then
+if GetUnitAbilityLevel(u,'cbc9')>0 or not ScrChanActive(u) or time==0 then
+    call ScrChanEnd(u,false)
     if LoadBoolean(h,id,11)==false then
         call SetUnitInvulnerable(u,false)
         call SetUnitFlyHeight(u,0,800)
@@ -177039,7 +177060,7 @@ local real dist=LoadReal(h,id,2)
 local real scale=LoadReal(h,id,10)
 local real mm=GetWidgetMana(u)
 local real mana=GetUnitState(u,UNIT_STATE_MAX_MANA)*0.01
-if GetUnitCurrentOrder(u)==OrderId("hex")and mm>mana then
+if ScrChanActive(u) and mm>mana then
 set n=CreateUnit(p,'e0K9',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',0.01)
 call SetUnitScale(n,0.65,0.65,0.65)
@@ -247119,7 +247140,7 @@ call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
 endif
 else
-if(OrderId2String(GetUnitCurrentOrder(caster))!="spiritlink")then
+if not ScrChanActive(caster) then
 call SaveReal(HH,id,5,5)
 else
 set time0=time0+0.02
@@ -247266,7 +247287,7 @@ call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
 endif
 else
-if(OrderId2String(GetUnitCurrentOrder(caster))!="spiritlink")then
+if not ScrChanActive(caster) then
 call SaveReal(HH,id,5,5)
 else
 set time0=time0+0.02
@@ -247572,7 +247593,7 @@ local real distance=LoadReal(HH,id,8)
 local real time=LoadReal(HH,id,5)
 set time=time+0.02
 call SaveReal(HH,id,5,time)
-if(OrderId2String(GetUnitCurrentOrder(caster))!="drain")then
+if not ScrChanActive(caster) then
 loop
 set n0=FirstOfGroup(gr)
 exitwhen n0==null
@@ -259544,7 +259565,7 @@ if time==8 or time==12 or time==16 or time==19.8 then
 call SetUnitAbilityLevel(caster,'ASR2',GetUnitAbilityLevel(caster,'ASR2')+1)
 endif
 
-if OrderId2String(GetUnitCurrentOrder(caster))!="drain"and time<20 then
+if not ScrChanActive(caster) and time<20 then
 set time=20
 call SaveReal(HH,id,5,time)
 endif
@@ -259553,6 +259574,7 @@ if GetUnitAbilityLevel(caster,'ASR1')<5 then
 
 if time==5.1*GetUnitAbilityLevel(caster,'ASR1') then
 
+call ScrChanEnd(caster,false)
 call UnitStop(caster)
 
 endif
@@ -259561,6 +259583,7 @@ endif
 endif
 
 if GetUnitState(caster,UNIT_STATE_MANA)<GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.1 and time<20 then
+call ScrChanEnd(caster,false)
 call UnitStop(caster)
 call SaveReal(HH,id,5,19.98)
 endif
@@ -261035,6 +261058,7 @@ endif
 
 call SaveReal(HH,id,15,(3+GetUnitAbilityLevel(casterOriginal,'ASR1'))*GetHeroInt(casterOriginal,true))
 call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)-GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.2)
+call ScrChanStartEx(caster,20.1,false,OrderId("drain"))
 call TSE_TimerStart(t,0.02,true,function AizenRChargeAct)
 else
 call MapPauseUnit(caster,true)
@@ -333467,7 +333491,8 @@ else
         call SaveReal(HH,id,6,time1)
 
         // конец канала: приказ сменился или вышло максимальное время
-        if LoadBoolean(HH,id,24) or (time>0.1 and not LoadBoolean(HH,id,26) and GetUnitCurrentOrder(caster)!=OrderId(orderName)) or charge>=maxChannel or IsUnitPaused(uo) then
+        if LoadBoolean(HH,id,24) or (time>0.1 and not LoadBoolean(HH,id,26) and not ScrChanActive(caster)) or charge>=maxChannel or IsUnitPaused(uo) then
+            call ScrChanEnd(caster,false)
             if LoadInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))==id then
                 call RemoveSavedInteger(HH,GetHandleId(uo),StringHash("IoriRTimerId"))
                 call RemoveSavedBoolean(HH,GetHandleId(uo),StringHash("IoriRTurning"))
@@ -354217,19 +354242,19 @@ call SaveReal(BOT_DB,'RenR',1,1200.)
 set BOT_Pool[13]='H05N'
 call SaveInteger(BOT_DB,'H05N',0,'A154')
 call SaveInteger(BOT_DB,'A154',0,2)
-call SaveReal(BOT_DB,'A154',1,600.)
+call SaveReal(BOT_DB,'A154',1,560.)
 call SaveInteger(BOT_DB,'H05N',1,'A14V')
 call SaveInteger(BOT_DB,'A14V',0,2)
-call SaveReal(BOT_DB,'A14V',1,1200.)
+call SaveReal(BOT_DB,'A14V',1,1750.)
 call SaveInteger(BOT_DB,'H05N',2,'A14X')
 call SaveInteger(BOT_DB,'A14X',0,2)
-call SaveReal(BOT_DB,'A14X',1,1200.)
+call SaveReal(BOT_DB,'A14X',1,860.)
 call SaveInteger(BOT_DB,'H05N',3,'A150')
 call SaveInteger(BOT_DB,'A150',0,2)
-call SaveReal(BOT_DB,'A150',1,1200.)
+call SaveReal(BOT_DB,'A150',1,1450.)
 call SaveInteger(BOT_DB,'H05N',4,'A152')
 call SaveInteger(BOT_DB,'A152',0,2)
-call SaveReal(BOT_DB,'A152',1,1200.)
+call SaveReal(BOT_DB,'A152',1,1950.)
 set BOT_Pool[14]='H05C'
 call SaveInteger(BOT_DB,'H05C',0,'A14H')
 call SaveInteger(BOT_DB,'A14H',0,2)
@@ -354769,10 +354794,10 @@ call SaveInteger(BOT_DB,'HaG1',0,2)
 call SaveReal(BOT_DB,'HaG1',1,980.)
 call SaveInteger(BOT_DB,'H02D',3,'A0GL')
 call SaveInteger(BOT_DB,'A0GL',0,0)
-call SaveReal(BOT_DB,'A0GL',1,650.)
+call SaveReal(BOT_DB,'A0GL',1,580.)
 call SaveInteger(BOT_DB,'H02D',4,'A0GM')
 call SaveInteger(BOT_DB,'A0GM',0,0)
-call SaveReal(BOT_DB,'A0GM',1,680.)
+call SaveReal(BOT_DB,'A0GM',1,480.)
 call SaveInteger(BOT_DB,'H02D',5,'A0GH')
 call SaveInteger(BOT_DB,'A0GH',0,4)
 call SaveReal(BOT_DB,'A0GH',1,700.)
@@ -355798,6 +355823,16 @@ elseif spellId=='RenQ' then
     return (2.+I2R(rank))*GetHeroAgi(caster,true)
 elseif spellId=='RenR' then
     return (4.+I2R(rank))*GetHeroAgi(caster,true)
+elseif spellId=='A154' then
+    if GetUnitAbilityLevel(caster,'GAE1')>0 then
+        return 11.*GetHeroStr(caster,true)
+    endif
+    return 10.*GetHeroStr(caster,true)
+elseif spellId=='A152' then
+    if GetUnitAbilityLevel(caster,'GAE1')>0 then
+        return (4.+I2R(rank))*GetHeroStr(caster,true)
+    endif
+    return (3.+I2R(rank))*GetHeroStr(caster,true)
 endif
 return 0.
 endfunction
@@ -357766,6 +357801,46 @@ set caster=null
 set qTarget=null
 return ok
 endfunction
+function BOT_GajeelCombo takes integer bi,unit enemy returns boolean
+local unit caster=Hero[bi]
+local real dist=99999.
+local boolean blocked=false
+local boolean stunned=false
+local boolean ok=false
+if enemy==null or caster==null then
+    set caster=null
+    return false
+endif
+set dist=BOT_Distance(caster,enemy)
+set blocked=BOT_BlockedTarget(caster,enemy)
+set stunned=IsUnitStunned(enemy) or IsUnitPaused(enemy)
+if not blocked then
+    if dist<=1650. and BOT_Ready(caster,'A14W') then
+        set ok=BOT_QueueImmediate(caster,BOT_Order(caster,'A14W'))
+    elseif stunned and dist<=560. and BOT_Use(bi,'A154',enemy) then
+        set ok=true
+    elseif dist<=860. and BOT_Use(bi,'A14X',enemy) then
+        set ok=true
+    elseif dist<=560. and not BOT_Ready(caster,'A150') and not BOT_Ready(caster,'A152') and BOT_Use(bi,'A154',enemy) then
+        set ok=true
+    elseif not stunned and dist<=1450. and BOT_Use(bi,'A150',enemy) then
+        set ok=true
+    elseif not stunned and dist<=1950. and BOT_Use(bi,'A152',enemy) then
+        set ok=true
+    elseif dist<=1750. and BOT_Use(bi,'A14V',enemy) then
+        set ok=true
+    elseif dist<=1950. and BOT_Use(bi,'A152',enemy) then
+        set ok=true
+    elseif dist<=1450. and BOT_Use(bi,'A150',enemy) then
+        set ok=true
+    endif
+endif
+if ok then
+    set BOT_Wait[bi]=BOT_Clock+1
+endif
+set caster=null
+return ok
+endfunction
 function BOT_Combo takes integer bcPlayer,unit bcEnemy returns boolean
 local unit bcUnit=Hero[bcPlayer]
 local unit bcTarget=LoadUnitHandle(BOT_DB,bcPlayer,52)
@@ -357779,6 +357854,11 @@ local integer bcStart=1
 local integer bcNext
 local integer bcMana
 local boolean bcResult=false
+if BOT_Type[bcPlayer]=='H05N' then
+set bcUnit=null
+set bcTarget=null
+return BOT_GajeelCombo(bcPlayer,bcEnemy)
+endif
 if BOT_Type[bcPlayer]=='H069' then
 set bcUnit=null
 set bcTarget=null
@@ -357957,6 +358037,8 @@ elseif BOT_Type[bePlayer]=='H069' and IsUnitAbilityVisible(beUnit,'A1BU') then
 set beAbility='A1BU'
 elseif BOT_Type[bePlayer]=='H04T' then
 set beAbility='A17G'
+elseif BOT_Type[bePlayer]=='H05N' then
+set beAbility='A150'
 elseif BOT_Type[bePlayer]=='HShn' then
 set beAbility='SnF1'
 elseif BOT_Type[bePlayer]=='HGai' and IsUnitAbilityVisible(beUnit,'GyD2') then
@@ -358386,8 +358468,10 @@ elseif BOT_Type[bxPlayer]=='H00A' and bxDistance<=1450. and GetUnitAbilityLevel(
 set bxAbility='LamG'
 elseif BOT_Type[bxPlayer]=='H054' and bxDistance<=1250. then
 set bxAbility='A10T'
-elseif BOT_Type[bxPlayer]=='H05N' and bxDistance<=1250. then
+elseif BOT_Type[bxPlayer]=='H05N' and bxDistance<=1650. and BOT_Ready(bxUnit,'A14W') then
 set bxAbility='A14W'
+elseif BOT_Type[bxPlayer]=='H05N' and UnitHasItemOfTypeBJ(bxUnit,'I06E') and (bxEnemy==null or bxDistance>860.) and BOT_Ready(bxUnit,'A14X') then
+set bxOK=BOT_QueuePoint(bxUnit,BOT_Order(bxUnit,'A14X'),GetUnitX(bxUnit)+200.*Cos(GetUnitFacing(bxUnit)*bj_DEGTORAD),GetUnitY(bxUnit)+200.*Sin(GetUnitFacing(bxUnit)*bj_DEGTORAD))
 elseif BOT_Type[bxPlayer]=='H02G' and GetHeroLevel(bxUnit)>=25 and BOT_Ready(bxUnit,'A139') then
 set shuBest=450.
 loop
