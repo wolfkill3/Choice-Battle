@@ -284798,7 +284798,7 @@ set full=false
 endif
 set i=i+1
 endloop
-if full and Chest[pid]!=null then
+if full and Chest[pid]!=null and not Condition_RecipeString(id) then
 set itm=CreateItem(id,GetUnitX(Chest[pid]),GetUnitY(Chest[pid]))
 call UnitAddItem(Chest[pid],itm)
 if GetLocalPlayer()==p then
@@ -356554,6 +356554,19 @@ endif
 endif
 set bgIndex=bgIndex-1
 endloop
+// Fallback: stash any non-boot item (backpack first) in the chest so recipes/items can be bought, then BOT_Inventory brings it back.
+if not bgDone and Chest[bgPlayer]!=null and BOT_Space(Chest[bgPlayer],10)>0 then
+set bgIndex=8
+loop
+exitwhen bgIndex<0 or bgDone
+set bgItem=UnitItemInSlot(bgUnit,bgIndex)
+set bgType=GetItemTypeId(bgItem)
+if bgItem!=null and not BOT_IsBoot(bgType) and GetItemRemainingCooldown(bgItem)<=0. then
+set bgDone=BOT_TransferItem(bgUnit,Chest[bgPlayer],bgItem)
+endif
+set bgIndex=bgIndex-1
+endloop
+endif
 set bgItem=null
 set bgUnit=null
 return bgDone
@@ -356575,14 +356588,43 @@ endif
 set bgItem=null
 return bgDone
 endfunction
-function BOT_EquipScore takes integer beType returns integer
-local integer beScore=LoadInteger(BOT_DB,beType,20)
+function BOT_EquipScoreFor takes integer bePlayer,integer beType returns integer
+local integer beScore=0
+if beType==0 then
+return -1
+endif
+set beScore=LoadInteger(BOT_DB,beType,20)
+if Sh_RecipeOf(beType)>=0 then
+set beScore=beScore+300
+endif
+set beScore=beScore+Sh_Cost(beType)/100
 if BOT_IsBoot(beType) then
 set beScore=beScore+2000
 elseif beType=='I043' or beType=='I13R' or beType=='IMDi' or beType=='I04V' then
 set beScore=beScore+500
+elseif beType=='I04T' then
+set beScore=beScore+450
+elseif beType=='I03P' then
+set beScore=beScore+350
+endif
+if bePlayer>=0 and bePlayer<10 then
+if LoadInteger(BOT_DB,bePlayer,233)==beType then
+set beScore=beScore+500
+endif
+if beType=='I03P' and BOT_EnemyTimeStop(bePlayer) then
+set beScore=beScore+600
+endif
+if (beType=='I04V' or beType=='I13R' or beType=='IMDi') and LoadInteger(BOT_DB,bePlayer,189)>BOT_Clock then
+set beScore=beScore+400
+endif
+if beType=='I00Q' and LoadInteger(BOT_DB,bePlayer,188)>BOT_Clock and Hero[bePlayer]!=null and GetHeroPrimaryAttribute(Hero[bePlayer])!=HERO_ATTRIBUTE_INT then
+set beScore=beScore+350
+endif
 endif
 return beScore
+endfunction
+function BOT_EquipScore takes integer beType returns integer
+return BOT_EquipScoreFor(-1,beType)
 endfunction
 function BOT_Inventory takes integer bePlayer,boolean beChest returns nothing
 local unit beUnit=Hero[bePlayer]
@@ -356606,7 +356648,7 @@ set beMain=0
 loop
 exitwhen beMain>=6
 set beOther=UnitItemInSlot(beUnit,beMain)
-set beScore=BOT_EquipScore(GetItemTypeId(beOther))
+set beScore=BOT_EquipScoreFor(bePlayer,GetItemTypeId(beOther))
 if beOther==null then
 set beScore=-1
 endif
@@ -356616,7 +356658,7 @@ set beLow=beMain
 endif
 set beMain=beMain+1
 endloop
-if beLow>=0 and BOT_EquipScore(GetItemTypeId(beItem))>beLowScore then
+if beLow>=0 and BOT_EquipScoreFor(bePlayer,GetItemTypeId(beItem))>beLowScore then
 call UnitDropItemSlot(beUnit,beItem,beLow)
 endif
 endif
@@ -356631,7 +356673,7 @@ set beMain=0
 loop
 exitwhen beMain>=9
 set beOther=UnitItemInSlot(beUnit,beMain)
-set beScore=BOT_EquipScore(GetItemTypeId(beOther))
+set beScore=BOT_EquipScoreFor(bePlayer,GetItemTypeId(beOther))
 if beOther==null then
 set beScore=-1
 endif
@@ -356647,7 +356689,7 @@ set beMain=0
 loop
 exitwhen beMain>=10
 set beItem=UnitItemInSlot(Chest[bePlayer],beMain)
-set beScore=BOT_EquipScore(GetItemTypeId(beItem))
+set beScore=BOT_EquipScoreFor(bePlayer,GetItemTypeId(beItem))
 if beItem!=null and GetItemRemainingCooldown(beItem)<=0. and beScore>beBest then
 set beBest=beScore
 set beBestItem=beItem
@@ -356723,7 +356765,7 @@ set bgFree=bgFree+1
 endif
 set bgIndex=bgIndex+1
 endloop
-if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgGoal) and (bgFree>0 or Condition_RecipeString(bgGoal) or BOT_MakeRoom(bgPlayer)) then
+if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgGoal) and (bgFree>0 or BOT_MakeRoom(bgPlayer)) then
 set bgDone=Sh_Purchase(bgOwner,bgPlayer,bgGoal)
 endif
 else
@@ -356785,7 +356827,7 @@ set bgFree=bgFree+1
 endif
 set bgSlot=bgSlot+1
 endloop
-if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgPart) and (bgFree>0 or Condition_RecipeString(bgPart) or BOT_MakeRoom(bgPlayer)) then
+if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgPart) and (bgFree>0 or BOT_MakeRoom(bgPlayer)) then
 set bgDone=Sh_Purchase(bgOwner,bgPlayer,bgPart)
 endif
 else
@@ -356872,7 +356914,7 @@ if desired!=0 and Sh_ItemAllowed(desired) and not BOT_PlanHas(playerId,desired) 
                     exitwhen slot>=9
                     set candidate=UnitItemInSlot(botHero,slot)
                     if candidate!=null and GetItemTypeId(candidate)==itemType and GetItemRemainingCooldown(candidate)<=0. and GetPlayerState(owner,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell(itemType)>=Sh_Cost(desired) then
-                        set value=BOT_EquipScore(itemType)
+                        set value=BOT_EquipScoreFor(playerId,itemType)
                         if value<lowest then
                             set lowest=value
                             set soldIndex=index
@@ -357003,8 +357045,8 @@ call SaveInteger(BOT_DB,bi,233,0)
 else
 set BOT_Buy[bi]=BOT_Buy[bi]+1
 endif
-call BOT_Inventory(bi,true)
 endif
+call BOT_Inventory(bi,true)
 endif
 set bgItem=null
 set keyHolder=null
