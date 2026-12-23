@@ -291394,7 +291394,6 @@ if time<0.2 then
 call SetUnitFlyHeight(target,GetUnitFlyHeight(target)+10,0)
 endif
 call SetUnitInvulnerable(caster,true)
-call MapPauseUnit(caster,true)
 call MoveUnit(Dummy,target,0,facing)
 if caster!=target then
 if GetUnitAbilityLevel(target,'B05G')==0 and GetUnitAbilityLevel(target,'CE04')==0 then
@@ -291442,8 +291441,8 @@ set target=null
 set Dummy=null
 endfunction
 function Death_Master_G_Act takes unit caster,unit target returns nothing
-local timer t
-local integer id
+local timer t=null
+local integer id=0
 local real x0=GetUnitX(caster)
 local real y0=GetUnitY(caster)
 local real x1=GetUnitX(target)
@@ -291472,7 +291471,7 @@ if caster!=target then
 call MoveUnit(n0,caster,-300,facing)
 endif
 call SetUnitInvulnerable(caster,true)
-call MapPauseUnit(caster,true)
+call MapPauseUnit(caster,false)
 set n0=null
 call SaveReal(HH,id,3,facing)
 call SetUnitInvulnerable(caster,true)
