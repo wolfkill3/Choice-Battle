@@ -359029,18 +359029,68 @@ set caster=null
 set target=null
 return issued
 endfunction
-function BOT_RallyToFight takes integer slot,rect zone returns boolean
+function BOT_FightStarted takes integer slot,unit caster,unit enemy returns boolean
+local rect zone=null
+local unit ally=null
+local unit target=null
+local integer i=0
+if caster==null then
+return false
+endif
+if LoadInteger(BOT_DB,slot,266)>BOT_Clock and LoadInteger(BOT_DB,slot,267)==round then
+return true
+endif
+set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+loop
+exitwhen i>=10
+set ally=Hero[i]
+if ally!=null and UnitIsAlive(ally) and IsUnitAlly(ally,OwnerOf(caster)) and not Sh_InZone(ally) and Bof_InZone(zone,GetUnitX(ally),GetUnitY(ally),0.) and BOT_Distance(caster,ally)<=1900. then
+if LoadInteger(BOT_DB,i,266)>BOT_Clock and LoadInteger(BOT_DB,i,267)==round then
+set ally=null
+set zone=null
+return true
+endif
+if ally!=caster and GetUnitCurrentOrder(ally)==OrderId("attack") then
+set target=GetUnitTargetUnit(ally)
+if target!=null and UnitIsAlive(target) and IsUnitEnemy(target,OwnerOf(caster)) then
+set target=null
+set ally=null
+set zone=null
+return true
+endif
+endif
+endif
+set i=i+1
+endloop
+if enemy!=null and BOT_Distance(caster,enemy)<=1700. and GetUnitCurrentOrder(enemy)==OrderId("attack") then
+set target=GetUnitTargetUnit(enemy)
+if target!=null and IsUnitAlly(target,OwnerOf(caster)) then
+set target=null
+set ally=null
+set zone=null
+return true
+endif
+endif
+set target=null
+set ally=null
+set zone=null
+return false
+endfunction
+function BOT_RallyToFight takes integer slot,rect zone,integer role returns boolean
 local unit caster=Hero[slot]
-local unit ally
+local unit ally=null
 local unit enemy=null
 local integer i=0
-local real x
-local real y
-local real distScore
+local real x=0
+local real y=0
+local real distScore=0
 local real nearest=999999.
-local real goalX
-local real goalY
+local real goalX=0
+local real goalY=0
 local boolean moving=false
+local real goalAngle=0
+local real goalDistance=170.
+local real goalSpread=0
 loop
     exitwhen i>=10
     set ally=Hero[i]
@@ -359072,7 +359122,23 @@ loop
     set i=i+1
 endloop
 if nearest<999999. then
-    set moving=BOT_Move(caster,goalX,goalY)
+    if role==1 then
+set goalDistance=680.
+set goalSpread=I2R(ModuloInteger(slot,5)-2)*95.
+elseif role==2 then
+set goalDistance=560.
+set goalSpread=I2R(ModuloInteger(slot,5)-2)*80.
+else
+set goalDistance=170.
+set goalSpread=I2R(ModuloInteger(slot,5)-2)*150.
+endif
+if role!=3 and nearest<goalDistance then
+set goalDistance=nearest
+endif
+set goalAngle=Atan2(GetUnitY(caster)-goalY,GetUnitX(caster)-goalX)
+set goalX=goalX+goalDistance*Cos(goalAngle)+goalSpread*Cos(goalAngle+1.5708)
+set goalY=goalY+goalDistance*Sin(goalAngle)+goalSpread*Sin(goalAngle+1.5708)
+set moving=BOT_Move(caster,goalX,goalY)
 endif
 set caster=null
 set ally=null
@@ -359093,13 +359159,13 @@ local real centerY=GetRectCenterY(zone)
 local integer attempts=0
 local integer ping=0
 local real nearest=4500.
-local real distance
+local real distance=0
 set BOT_Attack[slot]=null
-if LoadInteger(BOT_DB,slot,102)>BOT_Clock and Bof_InZone(zone,x,y,0.) and dx*dx+dy*dy>62500. then
+if LoadInteger(BOT_DB,slot,102)>BOT_Clock and Bof_InZone(zone,x,y,0.) and dx*dx+dy*dy>62500. and (role==0 or role==3 or dx*dx+dy*dy>810000.) then
 call BOT_Move(botUnit,x,y)
 else
 call SaveInteger(BOT_DB,slot,102,0)
-if role==3 and BOT_RallyToFight(slot,zone) then
+if BOT_RallyToFight(slot,zone,role) then
     set zone=null
     set botUnit=null
     return
@@ -359121,7 +359187,7 @@ if nearest<4500. and BOT_Move(botUnit,x,y) then
     set botUnit=null
     return
 endif
-if role==3 and SR(GetUnitX(botUnit),GetUnitY(botUnit),centerX,centerY)>1000. and BOT_Move(botUnit,centerX,centerY) then
+if role==3 and SR(GetUnitX(botUnit),GetUnitY(botUnit),centerX+260.*I2R(ModuloInteger(slot,5)-2),centerY+190.*I2R(ModuloInteger(slot*2,5)-2))>450. and BOT_Move(botUnit,centerX+260.*I2R(ModuloInteger(slot,5)-2),centerY+190.*I2R(ModuloInteger(slot*2,5)-2)) then
     set zone=null
     set botUnit=null
     return
@@ -359131,8 +359197,8 @@ set y=LoadReal(BOT_DB,slot,109)
 if LoadInteger(BOT_DB,slot,104)<=BOT_Clock or SR(GetUnitX(botUnit),GetUnitY(botUnit),x,y)<300. or not Bof_InZone(zone,x,y,0.) then
 loop
 if role==3 then
-    set x=centerX+GetRandomReal(-.12,.12)*width
-    set y=centerY+GetRandomReal(-.12,.12)*height
+    set x=centerX+GetRandomReal(-.24,.24)*width
+    set y=centerY+GetRandomReal(-.24,.24)*height
 else
     set x=GetRectMinX(zone)+width*GetRandomReal(.16,.84)
     set y=GetRectMinY(zone)+height*GetRandomReal(.16,.84)
@@ -359603,32 +359669,98 @@ return 2
 endif
 return 0
 endfunction
+function BOT_EngageFavorable takes integer slot,unit caster,unit enemy returns boolean
+local rect zone=null
+local unit other=null
+local integer i=0
+local integer role=0
+local integer allyCount=0
+local integer enemyCount=0
+local real allyPower=0
+local real enemyPower=0
+local real threshold=.86
+local real distance=0
+local real ownLife=0
+local real enemyLife=0
+if caster==null or enemy==null or not BOT_Enemy(caster,enemy) then
+return false
+endif
+set distance=BOT_Distance(caster,enemy)
+if distance>3200. then
+return false
+endif
+if BOT_BlockedTarget(caster,enemy) and not BOT_ShieldBreakReady(caster) then
+return false
+endif
+set ownLife=GetWidgetLife(caster)/RMaxBJ(1.,GetUnitMaxLife(caster))
+set enemyLife=GetWidgetLife(enemy)/RMaxBJ(1.,GetUnitMaxLife(enemy))
+if ownLife<.32 and enemyLife>.25 then
+return false
+endif
+if enemyLife<.35 and distance<=1850. and ownLife>=.35 then
+return true
+endif
+set role=BOT_PositionRole(BOT_Type[slot])
+if role==3 then
+set threshold=.78
+elseif role==2 then
+set threshold=.96
+elseif role==0 then
+set threshold=.84
+endif
+if BOT_Type[slot]=='H014' and GetUnitAbilityLevel(caster,'B01G')>0 then
+set threshold=.68
+endif
+set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+loop
+exitwhen i>=10
+set other=Hero[i]
+if other!=null and UnitIsAlive(other) and not Sh_InZone(other) and Bof_InZone(zone,GetUnitX(other),GetUnitY(other),0.) then
+if IsUnitAlly(other,OwnerOf(caster)) and (other==caster or BOT_Distance(other,enemy)<=2300.) then
+set allyPower=allyPower+GetWidgetLife(other)+ShieldHPTotal(other)+GetUnitTotalDamage(other)*6.
+set allyCount=allyCount+1
+elseif IsUnitEnemy(other,OwnerOf(caster)) and (other==enemy or IsUnitVisible(other,OwnerOf(caster))) and BOT_Distance(other,caster)<=2300. then
+set enemyPower=enemyPower+GetWidgetLife(other)+ShieldHPTotal(other)+GetUnitTotalDamage(other)*6.
+set enemyCount=enemyCount+1
+endif
+endif
+set i=i+1
+endloop
+set other=null
+set zone=null
+if allyCount<=0 or enemyCount<=0 then
+return false
+endif
+return allyPower>=enemyPower*threshold
+endfunction
 function BOT_RolePosition takes integer slot,unit caster,unit enemy,integer role returns boolean
 local rect zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
-local unit ally
+local unit ally=null
 local unit anchor=null
 local integer allySlot=0
-local integer allyRole
+local integer allyRole=0
 local real nearest=99999.
-local real allyScore
+local real allyScore=0
 local real enemyRange=99999.
-local real anchorRange
+local real anchorRange=0
 local real casterX=GetUnitX(caster)
 local real casterY=GetUnitY(caster)
 local real x=casterX
 local real y=casterY
-local real angle
+local real angle=0
 local real radius=850.
 local boolean rangedPressure=BOT_Type[slot]=='H00K' or BOT_Type[slot]=='H014'
 local integer currentOrder=GetUnitCurrentOrder(caster)
 local boolean occupy=false
+local boolean fightStarted=BOT_FightStarted(slot,caster,enemy) or BOT_EngageFavorable(slot,caster,enemy)
+local boolean shieldedGokudera=BOT_Type[slot]=='H014' and GetUnitAbilityLevel(caster,'B01G')>0
 if role==0 or role==3 or (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0 and not LoadBoolean(BOT_DB,slot,131)) then
 set zone=null
 return false
 endif
 if enemy!=null then
 set enemyRange=BOT_Distance(caster,enemy)
-if enemyRange<=GetUnitAttackRangeByIndex(caster,0) and not BOT_BlockedTarget(caster,enemy) then
+if (enemyRange<=GetUnitAttackRangeByIndex(caster,0) or ((fightStarted or shieldedGokudera) and enemyRange<=GetUnitAttackRangeByIndex(caster,0)+320.)) and not BOT_BlockedTarget(caster,enemy) then
     set zone=null
     return false
 endif
@@ -359652,6 +359784,12 @@ endif
 set allySlot=allySlot+1
 endloop
 if enemy==null then
+if fightStarted then
+set anchor=null
+set ally=null
+set zone=null
+return false
+endif
 if anchor!=null then
 set occupy=true
 if BOT_Distance(caster,anchor)>600. then
@@ -359687,12 +359825,12 @@ set radius=RMaxBJ(560.,GetUnitAttackRangeByIndex(caster,0)-100.)
 elseif BOT_Type[slot]=='H04T' then
 set radius=RMaxBJ(830.,RMinBJ(1120.,GetUnitAttackRangeByIndex(enemy,0)+290.))
 endif
-if not rangedPressure and anchor!=null and enemyRange<1300. and BOT_Distance(caster,anchor)<1450. and BOT_Distance(anchor,enemy)>enemyRange+200. and BOT_PositionRole(SG_Canonical(GetUnitTypeId(anchor)))==3 then
+if not fightStarted and not shieldedGokudera and not rangedPressure and anchor!=null and enemyRange<1300. and BOT_Distance(caster,anchor)<1450. and BOT_Distance(anchor,enemy)>enemyRange+200. and BOT_PositionRole(SG_Canonical(GetUnitTypeId(anchor)))==3 then
 set angle=Atan2(GetUnitY(anchor)-GetUnitY(enemy),GetUnitX(anchor)-GetUnitX(enemy))
 set x=GetUnitX(anchor)+300.*Cos(angle)
 set y=GetUnitY(anchor)+300.*Sin(angle)
 set occupy=true
-elseif enemyRange<radius-120. then
+elseif enemyRange<radius-120. and not shieldedGokudera and (not fightStarted or enemyRange<radius-360.) then
 set angle=Atan2(casterY-GetUnitY(enemy),casterX-GetUnitX(enemy))+.20*I2R(1-2*ModuloInteger(slot,2))
 set x=GetUnitX(enemy)+radius*Cos(angle)
 set y=GetUnitY(enemy)+radius*Sin(angle)
@@ -359707,7 +359845,7 @@ set angle=Atan2(casterY-GetUnitY(enemy),casterX-GetUnitX(enemy))
 set x=GetUnitX(enemy)+radius*Cos(angle)
 set y=GetUnitY(enemy)+radius*Sin(angle)
 set occupy=true
-elseif rangedPressure and enemyRange>GetUnitAttackRangeByIndex(caster,0)-15. and not BOT_BlockedTarget(caster,enemy) then
+elseif rangedPressure and not fightStarted and not shieldedGokudera and enemyRange>GetUnitAttackRangeByIndex(caster,0)-15. and not BOT_BlockedTarget(caster,enemy) then
 set angle=Atan2(casterY-GetUnitY(enemy),casterX-GetUnitX(enemy))
 set x=GetUnitX(enemy)+radius*Cos(angle)
 set y=GetUnitY(enemy)+radius*Sin(angle)
@@ -359720,7 +359858,11 @@ set ally=null
 set zone=null
 return occupy
 elseif enemyRange>radius+250. then
-if anchor!=null and BOT_Distance(anchor,enemy)<enemyRange-150. then
+if fightStarted or shieldedGokudera then
+set angle=Atan2(casterY-GetUnitY(enemy),casterX-GetUnitX(enemy))
+set x=GetUnitX(enemy)+(radius+60.)*Cos(angle)
+set y=GetUnitY(enemy)+(radius+60.)*Sin(angle)
+elseif anchor!=null and BOT_Distance(anchor,enemy)<enemyRange-150. then
 set angle=Atan2(GetUnitY(anchor)-GetUnitY(enemy),GetUnitX(anchor)-GetUnitX(enemy))
 set radius=RMaxBJ(radius,BOT_Distance(anchor,enemy)+200.)
 set x=GetUnitX(enemy)+radius*Cos(angle)
@@ -359759,12 +359901,19 @@ endfunction
 function BOT_CloseGap takes integer slot,unit enemy,real distance,integer role returns boolean
 local unit caster=Hero[slot]
 local real reach=GetUnitAttackRangeByIndex(caster,0)
-local real angle
-local real step
+local real angle=0
+local real step=0
 local boolean issued=false
-if (role==3 or (role==0 and reach<=350.)) and distance>RMaxBJ(550.,reach+150.) and distance<=1400. and GetWidgetLife(caster)>GetUnitMaxLife(caster)*.45 and not BOT_MeteorAt(slot,GetUnitX(enemy),GetUnitY(enemy)) then
+local boolean favorable=BOT_EngageFavorable(slot,caster,enemy)
+local real maxDistance=1850.
+local real minLife=.35
+if favorable then
+set maxDistance=2450.
+set minLife=.28
+endif
+if (role==3 or (role==0 and reach<=350.)) and distance>RMaxBJ(550.,reach+150.) and distance<=maxDistance and GetWidgetLife(caster)>GetUnitMaxLife(caster)*minLife and not BOT_MeteorAt(slot,GetUnitX(enemy),GetUnitY(enemy)) then
     set angle=Atan2(GetUnitY(enemy)-GetUnitY(caster),GetUnitX(enemy)-GetUnitX(caster))
-    set step=RMinBJ(700.,distance-RMaxBJ(225.,reach*.75))
+    set step=RMinBJ(850.,distance-RMaxBJ(225.,reach*.75))
     set issued=BOT_Escape(slot,GetUnitX(caster)+step*Cos(angle),GetUnitY(caster)+step*Sin(angle))
 endif
 set caster=null
@@ -359772,12 +359921,12 @@ return issued
 endfunction
 function BOT_TankAdvance takes integer slot,unit caster returns boolean
 local rect zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
-local real x=GetRectCenterX(zone)+160.*I2R(ModuloInteger(slot,5)-2)
-local real y=GetRectCenterY(zone)
+local real x=GetRectCenterX(zone)+260.*I2R(ModuloInteger(slot,5)-2)
+local real y=GetRectCenterY(zone)+190.*I2R(ModuloInteger(slot*2,5)-2)
 local boolean advancing=false
 if zone==gg_rct_UBW2 then
-    set x=GetRectCenterX(gg_rct_UBW1)+120.*I2R(ModuloInteger(slot,5)-2)
-    set y=GetRectCenterY(gg_rct_UBW1)
+    set x=GetRectCenterX(gg_rct_UBW1)+180.*I2R(ModuloInteger(slot,5)-2)
+    set y=GetRectCenterY(gg_rct_UBW1)+140.*I2R(ModuloInteger(slot*2,5)-2)
 endif
 if SR(GetUnitX(caster),GetUnitY(caster),x,y)>350. then
     set advancing=BOT_Move(caster,x,y)
@@ -359800,6 +359949,8 @@ local integer positionRole=BOT_PositionRole(BOT_Type[bi])
 local timer ishidaBarrage=null
 local boolean roundStart=false
 local integer castOrder=0
+local boolean fightStarted=false
+local boolean engageFavorable=false
 if BOT_OrderPending[bi] then
 set u=null
 set e=null
@@ -359874,6 +360025,8 @@ set e=null
 return
 endif
 set e=BOT_Target(bi)
+set engageFavorable=BOT_EngageFavorable(bi,u,e)
+set fightStarted=BOT_FightStarted(bi,u,e) or engageFavorable or (BOT_Type[bi]=='H014' and GetUnitAbilityLevel(u,'B01G')>0)
 if positionRole==3 and LoadInteger(BOT_DB,bi,270)>BOT_Clock then
     if e!=null then
         call RemoveSavedInteger(BOT_DB,bi,270)
@@ -360005,13 +360158,13 @@ if BOT_Mode[bi]>0 and BOT_Until[bi]>BOT_Clock and (BOT_InDuel(u) or BOT_InUBW(u)
     set BOT_Until[bi]=0
     set BOT_Mode[bi]=0
 endif
-if not BOT_InDuel(u) and (positionRole!=3 or hp<.65) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
+if not engageFavorable and not BOT_InDuel(u) and (positionRole!=3 or hp<.5) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
 set u=null
 set e=null
 set leader=null
 return
 endif
-set shouldRetreat=(not BOT_InDuel(u) or hp<.30) and (positionRole!=3 or hp<.45) and ((BOT_Type[bi]!='H00K' and BOT_Type[bi]!='H014') or hp<.60) and BOT_ShouldRetreat(bi)
+set shouldRetreat=(not BOT_InDuel(u) or hp<.30) and (positionRole!=3 or hp<.35) and ((BOT_Type[bi]!='H00K' and BOT_Type[bi]!='H014') or hp<.45) and not (BOT_Type[bi]=='H014' and GetUnitAbilityLevel(u,'B01G')>0) and not (engageFavorable and hp>=.35) and BOT_ShouldRetreat(bi)
 if not shouldRetreat and BOT_CastOnStun(bi) then
 set u=null
 set e=null
@@ -360036,16 +360189,24 @@ if botTargetDistance>350. then
 call BOT_Move(u,GetUnitX(e),GetUnitY(e))
 endif
 elseif botTargetDistance>700. then
-call BOT_Move(u,GetUnitX(e),GetUnitY(e))
+set dx=GetUnitX(u)-GetUnitX(e)
+set dy=GetUnitY(u)-GetUnitY(e)
+set botTargetDistance=RMaxBJ(1.,botTargetDistance)
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*600.,GetUnitY(e)+dy/botTargetDistance*600.)
 elseif botTargetDistance<350. then
 set dx=GetUnitX(u)-GetUnitX(e)
 set dy=GetUnitY(u)-GetUnitY(e)
 set botTargetDistance=RMaxBJ(1.,botTargetDistance)
 if positionRole==3 then
-call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*750.,GetUnitY(e)+dy/botTargetDistance*750.)
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*560.,GetUnitY(e)+dy/botTargetDistance*560.)
 else
-call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*550.,GetUnitY(e)+dy/botTargetDistance*550.)
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*480.,GetUnitY(e)+dy/botTargetDistance*480.)
 endif
+elseif fightStarted then
+set dx=GetUnitX(u)-GetUnitX(e)
+set dy=GetUnitY(u)-GetUnitY(e)
+set botTargetDistance=RMaxBJ(1.,botTargetDistance)
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*430.,GetUnitY(e)+dy/botTargetDistance*430.)
 elseif GetUnitCurrentOrder(u)!=OrderId("holdposition") then
 call BOT_QueueImmediate(u,OrderId("holdposition"))
 endif
