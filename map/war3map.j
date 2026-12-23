@@ -4329,8 +4329,8 @@ endfunction
 function ScrChanOrder takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local integer oid=GetIssuedOrderId()
-local integer id
-local timer t
+local integer id=0
+local timer t=null
 local integer scrAid=0
 if ScrChanActive(u) then
 if oid>=852002 and oid<=852007 then
@@ -4359,6 +4359,12 @@ return
 endif
 // Gengetsu Q/G1: ПКМ — выстрел/поворот, а не приказ движения. Синхронный stop внутри ISSUED_POINT_ORDER не отменяет smart в WC3,
 // поэтому гасим движение через 0-таймер ScrChanStopLater, а для Q сразу запускаем выстрел по координатам приказа.
+if scrAid=='A0G0' and (oid==OrderId("smart") or oid==OrderId("move") or oid==OrderId("attack")) then
+call ScrChanStopLater(u)
+set t=null
+set u=null
+return
+endif
 if scrAid=='GeQ1' and oid==OrderId("attack") then
 call ScrChanStopLater(u)
 set t=null
@@ -62242,6 +62248,10 @@ set dvRecall=null
 endfunction
 function HomuraSetAbilityState takes unit hssUnit,integer hssAbilId,boolean hssVisible,boolean hssEnabled returns nothing
     local ability hssAbil=GetUnitAbility(hssUnit,hssAbilId)
+    if hssAbil==null then
+    set hssAbil=null
+    return
+    endif
     if hssAbil!=null then
         if IsAbilityVisible(hssAbil)!=hssVisible then
             call ShowAbility(hssAbil,hssVisible)
@@ -62514,12 +62524,12 @@ local integer homuraMode=LoadInteger(HH,GetHandleId(homuraMover),StringHash("Hom
 local integer homuraRank=GetUnitAbilityLevel(homuraMover,'HmQ1')
 local integer homuraFront=HomuraQModeId(homuraMode)
 local integer homuraPrevious=LoadInteger(HH,GetHandleId(homuraMover),StringHash("HomuraQFront"))
-local ability homuraOld
-local ability homuraNew
-local real homuraLeft
+local ability homuraOld=null
+local ability homuraNew=null
+local real homuraLeft=0
 local integer homuraScan=0
-local integer homuraScanId
-local ability homuraHiddenQ
+local integer homuraScanId=0
+local ability homuraHiddenQ=null
 call HomuraRefreshFormRange(homuraMover)
 call HomuraSyncBlink(homuraMover)
 if homuraQ!=null and homuraRank>0 then
@@ -62527,9 +62537,15 @@ if homuraPrevious==0 then
 set homuraPrevious='HmQ1'
 endif
 set homuraOld=GetUnitAbility(homuraMover,homuraPrevious)
+if homuraQ!=null then
 set homuraLeft=GetAbilityRemainingCooldown(homuraQ)
+else
+set homuraLeft=0
+endif
+if homuraOld!=null then
 if homuraOld!=null then
 set homuraLeft=RMaxBJ(homuraLeft,GetAbilityRemainingCooldown(homuraOld))
+endif
 endif
 if GetUnitAbility(homuraMover,homuraFront)==null then
 call UnitAddAbility(homuraMover,homuraFront)
@@ -62550,23 +62566,33 @@ if homuraNew==null then
 endif
 if homuraFront!=homuraPrevious or GetUnitAbilityLevel(homuraMover,homuraFront)!=homuraRank then
 call SetUnitAbilityLevel(homuraMover,homuraFront,homuraRank)
+if homuraNew!=null then
 call SetAbilityRemainingCooldown(homuraNew,homuraLeft)
+endif
+if homuraQ!=null then
 call SetAbilityRemainingCooldown(homuraQ,homuraLeft)
 endif
-if not IsAbilityVisible(homuraNew) then
+endif
+if homuraNew!=null and not IsAbilityVisible(homuraNew) then
+if homuraNew!=null then
 call ShowAbility(homuraNew,true)
+endif
 endif
 loop
 exitwhen homuraScan>4
 set homuraScanId=HomuraQModeId(homuraScan)
 set homuraHiddenQ=GetUnitAbility(homuraMover,homuraScanId)
 if homuraScanId!=homuraFront and homuraHiddenQ!=null and IsAbilityVisible(homuraHiddenQ) then
+if homuraHiddenQ!=null then
 call ShowAbility(homuraHiddenQ,false)
+endif
 endif
 set homuraScan=homuraScan+1
 endloop
-if IsAbilityVisible(homuraQ)!=(homuraFront=='HmQ1') then
+if homuraQ!=null and IsAbilityVisible(homuraQ)!=(homuraFront=='HmQ1') then
+if homuraQ!=null then
 call ShowAbility(homuraQ,homuraFront=='HmQ1')
+endif
 endif
 call SaveInteger(HH,GetHandleId(homuraMover),StringHash("HomuraQFront"),homuraFront)
 if homuraFront=='HmQ1' then
@@ -62668,6 +62694,9 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     local ability homuraFormAbility=null
     local timer homuraFormManaTimer=null
     if homuraFormOld==homuraFormType or not UnitIsAlive(homuraFormUnit) then
+        set homuraFormRecall=null
+        set homuraFormAbility=null
+        set homuraFormManaTimer=null
         return
     endif
     set homuraFormIds[0]='HmQ1'
@@ -62703,7 +62732,11 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
             set homuraFormLevels[homuraFormIndex]=LoadInteger(HH,homuraFormKey,StringHash("HomuraNormalRank"+I2S(homuraFormIndex)))
         endif
         if homuraFormAbility!=null then
+            if homuraFormAbility!=null then
             set homuraFormCooldowns[homuraFormIndex]=GetAbilityRemainingCooldown(homuraFormAbility)
+            else
+            set homuraFormCooldowns[homuraFormIndex]=0
+            endif
         endif
         set homuraFormIndex=homuraFormIndex+1
     endloop
@@ -62747,6 +62780,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         endif
         set homuraFormRecall=null
         set homuraFormAbility=null
+        set homuraFormManaTimer=null
         return
     endif
     if not homuraFormDevil then
@@ -62783,7 +62817,9 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
                 endif
                 set homuraFormAbility=GetUnitAbility(homuraFormUnit,homuraFormAlternate)
                 if homuraFormAbility!=null then
+                    if homuraFormAbility!=null then
                     call SetAbilityRemainingCooldown(homuraFormAbility,homuraFormCooldowns[homuraFormIndex])
+                    endif
                 endif
             endif
         else
@@ -62799,7 +62835,9 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
                 endif
                 set homuraFormAbility=GetUnitAbility(homuraFormUnit,homuraFormIds[homuraFormIndex])
                 call SetUnitAbilityLevel(homuraFormUnit,homuraFormIds[homuraFormIndex],homuraFormLevels[homuraFormIndex])
+                if homuraFormAbility!=null then
                 call SetAbilityRemainingCooldown(homuraFormAbility,homuraFormCooldowns[homuraFormIndex])
+                endif
             endif
         endif
         set homuraFormIndex=homuraFormIndex+1
@@ -62811,7 +62849,9 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
         set homuraFormAbility=GetUnitAbility(homuraFormUnit,'HmG1')
     endif
     if homuraFormAbility!=null and not IsAbilityVisible(homuraFormAbility) then
+        if homuraFormAbility!=null then
         call ShowAbility(homuraFormAbility,true)
+        endif
     endif
     if homuraFormDevil then
         if GetUnitAbilityLevel(homuraFormUnit,'HdHr')==0 then
@@ -63059,7 +63099,9 @@ function HomuraVowRoundReset takes unit homuraKeeper returns nothing
         call HomuraSetAbilityState(homuraKeeper,'HmD1',true,true)
         set homuraVowAbility=GetUnitAbility(homuraKeeper,'HmD1')
         if homuraVowAbility!=null then
+            if homuraVowAbility!=null then
             call SetAbilityRemainingCooldown(homuraVowAbility,0.)
+            endif
         endif
         call HomuraApplyWeapon(homuraKeeper,LoadInteger(HH,GetHandleId(homuraKeeper),StringHash("HomuraWeapon")))
     endif
@@ -85896,7 +85938,7 @@ loop
 set E=FirstOfGroup(g)
 exitwhen E==null
 if Condition_Base(p,E)then
-call myCustomDamage(u,E,150,false,false,null,null,null)
+call myCustomDamage(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.10,false,false,ATTACK_TYPE_MAGIC,DAMAGE_TYPE_MAGIC,null)
 call SetControlToUnit(E,E, 1, "stun")
 endif
 call GroupRemoveUnit(g,E)
@@ -314177,12 +314219,14 @@ endfunction
 
 function HomuraDevilStepCast takes unit caster,real x,real y returns nothing
     local integer casterId=GetHandleId(caster)
-    local real distance
-    local real cooldown
-    local timer stepTimer
-    local integer stepId
-    local ability lastAbility
+    local real distance=0
+    local real cooldown=0
+    local timer stepTimer=null
+    local integer stepId=0
+    local ability lastAbility=null
     if not HomuraTravelAllowed(caster) or LoadTimerHandle(HH,casterId,StringHash("HdStep"))!=null then
+        set stepTimer=null
+        set lastAbility=null
         return
     endif
     set distance=SR1(GetUnitX(caster),GetUnitY(caster),x,y)
@@ -314192,7 +314236,12 @@ function HomuraDevilStepCast takes unit caster,real x,real y returns nothing
     endif
     if distance<1. or not HomuraLandingAllowed(x,y) or (GetUnitAbilityLevel(caster,'HdG2')==0 and not UnitAddAbility(caster,'HdG2')) then
         call HomuraRefundMana(caster,'HdG1')
-        call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdG1'),0.)
+        set lastAbility=GetUnitAbility(caster,'HdG1')
+        if lastAbility!=null then
+        call SetAbilityRemainingCooldown(lastAbility,0.)
+        endif
+        set stepTimer=null
+        set lastAbility=null
         return
     endif
     set stepTimer=CreateTimer()
@@ -314205,9 +314254,15 @@ function HomuraDevilStepCast takes unit caster,real x,real y returns nothing
     call HomuraTeleport(caster,x,y)
     call SaveBoolean(h,stepId,4,LoadBoolean(HH,PH(OwnerOf(caster)),StringHash("HomuraAutoD")))
     call HomuraPlayVoice(caster,5091,2.)
-    call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdG2'),0.)
+    set lastAbility=GetUnitAbility(caster,'HdG2')
+    if lastAbility!=null then
+    call SetAbilityRemainingCooldown(lastAbility,0.)
+    endif
     call HomuraQueueTravelButtons(caster,false,0.)
-    call SetAbilityRemainingCooldown(GetUnitAbility(caster,'HdQ1'),0.)
+    set lastAbility=GetUnitAbility(caster,'HdQ1')
+    if lastAbility!=null then
+    call SetAbilityRemainingCooldown(lastAbility,0.)
+    endif
     set lastAbility=GetUnitAbility(caster,LoadInteger(HH,casterId,StringHash("HdLastSpell")))
     if lastAbility!=null then
         set cooldown=GetAbilityRemainingCooldown(lastAbility)
@@ -352379,12 +352434,12 @@ call LANG_It('ISHs',2,"Increases |c00FFFF66AllStat|r by 18, HP by 500, DMG by 30
 call LANG_It('ISHs',3,"Increases |c00FFFF66AllStat|r by 18, HP by 500, DMG by 30.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nRequires: Sword, Rank D, Weighty Argument, Ribbon.")
 call LANG_It('IHnK',0,"Hakka no Togame")
 call LANG_It('IHnK',1,"Hakka no Togame")
-call LANG_It('IHnK',2,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.")
-call LANG_It('IHnK',3,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.")
+call LANG_It('IHnK',2,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls magic damage equal to 10% of each enemy's max HP around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.")
+call LANG_It('IHnK',3,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls magic damage equal to 10% of each enemy's max HP around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.")
 call LANG_It('IHnR',0,"Hakka no Togame (Recipe)")
 call LANG_It('IHnR',1,"Hakka no Togame (Recipe)")
-call LANG_It('IHnR',2,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
-call LANG_It('IHnR',3,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls 150 damage around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
+call LANG_It('IHnR',2,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls magic damage equal to 10% of each enemy's max HP around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
+call LANG_It('IHnR',3,"|c00FFFF66AllStat|r +35, DEF +15, AS +50%, DMG +60.|n|nPassive: Each damage instance above 50 increases effectivness of control effects by 25% for 5 seconds.|n|nActive: \"Absolute Zero\" - DEF +15, reduces incoming damage by 0.3*Main Stat and 10% of damage is converted into MP. Lasts 7 seconds.|nDea"+"ls magic damage equal to 10% of each enemy's max HP around the user in 600 AoE, stunning for 1 sec.|nCD: 25 sec.|n|nRequires: Ice Gloves, Sode no Shirayuki.")
 call LANG_It('IBSI',0,"Buster Sword")
 call LANG_It('IBSI',1,"Buster Sword")
 call LANG_It('IBSI',2,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80, reduces control effects by 20%, 25% chance to deal 2x damage when attacking.|n|nActive: \"Omnislash\" - Hits the enemy 7 times at high speed.|n|nDepending on the main stat, each successful Omnislash hit also imposes a certain effect:|n|c00FF"+"5555STR|r - Deals 1*|c00FF5555STR|r as magic damage.|n|c003CFF3CAGI|r - Restores 3% of Max HP +25 HP to the owner.|n|c0077FFFFINT|r - Takes 1% of Max MP +50 MP from the target and transfers them to the owner. Also, the hero's damage to shields and resistances is registered as 25% more.|nRange: 600|n"+"CD: 20 sec.|n|r")
@@ -355347,13 +355402,16 @@ call SaveInteger(BOT_DB,'I06J',11,2)
 call SaveReal(BOT_DB,'I06J',12,1200.)
 call SaveInteger(BOT_DB,'ISTi',10,'ISTs')
 call SaveInteger(BOT_DB,'ISTi',11,2)
-call SaveReal(BOT_DB,'ISTi',12,1200.)
+call SaveReal(BOT_DB,'ISTi',12,950.)
 call SaveInteger(BOT_DB,'I01E',10,'CS05')
 call SaveInteger(BOT_DB,'I01E',11,2)
 call SaveReal(BOT_DB,'I01E',12,1200.)
 call SaveInteger(BOT_DB,'I00Q',10,'A0WT')
 call SaveInteger(BOT_DB,'I00Q',11,5)
-call SaveReal(BOT_DB,'I00Q',12,1200.)
+call SaveReal(BOT_DB,'I00Q',12,900.)
+call SaveInteger(BOT_DB,'I065',10,'A04H')
+call SaveInteger(BOT_DB,'I065',11,5)
+call SaveReal(BOT_DB,'I065',12,850.)
 call SaveInteger(BOT_DB,'I04E',10,'A24T')
 call SaveInteger(BOT_DB,'I04E',11,5)
 call SaveReal(BOT_DB,'I04E',12,1200.)
@@ -355471,7 +355529,7 @@ local integer itemType=GetItemTypeId(usedItem)
 local boolean spell=kind<=3 and order!=OrderId("move") and order!=OrderId("attack") and order!=OrderId("holdposition") and order!=OrderId("smart") and order!=OrderId("stop")
 set BOT_OrderPending[slot]=false
 call FlushChildHashtable(h,timerId)
-if udg_B and actionRound==round and BOT_Active[slot] and actor==Hero[slot] and UnitIsAlive(actor) and not IsUnitPaused(actor) and not (TSE_On and TSE_PlayerStopped(OwnerOf(actor))) then
+if udg_B and actionRound==round and BOT_Active[slot] and actor==Hero[slot] and UnitIsAlive(actor) and not IsUnitPaused(actor) and not (TSE_On and TSE_PlayerStopped(OwnerOf(actor))) and not ScrChanActive(actor) and not BOT_Casting[slot] then
 if spell then
     call SaveInteger(BOT_DB,slot,262,order)
     call SaveInteger(BOT_DB,slot,263,BOT_Clock+4)
@@ -355519,9 +355577,12 @@ set actionTimer=null
 endfunction
 function BOT_QueueAction takes unit actor,integer kind,integer order,unit target,item usedItem,real x,real y,integer abilityId returns boolean
 local integer slot=PId(OwnerOf(actor))
-local timer actionTimer
-local integer timerId
-if slot<0 or slot>=10 or not BOT_Active[slot] or actor!=Hero[slot] or BOT_OrderPending[slot] or (kind<=3 and (order==0 or BOT_OrderCooling(slot,order))) or (usedItem!=null and GetItemTypeId(usedItem)==LoadInteger(BOT_DB,slot,264) and LoadInteger(BOT_DB,slot,265)>BOT_Clock) then
+local timer actionTimer=null
+local integer timerId=0
+if ScrChanActive(actor) then
+return false
+endif
+if slot<0 or slot>=10 or not BOT_Active[slot] or actor!=Hero[slot] or BOT_Casting[slot] or BOT_OrderPending[slot] or (kind<=3 and (order==0 or BOT_OrderCooling(slot,order))) or (usedItem!=null and GetItemTypeId(usedItem)==LoadInteger(BOT_DB,slot,264) and LoadInteger(BOT_DB,slot,265)>BOT_Clock) then
 return false
 endif
 set actionTimer=BOT_OrderTimer[slot]
@@ -355594,6 +355655,82 @@ endfunction
 function BOT_IceReady takes unit attacker,unit target returns boolean
 return GetUnitAbilityLevel(attacker,'GIE1')==0 and GetUnitAbilityLevel(target,'GIE1')==0 and BOT_Distance(attacker,target)<=800. and BOT_ActiveItemReady(attacker,'I04L','A118')
 endfunction
+function BOT_ShieldBreakReady takes unit attacker returns boolean
+if attacker==null then
+return false
+endif
+return BOT_ActiveItemReady(attacker,'I065','A04H') or BOT_ActiveItemReady(attacker,'ISTi','ISTs') or BOT_ActiveItemReady(attacker,'I00Q','A0WT')
+endfunction
+function BOT_ShieldBreakRange takes unit attacker returns real
+local real breakRange=0
+if attacker==null then
+return 0.
+endif
+if BOT_ActiveItemReady(attacker,'I065','A04H') then
+set breakRange=RMaxBJ(breakRange,850.)
+endif
+if BOT_ActiveItemReady(attacker,'ISTi','ISTs') then
+set breakRange=RMaxBJ(breakRange,950.)
+endif
+if BOT_ActiveItemReady(attacker,'I00Q','A0WT') then
+set breakRange=RMaxBJ(breakRange,RMinBJ(900.,GetUnitAttackRangeByIndex(attacker,0)+300.))
+endif
+return breakRange
+endfunction
+function BOT_ShieldBreak takes integer bi,unit e returns boolean
+local unit u=Hero[bi]
+local item it=null
+local item mare=null
+local item tesseract=null
+local item cloud=null
+local integer j=0
+local integer id=0
+local real dist=0
+local boolean queued=false
+if e==null or u==null then
+set it=null
+set mare=null
+set tesseract=null
+set cloud=null
+set u=null
+return false
+endif
+if not (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) or GetUnitAbilityLevel(u,'A1WT')>0 or GetUnitAbilityLevel(u,'A3WR')>0 or GetUnitAbilityLevel(u,'CB01')>0 or GetUnitAbilityLevel(u,'B059')>0 or GetUnitAbilityLevel(e,'Bwul')>0 or LoadInteger(HH,GetHandleId(u),BlockPenetrate)!=0 then
+set it=null
+set mare=null
+set tesseract=null
+set cloud=null
+set u=null
+return false
+endif
+set dist=BOT_Distance(u,e)
+loop
+exitwhen j>=6
+set it=UnitItemInSlot(u,j)
+set id=GetItemTypeId(it)
+if id=='I065' then
+set mare=it
+elseif id=='ISTi' then
+set tesseract=it
+elseif id=='I00Q' then
+set cloud=it
+endif
+set j=j+1
+endloop
+if mare!=null and dist<=850. and BOT_ActiveItemReady(u,'I065','A04H') then
+set queued=BOT_QueueItem(u,mare)
+elseif tesseract!=null and dist<=950. and BOT_ActiveItemReady(u,'ISTi','ISTs') then
+set queued=BOT_QueueItemTarget(u,tesseract,e)
+elseif cloud!=null and dist<=RMinBJ(900.,GetUnitAttackRangeByIndex(u,0)+300.) and BOT_ActiveItemReady(u,'I00Q','A0WT') then
+set queued=BOT_QueueItem(u,cloud)
+endif
+set it=null
+set mare=null
+set tesseract=null
+set cloud=null
+set u=null
+return queued
+endfunction
 function BOT_BlockedTarget takes unit attacker,unit target returns boolean
 local integer targetId=GetHandleId(target)
 if GetUnitAbilityLevel(target,'A1CE')>0 and GetUnitAbilityLevel(target,'BNC2')==0 and not BOT_IceReady(attacker,target) then
@@ -355605,7 +355742,7 @@ endif
 if ReverseActiveId(targetId) and not ReverseBlocked(target) and GetUnitAbilityLevel(attacker,'A1WT')==0 then
     return true
 endif
-return HeroHasShield(target) and ShieldHPTotal(target)<=0. and GetUnitAbilityLevel(attacker,'A1WT')==0 and GetUnitAbilityLevel(attacker,'A3WR')==0 and GetUnitAbilityLevel(target,'Bwul')==0 and LoadInteger(HH,GetHandleId(attacker),BlockPenetrate)==0
+return ShieldHPTotal(target)<=0. and GetUnitAbilityLevel(attacker,'A1WT')==0 and GetUnitAbilityLevel(attacker,'A3WR')==0 and GetUnitAbilityLevel(attacker,'CB01')==0 and GetUnitAbilityLevel(attacker,'B059')==0 and GetUnitAbilityLevel(target,'Bwul')==0 and LoadInteger(HH,GetHandleId(attacker),BlockPenetrate)==0 and UnitHaveShield(attacker,target,RMaxBJ(101.,GetUnitTotalDamage(attacker)))
 endfunction
 function BOT_PainBody takes unit candidate returns boolean
 local integer heroType=GetUnitTypeId(candidate)
@@ -355647,18 +355784,22 @@ function BOT_Target takes integer bi returns unit
 local integer j=0
 local unit best=null
 local unit u=Hero[bi]
-local unit e
-local real botTargetScore
+local unit e=null
+local real botTargetScore=0
 local real value=999999.
-local real dx
-local real dy
-local unit clone
-local unit secondary
-local real cloneScore
+local real dx=0
+local real dy=0
+local unit clone=null
+local unit secondary=null
+local real cloneScore=0
+local boolean shieldBreakReady=false
 if BOT_Type[bi]=='H00J' and LoadInteger(BOT_DB,bi,237)>BOT_Clock then
 set best=LoadUnitHandle(BOT_DB,bi,236)
 if BOT_Enemy(u,best) and not BOT_BlockedTarget(u,best) then
 set u=null
+set e=null
+set clone=null
+set secondary=null
 return best
 endif
 set best=null
@@ -355666,13 +355807,23 @@ endif
 if LoadInteger(BOT_DB,bi,181)<=BOT_Clock and HaveSavedHandle(BOT_DB,bi,180) then
     call RemoveSavedHandle(BOT_DB,bi,180)
 endif
+set shieldBreakReady=BOT_ShieldBreakReady(u)
 loop
 exitwhen j>=10
 set e=Hero[j]
 if BOT_Enemy(u,e) then
 set botTargetScore=BOT_Distance(u,e)+RMinBJ(4000.,GetWidgetLife(e)+ShieldHPTotal(e))*.55
 if BOT_BlockedTarget(u,e) then
-    set botTargetScore=botTargetScore+7000.
+if shieldBreakReady then
+set botTargetScore=botTargetScore+600.
+else
+set botTargetScore=botTargetScore+7000.
+endif
+endif
+if ShieldHPTotal(e)>0. and GetUnitAbilityLevel(u,'A1WT')==0 and GetUnitAbilityLevel(e,'Bwul')==0 and LoadInteger(HH,GetHandleId(u),BlockPenetrate)==0 and not shieldBreakReady then
+set botTargetScore=botTargetScore+1200.+RMinBJ(1800.,ShieldHPTotal(e)*.75)
+endif
+if BOT_BlockedTarget(u,e) then
     if BOT_Distance(u,e)<1250. and GetUnitAbilityLevel(e,'A1CE')==0 and not LoadBoolean(HH,GetHandleId(e),SH_LucciTekkai) then
         call SaveInteger(BOT_DB,bi,188,BOT_Clock+240)
     endif
@@ -355715,6 +355866,9 @@ call SaveInteger(BOT_DB,bi,102,BOT_Clock+32)
 endif
 set u=null
 set e=null
+set e=null
+set clone=null
+set secondary=null
 return best
 endfunction
 function BOT_Learn takes integer bi returns nothing
@@ -355748,7 +355902,7 @@ return 0
 endfunction
 function BOT_SpellEvent takes nothing returns nothing
 local integer bi=PId(GetOwningPlayer(GetTriggerUnit()))
-local integer issuedOrder
+local integer issuedOrder=0
 if bi<0 or bi>=10 or not BOT_Active[bi] or Hero[bi]!=GetTriggerUnit() then
 return
 endif
@@ -355769,6 +355923,9 @@ endif
 set BOT_Casting[bi]=GetTriggerEventId()==EVENT_PLAYER_UNIT_SPELL_CHANNEL
 if BOT_Casting[bi] then
 call SaveInteger(BOT_DB,bi,150,BOT_Clock)
+if GetUnitCurrentOrder(GetTriggerUnit())!=0 then
+set issuedOrder=GetUnitCurrentOrder(GetTriggerUnit())
+endif
 call SaveInteger(BOT_DB,bi,151,issuedOrder)
 set BOT_Wait[bi]=BOT_Clock+4
 endif
@@ -356051,20 +356208,20 @@ return best
 endfunction
 function BOT_Items takes integer bi,unit e,integer onlyItem returns boolean
 local integer j=0
-local integer id
-local integer ab
-local integer mode
-local item it
-local ability a
+local integer id=0
+local integer ab=0
+local integer mode=0
+local item it=null
+local ability a=null
 local unit u=Hero[bi]
-local unit bhAlly
+local unit bhAlly=null
 local real hp=GetWidgetLife(u)/GetUnitMaxLife(u)
 local real mp=GetUnitState(u,UNIT_STATE_MANA)/RMaxBJ(1.,GetUnitState(u,UNIT_STATE_MAX_MANA))
 local real dist=99999.
-local real angle
-local real x
-local real y
-local rect zone
+local real angle=0
+local real x=0
+local real y=0
+local rect zone=null
 local boolean ok=false
 local boolean enemyBlocked=false
 local buff stun=null
@@ -356127,7 +356284,7 @@ elseif mode==0 and hp<.75 then
 set ok=BOT_QueueItem(u,it)
 elseif mode==1 and mp<.60 then
 set ok=BOT_QueueItem(u,it)
-elseif mode==2 and e!=null and (id!='I020' or (GetUnitAbilityLevel(e,'A15H')==0 and (BOT_Type[bi]!='H00J' or onlyItem=='I020' or (GetUnitCurrentOrder(e)==OrderId("attack") and GetUnitTargetUnit(e)==u)))) and (not enemyBlocked or id=='ISTi' or (onlyItem=='I04L' and GetUnitAbilityLevel(e,'A1CE')>0)) and dist<=LoadReal(BOT_DB,id,12) and (id!='IGDi' or (GetUnitTypeId(u)!='H007' and GetUnitAbilityLevel(u,'GIE1')==0)) and (id!='I04L' or (GetUnitAbilityLevel(e,'BNC2')==0 and GetUnitAbilityLevel(e,'GIE1')==0 and GetUnitAbilityLevel(u,'GIE1')==0)) then
+elseif mode==2 and e!=null and (id!='I020' or (GetUnitAbilityLevel(e,'A15H')==0 and (BOT_Type[bi]!='H00J' or onlyItem=='I020' or (GetUnitCurrentOrder(e)==OrderId("attack") and GetUnitTargetUnit(e)==u)))) and (not enemyBlocked or (id=='ISTi' and dist<=950. and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(e,'Bwul')==0 and not BOT_ShouldRetreat(bi)) or (onlyItem=='I04L' and GetUnitAbilityLevel(e,'A1CE')>0)) and dist<=LoadReal(BOT_DB,id,12) and (id!='ISTi' or (dist<=950. and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(e,'Bwul')==0 and not BOT_ShouldRetreat(bi))) and (id!='IGDi' or (GetUnitTypeId(u)!='H007' and GetUnitAbilityLevel(u,'GIE1')==0)) and (id!='I04L' or (GetUnitAbilityLevel(e,'BNC2')==0 and GetUnitAbilityLevel(e,'GIE1')==0 and GetUnitAbilityLevel(u,'GIE1')==0)) then
 set ok=BOT_QueueItemTarget(u,it,e)
 elseif mode==3 and id!='I044' and e!=null and not enemyBlocked and dist<=LoadReal(BOT_DB,id,12) then
 set ok=BOT_QueueItemPoint(u,it,GetUnitX(e),GetUnitY(e))
@@ -356139,7 +356296,7 @@ elseif id=='I00K' then
 if GetUnitAbilityLevel(u,'B00V')==0 and (onlyItem=='I00K' or LoadInteger(BOT_DB,bi,60)>BOT_Clock or BOT_ShouldRetreat(bi) or (BOT_Type[bi]!='H074' and e!=null and not enemyBlocked and dist<1100.)) then
 set ok=BOT_QueueItem(u,it)
 endif
-elseif mode==5 and e!=null and dist<1200. and (not enemyBlocked or id=='I00Q') then
+elseif mode==5 and e!=null and dist<1200. and (not enemyBlocked or id=='I00Q' or id=='I065') and (id!='I065' or (dist<=850. and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(e,'Bwul')==0 and not BOT_ShouldRetreat(bi))) and (id!='I00Q' or (dist<=RMinBJ(900.,GetUnitAttackRangeByIndex(u,0)+300.) and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(u,'A1WT')==0 and not BOT_ShouldRetreat(bi))) then
 set ok=BOT_QueueItem(u,it)
 elseif mode==7 and (LoadInteger(BOT_DB,bi,60)>BOT_Clock or BOT_ShouldRetreat(bi) or (e!=null and dist<900. and hp<.85)) then
 set ok=BOT_QueueItem(u,it)
@@ -356543,6 +356700,10 @@ if not btOK then
 call UnitAddItem(btFrom,btItem)
 endif
 endif
+if btOK then
+call DmgItemsRefresh(btFrom)
+call DmgItemsRefresh(btTo)
+endif
 return btOK
 endfunction
 
@@ -356648,15 +356809,15 @@ endfunction
 function BOT_Inventory takes integer bePlayer,boolean beChest returns nothing
 local unit beUnit=Hero[bePlayer]
 local integer beSide=6
-local integer beMain
-local integer beLow
-local integer beLowScore
-local integer beScore
-local integer beBest
+local integer beMain=0
+local integer beLow=0
+local integer beLowScore=0
+local integer beScore=0
+local integer beBest=0
 local integer bePass=0
-local item beItem
-local item beOther
-local item beBestItem
+local item beItem=null
+local item beOther=null
+local item beBestItem=null
 loop
 exitwhen beSide>=9
 set beItem=UnitItemInSlot(beUnit,beSide)
@@ -356723,6 +356884,7 @@ call UnitRemoveItem(beUnit,beOther)
 call UnitAddItem(Chest[bePlayer],beOther)
 endif
 call UnitAddItem(beUnit,beBestItem)
+call DmgItemsRefresh(beUnit)
 set bePass=bePass+1
 endloop
 endif
@@ -357085,28 +357247,32 @@ function BOT_InDuel takes unit u returns boolean
 return u!=null and (IsUnitInGroup(u,gf) or Bof_Zone(GetUnitX(u),GetUnitY(u))==gg_rct_Arena)
 endfunction
 function BOT_Move takes unit u,real x,real y returns boolean
-local rect bmZone=Bof_Zone(GetUnitX(u),GetUnitY(u))
+local rect bmZone=null
 local real bmX=Bof_X(bmZone,x)
 local real bmY=Bof_Y(bmZone,y)
-local real ubwCx
-local real ubwCy
-local real ubwDist
-local real bmAngle
+local real ubwCx=0
+local real ubwCy=0
+local real ubwDist=0
+local real bmAngle=0
 local integer bmStep=0
-local integer bmDir
-local boolean bmFound
+local integer bmDir=0
+local boolean bmFound=false
 local boolean bmIssued=false
 local integer bmPlayer=PId(OwnerOf(u))
 local integer bmUnitId=GetHandleId(u)
-local real bmRequestedX
-local real bmRequestedY
-local real bmDX
-local real bmDY
+local real bmRequestedX=0
+local real bmRequestedY=0
+local real bmDX=0
+local real bmDY=0
 local real bmUX=GetUnitX(u)
 local real bmUY=GetUnitY(u)
 local integer bmOrder=GetUnitCurrentOrder(u)
-local real meteorX
-local real meteorY
+local real meteorX=0
+local real meteorY=0
+if ScrChanActive(u) then
+set bmZone=null
+return false
+endif
 if bmZone==gg_rct_UBW2 then
     // UBWCast3 pushes units back beyond radius 1820 around gg_rct_UBW1.
     set ubwCx=GetRectCenterX(gg_rct_UBW1)
@@ -359587,24 +359753,27 @@ return advancing
 endfunction
 function BOT_Think takes integer bi returns nothing
 local unit u=Hero[bi]
-local unit e
-local unit leader
-local real dx
-local real dy
-local real botTargetDistance
-local real hp
-local boolean shouldRetreat
+local unit e=null
+local unit leader=null
+local real dx=0
+local real dy=0
+local real botTargetDistance=0
+local real hp=0
+local boolean shouldRetreat=false
 local integer positionRole=BOT_PositionRole(BOT_Type[bi])
-local timer ishidaBarrage
-local boolean roundStart
-local integer castOrder
+local timer ishidaBarrage=null
+local boolean roundStart=false
+local integer castOrder=0
 if BOT_OrderPending[bi] then
 set u=null
+set e=null
+set leader=null
 return
 endif
 if u==null or not UnitIsAlive(u) then
 set BOT_Casting[bi]=false
 set u=null
+set e=null
 return
 endif
 call BOT_Learn(bi)
@@ -359617,6 +359786,8 @@ if not udg_B then
 set BOT_Casting[bi]=false
 call SaveBoolean(BOT_DB,bi,251,false)
 set u=null
+set e=null
+set leader=null
 return
 endif
 if Sh_InZone(u) or (TSE_On and TSE_PlayerStopped(PlayerV(bi))) or IsUnitPaused(u) then
@@ -359646,15 +359817,24 @@ set castOrder=LoadInteger(BOT_DB,bi,262)
 if castOrder!=0 and LoadInteger(BOT_DB,bi,263)<=BOT_Clock and not BOT_Casting[bi] then
     call BOT_ClearFailedCast(bi,castOrder)
 endif
-if BOT_Casting[bi] and not IsUnitPaused(u) and BOT_Clock-LoadInteger(BOT_DB,bi,150)>4 and (GetUnitCurrentOrder(u)!=LoadInteger(BOT_DB,bi,151) or BOT_Clock-LoadInteger(BOT_DB,bi,150)>48) then
+if BOT_Casting[bi] and not ScrChanActive(u) and not IsUnitPaused(u) and BOT_Clock-LoadInteger(BOT_DB,bi,150)>4 and ((LoadInteger(BOT_DB,bi,151)!=0 and GetUnitCurrentOrder(u)!=LoadInteger(BOT_DB,bi,151)) or (LoadInteger(BOT_DB,bi,151)==0 and BOT_Clock-LoadInteger(BOT_DB,bi,150)>48)) then
 set BOT_Casting[bi]=false
 endif
 if castOrder!=0 and not BOT_Casting[bi] and LoadInteger(BOT_DB,bi,262)==castOrder and GetUnitCurrentOrder(u)==castOrder then
     set u=null
+    set e=null
+    set leader=null
     return
+endif
+if ScrChanActive(u) or BOT_Casting[bi] then
+set e=null
+set leader=null
+set u=null
+return
 endif
 if (BOT_Type[bi]=='H04C' and GetUnitAbilityLevel(u,'A0UL')>0 and GetUnitCurrentOrder(u)==OrderId("doom")) or (BOT_Type[bi]=='H05D' and (GetUnitCurrentOrder(u)==OrderId("drain") or GetUnitCurrentOrder(u)==OrderId("flare"))) or BOT_RengokuRelease(bi) or BOT_Casting[bi] or BOT_Defend(bi) then
 set u=null
+set e=null
 return
 endif
 set e=BOT_Target(bi)
@@ -359663,6 +359843,8 @@ if positionRole==3 and LoadInteger(BOT_DB,bi,270)>BOT_Clock then
         call RemoveSavedInteger(BOT_DB,bi,270)
     elseif BOT_Until[bi]<=BOT_Clock and (BOT_Dodge(bi,null) or BOT_TankAdvance(bi,u)) then
         set u=null
+        set e=null
+        set leader=null
         return
     endif
 endif
@@ -359670,16 +359852,32 @@ if roundStart and e==null and GetUnitCurrentOrder(u)==0 and BOT_Until[bi]<=BOT_C
     call BOT_Patrol(bi,positionRole)
     if BOT_OrderPending[bi] then
         set u=null
+        set e=null
+        set leader=null
         return
     endif
 endif
 if BOT_Dodge(bi,e) or BOT_Wait[bi]>BOT_Clock or BOT_AlbedoArmor(bi) then
 set e=null
 set u=null
+set leader=null
 return
 endif
 if ModuloInteger(BOT_Clock,8)==ModuloInteger(bi,8) then
 call BOT_Inventory(bi,false)
+endif
+if e!=null and not BOT_ShouldRetreat(bi) and not (BOT_Until[bi]>BOT_Clock and BOT_Mode[bi]==3) and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(e,'Bwul')==0 and GetUnitAbilityLevel(u,'A1WT')==0 and GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(u,'CB01')==0 and GetUnitAbilityLevel(u,'B059')==0 and LoadInteger(HH,GetHandleId(u),BlockPenetrate)==0 and BOT_ShieldBreak(bi,e) then
+set e=null
+set leader=null
+set u=null
+return
+endif
+if e!=null and not BOT_ShouldRetreat(bi) and not (BOT_Until[bi]>BOT_Clock and BOT_Mode[bi]==3) and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) and GetUnitAbilityLevel(e,'Bwul')==0 and GetUnitAbilityLevel(u,'A1WT')==0 and GetUnitAbilityLevel(u,'A3WR')==0 and GetUnitAbilityLevel(u,'CB01')==0 and GetUnitAbilityLevel(u,'B059')==0 and LoadInteger(HH,GetHandleId(u),BlockPenetrate)==0 and BOT_ShieldBreakReady(u) and BOT_Distance(u,e)>BOT_ShieldBreakRange(u) then
+call BOT_Move(u,GetUnitX(e),GetUnitY(e))
+set e=null
+set leader=null
+set u=null
+return
 endif
 if BOT_Type[bi]=='H018' then
 set ishidaBarrage=LoadTimerHandle(HH,GetHandleId(u),StringHash("ISH_QTimer"))
@@ -359689,12 +359887,14 @@ call BOT_RolePosition(bi,u,LoadUnitHandle(h,GetHandleId(ishidaBarrage),1),positi
 set ishidaBarrage=null
 set e=null
 set u=null
+set leader=null
 return
 endif
 endif
 if (BOT_Type[bi]=='H00J' and BOT_LuffyTactics(bi,e)) or BOT_Extras(bi,e) or BOT_Form(bi,e) then
 set u=null
 set e=null
+set leader=null
 return
 endif
 if e!=null and GetUnitAbilityLevel(e,'A1CE')>0 and GetUnitAbilityLevel(e,'BNC2')==0 and not (BOT_Until[bi]>BOT_Clock and BOT_Mode[bi]==3) and BOT_Items(bi,e,'I04L') then
@@ -359706,12 +359906,14 @@ if LoadInteger(BOT_DB,bi,50)>0 and not (BOT_Until[bi]>BOT_Clock and BOT_Mode[bi]
 if BOT_Combo(bi,e) then
 set e=null
 set u=null
+set leader=null
 return
 endif
 endif
 if BOT_Items(bi,e,'I04G') or BOT_Heal(bi) or (e!=null and (BOT_Items(bi,e,'IGDi') or BOT_Items(bi,e,'I054') or BOT_Items(bi,e,'I044'))) or ((BOT_Type[bi]!='H04T' or GetUnitAbilityLevel(u,'A17K')==0) and BOT_Items(bi,e,0)) then
 set e=null
 set u=null
+set leader=null
 return
 endif
 if BOT_OrihimeLastResort(bi) then
@@ -359770,12 +359972,14 @@ endif
 if not BOT_InDuel(u) and (positionRole!=3 or hp<.65) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
 set u=null
 set e=null
+set leader=null
 return
 endif
 set shouldRetreat=(not BOT_InDuel(u) or hp<.30) and (positionRole!=3 or hp<.45) and ((BOT_Type[bi]!='H00K' and BOT_Type[bi]!='H014') or hp<.60) and BOT_ShouldRetreat(bi)
 if not shouldRetreat and BOT_CastOnStun(bi) then
 set u=null
 set e=null
+set leader=null
 return
 endif
 if e!=null then
@@ -359790,13 +359994,24 @@ call BOT_Move(u,GetUnitX(u)+dx/botTargetDistance*700.,GetUnitY(u)+dy/botTargetDi
 endif
 endif
 elseif BOT_BlockedTarget(u,e) then
-if not BOT_RolePosition(bi,u,e,positionRole) then
 set BOT_Attack[bi]=null
-if botTargetDistance<450. then
-    call BOT_Move(u,GetUnitX(u)+(GetUnitX(u)-GetUnitX(e))*.75,GetUnitY(u)+(GetUnitY(u)-GetUnitY(e))*.75)
-else
-    call BOT_Move(u,GetUnitX(e),GetUnitY(e))
+if BOT_ShieldBreakReady(u) and (UnitHaveShield(u,e,RMaxBJ(101.,GetUnitTotalDamage(u))) or ShieldHPTotal(e)>0.) then
+if botTargetDistance>350. then
+call BOT_Move(u,GetUnitX(e),GetUnitY(e))
 endif
+elseif botTargetDistance>700. then
+call BOT_Move(u,GetUnitX(e),GetUnitY(e))
+elseif botTargetDistance<350. then
+set dx=GetUnitX(u)-GetUnitX(e)
+set dy=GetUnitY(u)-GetUnitY(e)
+set botTargetDistance=RMaxBJ(1.,botTargetDistance)
+if positionRole==3 then
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*750.,GetUnitY(e)+dy/botTargetDistance*750.)
+else
+call BOT_Move(u,GetUnitX(e)+dx/botTargetDistance*550.,GetUnitY(e)+dy/botTargetDistance*550.)
+endif
+elseif GetUnitCurrentOrder(u)!=OrderId("holdposition") then
+call BOT_QueueImmediate(u,OrderId("holdposition"))
 endif
 elseif not (LoadUnitHandle(BOT_DB,bi,180)==e and LoadInteger(BOT_DB,bi,181)>BOT_Clock) and (BOT_Combo(bi,e) or BOT_PrioritySpell(bi,e) or BOT_GokuderaBurst(bi,e) or BOT_Lucci(bi,e) or BOT_Cast(bi,e)) then
 // Avoid spending a second offensive spell while a finishing hit is pending.
