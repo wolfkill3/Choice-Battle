@@ -1,12 +1,18 @@
 @here
 3.10.2
 - Fixed a bug where several abilities and timers stopped working for the rest of the game after duels ended.
+- Fixed a potential fatal crash when removing invisibility from destroyed or removed indicator dummies (such as Sinon's ammo indicator or Shadow Cover).
+- Fixed a bug with recipe item delivery on purchase and improved bot inventory and recipe priority.
+- Improved bot handling of enemy shields and channeled abilities.
 - Added exact bot team size selection (`1x1`, `2x2`, `3x3`, `4x4`, `5x5`) via `-bots [1-5 | 1x1..5x5]` and buttons in the bot settings menu.
 - Optimized bots for 5v5 matches by spreading AI updates across multiple frames with no loss in reaction speed.
 - Added bot rules for duels and Shirou's T arena: duelists only target their duel opponent, ignore outside pings/emotes, and do not try to stay near supports; inside Shirou's T arena bots stay within its circular boundary instead of running into corners.
 - Tightened the cursor auto-target snapping radius for quickcasts.
 
 **Heroes**
+**Aizen Sōsuke**
+- R: fixed self-cast channeling behavior.
+
 **Frieren**
 - D / D2: switching forms now uses Ctrl+D with a shared cooldown.
 - Added T / W / TW status bar indicators and updated tooltips; fixed shield detection.
@@ -20,6 +26,39 @@ F
 - Fixed a bug where jumping into an existing mirror did not cancel its expiration timer, causing the mirror to vanish while Haku was inside.
 - Improved bot: fixed R/T ranges, now prioritizes free jumps into nearby mirrors when closing distance, and properly dashes toward enemies with F at 480–900 range.
 
+**Hashirama Senju**
+- Q / F: fixed ability channeling behavior.
+
+**Homura Akemi**
+- Fixed form/ability state transitions and Devil Step behavior.
+
+**Inori Yuzuriha**
+- T: fixed ability channeling behavior.
+
+**Iori Yagami**
+- R: fixed ability channeling behavior.
+
+**Sakura Haruno**
+- Q: fixed ability channeling behavior.
+- Heal and mana-restore channels now properly stop when the target dies.
+
+**Sakuya Izayoi**
+- D (Fragile Time): max HP penalty now starts at hero level 5 (0% at level 5, −1% per level above 5, up to −30%).
+- F: fixed ability unlock behavior.
+
 **Yoruichi Shihōin**
 T
 - Shunryū Kokubyō Senki: fixed a bug where casting only played the voice line without transforming or dashing (including after duels).
+
+**Items**
+**Death Scythe**
+- Fixed ability range.
+
+**Excalibur**
+- Fixed ability timers.
+
+**Hakka no Togame**
+- Active damage changed from 150 to magic damage equal to 10% of each enemy's max HP in 600 AoE (1 sec. stun).
+
+**Perfect Amulet**
+- Added to the Ultimate Items 4 shop.

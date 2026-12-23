@@ -1,0 +1,20 @@
+{
+  "name": "choice-battle-local",
+  "interface": {
+    "displayName": "Choice-Battle Local"
+  },
+  "plugins": [
+    {
+      "name": "wc3-jass",
+      "source": {
+        "source": "local",
+        "path": "./.agents/plugins/wc3-jass"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

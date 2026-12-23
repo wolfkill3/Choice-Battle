@@ -5210,12 +5210,15 @@ function CheckUnitInvisible takes unit newUnit returns boolean
 endfunction
 
 function DummyAutoInvisible takes unit dummy, unit owner returns nothing
+	if dummy==null or owner==null or GetUnitTypeId(dummy)==0 or GetWidgetLife(dummy)<=0.405 then
+		return
+	endif
 	if CheckUnitInvisible(owner) then
 		if GetUnitAbilityLevel(dummy, 'A0A1')==0 then
 			call UnitAddAbility(dummy, 'A0A1')
 		endif
 	else
-		if GetUnitAbilityLevel(dummy, 'A0A1')==1 then
+		if GetUnitAbilityLevel(dummy, 'A0A1')>0 then
 			call UnitRemoveAbility(dummy, 'A0A1')
 		endif
 	endif
@@ -46288,7 +46291,7 @@ function SinonAmmo_Periodic takes nothing returns nothing
 	local integer ammo = LoadInteger(HH, id_target, Sinon_Ammo)
 
 	if target!=null and GetUnitTypeId(target)=='H04T' then
-        if indicator==null then
+        if indicator==null or GetUnitTypeId(indicator)==0 or not UnitIsAlive(indicator) then
             set indicator = CreateUnit(OwnerOf(target), 'dSin', GetUnitX(target)-20, GetUnitY(target), 270)
             call SetUnitScale(indicator, 1.5, 1.5, 1.5)
             call SaveUnitHandle(HH, ip_target, SinonIndicator, indicator)
@@ -46301,12 +46304,14 @@ function SinonAmmo_Periodic takes nothing returns nothing
 				call UnitAddAbility(indicator, 'A0A1')
 			endif
 		else
-			if GetUnitAbilityLevel(indicator, 'A0A1')==1 then
-				call UnitRemoveAbility(indicator, 'A0A1')
+			if GetUnitAbilityLevel(indicator, 'A0A1')>0 then
+				call SafeRemoveUnitAbility(indicator, 'A0A1')
 			endif
 		endif
 	else
-		call RemoveUnit(indicator)
+		if indicator!=null and GetUnitTypeId(indicator)!=0 then
+			call RemoveUnit(indicator)
+		endif
 		call RemoveSavedHandle(HH, ip_target, SinonIndicator)
 		call FlushChildHashtable(HH, id)
 		call TSE_DestroyTimer(GetExpiredTimer())
@@ -46526,7 +46531,7 @@ function ShadowCover_Periodic takes nothing returns nothing
                 call UnitAddAbility(caster, 'A0A1')
             endif
         else
-            call UnitRemoveAbility(caster, 'A0A1')
+            call SafeRemoveUnitAbility(caster, 'A0A1')
         endif
         
         call SaveReal(HH, id, 1, GetWidgetLife(caster))
@@ -46534,7 +46539,9 @@ function ShadowCover_Periodic takes nothing returns nothing
         call SaveReal(HH, id, 3, GetUnitX(caster))
         call SaveReal(HH, id, 4, GetUnitY(caster))
     else
-        call UnitRemoveAbility(caster, 'A0A1')
+        if caster!=null and GetUnitTypeId(caster)!=0 then
+            call SafeRemoveUnitAbility(caster, 'A0A1')
+        endif
         call SaveBoolean(HH, c_id, ShadowCover, false)
         call FlushChildHashtable(HH, id)
         call TSE_DestroyTimer(newTimer)
@@ -46595,7 +46602,7 @@ function ShadowCover_KazumaPeriodic takes nothing returns nothing
                 call UnitAddAbility(caster, 'A0A1')
             endif
         else
-            call UnitRemoveAbility(caster, 'A0A1')
+            call SafeRemoveUnitAbility(caster, 'A0A1')
         endif
         
         call SaveReal(HH, id, 1, GetWidgetLife(caster))
@@ -46603,7 +46610,9 @@ function ShadowCover_KazumaPeriodic takes nothing returns nothing
         call SaveReal(HH, id, 3, GetUnitX(caster))
         call SaveReal(HH, id, 4, GetUnitY(caster))
     else
-        call UnitRemoveAbility(caster, 'A0A1')
+        if caster!=null and GetUnitTypeId(caster)!=0 then
+            call SafeRemoveUnitAbility(caster, 'A0A1')
+        endif
         call SaveBoolean(HH, c_id, ShadowCover, false)
         call FlushChildHashtable(HH, id)
         call TSE_DestroyTimer(newTimer)
@@ -77910,13 +77919,15 @@ function HassanE_StackPeriodic takes nothing returns nothing
                 call SetUnitAnimationByIndex(c, KHEStack)
                 call SetUnitX(c, GetUnitX(LoadUnitHandle(HH, id, TargetHash)))
                 call SetUnitY(c, GetUnitY(LoadUnitHandle(HH, id, TargetHash)))
-                if CheckUnitInvisible(LoadUnitHandle(HH,id,TargetHash)) then
-                        if GetUnitAbilityLevel(LoadUnitHandle(HH,id_target,SH_KHE_Indicator),'A0A1')==0 then
-                                call UnitAddAbility(LoadUnitHandle(HH,id_target,SH_KHE_Indicator),'A0A1')
-                        endif
-                else
-                        if GetUnitAbilityLevel(LoadUnitHandle(HH,id_target,SH_KHE_Indicator),'A0A1')==1 then
-                                call UnitRemoveAbility(LoadUnitHandle(HH,id_target,SH_KHE_Indicator),'A0A1')
+                if c!=null and GetUnitTypeId(c)!=0 then
+                        if CheckUnitInvisible(LoadUnitHandle(HH,id,TargetHash)) then
+                                if GetUnitAbilityLevel(c,'A0A1')==0 then
+                                        call UnitAddAbility(c,'A0A1')
+                                endif
+                        else
+                                if GetUnitAbilityLevel(c,'A0A1')>0 then
+                                        call SafeRemoveUnitAbility(c,'A0A1')
+                                endif
                         endif
                 endif
         else
@@ -77960,13 +77971,15 @@ function GinT_StackPeriodic takes nothing returns nothing
                 call SetUnitAnimationByIndex(bjLCU, GinTStack)
                 call SetUnitX(bjLCU, GetUnitX(LoadUnitHandle(HH, id, TargetHash)))
                 call SetUnitY(bjLCU, GetUnitY(LoadUnitHandle(HH, id, TargetHash)))
-                if CheckUnitInvisible(LoadUnitHandle(HH,id,TargetHash)) then
-                        if GetUnitAbilityLevel(LoadUnitHandle(HH,id_target,SH_GinT_Indicator),'A0A1')==0 then
-                                call UnitAddAbility(LoadUnitHandle(HH,id_target,SH_GinT_Indicator),'A0A1')
-                        endif
-                else
-                        if GetUnitAbilityLevel(LoadUnitHandle(HH,id_target,SH_GinT_Indicator),'A0A1')==1 then
-                                call UnitRemoveAbility(LoadUnitHandle(HH,id_target,SH_GinT_Indicator),'A0A1')
+                if bjLCU!=null and GetUnitTypeId(bjLCU)!=0 then
+                        if CheckUnitInvisible(LoadUnitHandle(HH,id,TargetHash)) then
+                                if GetUnitAbilityLevel(bjLCU,'A0A1')==0 then
+                                        call UnitAddAbility(bjLCU,'A0A1')
+                                endif
+                        else
+                                if GetUnitAbilityLevel(bjLCU,'A0A1')>0 then
+                                        call SafeRemoveUnitAbility(bjLCU,'A0A1')
+                                endif
                         endif
                 endif
         else
