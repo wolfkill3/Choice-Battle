@@ -17,7 +17,7 @@ Changelogs are written for players in `changelog/Changelog_<ver>_RU.txt` and `ch
   3. General notes (map loading, judges/modes, UI, global bugfixes — **no hero-specific items here**)
   4. `**Heroes**` — **MUST be sorted strictly A–Z** by hero name (all hero-specific fixes/changes belong here, never in general notes)
   5. `**Items**` — **MUST be sorted strictly A–Z** by item name (if any)
-- **Pre-sync check**: before saving or copying, verify every hero under `**Heroes**` and every item under `**Items**` is in strict alphabetical order (`A → Z`).
+- **Pre-sync check**: before saving or copying, verify every hero under `**Heroes**` and every item under `**Items**` is in strict alphabetical order (`A → Z`), and format hero ability changes with the hotkey on its own bold line (`**Q**` / `**D / D2**` / `**T**`) followed by `- ...` bullets underneath.
 - **No technical internals**: never mention JASS function names (`LANG_LoadTick`, `SafeRemoveUnitAbility`, `CBS_RangeEntry`), rawcodes (`'HmD1'`), handle leaks, or engine flags (`AntiHackEnable*`) in player changelogs. Describe only the player-visible effect.
 - **RU + EN parity**: every bullet in `*_RU.txt` must have an accurate `*_EN.txt` counterpart with matching numbers.
 - **New heroes**: describe their final kit cleanly without listing internal bugfixes made during development.

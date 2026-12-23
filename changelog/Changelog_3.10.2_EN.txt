@@ -7,39 +7,50 @@
 
 **Heroes**
 **Aizen Sōsuke**
-- R: fixed self-cast channeling.
+**R**
+- Fixed self-cast channeling.
 
 **Frieren**
-- D / D2: form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
+**D / D2**
+- Form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
 
 **Gajeel Redfox**
 - Bot: fixed Q/W/E/R/T ranges, earlier F activation, W spam (incl. Saiyan Set), and E escape.
 
 **Haku**
-- F: fixed existing mirror vanishing early when jumping into it.
+**F**
+- Fixed existing mirror vanishing early when jumping into it.
 - Bot: fixed R/T ranges, prioritized free mirror jump, and fixed F dash at 480–900 range.
 
 **Hashirama Senju**
-- Q / F: fixed ability channeling.
+**Q / F**
+- Fixed ability channeling.
 
 **Homura Akemi**
 - Fixed form/ability transitions and Devil Step.
 
 **Inori Yuzuriha**
-- T: fixed ability channeling.
+**T**
+- Fixed ability channeling.
 
 **Iori Yagami**
-- R: fixed ability channeling.
+**R**
+- Fixed ability channeling.
 
 **Sakura Haruno**
-- Q: fixed channeling; heal and mana channels now stop when the target dies.
+**Q**
+- Fixed ability channeling.
+- Heal and mana channels now stop when the target dies.
 
 **Sakuya Izayoi**
-- D (Fragile Time): max HP penalty changed from `-(5 + Hero Level)%` to `-1%` per level above 5 (`0%` at lvl 5, max `-30%`).
-- F: fixed ability unlock.
+**D**
+- Fragile Time: max HP penalty changed from `-(5 + Hero Level)%` to `-1%` per level above 5 (`0%` at lvl 5, max `-30%`).
+**F**
+- Fixed ability unlock.
 
 **Yoruichi Shihōin**
-- T: fixed bug where transforming and dashes failed to trigger (including after duels).
+**T**
+- Fixed bug where transforming and dashes failed to trigger (including after duels).
 
 **Items**
 **Death Scythe**
