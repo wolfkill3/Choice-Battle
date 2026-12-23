@@ -1,8 +1,8 @@
 @here
 3.10.2
 - Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
-- Fixed a potential crash when removing invisibility from destroyed indicator dummies.
-- Bots: 1x1-5x5 format, fight and fight point evaluation, aggressive initiators and Gajeel, smarter bots for every hero with ability metadata, purchases and items, departed slot takeover with -bot N / -nobot N and automatic takeover in FFA, plus a bot button in the test hero window.
+- Fixed potential crashes when removing invisibility, cleaning up indicators, and handling long quest strings.
+- Bots: 1x1-5x5 format, fight and fight point evaluation, aggressive initiators and Gajeel, smarter bots for every hero with ability metadata for the main and reserve pools, purchases and items, departed slot takeover with -bot N / -nobot N and automatic takeover in FFA, plus a bot button in the test hero window, fixed Gajeel and Haku bot ability use.
 - -afk: the bot plays for you with a 15 ms delay, and using the command again or the settings button returns control.
 - Tightened quickcast cursor auto-target snapping radius.
 
@@ -19,13 +19,9 @@
 **D / D2**
 - Form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
 
-**Gajeel Redfox**
-- Bot: fixed Q/W/E/R/T ranges, earlier F activation, W spam (incl. Saiyan Set), and E escape.
-
 **Haku**
 **F**
 - Fixed existing mirror vanishing early when jumping into it.
-- Bot: fixed R/T ranges, prioritized free mirror jump, and fixed F dash at 480–900 range.
 
 **Hashirama Senju**
 **Q / F**
