@@ -104,6 +104,7 @@ boolean BOT_DataReady=false
 boolean BOT_Locked=false
 boolean array BOT_Active
 boolean array BOT_Afk
+boolean array BOT_AfkBuy
 boolean array BOT_Left
 boolean array BOT_Takeover
 boolean BOT_FillEnabled=false
@@ -28695,7 +28696,7 @@ call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Commands p.1","|cFFFFC850Игро
 call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Commands p.2","|cFFFFC850Игровые команды|r:\n\"-debug\" - снимает все эффекты, неуязвимости и паузы, если вы 15 секунд не двигалась. Телепортирует в случайную точку не далее 120 ед.\n\"-rfh\" - пересоздает героя, в случае бага, возможно только вне раунда.\n\"-re\" - воскрешает героя, применимо только на базе.\n\"killme\" - убивает героя через 10 сек.\n"+"\"-swap x\" - поменяться персанажем с союзником.\n\"-take N\" / \"-untake\" - судья занимает место вышедшего игрока N (без номера — первое свободное) / возвращается в судьи.\n\"-switch x\" - перейти со своим героем в команду соперника, а вышедший игрок x с его героем переходит в вашу. Не в FFA, только между раундами.","|cFFFFC850Game commands|r:\n\"-debug\" - removes all effects, invulnerabilities and pauses if you have not moved for 15 seconds. Teleports to a random point no further than 120 units.\n\"-rfh\" - recreates the hero, in case of a bug, only possible outside the round.\n\"-re\" - resurrects the hero, only applicable at the base.\n\"killme\" - kills the hero after 10 sec.\n\"-swap x\" - swap characters with an ally.\n\"-take N\" / \"-untake\" - a judge takes the place of player N who left (no number: the first free one) / goes back to judging.\n\"-switch x\" - move with your hero to the enemy team; player x who left moves with their hero to yours. Not in FFA, only between rounds.","ReplaceableTextures\\CommandButtons\\BTNOrochimaru.blp")
 call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Commands p.3","|cFFFFC850Игровые команды|r:\n\"-mr\" - показывает текущее количество магических резистов у вашего персонажа.\n\"-cr\" - показывает текущее количество резистов к контролю у вашего персонажа.\n"+"\"-damage\" - показывает игроку весь урон, который он нанес за всё время в игре, также количество уменьшенного урона общими резистами (не маг) и также количество урона, которое он заблокировал щитами или другими источниками.\n\"-tdamage\" - показывает всю эту информацию также и про других игроков.\n\"-theal\" - показывает всю информацию по восстановленному себе или союзным героям HP и MP у всех игроков.","|cFFFFC850Game commands|r:\n\"-mr\" - shows the current amount of magic resistances your character has.\n\"-cr\" - shows the current amount of control resistances your character has.\n\"-damage\" - shows the player all the damage he has dealt throughout the entire game, as well as the amount of damage reduced by general resistances (not a mage) and also the amount of damage he has blocked with shields or other sources.\n\"-tdamage\" - shows all this information about other players as well.\n\"-theal\" - shows all the information about HP and MP restored to yourself or allied heroes for all players.","ReplaceableTextures\\CommandButtons\\BTNLaxusExD_Port.blp")
 call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Commands p.4","|cFFFFC850Игровые команды|r:\n\"-rounds xx\" - устанавливает кол-во раундов от 2 до 50.\n\"-setduels xx\" - устанавливает разницу между дуэлями, указать можно от 2 до 50. Написать можно лишь в первом раунде.\n\"-noduels\" - включает/выключает дуэли. Так же, после раунда, когда дуэль должна произойти, выдается компенсация. Написать можно лишь в первом раунде.","|cFFFFC850Game commands|r:\n\"-rounds xx\" - sets the number of rounds from 2 to 50.\n\"-setduels xx\" - sets the difference between duels, you can specify from 2 to 50. You can write only in the first round.\n\"-noduels\" - enables/disables duels. Also, after the round, when the duel should take place, compensation is given. You can only write in the first round.","ReplaceableTextures\\CommandButtons\\BTNWendy.blp")
-call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Bot Commands","|cFFFFC850-bots|r — добавляет ботов в свободные слоты до первого раунда. В тестовом режиме работает в любое время.\n\n|cFFFFC850-botdelay N|r — задаёт задержку приказов всех ботов от 0 до 200 мс. По умолчанию 10 мс. Без числа показывает текущее значение.\n\n\n\n|cFFFFC850-afk|r — бот играет за вас с задержкой 15 мс. Повторная команда возвращает контроль. Кнопка также есть в окне настроек.\n"+"\n|cFFFFC850-bot N|r и |cFFFFC850-nobot N|r — команда добавляет или отменяет бота вышедшего союзника N. В FFA бот забирает слот сам. Имя дополняется [bot].\n\n\n\nВ тестовом режиме выберите цвет игрока в окне героев и нажмите кнопку бота, чтобы включить или выключить бота этого игрока.\n\nКоманды -bots и -botdelay доступны первому активному игроку и судьям.","|cFFFFC850-bots|r adds bots to empty slots before the first round. In test mode it works at any time.\n\n|cFFFFC850-botdelay N|r sets the order delay for all bots from 0 to 200 ms. Default is 10 ms. Omit the number to see the current delay.\n\n\n\n|cFFFFC850-afk|r makes the bot play for you with a 15 ms delay. Use it again to take back control. The button is also in the settings window.\n\n|cFFFFC850-bot N|r and |cFFFFC850-nobot N|r let the team add or cancel a bot for departed ally N. In FFA the bot takes the slot itself. The name gains [bot].\n\n\n\nIn test mode, select a player colour in the hero window and press the bot button to toggle that player bot.\n\nThe -bots and -botdelay commands are available to the first active player and judges.","ReplaceableTextures\\CommandButtons\\BTNSelectHeroOff.blp")
+call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Bot Commands","|cFFFFC850-bots|r — добавляет ботов в свободные слоты до первого раунда. В тестовом режиме работает в любое время.\n\n|cFFFFC850-botdelay N|r — задаёт задержку приказов всех ботов от 0 до 200 мс. По умолчанию 10 мс. Без числа показывает текущее значение.\n\n\n\n|cFFFFC850-afk|r — бот играет за вас с задержкой 15 мс. Повторная команда возвращает контроль. Кнопка также есть в окне настроек.\n\n|cFFFFC850-bb|r — включает или отключает автозакуп предметов ботом в режиме -afk. По умолчанию автозакуп выключен, повторная команда отключает его.\n"+"\n|cFFFFC850-bot N|r и |cFFFFC850-nobot N|r — команда добавляет или отменяет бота вышедшего союзника N. В FFA бот забирает слот сам. Имя дополняется [bot].\n\n\n\nВ тестовом режиме выберите цвет игрока в окне героев и нажмите кнопку бота, чтобы включить или выключить бота этого игрока.\n\nКоманды -bots и -botdelay доступны первому активному игроку и судьям.","|cFFFFC850-bots|r adds bots to empty slots before the first round. In test mode it works at any time.\n\n|cFFFFC850-botdelay N|r sets the order delay for all bots from 0 to 200 ms. Default is 10 ms. Omit the number to see the current delay.\n\n\n\n|cFFFFC850-afk|r makes the bot play for you with a 15 ms delay. Use it again to take back control. The button is also in the settings window.\n\n|cFFFFC850-bb|r toggles item autobuy for the bot in -afk mode. Autobuy is off by default; use the command again to turn it off.\n\n|cFFFFC850-bot N|r and |cFFFFC850-nobot N|r let the team add or cancel a bot for departed ally N. In FFA the bot takes the slot itself. The name gains [bot].\n\n\n\nIn test mode, select a player colour in the hero window and press the bot button to toggle that player bot.\n\nThe -bots and -botdelay commands are available to the first active player and judges.","ReplaceableTextures\\CommandButtons\\BTNSelectHeroOff.blp")
 call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Commands for Test Mode","|cFFFFC850Игровые команды|r:\n\"-hero x yyy\" - Создается герой c id yyy для игрока x. Узнать id можно с помощью команды \"-id 1..4 \".\n\"-cd\" - сбрасывает перезарядку у всех героев.\n\"-setmr\" - позволяет установить текуший маг резист.\n\"-heal\" и \"-unheal\" - Восстанавливает/Уменьшает до 1 здоровье и ману всех героев.\n"+"\"-start\" - Начинает раунд спустя 3 сек.\n\"-pause\" - Останавливает любой таймер на экране.\"-amir\" - Дает каждому игроку 99999999 золота.\n\"-lvlamir\" - Дает максимальный уровень всем героям.\n\"-lvl x\" - устанавливает всем игрокам X уровень.\n\"-control x\" - Дает контроль над указанным игроком.\n\"-height x\" - Устанавливает выбранному юниту X высоту.","|cFFFFC850Game commands|r:\n\"-hero x yyy\" - A hero with the id yyy is created for player x. You can find out the id using the command \"-id 1..4 \".\n\"-cd\" - Resets the cooldown for all heroes.\n\"-setmr\" - Allows you to set the current magic resistance.\n\"-heal\" and \"-unheal\" - Restores/Reduces to 1 health and mana for all heroes.\n\"-start\" - Starts the round after 3 sec.\n\"-pause\" - Stops any timer for screen.\"-amir\" - Gives each player 99999999 gold.\n\"-lvlamir\" - Gives the maximum level to all heroes.\n\"-lvl x\" - sets all players to level X.\n\"-control x\" - Gives control over the specified player.\n\"-height x\" - Sets the selected unit's height to X.","ReplaceableTextures\\CommandButtons\\BTNHourglass_Yukirin.blp")
 //call CreateQuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Sounds and Music!","|cFFFFC850Информация об озвучке в карте:|r:\n\nЧтобы в карте появилась озвучка, вам необходимо:\n\n1)Скачать архив, из паблика Вконтакте, на ХГМ или Нарутоваре.\n2)Выполнить инструкцию написанную в \"ридми\".\n3)Играть :)","ReplaceableTextures\\CommandButtons\\BTNDrum.blp")
 call LANG_QuestBJ(bj_QUESTTYPE_OPT_DISCOVERED,"Help!","|cFFFFC850Что собирать в начале|r:\n1)Сапоги скорости\n2)Медаль храбрости\n3)Медаль храбрости или шинель квинси\nДальше по вашему усмотрению.","|cFFFFC850What to collect at the beginning|r:\n1)Boots of Speed\n2)Medal of Courage\n3)Medal of Courage or Quincy Coat\nThen at your discretion.","ReplaceableTextures\\CommandButtons\\BTNSelectHeroOff.blp")
@@ -33862,10 +33863,8 @@ endfunction
 function OnButtonToggleTestBot takes nothing returns nothing
 local player p=TrigP()
 local integer slot=TestModePlayerId[PId(p)]
-if udg_test and slot>=0 and slot<10 then
-set BOT_PendingTestSlot=slot
-set BOT_PendingTestPlayer=p
-call ExecuteFunc("BOT_TestToggle")
+if udg_test and slot>=0 and slot<10 and GetTriggerPlayer()==GetLocalPlayer() then
+call SendSyncData("BBTT",I2S(slot))
 else
 call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сначала выберите цвет игрока.","Select a player colour first."))
 endif
@@ -65653,6 +65652,7 @@ set BOT_Left[i]=true
 set BOT_Enabled=true
 if BOT_Afk[i] then
 set BOT_Afk[i]=false
+set BOT_AfkBuy[i]=false
 set BOT_Takeover[i]=BOT_Active[i]
 endif
 endif
@@ -363715,6 +363715,11 @@ local integer bgType=0
 local integer replacement=0
 local item bgItem=null
 local unit keyHolder=null
+if BOT_Afk[bi] and not BOT_AfkBuy[bi] then
+set u=null
+set p=null
+return
+endif
 if not Sh_InZone(u) then
 set u=null
 set p=null
@@ -367408,12 +367413,14 @@ set BOT_Enabled=true
 set BOT_Active[slot]=true
 set BOT_Takeover[slot]=not btAfk
 set BOT_Afk[slot]=btAfk
+set BOT_AfkBuy[slot]=false
 call BOT_RefreshName(slot,true)
 call BOT_SlotAlliances(slot)
 else
 set BOT_Active[slot]=false
 set BOT_Takeover[slot]=false
 set BOT_Afk[slot]=false
+set BOT_AfkBuy[slot]=false
 set BOT_Casting[slot]=false
 set BOT_OrderPending[slot]=false
 set BOT_Attack[slot]=null
@@ -367436,7 +367443,7 @@ call DisplayTimedTextToPlayer(p,0,0,5,Lng("Контроль возвращён �
 elseif BOT_Active[slot] then
 call DisplayTimedTextToPlayer(p,0,0,5,Lng("Этим героем уже управляет бот.","A bot already controls this hero."))
 elseif BOT_SetTakeover(slot,true,true) then
-call DisplayTimedTextToPlayer(p,0,0,5,Lng("Бот играет за вас с задержкой 15 мс. Повторите -afk для возврата контроля.","The bot plays for you with a 15 ms delay. Use -afk again to take back control."))
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Бот играет за вас с задержкой 15 мс. Автозакуп выключен: -bb включает/отключает его. Повторите -afk для возврата контроля.","The bot plays for you with a 15 ms delay. Autobuy is off: -bb toggles it. Use -afk again to take back control."))
 else
 call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сейчас нельзя передать героя боту.","The hero cannot be given to a bot right now."))
 endif
@@ -367450,12 +367457,33 @@ call BOT_ToggleAfk(p)
 endif
 set p=null
 endfunction
+function BOT_ToggleAfkBuy takes player p returns nothing
+local integer slot=PId(p)
+if slot<0 or slot>=10 or Hero[slot]==null then
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сначала выберите героя.","Pick a hero first."))
+elseif not BOT_Afk[slot] then
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Автозакуп -bb работает только в режиме -afk.","Autobuy -bb works only in -afk mode."))
+else
+set BOT_AfkBuy[slot]=not BOT_AfkBuy[slot]
+if BOT_AfkBuy[slot] then
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Автозакуп бота включён. Повторите -bb для отключения.","Bot autobuy is on. Use -bb again to turn it off."))
+else
+call DisplayTimedTextToPlayer(p,0,0,5,Lng("Автозакуп бота выключен.","Bot autobuy is off."))
+endif
+endif
+set p=null
+endfunction
 function BOT_PlayerCommand takes player p,string command returns nothing
 local integer slot=PId(p)
 local integer btTarget=0
 local boolean btEnable=true
 if command=="-afk" then
 call BOT_ToggleAfk(p)
+set p=null
+return
+endif
+if command=="-bb" then
+call BOT_ToggleAfkBuy(p)
 set p=null
 return
 endif
@@ -367535,6 +367563,15 @@ elseif p!=null then
 call DisplayTimedTextToPlayer(p,0,0,5,Lng("Сейчас нельзя включить бота этому игроку.","A bot cannot be enabled for this player right now."))
 endif
 set p=null
+endfunction
+
+function BOT_TestSync takes nothing returns nothing
+local integer slot=S2I(GetTriggerSyncData())
+if udg_test and slot>=0 and slot<10 then
+set BOT_PendingTestSlot=slot
+set BOT_PendingTestPlayer=GetTriggerSyncPlayer()
+call BOT_TestToggle()
+endif
 endfunction
 
 function BOT_RunCommand takes player p, string command returns nothing
@@ -367638,7 +367675,7 @@ endfunction
 function BOT_Command takes nothing returns nothing
 local player p=GetTriggerPlayer()
 local string command=GetEventPlayerChatString()
-if command=="-afk" or SubString(command,0,5)=="-bot " or SubString(command,0,7)=="-nobot " or SubString(command,0,11)=="-botcancel " then
+if command=="-afk" or command=="-bb" or SubString(command,0,5)=="-bot " or SubString(command,0,7)=="-nobot " or SubString(command,0,11)=="-botcancel " then
 call BOT_PlayerCommand(p,command)
 else
 call BOT_RunCommand(p,command)
@@ -367867,6 +367904,7 @@ local trigger menu=CreateTrigger()
 local trigger ping=CreateTrigger()
 local trigger pingSync=CreateTrigger()
 local trigger sync=CreateTrigger()
+local trigger testSync=CreateTrigger()
 local trigger spell=CreateTrigger()
 local trigger threat=CreateTrigger()
 local trigger armor=CreateTrigger()
@@ -367886,10 +367924,12 @@ call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botdelay ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botreroll",true)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botreroll ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-afk",true)
+call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-bb",true)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-bot ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-nobot ",false)
 call TriggerRegisterPlayerChatEvent(chat,Player(bi),"-botcancel ",false)
 call TriggerRegisterPlayerSyncEvent(sync,Player(bi),"BEMT",false)
+call TriggerRegisterPlayerSyncEvent(testSync,Player(bi),"BBTT",false)
 call TriggerRegisterPlayerUnitEvent(armor,Player(bi),EVENT_PLAYER_UNIT_DAMAGED,null)
 call TriggerRegisterPlayerUnitEvent(threat,Player(bi),EVENT_PLAYER_UNIT_SPELL_CAST,null)
 call TriggerRegisterPlayerUnitEvent(threat,Player(bi),EVENT_PLAYER_UNIT_SPELL_EFFECT,null)
@@ -367902,6 +367942,7 @@ call TriggerAddAction(ping,function BOT_PingSend)
 call TriggerAddAction(pingSync,function BOT_PingSync)
 call TriggerAddAction(chat,function BOT_Command)
 call TriggerAddAction(sync,function BOT_EmojiSync)
+call TriggerAddAction(testSync,function BOT_TestSync)
 call TriggerAddAction(spell,function BOT_SpellEvent)
 call TriggerAddAction(threat,function BOT_Threat)
 call TriggerAddAction(armor,function BOT_CombatDamage)
@@ -367910,6 +367951,7 @@ set ping=null
 set pingSync=null
 set chat=null
 set sync=null
+set testSync=null
 set spell=null
 set threat=null
 set armor=null
