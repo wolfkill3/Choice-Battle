@@ -176731,7 +176731,7 @@ local real a=Atan2(y1-y,x1-x)
 local real heal=GetUnitState(c,UNIT_STATE_MAX_LIFE)*(0.03+0.01*GetUnitAbilityLevel(u,'A13Y'))*0.1
 local real mana=GetUnitState(u,UNIT_STATE_MAX_MANA)*(0.00275+0.00025*GetUnitAbilityLevel(u,'A13Y'))
 local player p=OwnerOf(u)
-if GetUnitCurrentOrder(u)==OrderId("drain")and SR(x,y,x1,y1)<800 and GetWidgetMana(u)>mana then
+if UnitIsAlive(u) and UnitIsAlive(c) and GetUnitCurrentOrder(u)==OrderId("drain")and SR(x,y,x1,y1)<800 and GetWidgetMana(u)>mana then
 if c==u then
 call HealTextTag(u,c,heal*0.75*myCustomHeal2(c,1),"HealthRes")
 call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal*0.75)
@@ -176771,7 +176771,7 @@ local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real heal=GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.1
 local real a=Atan2(GetUnitY(c)-y,GetUnitX(c)-x)
-if GetUnitAbilityLevel(u,'A143')==0 then
+if GetUnitAbilityLevel(u,'A143')==0 and UnitIsAlive(u) and UnitIsAlive(c) then
 call SaveUnitHandle(h,id,0,u)
 call SaveUnitHandle(h,id,1,c)
 call SaveReal(h,id,8,1)
@@ -176801,6 +176801,11 @@ endif
 call UnitAddAbility(u,'A143')
 call UnitAddAbility(c,'A140')
 call TSE_TimerStart(t,0.1,true,function ShosenJutsuCast2)
+else
+call DestroyTimer(t)
+if UnitIsAlive(u) and not UnitIsAlive(c) then
+call IssueImmediateOrder(u,"stop")
+endif
 endif
 set c=null
 set u=null
@@ -176821,7 +176826,7 @@ local real y1=GetUnitY(c)
 local real a=Atan2(y1-y,x1-x)
 local real heal=GetUnitState(c,UNIT_STATE_MAX_MANA)*0.004
 local player p=OwnerOf(u)
-if GetUnitCurrentOrder(u)==OrderId("flare")and SR(x,y,x1,y1)<800 and GetWidgetMana(u)>heal then
+if UnitIsAlive(u) and UnitIsAlive(c) and GetUnitCurrentOrder(u)==OrderId("flare")and SR(x,y,x1,y1)<800 and GetWidgetMana(u)>heal then
 call SetUnitFacing(u,a*bj_RADTODEG)
 call HealTextTag(u,c,heal*myCustomMana2(c,1),"ManaRes")
 call SetUnitState(c,UNIT_STATE_MANA,GetWidgetMana(c)+heal)
@@ -176855,7 +176860,7 @@ local integer id=GetHandleId(t)
 local real x=GetUnitX(u)
 local real y=GetUnitY(u)
 local real a=Atan2(GetUnitY(c)-y,GetUnitX(c)-x)
-if GetUnitAbilityLevel(u,'A147')==0 then
+if GetUnitAbilityLevel(u,'A147')==0 and UnitIsAlive(u) and UnitIsAlive(c) then
 call SaveUnitHandle(h,id,0,u)
 call SaveUnitHandle(h,id,1,c)
 call SaveReal(h,id,8,1)
@@ -176887,6 +176892,11 @@ call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
 call TSE_TimerStart(t,0.1,true,function ReleaseManaCast2)
+else
+call DestroyTimer(t)
+if UnitIsAlive(u) and not UnitIsAlive(c) then
+call IssueImmediateOrder(u,"stop")
+endif
 endif
 set c=null
 set u=null
