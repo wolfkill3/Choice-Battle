@@ -2,7 +2,7 @@
 3.10.2
 - Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
 - Fixed a potential crash when removing invisibility from destroyed indicator dummies.
-- Bots: 1x1-5x5 format, fight and fight point evaluation, aggressive initiators and Gajeel, smarter reserve bots for every hero, departed slot takeover with -bot N / -nobot N and automatic takeover in FFA, plus a bot button in the test hero window.
+- Bots: 1x1-5x5 format, fight and fight point evaluation, aggressive initiators and Gajeel, smarter bots for every hero with ability metadata, purchases and items, departed slot takeover with -bot N / -nobot N and automatic takeover in FFA, plus a bot button in the test hero window.
 - -afk: the bot plays for you with a 15 ms delay, and using the command again or the settings button returns control.
 - Tightened quickcast cursor auto-target snapping radius.
 
