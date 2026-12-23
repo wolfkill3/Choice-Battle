@@ -72321,6 +72321,14 @@ function EndOfChoiceAct takes nothing returns nothing
             call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A30B',false)
             call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A10B',true)
         endif
+        if GetUnitAbilityLevel(Hero[i],'ASR1')>0 or GetUnitAbilityLevel(Hero[i],'ASR2')>0 then
+            call UnitRemoveAbility(Hero[i],'ASR2')
+            if GetUnitAbilityLevel(Hero[i],'ASR1')>0 and not IsUnitAbilityVisible(Hero[i],'ASR1') then
+                call ShowUnitAbility(Hero[i],'ASR1',true)
+            endif
+            call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'ASR1',true)
+            call RemoveSavedReal(HH,GetHandleId(Hero[i]),SH_AizenR)
+        endif
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B06L' ),false)
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B16L' ),false)
         call ShowAbility2('TMW0',true)
@@ -259625,8 +259633,11 @@ endif
 
 
 if time==23 then
-call SaveReal(HH,GetHandleId(casterOriginal),SH_AizenR,0)
+call SaveReal(HH,GetHandleId(caster),SH_AizenR,0)
 call UnitRemoveAbility(caster,'ASR2')
+if not IsUnitAbilityVisible(caster,'ASR1') then
+call ShowUnitAbility(caster,'ASR1',true)
+endif
 call SetPlayerAbilityAvailable(OwnerOf(caster),'ASR1',true)
 call PauseTimer(GetExpiredTimer())
 call FlushChildHashtable(HH,id)
@@ -259680,11 +259691,18 @@ call MoveUnit(caster,LoadUnitHandle(HH,id,27),0,facing)
 if time==0.5 then
 call UnitSpeed(LoadUnitHandle(HH,id,25),0)
 endif
+if time>=5 and time<20 then
+call SaveReal(HH,GetHandleId(caster),SH_AizenR,time1)
+endif
 if time==5 then
-call SetPlayerAbilityAvailable(OwnerOf(caster),'ASR1',false)
+if IsUnitAbilityVisible(caster,'ASR1') then
+call ShowUnitAbility(caster,'ASR1',false)
+endif
 call UnitAddAbility(caster,'ASR2')
 if LoadBoolean(HH,id,16)==true then
 call SetUnitAbilityLevel(caster,'ASR2',2)
+else
+call SetUnitAbilityLevel(caster,'ASR2',1)
 endif
 endif
 
@@ -259732,7 +259750,7 @@ endif
 //if((GetLocalPlayer()==GetOwningPlayer(caster) or GetPlayerAlliance(GetOwningPlayer(caster),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and GetUnitSelected(GetLocalPlayer())==caster )then
 //call DisplayTextToPlayer(GetLocalPlayer(),0,0,"time left"+R2S(time1))
 //endif
-call SaveReal(HH,GetHandleId(casterOriginal),SH_AizenR,time1)
+call SaveReal(HH,GetHandleId(caster),SH_AizenR,time1)
 call StopSound(LoadSoundHandle(HH,id,24),false,false) // звук из массива — останавливаем, не удаляем
 //call KillSoundWhenDone(LoadSoundHandle(HH,id,24)) // звук из массива — не удалять
 endif
@@ -261187,6 +261205,7 @@ endif
 call SaveReal(HH,id,15,(3+GetUnitAbilityLevel(casterOriginal,'ASR1'))*GetHeroInt(casterOriginal,true))
 call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)-GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.2)
 call ScrChanStartEx(caster,20.1,false,OrderId("drain"))
+call ScrChanMarkAid(caster,'ASR1')
 call TSE_TimerStart(t,0.02,true,function AizenRChargeAct)
 else
 call MapPauseUnit(caster,true)
@@ -261221,7 +261240,8 @@ endif
 
 if GetSpellAbilityId()=='ASR2' then
 call MapPauseUnit(caster,true)
-call SaveReal(HH,id,17,LoadReal(HH,GetHandleId(casterOriginal),SH_AizenR))
+call ScrChanEnd(caster,false)
+call SaveReal(HH,id,17,LoadReal(HH,GetHandleId(caster),SH_AizenR))
 set damage=(LoadReal(HH,id,17)*0.3+3+GetUnitAbilityLevel(casterOriginal,'ASR1'))*GetHeroInt(caster,true)+LoadReal(HH,id,17)*75
 
 if caster!=casterOriginal then
