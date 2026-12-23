@@ -8678,6 +8678,11 @@ set sruAbil=null
 call UnitRemoveAbility(sruUnit,sruAbilId)
 endif
 endfunction
+function AddUnitBaseArmour takes unit u,real delta returns nothing
+if u!=null and GetUnitTypeId(u)!=0 then
+call SetUnitArmour(u,GetUnitArmour(u)-GetUnitBonusRealAttribute(u,BONUS_ATTRIBUTE_ARMOUR,false,0)+delta)
+endif
+endfunction
 function Tornado_Filter takes nothing returns boolean
 return IsPlayerEnemy(OwnerOf(GetTriggerUnit()),OwnerOf(GetFilterUnit()))and GetWidgetLife(GetFilterUnit())>0.405 and not IsUnitType(GetFilterUnit(),UNIT_TYPE_STRUCTURE)and not IsUnitType(GetFilterUnit(),UNIT_TYPE_FLYING) and GetUnitTypeId(GetFilterUnit())!='e0ZY' and GetUnitTypeId(GetFilterUnit())!='e0ZV'  and  GetUnitTypeId(GetFilterUnit())!='fSDL'
 endfunction
@@ -62693,7 +62698,7 @@ function HomuraChangeForm takes unit homuraFormUnit,integer homuraFormType retur
     local real homuraFormAttackLeft=0.
     local integer homuraFormMaxHP=R2I(GetUnitMaxLife(homuraFormUnit))
     local integer homuraFormMaxMP=R2I(GetUnitMaxMana(homuraFormUnit))
-    local real homuraFormArmour=GetUnitArmour(homuraFormUnit)
+    local real homuraFormArmour=GetUnitArmour(homuraFormUnit)-GetUnitBonusRealAttribute(homuraFormUnit,BONUS_ATTRIBUTE_ARMOUR,false,0)
     local integer homuraFormBonus=0
     local boolean homuraFormDevil=homuraFormType=='HHDv'
     local integer homuraFormAlternate=0
@@ -75403,7 +75408,7 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(HH,id,0)
 if IsUnitAlive(u)==true and u!=null then
-call SetUnitArmour(u,GetUnitArmour(u)+3)
+call AddUnitBaseArmour(u,3.)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
@@ -75419,7 +75424,7 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(HH,id,0)
 if IsUnitAlive(u)==true then
-call SetUnitArmour(u,GetUnitArmour(u)+3)
+call AddUnitBaseArmour(u,3.)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
@@ -82850,7 +82855,7 @@ endif
 
         if (LoadBoolean(DMG_IHT,cid,'I04F') or GetUnitAbilityLevel(c,'KIN6')>0) and nb>0 and IsUnitType(c,UNIT_TYPE_SUMMONED)==false and c==Hero[idc] then
             set cjlocgn_00000000=CreateTimer()
-            call SetUnitArmour(u,GetUnitArmour(u)-3)
+            call AddUnitBaseArmour(u,-3.)
             call SaveUnitHandle(HH,GetHandleId(cjlocgn_00000000),0,u)
             call TSE_TimerStart(cjlocgn_00000000,10,false,function ExcAction)
             set cjlocgn_00000000=null
@@ -84196,7 +84201,8 @@ local real x1=GetUnitX(u)+125*Cos(a)
 local real y1=GetUnitY(u)+125*Sin(a)
 local group g=CreateGroup()
 local player p=OwnerOf(u)
-local real dmg=GetUnitTotalDamage(u)*2
+local real baseDmg=GetUnitTotalDamage(u)*2
+local real dmg=baseDmg
 call SetUnitAnimation(u,"attack")
 set EFF=AddSpecialEffect("BrolyKickSlash.mdl", x1,y1)
 call SetSpecialEffectFacing(EFF , a* bj_RADTODEG)
@@ -84208,12 +84214,14 @@ loop
 set E=FirstOfGroup(g)
 exitwhen E==null
 set ide=GetHandleId(E)
+set dmg=baseDmg
+set miss=false
 if Condition_Base(p,E) then
     if IsUnitInvulnerable(E) then
         set dmg=0
     endif
     if (UnitHasItemOfTypeBJ(u,'I04E')==true or GetUnitAbilityLevel(u,'KIN4') > 0) then  //666
-        if GetRandomIntMem(0,100)<=35 or GetUnitAbilityLevel(GetAttacker(),'A6HR') > 0 then
+        if GetRandomIntMem(0,100)<=35 or GetUnitAbilityLevel(u,'A6HR') > 0 then
             call ComboChecker(u,2,0.1, false )
             call SetControlToUnit(u,E, 0.06,"stunbkb") //"stunbkb"
         endif
@@ -138155,7 +138163,7 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(h,id,0)
 if IsUnitAlive(u)==true and u!=null then
-call SetUnitArmour(u,GetUnitArmour(u)+4)
+call AddUnitBaseArmour(u,4.)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -138171,7 +138179,7 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(h,id,0)
 if IsUnitAlive(u)==true then
-call SetUnitArmour(u,GetUnitArmour(u)+4)
+call AddUnitBaseArmour(u,4.)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -138192,7 +138200,7 @@ function SinonExcalibur_ModifEnd takes nothing returns nothing
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
     elseif IsUnitPaused(u)==false and GetWidgetLife(u)>=1 then
-        call SetUnitArmour(u, GetUnitArmour(u)+4)
+        call AddUnitBaseArmour(u,4.)
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
@@ -138297,7 +138305,7 @@ function VergilQ_ModifAttack takes unit newCaster, unit newTarget, boolean b_clo
 		call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+CalculatePhysDamage(newTarget, damage*0.2))
 		set heal = heal + CalculatePhysDamage(newTarget, damage*0.2)
 		set bjLCT=CreateTimer()
-			call SetUnitArmour(newTarget, GetUnitArmour(newTarget)-4)
+			call AddUnitBaseArmour(newTarget,-4.)
 			call SaveUnitHandle(h,GetHandleId(bjLCT), 0, newTarget)
 			call TSE_TimerStart(bjLCT, 10, false, function VergilExcalibur_ModifEnd)
 		set bjLCT=null
@@ -177564,7 +177572,7 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
-if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
+if udg_B and UnitIsAlive(u) and dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,0.10+s1,0.10+s1,0.10+s1)
 call SaveReal(h,id,10,s1+0.11)
@@ -177594,7 +177602,7 @@ call GroupRemoveUnit(g,E)
 exitwhen E==null
 endloop
 else
-call UnitRemoveAbility(u,'A17E')
+call SafeRemoveUnitAbility(u,'A17E')
 call SetUnitTimeScale(u,1)
 call RemoveUnit(l__d)
 call MapPauseUnit(u,false)
@@ -177627,7 +177635,23 @@ local real dist=LoadReal(h,id,2)
 local real time=LoadReal(h,id,16)
 local real scale=LoadReal(h,id,10)
 call SaveReal(h,id,16,time+0.1)
-if time<1.8 then
+if not udg_B or not UnitIsAlive(u) then
+call SafeRemoveUnitAbility(u,'A14I')
+call SafeRemoveUnitAbility(u,'A17E')
+call SetUnitTimeScale(u,1)
+if l__d!=null then
+call RemoveUnit(l__d)
+endif
+call MapPauseUnit(u,false)
+call SetUnitInvulnerable(u,false)
+if LoadGroupHandle(h,id,12)!=null then
+call FlushChildHashtable(h,GetHandleId(LoadGroupHandle(h,id,12)))
+call DestroyGroup(LoadGroupHandle(h,id,12))
+endif
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(h,id)
+elseif time<1.8 then
 set n=CreateUnit(p,'e0U6',x,y,GetRandomReal(0,359))
 call UnitApplyTimedLife(n,'BTLF',0.01)
 call SetUnitScale(n,1,1,1)
@@ -177644,7 +177668,7 @@ call SetUnitScale(n,1.3,1.3,1.3)
 call SetUnitFlyHeight(n,30,0)
 call SetUnitVertexColor(n,255,255,255,35)
 else
-call UnitRemoveAbility(u,'A14I')
+call SafeRemoveUnitAbility(u,'A14I')
 call RemoveUnit(l__d)
 call SaveUnitHandle(h,id,7,CreateUnit(p,0x6530575A,x+45*Cos(a),y+45*Sin(a),a*bj_RADTODEG))
 call MapPauseUnit(u,true)
@@ -205279,7 +205303,7 @@ function GilExcaliburModifEnd2 takes nothing returns nothing
     local integer id=GetHandleId(t)
     local unit u=LoadUnitHandle(h,id,0)
     if IsUnitAlive(u)==true and u!=null then
-        call SetUnitArmour(u,GetUnitArmour(u)+1)
+        call AddUnitBaseArmour(u,1.)
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
@@ -205297,7 +205321,7 @@ function GilExcaliburModifEnd takes nothing returns nothing
         local unit u=LoadUnitHandle(h,id,0)
         local unit c=LoadUnitHandle(h,id,1)
     if IsUnitAlive(u)==true then
-        call SetUnitArmour(u, GetUnitArmour(u)+1)
+        call AddUnitBaseArmour(u,1.)
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
@@ -205440,7 +205464,7 @@ function GilgameshModifiedAttack takes unit newCaster, unit newTarget returns bo
                 call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+damage*0.2*myCustomDamage2(newTarget,1))
                 
                 set tt=CreateTimer()
-                    call SetUnitArmour(newTarget, GetUnitArmour(newTarget)-1)
+                    call AddUnitBaseArmour(newTarget,-1.)
                     call SaveUnitHandle(h,GetHandleId(tt), 0, newTarget)
                     call SaveUnitHandle(h,GetHandleId(tt), 1, newCaster)
                     call TSE_TimerStart(tt, 10, false, function GilExcaliburModifEnd)
@@ -269137,7 +269161,7 @@ function Karna_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
                 call HealTextTag(newCaster,newCaster,damage*0.2*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
                 call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.2))
                 set bjLCT=CreateTimer()
-                    call SetUnitArmour(newTarget, GetUnitArmour(newTarget)-4)
+                    call AddUnitBaseArmour(newTarget,-4.)
                     call SaveUnitHandle(h,GetHandleId(bjLCT), 0, newTarget)
                     call SaveUnitHandle(h,GetHandleId(bjLCT), 1, newCaster)
                     call TSE_TimerStart(bjLCT, 10, false, function VergilExcalibur_ModifEnd)
@@ -269483,7 +269507,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
             call HealTextTag(newCaster,newCaster,damage*0.2*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
 			call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.2))
 			set bjLCT=CreateTimer()
-				call SetUnitArmour(newTarget, GetUnitArmour(newTarget)-4)
+				call AddUnitBaseArmour(newTarget,-4.)
 				call SaveUnitHandle(h,GetHandleId(bjLCT), 0, newTarget)
 				call SaveUnitHandle(h,GetHandleId(bjLCT), 1, newCaster)
 				call TSE_TimerStart(bjLCT, 10*modif_factor, true, function SinonExcalibur_ModifEnd)

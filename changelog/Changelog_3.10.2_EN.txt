@@ -10,6 +10,10 @@
 **R**
 - Fixed self-cast channeling.
 
+**Artoria Pendragon**
+**T**
+- Fixed pause and invulnerability cleanup on round end or death during cast.
+
 **Frieren**
 **D / D2**
 - Form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
@@ -27,7 +31,7 @@
 - Fixed ability channeling.
 
 **Homura Akemi**
-- Fixed form/ability transitions and Devil Step.
+- Fixed form/ability transitions, Devil Step, and green armor baking into base armor on form switch.
 
 **Inori Yuzuriha**
 **T**
@@ -57,7 +61,8 @@
 - Travel range increased: `1500 → 1650`.
 
 **Excalibur**
-- Fixed armor restoration (`+3/+4` DEF) after target pause/death.
+- Fixed a bug where armor shred/restore (`-3`/`-4`/`-1` DEF) baked the target's bonus armor into base armor (inflating defense), and fixed armor restoration after pause/death.
+- Active: invulnerability or a miss on the first target no longer zeroes damage to other enemies in 500 AoE.
 
 **Hakka no Togame**
 - Active damage changed: `150` → **`10%` max HP** magic damage (`600` AoE, `1` sec. stun).
