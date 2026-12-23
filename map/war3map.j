@@ -26402,7 +26402,7 @@ function BoolFrenda takes nothing returns boolean
 return(GetUnitTypeId(GetFilterUnit())=='fSDL' or GetUnitTypeId(GetFilterUnit())=='e0ZY' or GetUnitTypeId(GetFilterUnit())=='e0ZV')and GetUnitAbilityLevel(GetFilterUnit(),'B06J')==0 and IsUnitType(GetFilterUnit(),UNIT_TYPE_STRUCTURE)==false and GetUnitAbilityLevel(GetFilterUnit(),'A1C3')==0
 endfunction
 function BoolBugged takes nothing returns boolean
-return 'e12W'!=GetUnitTypeId(GetFilterUnit()) and 'n00G'!=GetUnitTypeId(GetFilterUnit()) and GetUnitTypeId(GetFilterUnit())!='h03J' and GetUnitTypeId(GetFilterUnit())!='h068' and GetUnitTypeId(GetFilterUnit())!='h04K' and GetUnitTypeId(GetFilterUnit())!='h046' and GetUnitTypeId(GetFilterUnit())!='h146' and GetUnitTypeId(GetFilterUnit())!='h246' and GetUnitTypeId(GetFilterUnit())!='h346' and GetUnitTypeId(GetFilterUnit())!='h446' and GetUnitTypeId(GetFilterUnit())!='h546' and GetUnitAbilityLevel(GetFilterUnit(),'Aloc')>0 and GetUnitAbilityLevel(GetFilterUnit(),'Pet0')==0 and GetUnitTypeId(GetFilterUnit())!='e11G'  and GetUnitTypeId(GetFilterUnit())!='h101' and GetUnitTypeId(GetFilterUnit())!='h102' and GetUnitTypeId(GetFilterUnit())!='h103' and GetUnitTypeId(GetFilterUnit())!='h104' and GetUnitTypeId(GetFilterUnit())!='h105' and GetUnitTypeId(GetFilterUnit())!='h106' and GetUnitTypeId(GetFilterUnit())!='h107' and GetUnitTypeId(GetFilterUnit())!='h108' and GetUnitTypeId(GetFilterUnit())!='h109'
+return 'e12W'!=GetUnitTypeId(GetFilterUnit()) and 'n00G'!=GetUnitTypeId(GetFilterUnit()) and GetUnitTypeId(GetFilterUnit())!='h03J' and GetUnitTypeId(GetFilterUnit())!='h068' and GetUnitTypeId(GetFilterUnit())!='h04K' and GetUnitTypeId(GetFilterUnit())!='h046' and GetUnitTypeId(GetFilterUnit())!='h146' and GetUnitTypeId(GetFilterUnit())!='h246' and GetUnitTypeId(GetFilterUnit())!='h346' and GetUnitTypeId(GetFilterUnit())!='h446' and GetUnitTypeId(GetFilterUnit())!='h646' and GetUnitTypeId(GetFilterUnit())!='h546' and GetUnitAbilityLevel(GetFilterUnit(),'Aloc')>0 and GetUnitAbilityLevel(GetFilterUnit(),'Pet0')==0 and GetUnitTypeId(GetFilterUnit())!='e11G'  and GetUnitTypeId(GetFilterUnit())!='h101' and GetUnitTypeId(GetFilterUnit())!='h102' and GetUnitTypeId(GetFilterUnit())!='h103' and GetUnitTypeId(GetFilterUnit())!='h104' and GetUnitTypeId(GetFilterUnit())!='h105' and GetUnitTypeId(GetFilterUnit())!='h106' and GetUnitTypeId(GetFilterUnit())!='h107' and GetUnitTypeId(GetFilterUnit())!='h108' and GetUnitTypeId(GetFilterUnit())!='h109'
 endfunction
 function BaseFrendaBool takes nothing returns boolean
 return GetUnitAbilityLevel(GetFilterUnit(),'Aloc')==0 and 'dumm'!=GetUnitTypeId(GetFilterUnit()) and 'ewsp'!=GetUnitTypeId(GetFilterUnit()) and UltimateDamage!=GetFilterUnit() and GetUnitAbilityLevel(GetFilterUnit(),'IMDc')==0
@@ -26427,7 +26427,7 @@ function BaseBoolUBW2 takes nothing returns boolean
 return GetUnitAbilityLevel(GetFilterUnit(),'Aloc')==0 and IsUnitType(GetFilterUnit(),UNIT_TYPE_DEAD)==false and IsUnitType(GetFilterUnit(),UNIT_TYPE_STRUCTURE)==false and GetUnitTypeId(GetFilterUnit())!='fSDL' and GetUnitTypeId(GetFilterUnit())!='e0ZY' and GetUnitTypeId(GetFilterUnit())!='e0ZV' and 'dumm'!=GetUnitTypeId(GetFilterUnit()) and 'h04M'!=GetUnitTypeId(GetFilterUnit()) and UltimateDamage!=GetFilterUnit()
 endfunction
 function LvlBool takes nothing returns boolean
-    return GetUnitTypeId(GetFilterUnit())=='h03J' or GetUnitTypeId(GetFilterUnit())=='h068' or GetUnitTypeId(GetFilterUnit())=='h04K' or GetUnitTypeId(GetFilterUnit())=='h046' or GetUnitTypeId(GetFilterUnit())=='h146' or GetUnitTypeId(GetFilterUnit())=='h246' or GetUnitTypeId(GetFilterUnit())=='h346' or GetUnitTypeId(GetFilterUnit())=='h446' or GetUnitTypeId(GetFilterUnit())=='h546'  or GetUnitTypeId(GetFilterUnit())=='h101' or GetUnitTypeId(GetFilterUnit())=='h102' or GetUnitTypeId(GetFilterUnit())=='h103' or GetUnitTypeId(GetFilterUnit())=='h104' or GetUnitTypeId(GetFilterUnit())=='h105' or GetUnitTypeId(GetFilterUnit())=='h106' or GetUnitTypeId(GetFilterUnit())=='h107' or GetUnitTypeId(GetFilterUnit())=='h108' or GetUnitTypeId(GetFilterUnit())=='h109'
+    return GetUnitTypeId(GetFilterUnit())=='h03J' or GetUnitTypeId(GetFilterUnit())=='h068' or GetUnitTypeId(GetFilterUnit())=='h04K' or GetUnitTypeId(GetFilterUnit())=='h046' or GetUnitTypeId(GetFilterUnit())=='h146' or GetUnitTypeId(GetFilterUnit())=='h246' or GetUnitTypeId(GetFilterUnit())=='h346' or GetUnitTypeId(GetFilterUnit())=='h446' or GetUnitTypeId(GetFilterUnit())=='h646' or GetUnitTypeId(GetFilterUnit())=='h546'  or GetUnitTypeId(GetFilterUnit())=='h101' or GetUnitTypeId(GetFilterUnit())=='h102' or GetUnitTypeId(GetFilterUnit())=='h103' or GetUnitTypeId(GetFilterUnit())=='h104' or GetUnitTypeId(GetFilterUnit())=='h105' or GetUnitTypeId(GetFilterUnit())=='h106' or GetUnitTypeId(GetFilterUnit())=='h107' or GetUnitTypeId(GetFilterUnit())=='h108' or GetUnitTypeId(GetFilterUnit())=='h109'
 endfunction
 function Trig_test_Condition takes nothing returns boolean
 return udg_test
@@ -75356,7 +75356,7 @@ call SetUnitArmour(u,GetUnitArmour(u)+3)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
-elseif u==null then
+elseif u==null or GetUnitTypeId(u)==0 then
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(HH,id)
 endif
@@ -85487,7 +85487,7 @@ if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
     set p=null
     return
 endif
-if dist<1500 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
+if dist<1650 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
 call SetUnitXY_1(l__d,x,y, false)
 set n=CreateUnit(p,'e062',x,y,a*bj_RADTODEG)
 call UnitApplyTimedLife(n,'BTLF',1)
@@ -138104,7 +138104,7 @@ call SetUnitArmour(u,GetUnitArmour(u)+4)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
-elseif u==null then
+elseif u==null or GetUnitTypeId(u)==0 then
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 endif
@@ -138119,7 +138119,7 @@ if IsUnitAlive(u)==true then
 call SetUnitArmour(u,GetUnitArmour(u)+4)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
-call FlushChildHashtable(HH,id)
+call FlushChildHashtable(h,id)
 else
 call TSE_TimerStart(t, 0.1, true, function VergilExcalibur_ModifEnd2)
 endif
@@ -138132,11 +138132,17 @@ function SinonExcalibur_ModifEnd takes nothing returns nothing
     local integer id=GetHandleId(t)
     local unit u=LoadUnitHandle(h,id,0)
     local unit c=LoadUnitHandle(h,id,1)
-    if IsUnitPaused(u)==false and GetWidgetLife(u)>=1 then
+    if u==null or GetUnitTypeId(u)==0 then
+        call PauseTimer(t)
+        call TSE_DestroyTimer(t)
+        call FlushChildHashtable(h,id)
+    elseif IsUnitPaused(u)==false and GetWidgetLife(u)>=1 then
         call SetUnitArmour(u, GetUnitArmour(u)+4)
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
+    else
+        call TSE_TimerStart(t,0.1,true,function SinonExcalibur_ModifEnd)
     endif
     set u=null
     set c=null
@@ -205222,7 +205228,7 @@ function GilExcaliburModifEnd2 takes nothing returns nothing
         call PauseTimer(t)
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
-    elseif u==null then
+    elseif u==null or GetUnitTypeId(u)==0 then
         call TSE_DestroyTimer(t)
         call FlushChildHashtable(h,id)
     endif
@@ -323831,9 +323837,9 @@ function Sak_HeroTick takes nothing returns nothing
         call SetAbilityStringField(GetUnitAbility(skU,'SkG1'),ABILITY_SF_ICON_NORMAL,"ReplaceableTextures\\CommandButtons\\BTNSakuyaG.blp")
         call SaveBoolean(HH,skUid,StringHash("SakG5Icon"),false)
     endif
-    // Fragile Time: -(5 + HeroLevel)% max HP
+    // Fragile Time: max HP reduction starts at hero level 5 (0% at level 5, +1% per level above 5, capped at 30%)
     set skCurMax=GetUnitMaxLife(skU)
-    set skHpMult=RMaxBJ(0.10,1.0-(5.0+I2R(skHlv))*0.01)
+    set skHpMult=1.0-RMinBJ(0.30,RMaxBJ(0.0,I2R(skHlv-5)*0.01))
     if not LoadBoolean(HH,skUid,StringHash("SakHpInit")) then
         set skNewMax=RMaxBJ(100.,skCurMax*skHpMult)
         call SetUnitMaxLife(skU,skNewMax)
@@ -350993,7 +350999,7 @@ call LANG_A('SkT1',1,0,"Sakuya stops time around herself (requires min. 2 sec. T
 call LANG_A('SkT1',2,0,"Sakuya's World, [|cffffcc00Level %d|r] (|cffffcc00T|r)")
 call LANG_A('SkT1',3,0,"Sakuya stops time around herself (requires min. 2 sec. Time), spending accumulated Time 1:1; cannot be cancelled early. Disables D while active and blocks Time gain for 2 sec. after ending. Inside the zone, Sakuya gains 2x movement speed (exceeding the limit) and T swaps to Killing Doll (T2). Held d"+"amage is capped at 50% max HP. Does not affect Remilia Scarlet or time-immune units.|n|n|cFF00A5FF|nAoE: 1500|nCast time: +0.2 sec.|nCooldown: 70 sec.|r")
 call LANG_A('SkT2',1,0,"During Time Stop, up to 3 times scatters a ring of knives around a target inside the T1 zone. When Time Stop ends, the knives home in on the target, stunning it (based on ring count) and dropping knives on the ground.|n|n|cFF00A5FF|nRing Damage: 3*|r|c0055FF55AGI|r|cFF00A5FF|nStun: 0.5\\1\\1.5 sec.|"+"nRange: 900|nCooldown: 2 sec.|r")
-call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): -(5 + Hero Level)% max HP and protect"+"ive buffs expire 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting grant +0.35 sec. Time and up to 5 stacks of +5% movement speed for 3 s"+"ec.|n|n|cFF00A5FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
+call LANG_A('SkD1',1,0,"Active: toggleable slowing field (drains 0.5 sec. Time/sec, incompatible with F and disabled during T). Slows enemy movement and attack speed by 50% (25% vs time-immune), slows enemy projectiles by 50%, and grants Sakuya slow immunity.|n|nFragile Time (Passive): starting at hero level 5, max HP is r"+"educed by 1% per level above 5 (0% at level 5, up to -30%) and protective buffs expire 50% faster. Picking up a knife (350 AoE) deals damage, restores +0.3 sec. Time, and resets Spatial Blink (E) cooldown.|n|nGraze (Passive): enemy projectiles passing within +200 AoE of their radius without hitting "+"grant +0.35 sec. Time and up to 5 stacks of +5% movement speed for 3 sec.|n|n|cFF00A5FF|nKnife Pickup Damage: 1.5*|r|c0055FF55AGI|r|cFF00A5FF|nAoE: 800|nCooldown: 2 sec.|r")
 call LANG_A('SkF1',1,0,"Active (lvl 16+): toggleable mode (drains 0.5 sec. Time/sec, increases QWERT mana costs by 50%, cannot turn off during T, incompatible with D). Sakuya's clone copies Q, W, R (instant swap without 4 sec. delay), and T2 for 50% damage.|n|nTime Paradox (Passive, lvl 16+, 60 sec. CD): on lethal damage, "+"prevents death (min. 15% HP), grants 1 sec. invulnerability, swaps with clone, and fires a 50% damage echo of the last cast (Q/W/R).|n|n|cFF00A5FF|nCooldown: 1 sec.|r")
 call LANG_A('SkG1',0,0,"Inscribe Red Soul, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
 call LANG_A('SkG1',0,1,"Inscribe Red Soul, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
