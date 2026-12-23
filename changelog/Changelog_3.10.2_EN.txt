@@ -2,7 +2,8 @@
 3.10.2
 - Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
 - Fixed a potential crash when removing invisibility from destroyed indicator dummies.
-- Bots: added `1x1`–`5x5` format selection (`-bots` and menu), 5v5 optimization, duel & Shirou T arena rules, recipe priority, shield breaking, and channeling fixes.
+- Bots: 1x1-5x5 format, fight engagement and fight point evaluation, more aggressive initiators and Gajeel, reserve bots for every hero with D/F/G and ability variations, departed slot takeover with -bot N and cancel with -nobot N, automatic takeover in FFA.
+- -afk: the bot plays for you with a 15 ms delay, and using the command again or the settings button returns control.
 - Tightened quickcast cursor auto-target snapping radius.
 
 **Heroes**
