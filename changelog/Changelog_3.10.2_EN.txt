@@ -1,64 +1,55 @@
 @here
 3.10.2
-- Fixed a bug where several abilities and timers stopped working for the rest of the game after duels ended.
-- Fixed a potential fatal crash when removing invisibility from destroyed or removed indicator dummies (such as Sinon's ammo indicator or Shadow Cover).
-- Fixed a bug with recipe item delivery on purchase and improved bot inventory and recipe priority.
-- Improved bot handling of enemy shields and channeled abilities.
-- Added exact bot team size selection (`1x1`, `2x2`, `3x3`, `4x4`, `5x5`) via `-bots [1-5 | 1x1..5x5]` and buttons in the bot settings menu.
-- Optimized bots for 5v5 matches by spreading AI updates across multiple frames with no loss in reaction speed.
-- Added bot rules for duels and Shirou's T arena: duelists only target their duel opponent, ignore outside pings/emotes, and do not try to stay near supports; inside Shirou's T arena bots stay within its circular boundary instead of running into corners.
-- Tightened the cursor auto-target snapping radius for quickcasts.
+- Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
+- Fixed a potential crash when removing invisibility from destroyed indicator dummies.
+- Bots: added `1x1`–`5x5` format selection (`-bots` and menu), 5v5 optimization, duel & Shirou T arena rules, recipe priority, shield breaking, and channeling fixes.
+- Tightened quickcast cursor auto-target snapping radius.
 
 **Heroes**
 **Aizen Sōsuke**
-- R: fixed self-cast channeling behavior.
+- R: fixed self-cast channeling.
 
 **Frieren**
-- D / D2: switching forms now uses Ctrl+D with a shared cooldown.
-- Added T / W / TW status bar indicators and updated tooltips; fixed shield detection.
-- Added the Level 20 requirement indicator on the corresponding button.
+- D / D2: form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
 
 **Gajeel Redfox**
-- Improved bot: fixed ability ranges (Q/W/E/R/T), added a full combo with earlier F form activation, W spamming (including at empty ground when wearing Saiyan Set), and escaping AoEs with E.
+- Bot: fixed Q/W/E/R/T ranges, earlier F activation, W spam (incl. Saiyan Set), and E escape.
 
 **Haku**
-F
-- Fixed a bug where jumping into an existing mirror did not cancel its expiration timer, causing the mirror to vanish while Haku was inside.
-- Improved bot: fixed R/T ranges, now prioritizes free jumps into nearby mirrors when closing distance, and properly dashes toward enemies with F at 480–900 range.
+- F: fixed existing mirror vanishing early when jumping into it.
+- Bot: fixed R/T ranges, prioritized free mirror jump, and fixed F dash at 480–900 range.
 
 **Hashirama Senju**
-- Q / F: fixed ability channeling behavior.
+- Q / F: fixed ability channeling.
 
 **Homura Akemi**
-- Fixed form/ability state transitions and Devil Step behavior.
+- Fixed form/ability transitions and Devil Step.
 
 **Inori Yuzuriha**
-- T: fixed ability channeling behavior.
+- T: fixed ability channeling.
 
 **Iori Yagami**
-- R: fixed ability channeling behavior.
+- R: fixed ability channeling.
 
 **Sakura Haruno**
-- Q: fixed ability channeling behavior.
-- Heal and mana-restore channels now properly stop when the target dies.
+- Q: fixed channeling; heal and mana channels now stop when the target dies.
 
 **Sakuya Izayoi**
-- D (Fragile Time): max HP penalty now starts at hero level 5 (0% at level 5, −1% per level above 5, up to −30%).
-- F: fixed ability unlock behavior.
+- D (Fragile Time): max HP penalty changed from `-(5 + Hero Level)%` to `-1%` per level above 5 (`0%` at lvl 5, max `-30%`).
+- F: fixed ability unlock.
 
 **Yoruichi Shihōin**
-T
-- Shunryū Kokubyō Senki: fixed a bug where casting only played the voice line without transforming or dashing (including after duels).
+- T: fixed bug where transforming and dashes failed to trigger (including after duels).
 
 **Items**
 **Death Scythe**
-- Fixed ability range.
+- Travel range increased: `1500 → 1650`.
 
 **Excalibur**
-- Fixed ability timers.
+- Fixed armor restoration (`+3/+4` DEF) after target pause/death.
 
 **Hakka no Togame**
-- Active damage changed from 150 to magic damage equal to 10% of each enemy's max HP in 600 AoE (1 sec. stun).
+- Active damage changed: `150` → **`10%` max HP** magic damage (`600` AoE, `1` sec. stun).
 
 **Perfect Amulet**
-- Added to the Ultimate Items 4 shop.
+- Added to Ultimate Items 4 shop.
