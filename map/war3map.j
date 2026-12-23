@@ -72315,13 +72315,11 @@ function EndOfChoiceAct takes nothing returns nothing
             call SetUnitAbilityLevel(Hero[i], 'MaDs', 1)
         endif
         call IssueImmediateOrder(Hero[i], "stop")
-        if GetUnitAbilityLevel(Hero[i],'A10B')>0 or GetUnitAbilityLevel(Hero[i],'A20B')>0 or GetUnitAbilityLevel(Hero[i],'A30B')>0 then
+        if GetUnitAbilityLevel(Hero[i],'A10A')>0 then
             call RemoveSavedInteger(HH,GetHandleId(Hero[i]),StringHash("CellDiskStage"))
-            call SafeRemoveUnitAbility(Hero[i],'A20B')
-            call SafeRemoveUnitAbility(Hero[i],'A30B')
-            if GetUnitAbilityLevel(Hero[i],'A10B')>0 and not IsUnitAbilityVisible(Hero[i],'A10B') then
-                call ShowUnitAbility(Hero[i],'A10B',true)
-            endif
+            call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A20B',false)
+            call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A30B',false)
+            call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A10B',true)
         endif
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B06L' ),false)
         call SetBuffDispellable(GetUnitBuff( Hero[i], 'B16L' ),false)
@@ -168348,6 +168346,7 @@ local integer id=GetHandleId(t)
 local player p=OwnerOf(u)
 local real a=Atan2(GetSpellTargetY()-y,GetSpellTargetX()-x)
 local real dmg=GetHeroInt(u,true)*(1.5+GetUnitAbilityLevel(u,'A10A')*0.5)+50
+local integer stage=GetSpellAbilityId()
 call SaveUnitHandle(h,id,0,u)
 call SaveUnitHandle(h,id,1,CreateUnit(p,'e0QW',x+80*Cos(a),y+80*Sin(a),f))
 call SaveGroupHandle(h,id,4,CreateGroup())
@@ -168363,7 +168362,7 @@ set soundplay=SndN(2192) // Sound\Music\mp3Music\ThrowDisc.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 call SaveReal(h,id,10,dmg)
-call SaveInteger(HH,GetHandleId(u),StringHash("CellDiskStage"),GetSpellAbilityId())
+call SaveInteger(HH,GetHandleId(u),StringHash("CellDiskStage"),stage)
 call SetUnitFacing(LoadUnitHandle(h,id,1),a*bj_RADTODEG)
 call WaveRegister(LoadUnitHandle(h,id,1),t,LoadGroupHandle(h,id,4),null)
 call TSE_TimerStart(t,0.03,true,function DestructoDiskCast2)
@@ -168371,60 +168370,23 @@ set u=null
 set p=null
 set t=null
 endfunction
-function DestructoDiskSwitch takes nothing returns nothing
-local timer swap=GetExpiredTimer()
-local integer id=GetHandleId(swap)
-local unit caster=LoadUnitHandle(h,id,0)
-local integer stage=LoadInteger(h,id,1)
-local integer nextStage='A10B'
-local integer lvl=0
-if GetUnitTypeId(caster)!=0 and LoadInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))==stage then
-    call RemoveSavedInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))
-    set lvl=IMaxBJ(1,GetUnitAbilityLevel(caster,'A10A'))
-    if stage=='A10B' then
-        set nextStage='A20B'
-        if IsUnitAbilityVisible(caster,'A10B') then
-            call ShowUnitAbility(caster,'A10B',false)
-        endif
-        call SafeRemoveUnitAbility(caster,'A30B')
-        if GetUnitAbilityLevel(caster,'A20B')==0 then
-            call UnitAddAbility(caster,'A20B')
-            call UnitMakeAbilityPermanent(caster,true,'A20B')
-        endif
-        call SetUnitAbilityLevel(caster,'A20B',lvl)
-    elseif stage=='A20B' then
-        set nextStage='A30B'
-        call SafeRemoveUnitAbility(caster,'A20B')
-        if GetUnitAbilityLevel(caster,'A30B')==0 then
-            call UnitAddAbility(caster,'A30B')
-            call UnitMakeAbilityPermanent(caster,true,'A30B')
-        endif
-        call SetUnitAbilityLevel(caster,'A30B',lvl)
-    else
-        call SafeRemoveUnitAbility(caster,'A20B')
-        call SafeRemoveUnitAbility(caster,'A30B')
-        if GetUnitAbilityLevel(caster,'A10B')>0 and not IsUnitAbilityVisible(caster,'A10B') then
-            call ShowUnitAbility(caster,'A10B',true)
-        endif
-    endif
-endif
-call FlushChildHashtable(h,id)
-call TSE_DestroyTimer(swap)
-set caster=null
-set swap=null
-endfunction
 function DestructoDiskEnd takes nothing returns nothing
 local unit caster=GetTriggerUnit()
 local integer stage=GetSpellAbilityId()
-local timer swap
 if LoadInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))==stage then
-    set swap=CreateTimer()
-    call SaveUnitHandle(h,GetHandleId(swap),0,caster)
-    call SaveInteger(h,GetHandleId(swap),1,stage)
-    call TSE_TimerStartOwned(swap,0.,false,function DestructoDiskSwitch,OwnerOf(caster))
+call RemoveSavedInteger(HH,GetHandleId(caster),StringHash("CellDiskStage"))
+if stage=='A10B' then
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A10B',false)
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A20B',true)
+elseif stage=='A20B' then
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A20B',false)
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A30B',true)
+else
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A30B',false)
+call SetPlayerAbilityAvailable(OwnerOf(caster),'A10B',true)
+endif
 endif
 set caster=null
-set swap=null
 endfunction
 function DestructoLearnCond takes nothing returns boolean
 return GetLearnedSkill()=='A10A' and IsUnitIllusion(GetTriggerUnit())==false
@@ -168435,8 +168397,15 @@ local integer lvl=GetUnitAbilityLevel(u,'A10A')
 local integer id=PId(OwnerOf(u))
 local integer str=SH_skill
 if lvl==1 then
+call SetPlayerAbilityAvailable(OwnerOf(u),'A20B',false)
+call SetPlayerAbilityAvailable(OwnerOf(u),'A30B',false)
+call SetPlayerAbilityAvailable(OwnerOf(u),'A10B',true)
 call UnitAddAbility(u,'A10B')
 call UnitMakeAbilityPermanent(u,true,'A10B')
+call UnitAddAbility(u,'A20B')
+call UnitMakeAbilityPermanent(u,true,'A20B')
+call UnitAddAbility(u,'A30B')
+call UnitMakeAbilityPermanent(u,true,'A30B')
 endif
 if GetUnitAbilityLevel(u,'A10B')>0 then
 call SetUnitAbilityLevel(u,'A10B',lvl)
@@ -356992,15 +356961,21 @@ call SaveReal(BOT_DB,'CelT',1,750.)
 call SaveInteger(BOT_DB,'H052',3,'A109')
 call SaveInteger(BOT_DB,'A109',0,2)
 call SaveReal(BOT_DB,'A109',1,1200.)
-call SaveInteger(BOT_DB,'H052',4,'A10A')
-call SaveInteger(BOT_DB,'A10A',0,2)
-call SaveReal(BOT_DB,'A10A',1,1100.)
+call SaveInteger(BOT_DB,'H052',4,'A30B')
+call SaveInteger(BOT_DB,'A30B',0,2)
+call SaveReal(BOT_DB,'A30B',1,1100.)
 call SaveInteger(BOT_DB,'H052',5,'CelF')
 call SaveInteger(BOT_DB,'CelF',0,2)
 call SaveReal(BOT_DB,'CelF',1,1100.)
 call SaveInteger(BOT_DB,'H052',6,'CelG')
 call SaveInteger(BOT_DB,'CelG',0,2)
 call SaveReal(BOT_DB,'CelG',1,1100.)
+call SaveInteger(BOT_DB,'H052',7,'A20B')
+call SaveInteger(BOT_DB,'A20B',0,2)
+call SaveReal(BOT_DB,'A20B',1,1100.)
+call SaveInteger(BOT_DB,'H052',8,'A10B')
+call SaveInteger(BOT_DB,'A10B',0,2)
+call SaveReal(BOT_DB,'A10B',1,1100.)
 call SaveInteger(BOT_DB,'H052',40,'A10A')
 call SaveInteger(BOT_DB,'H052',41,'A109')
 call SaveBoolean(BOT_DB,'H052',51,false)
@@ -359753,6 +359728,15 @@ call SaveReal(BOT_DB,'A109',72,15.0)
 call SaveInteger(BOT_DB,'A10A',70,2080)
 call SaveReal(BOT_DB,'A10A',71,0.0)
 call SaveReal(BOT_DB,'A10A',72,30.0)
+call SaveInteger(BOT_DB,'A10B',70,2080)
+call SaveReal(BOT_DB,'A10B',71,0.0)
+call SaveReal(BOT_DB,'A10B',72,30.0)
+call SaveInteger(BOT_DB,'A20B',70,2080)
+call SaveReal(BOT_DB,'A20B',71,0.0)
+call SaveReal(BOT_DB,'A20B',72,30.0)
+call SaveInteger(BOT_DB,'A30B',70,2080)
+call SaveReal(BOT_DB,'A30B',71,0.0)
+call SaveReal(BOT_DB,'A30B',72,30.0)
 call SaveInteger(BOT_DB,'A10D',70,160)
 call SaveReal(BOT_DB,'A10D',71,600.0)
 call SaveReal(BOT_DB,'A10D',72,20.0)
