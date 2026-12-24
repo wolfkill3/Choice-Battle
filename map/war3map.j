@@ -4552,7 +4552,7 @@ call SaveReal(ScrChanHT,'IoR1',StringHash("ScrChanDur")+5,3.0)
 call SaveInteger(ScrChanHT,'IoR1',StringHash("ScrChanOrd"),OrderId("carrionscarabs"))
 call SaveReal(ScrChanHT,'JNF1',StringHash("ScrChanDur"),5.0)
 call SaveInteger(ScrChanHT,'JNF1',StringHash("ScrChanOrd"),OrderId("charm"))
-// SNW1 is not a true channel: no ScrChan registration.
+// SNW1: ScrChan channel, duration by level (see ScrChanRegInit).
 call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur"),4.0)
 call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+1,4.0)
 call SaveReal(ScrChanHT,'YujE',StringHash("ScrChanDur")+2,5.0)
@@ -95712,10 +95712,10 @@ local unit caster=LoadUnitHandle(HH,id,1)
 if GetUnitAbilityLevel(caster,LoadInteger(HH,id,22))>0 then
 call UnitRemoveAbility(caster,LoadInteger(HH,id,22))
 call SetPlayerAbilityAvailable(OwnerOf(caster),LoadInteger(HH,id,21),true)
+endif
 call PauseTimer(GetExpiredTimer())
 call FlushChildHashtable(HH,id)
 call TSE_DestroyTimer(GetExpiredTimer())
-endif
 set caster=null
 endfunction
 function ChangeAbilityTime01 takes unit caster0,real time0,integer idAbil,integer idAbil2 returns nothing
@@ -258345,10 +258345,10 @@ local unit caster=LoadUnitHandle(HH,id,1)
 if GetUnitAbilityLevel(caster,LoadInteger(HH,id,22))>0 then
 call UnitRemoveAbility(caster,LoadInteger(HH,id,22))
 call SetPlayerAbilityAvailable(OwnerOf(caster),LoadInteger(HH,id,21),true)
+endif
 call PauseTimer(GetExpiredTimer())
 call FlushChildHashtable(HH,id)
 call TSE_DestroyTimer(GetExpiredTimer())
-endif
 set caster=null
 endfunction
 function ChangeAbilityTime takes unit caster0,real time0,integer idAbil,integer idAbil2 returns nothing
