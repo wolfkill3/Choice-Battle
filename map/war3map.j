@@ -366035,35 +366035,93 @@ local real centerX=GetRectCenterX(zone)
 local real centerY=GetRectCenterY(zone)
 local integer attempts=0
 local integer ping=0
-local real nearest=4500.
 local real distance=0
+local real searchX=0
+local real searchY=0
+local real searchScore=0
+local real bestSearch=999999.
+local integer searchPing=-1
+local integer allySlot=0
+local real standoff=250.
 set BOT_Attack[slot]=null
-if LoadInteger(BOT_DB,slot,102)>BOT_Clock and Bof_InZone(zone,x,y,0.) and dx*dx+dy*dy>62500. and not BOT_FightStarted(slot,botUnit,null) and (role==0 or role==3 or dx*dx+dy*dy>810000.) then
-call BOT_Move(botUnit,x,y)
-else
-call SaveInteger(BOT_DB,slot,102,0)
+if role==1 then
+set standoff=650.
+elseif role==2 then
+set standoff=550.
+elseif role==3 then
+set standoff=150.
+endif
+// An ally already fighting is a concrete battle; help there first.
 if BOT_RallyToFight(slot,zone,role) then
     set zone=null
     set botUnit=null
     return
 endif
+// Empty fight point is not a goal by itself: search the enemy by public ping.
+// The ping itself lives only 12 ticks, so remember the point and keep going there.
+if not BOT_FightStarted(slot,botUnit,null) and not BOT_ShouldRetreat(slot) and not (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0) then
 loop
     exitwhen ping>=10
-    if BOT_PublicPingUntil[ping]>BOT_Clock and IsPlayerEnemy(PlayerV(ping),OwnerOf(botUnit)) and Bof_InZone(zone,BOT_PublicPingX[ping],BOT_PublicPingY[ping],0.) then
+    if BOT_PublicPingUntil[ping]>BOT_Clock and IsPlayerEnemy(PlayerV(ping),OwnerOf(botUnit)) and Hero[ping]!=null and UnitIsAlive(Hero[ping]) and not IsUnitInvulnerable(Hero[ping]) and not Sh_InZone(Hero[ping]) and Bof_InZone(zone,BOT_PublicPingX[ping],BOT_PublicPingY[ping],0.) and (not IsUnitInGroup(botUnit,gf) or IsUnitInGroup(Hero[ping],gf)) and not (LoadInteger(BOT_DB,slot,313)>BOT_Clock and SR(BOT_PublicPingX[ping],BOT_PublicPingY[ping],LoadReal(BOT_DB,slot,311),LoadReal(BOT_DB,slot,312))<500.) then
         set distance=SR(GetUnitX(botUnit),GetUnitY(botUnit),BOT_PublicPingX[ping],BOT_PublicPingY[ping])
-        if distance>400. and distance<nearest then
-            set nearest=distance
-            set x=BOT_PublicPingX[ping]
-            set y=BOT_PublicPingY[ping]
+        set searchScore=distance
+        set allySlot=0
+        loop
+            exitwhen allySlot>=10
+            if allySlot!=slot and BOT_Active[allySlot] and IsPlayerAlly(PlayerV(allySlot),OwnerOf(botUnit)) and LoadInteger(BOT_DB,allySlot,309)>BOT_Clock and LoadInteger(BOT_DB,allySlot,310)==round and SR(LoadReal(BOT_DB,allySlot,307),LoadReal(BOT_DB,allySlot,308),BOT_PublicPingX[ping],BOT_PublicPingY[ping])<700. then
+                set searchScore=searchScore+900.
+            endif
+            set allySlot=allySlot+1
+        endloop
+        if searchScore<bestSearch then
+            set bestSearch=searchScore
+            set searchPing=ping
+            set searchX=BOT_PublicPingX[ping]
+            set searchY=BOT_PublicPingY[ping]
         endif
     endif
     set ping=ping+1
 endloop
-if nearest<4500. and BOT_Move(botUnit,x,y) then
-    set zone=null
-    set botUnit=null
-    return
+if searchPing>=0 then
+    call SaveReal(BOT_DB,slot,307,searchX)
+    call SaveReal(BOT_DB,slot,308,searchY)
+    call SaveInteger(BOT_DB,slot,309,BOT_Clock+72)
+    call SaveInteger(BOT_DB,slot,310,round)
+    call SaveInteger(BOT_DB,slot,305,0)
+    call SaveInteger(BOT_DB,slot,102,0)
+elseif LoadInteger(BOT_DB,slot,309)>BOT_Clock and LoadInteger(BOT_DB,slot,310)==round and Bof_InZone(zone,LoadReal(BOT_DB,slot,307),LoadReal(BOT_DB,slot,308),0.) then
+    set searchPing=10
+    set searchX=LoadReal(BOT_DB,slot,307)
+    set searchY=LoadReal(BOT_DB,slot,308)
 endif
+if searchPing>=0 then
+    set distance=SR(GetUnitX(botUnit),GetUnitY(botUnit),searchX,searchY)
+    if distance>standoff+180. then
+        if BOT_Move(botUnit,searchX+(GetUnitX(botUnit)-searchX)/distance*standoff,searchY+(GetUnitY(botUnit)-searchY)/distance*standoff) then
+            set zone=null
+            set botUnit=null
+            return
+        endif
+    else
+        // Arrived and still no target: patrol around the ping point instead of re-chasing it.
+        call SaveInteger(BOT_DB,slot,309,0)
+        call SaveReal(BOT_DB,slot,311,searchX)
+        call SaveReal(BOT_DB,slot,312,searchY)
+        call SaveInteger(BOT_DB,slot,313,BOT_Clock+48)
+        call SaveReal(BOT_DB,slot,100,searchX)
+        call SaveReal(BOT_DB,slot,101,searchY)
+        call SaveInteger(BOT_DB,slot,102,0)
+        if LoadInteger(BOT_DB,slot,305)<=BOT_Clock then
+            call SaveInteger(BOT_DB,slot,305,BOT_Clock+GetRandomInt(28,44))
+            call SaveInteger(BOT_DB,slot,306,LoadInteger(BOT_DB,slot,305)+GetRandomInt(20,36))
+        endif
+    endif
+endif
+endif
+if LoadInteger(BOT_DB,slot,102)>BOT_Clock and Bof_InZone(zone,x,y,0.) and dx*dx+dy*dy>62500. and not BOT_FightStarted(slot,botUnit,null) and (role==0 or role==3 or dx*dx+dy*dy>810000.) then
+call BOT_Move(botUnit,x,y)
+else
+call SaveInteger(BOT_DB,slot,102,0)
 if BOT_FightPoint(slot,role,zone) then
     set zone=null
     set botUnit=null
@@ -366895,6 +366953,9 @@ call RemoveSavedHandle(BOT_DB,bi,300)
 call SaveInteger(BOT_DB,bi,301,0)
 call SaveInteger(BOT_DB,bi,305,0)
 call SaveInteger(BOT_DB,bi,306,0)
+call SaveInteger(BOT_DB,bi,309,0)
+call SaveInteger(BOT_DB,bi,310,0)
+call SaveInteger(BOT_DB,bi,313,0)
 if positionRole==3 then
     call SaveInteger(BOT_DB,bi,270,BOT_Clock+48)
 endif
