@@ -365183,15 +365183,26 @@ if not BOT_Enabled or not udg_B or adAmount<=0. or adPlayer<0 or adPlayer>=10 or
     return
 endif
 // Record where allies fight even if they cast spells instead of attacking.
-call SaveInteger(BOT_DB,adPlayer,266,BOT_Clock+12)
+call SaveInteger(BOT_DB,adPlayer,266,BOT_Clock+32)
 call SaveInteger(BOT_DB,adPlayer,267,round)
 call SaveReal(BOT_DB,adPlayer,268,GetUnitX(adUnit))
 call SaveReal(BOT_DB,adPlayer,269,GetUnitY(adUnit))
 if sourceSlot>=0 and sourceSlot<10 and source==Hero[sourceSlot] then
-    call SaveInteger(BOT_DB,sourceSlot,266,BOT_Clock+12)
+    call SaveInteger(BOT_DB,sourceSlot,266,BOT_Clock+32)
     call SaveInteger(BOT_DB,sourceSlot,267,round)
     call SaveReal(BOT_DB,sourceSlot,268,GetUnitX(adUnit))
     call SaveReal(BOT_DB,sourceSlot,269,GetUnitY(adUnit))
+endif
+if BOT_Active[adPlayer] then
+call SaveReal(BOT_DB,adPlayer,302,GetUnitX(source))
+call SaveReal(BOT_DB,adPlayer,303,GetUnitY(source))
+call SaveInteger(BOT_DB,adPlayer,301,BOT_Clock+28)
+call SaveInteger(BOT_DB,adPlayer,304,round)
+if sourceSlot>=0 and sourceSlot<10 and source==Hero[sourceSlot] then
+call SaveUnitHandle(BOT_DB,adPlayer,300,source)
+else
+call RemoveSavedHandle(BOT_DB,adPlayer,300)
+endif
 endif
 if BOT_Active[adPlayer] and BOT_Type[adPlayer]=='HAlb' then
 if BOT_Clock-LoadInteger(BOT_DB,adPlayer,80)>48 then
@@ -365838,6 +365849,11 @@ if enemySeen>0 then
 set enemyX=enemyX/I2R(enemySeen)
 set enemyY=enemyY/I2R(enemySeen)
 endif
+if enemySeen==0 and LoadInteger(BOT_DB,slot,305)>BOT_Clock then
+set other=null
+set botUnit=null
+return false
+endif
 loop
 exitwhen k>=9
 set candX=centerX+I2R(ModuloInteger(k,3)-1)*width*.22
@@ -365917,6 +365933,14 @@ call SaveReal(BOT_DB,slot,100,bestX)
 call SaveReal(BOT_DB,slot,101,bestY)
 call SaveInteger(BOT_DB,slot,102,BOT_Clock+36)
 if SR(GetUnitX(botUnit),GetUnitY(botUnit),bestX,bestY)<=260. then
+if enemySeen==0 and LoadInteger(BOT_DB,slot,306)<=BOT_Clock then
+call SaveInteger(BOT_DB,slot,305,BOT_Clock+GetRandomInt(28,44))
+call SaveInteger(BOT_DB,slot,306,LoadInteger(BOT_DB,slot,305)+GetRandomInt(20,36))
+call SaveInteger(BOT_DB,slot,102,0)
+set other=null
+set botUnit=null
+return false
+endif
 set other=null
 set botUnit=null
 return true
@@ -366049,7 +366073,12 @@ set x=LoadReal(BOT_DB,slot,108)
 set y=LoadReal(BOT_DB,slot,109)
 if LoadInteger(BOT_DB,slot,104)<=BOT_Clock or SR(GetUnitX(botUnit),GetUnitY(botUnit),x,y)<300. or not Bof_InZone(zone,x,y,0.) then
 loop
-if role==3 then
+if LoadInteger(BOT_DB,slot,305)>BOT_Clock then
+    set x=LoadReal(BOT_DB,slot,100)+GetRandomReal(-650.,650.)
+    set y=LoadReal(BOT_DB,slot,101)+GetRandomReal(-500.,500.)
+    set x=RMaxBJ(GetRectMinX(zone)+250.,RMinBJ(GetRectMaxX(zone)-250.,x))
+    set y=RMaxBJ(GetRectMinY(zone)+250.,RMinBJ(GetRectMaxY(zone)-250.,y))
+elseif role==3 then
     set x=centerX+GetRandomReal(-.24,.24)*width
     set y=centerY+GetRandomReal(-.24,.24)*height
 else
@@ -366616,7 +366645,7 @@ local integer currentOrder=GetUnitCurrentOrder(caster)
 local boolean occupy=false
 local boolean fightStarted=BOT_FightStarted(slot,caster,enemy) or BOT_EngageFavorable(slot,caster,enemy)
 local boolean shieldedGokudera=BOT_Type[slot]=='H014' and GetUnitAbilityLevel(caster,'B01G')>0
-if role==0 or role==3 or (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0 and not LoadBoolean(BOT_DB,slot,131)) then
+if enemy==null or role==0 or role==3 or (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0 and not LoadBoolean(BOT_DB,slot,131)) then
 set zone=null
 return false
 endif
@@ -366862,6 +366891,10 @@ call RemoveSavedInteger(BOT_DB,bi,260)
 call RemoveSavedInteger(BOT_DB,bi,262)
 call RemoveSavedInteger(BOT_DB,bi,264)
 call RemoveSavedInteger(BOT_DB,bi,290)
+call RemoveSavedHandle(BOT_DB,bi,300)
+call SaveInteger(BOT_DB,bi,301,0)
+call SaveInteger(BOT_DB,bi,305,0)
+call SaveInteger(BOT_DB,bi,306,0)
 if positionRole==3 then
     call SaveInteger(BOT_DB,bi,270,BOT_Clock+48)
 endif
@@ -366917,6 +366950,16 @@ set e=null
 set u=null
 set leader=null
 return
+endif
+if LoadInteger(BOT_DB,bi,301)>BOT_Clock and LoadInteger(BOT_DB,bi,304)==round and not BOT_ShouldRetreat(bi) and (e==null or BOT_Distance(u,e)>1400.) then
+set dx=LoadReal(BOT_DB,bi,302)-GetUnitX(u)
+set dy=LoadReal(BOT_DB,bi,303)-GetUnitY(u)
+if dx*dx+dy*dy>90000. and BOT_Move(u,LoadReal(BOT_DB,bi,302),LoadReal(BOT_DB,bi,303)) then
+set e=null
+set u=null
+set leader=null
+return
+endif
 endif
 if ModuloInteger(BOT_Clock,8)==ModuloInteger(bi,8) then
 call BOT_Inventory(bi,false)
