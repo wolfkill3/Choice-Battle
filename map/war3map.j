@@ -52695,6 +52695,7 @@ set EffectID[2217]="Others\\Effect_C (17).mdx"
 set EffectID[2220]="Others\\Effect_C (20).mdx"
 set EffectID[2251]="Others\\Effect_C (51).mdx"
 //Frieren3Start
+set EffectID[2972]="Others\\HolyLightImpact.mdl"//holy light impact
 set EffectID[2974]="Frieren\\wos_frieren_sign.mdl"
 set EffectID[2979]="Frieren\\wos_ulqashar.mdl"
 set EffectID[2981]="Frieren\\wos_by_wood_bashenan_juqi_2_2.mdl"
@@ -145397,6 +145398,34 @@ endif
         endif
         call RemoveEffect(EFF,0.07,false,CreateTimer())
     endif
+// Additional Spirit Excalibur line effects along the sword fall.
+if l__d>=200. and ModuloReal(l__d-200.,400.)<1. then
+set EFF=AddSpecialEffect(EffectID[2972],x,y)
+call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,1.,false,CreateTimer())
+endif
+if l__d>=400. and ModuloReal(l__d-400.,400.)<1. then
+set EFF=AddSpecialEffect(EffectID[38],x,y)
+call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+call SetSpecialEffectAlpha(EFF,191)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,1.,false,CreateTimer())
+endif
+if l__d>=200. and ModuloReal(l__d,200.)<1. then
+set EFF=AddSpecialEffect(EffectID[78],x,y)
+call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+call SetSpecialEffectZ(EFF,50.)
+call SetSpecialEffectAlpha(EFF,153)
+if TSE_On then
+call TSE_EffFreeze(EFF)
+endif
+call RemoveEffect(EFF,1.,false,CreateTimer())
+endif
     // VgR1 line vision: invisible e200 dummies along the strike line for 1 sec.
     set n=CreateUnit(p,'e200',x,y,a*bj_RADTODEG)
     call SetUnitRealField(n,UNIT_RF_SIGHT_RADIUS,300)
