@@ -71277,7 +71277,7 @@ call CBS_Add(CBS_Lbl[cbK])
 endif
 set cbK=cbK+1
 endloop
-call CBS_Button(243,"",.252,-.252,.155,cbT)
+call CBS_Button(243,"",.252,-.282,.155,cbT)
 set CBS_WideTxt=CBS_Fr[CBS_FrN-1]
 set cbK=commandStart
 loop
@@ -72117,6 +72117,27 @@ endloop
 set win2=0
 set i=0
 endfunction
+function BotRfhAfterRound takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer i=0
+if not udg_B and not GameEnd and round>0 then
+loop
+exitwhen i>9
+if BOT_Active[i] and not BOT_Afk[i] and Hero[i]!=null and rfhr[i]!=0 then
+set rfhr[i]=0
+set BOT_Casting[i]=false
+set BOT_OrderPending[i]=false
+set BOT_Attack[i]=null
+set BOT_Mode[i]=0
+set BOT_Until[i]=0
+call CastRFH2(i)
+endif
+set i=i+1
+endloop
+endif
+call DestroyTimer(t)
+set t=null
+endfunction
 function EndOfChoiceAct takes nothing returns nothing
     local integer he=0
     local integer is=0
@@ -72476,6 +72497,18 @@ function EndOfChoiceAct takes nothing returns nothing
             call ShowAbility2('A0DM',true)
             call ShowAbility2('A0CZ',true)
         endif
+        if GetUnitTypeId(Hero[i])=='H02D' then
+        call UnitRemoveAbility(Hero[i],'A0GI')
+        call UnitRemoveAbility(Hero[i],'A0GJ')
+        call SetUnitPathing(Hero[i],true)
+        call SaveInteger(HH,GetHandleId(Hero[i]),SH_HakuW,0)
+        if LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer"))!=null then
+        call PauseTimer(LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer")))
+        call FlushChildHashtable(h,GetHandleId(LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer"))))
+        call TSE_DestroyTimer(LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer")))
+        call RemoveSavedHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer"))
+        endif
+        endif
         set rfhr[i]=1
         if GetUnitTypeId(Hero[i])=='H04B' then          // Gon Откат T
             call MapPauseUnit(Hero[i],false)
@@ -72589,6 +72622,7 @@ function EndOfChoiceAct takes nothing returns nothing
         call TSE_TimerStart(udg_Timer2,0.05,false,function EndOfChoiceAct3)
         endif
         call TSE_TimerStart(udg_Timer,40,false,null)
+        call TimerStart(CreateTimer(),0.95,false,function BotRfhAfterRound)
         set udg_TB=CreateTimerDialog(udg_Timer)
         call LANG_TdTitle(udg_TB,"До начала раунда осталось:","Until the start of the round left:")
         call TimerDialogDisplay(udg_TB,true)
@@ -106964,6 +106998,13 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(h,id,1)
 local integer i=LoadInteger(h,id,3)
+if u==null then
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(h,id)
+set t=null
+return
+endif
 if i<3 and UnitIsAlive(u) and udg_B and DU2 and LoadTimerHandle(HH,GetHandleId(u),StringHash("HakuFMirror"))==null then
 if GetUnitAbilityLevel(u,'A0GI')>0 then
 call UnitRemoveAbility(u,'A0GI')
@@ -106981,11 +107022,13 @@ else
 call UnitRemoveAbility(u,'A0GJ')
 call UnitRemoveAbility(u,'A0GI')
 call PauseTimer(t)
+if LoadTimerHandle(HH,GetHandleId(u),StringHash("HakuWTimer"))==t then
+call RemoveSavedHandle(HH,GetHandleId(u),StringHash("HakuWTimer"))
+endif
 call TSE_DestroyTimer(t)
 if LoadTimerHandle(HH,GetHandleId(u),StringHash("HakuFMirror"))==null then
 call SetUnitPathing(u,true)
 endif
-call RemoveSavedHandle(HH,GetHandleId(u),SH_HakuW)
 call SaveInteger(HH,GetHandleId(u),SH_HakuW,0)
 call FlushChildHashtable(h,id)
 endif
@@ -106995,16 +107038,20 @@ endfunction
 function ShunshinNoJustsuCast takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local integer unitId=GetHandleId(u)
-local timer t=LoadTimerHandle(HH,unitId,SH_HakuW)
+local timer t=LoadTimerHandle(HH,unitId,StringHash("HakuWTimer"))
 local integer id
-if t==null then
-set t=CreateTimer()
-call SaveTimerHandle(HH,unitId,SH_HakuW,t)
-else
 call UnitRemoveAbility(u,'A0GI')
 call UnitRemoveAbility(u,'A0GJ')
+if LoadTimerHandle(HH,unitId,StringHash("HakuFMirror"))==null then
 call SetUnitPathing(u,true)
 endif
+if t!=null then
+call PauseTimer(t)
+call FlushChildHashtable(h,GetHandleId(t))
+call TSE_DestroyTimer(t)
+endif
+set t=CreateTimer()
+call SaveTimerHandle(HH,unitId,StringHash("HakuWTimer"),t)
 set id=GetHandleId(t)
 call SaveUnitHandle(h,id,1,u)
 call SaveInteger(HH,unitId,SH_HakuW,0)
