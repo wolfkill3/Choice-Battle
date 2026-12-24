@@ -52695,7 +52695,7 @@ set EffectID[2217]="Others\\Effect_C (17).mdx"
 set EffectID[2220]="Others\\Effect_C (20).mdx"
 set EffectID[2251]="Others\\Effect_C (51).mdx"
 //Frieren3Start
-set EffectID[2972]="Others\\HolyLightImpact.mdl"//holy light impact
+set EffectID[2972]="war3mapImported\\VgHoly.mdl"//holy light impact
 set EffectID[2974]="Frieren\\wos_frieren_sign.mdl"
 set EffectID[2979]="Frieren\\wos_ulqashar.mdl"
 set EffectID[2981]="Frieren\\wos_by_wood_bashenan_juqi_2_2.mdl"
@@ -145402,10 +145402,12 @@ endif
 if l__d>=200. and ModuloReal(l__d-200.,400.)<1. then
 set EFF=AddSpecialEffect(EffectID[2972],x,y)
 call SetSpecialEffectYaw(EFF,a*bj_RADTODEG)
+call SetSpecialEffectScale(EFF,1.56)
+call SetSpecialEffectTimeScale(EFF,1.25)
 if TSE_On then
 call TSE_EffFreeze(EFF)
 endif
-call RemoveEffect(EFF,1.,false,CreateTimer())
+call RemoveEffect(EFF,1.5,false,CreateTimer())
 endif
 if l__d>=400. and ModuloReal(l__d-400.,400.)<1. then
 set EFF=AddSpecialEffect(EffectID[38],x,y)
