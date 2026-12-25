@@ -127,7 +127,7 @@ real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
 constant integer BOT_PoolCount=39
-constant integer HERO_ROSTER_LAST=148
+constant integer HERO_ROSTER_LAST=149
 integer array BOT_Pool
 integer array BOT_Buy
 integer array BOT_Spell
@@ -1454,10 +1454,13 @@ framehandle CBS_OfChat=null
 // квиккаст / смарткаст (опции у себя, приказ — через синхронизацию "CBQC") и иконки героев на миникарте при зажатом Alt
 boolean CBS_QC=false
 boolean CBS_SC=false
+boolean CBS_AA=true
 framehandle CBS_QcChk=null
 framehandle CBS_ScChk=null
 framehandle CBS_QcLbl=null
 framehandle CBS_SmLbl=null
+framehandle CBS_AaChk=null
+framehandle CBS_AaLbl=null
 // подпись строки «Озвучка DB» (-DB Jap / -DB Eng) под языком
 framehandle CBS_DbLbl=null
 boolean array CBS_KAll
@@ -2688,6 +2691,7 @@ unit array TSE_SrcL
 real array TSE_SrcEnd
 integer TSE_SrcN=0
 group TSE_G=null
+handlelist TSE_AG=null
 group TSE_Tmp=null
 hashtable TSE_HT=null
 handlelist TSE_Eff=null
@@ -3052,6 +3056,7 @@ constant real Gengetsu_W_HitRadius=150.
 constant real Gengetsu_W_Interval=.02
 constant real Gengetsu_W_DamageBase=1.
 constant real Gengetsu_W_DamagePerLevel=1.
+constant real Gengetsu_W_DamageFlat=100.
 constant integer Gengetsu_W_FormAnim=26
 constant integer Gengetsu_W_LaunchAnim=23
 constant real Gengetsu_W_BubbleScale=.8
@@ -3067,6 +3072,7 @@ hashtable Gengetsu_W_Data=null
 constant integer Gengetsu_G_UnlockLevel=12
 constant real Gengetsu_G_Damage=.15
 constant real Gengetsu_G_DamageStep=.05
+constant real Gengetsu_G_DamageFlat=25.
 constant real Gengetsu_G_Interval=.02
 constant integer Gengetsu_G_Ready=10
 constant integer Gengetsu_G_FireTicks=100
@@ -3120,10 +3126,10 @@ constant string Gengetsu_F_Voice="Gengetsu_PersonalMist(F).wav"
 constant real Gengetsu_F2_MinDistance=500.
 constant integer Gengetsu_F2_RelocateTicks=16
 constant string Gengetsu_F2_Voice="Gengetsu_Mirage(F).wav"
-constant real Gengetsu_R_WhirlpoolScale=.44
+constant real Gengetsu_R_WhirlpoolScale=.53
 constant real Gengetsu_R_PoolScale=.18
-constant real Gengetsu_R_FoamScale=.43
-constant real Gengetsu_R_VortexRadius=500.
+constant real Gengetsu_R_FoamScale=.52
+constant real Gengetsu_R_VortexRadius=600.
 constant real Gengetsu_R_Interval=.025
 constant integer Gengetsu_R_DurationTicks=120
 constant integer Gengetsu_R_DamageInterval=10
@@ -3134,10 +3140,10 @@ constant real Gengetsu_R_ImpactFactor=2.
 constant real Gengetsu_R_PullStep=15.
 constant real Gengetsu_R_DragonScale=1.2
 constant real Gengetsu_R_MinBlinkDistance=300.
-constant real Gengetsu_R_VortexScale=1.50
+constant real Gengetsu_R_VortexScale=1.80
 constant real Gengetsu_R_VortexHeight=.68
-constant real Gengetsu_R_RingScale=2.05
-constant real Gengetsu_R_WaterScale=1.25
+constant real Gengetsu_R_RingScale=2.46
+constant real Gengetsu_R_WaterScale=1.50
 constant real Gengetsu_R_SurfaceDelay=.10
 constant real Gengetsu_R_BirthDelay=.10
 constant string Gengetsu_R_Voice="Gengetsu_WaterDragon(R).wav"
@@ -3177,11 +3183,14 @@ constant real Gengetsu_G2_DamageFactor=8.
 constant real Gengetsu_G2_StunDuration=.30
 constant integer Gengetsu_G2_PrepareTicks=20
 constant real Gengetsu_G2_DashStep=60.
-constant real Gengetsu_G2_HitScale=.62
+constant real Gengetsu_G2_HitScale=.78
 constant string Gengetsu_G2_Voice="Gengetsu_OilBlade(G2).wav"
 constant string Gengetsu_G2_Rush="Gengetsu_BladeRush(G2).wav"
 constant string Gengetsu_G2_HitSound="Gengetsu_BladeHit(G2).wav"
 constant string Gengetsu_G2_Blade="model (102).mdx"
+constant string Gengetsu_G2_Trail="DustWavefx(Water).mdx"
+constant real Gengetsu_G2_TrailScale=.36
+constant real Gengetsu_G2_SplashScale=.58
 constant real Gengetsu_T2_SteamDelay=1.00
 constant real Gengetsu_T2_Radius=800.
 constant real Gengetsu_T2_DamageFactor=6.
@@ -3224,7 +3233,7 @@ boolean LANG_Applied=false // какой язык сейчас выставле�
 boolean LANG_Dirty=false
 rect LANG_R=null
 timer LANG_Clock=null
-constant integer LANG_CHUNKS=103
+constant integer LANG_CHUNKS=104
 integer LANG_Chunk=0
 integer LANG_LoadPhase=0
 boolean LANG_Ready=false
@@ -8978,7 +8987,11 @@ endif
 call SaveInteger(TSE_HT,id,100,GetUnitCurrentAnimationId(u))
 call SaveReal(TSE_HT,id,101,GetUnitAnimationOffsetPercent(u))
 call SaveStr(TSE_HT,id,103,GetUnitModel(u))
+if GetUnitAbilityLevel(u,'Aloc')>0 then
+call HandleListAddHandle(TSE_AG,u)
+else
 call GroupAddUnit(TSE_G,u)
+endif
 //call SaveReal(TSE_HT,id,0,GetUnitTimeScale(u))
 // 29 окт: нетронутая скорость может читаться как 0 — тогда 1 (иначе после выхода анимация так и стояла)
 if LoadInteger(HH,id,StringHash("HitFz"))>0 then
@@ -9351,7 +9364,7 @@ set k=0
 loop
 exitwhen k>=cnt
 set u=HandleListGetUnitByIndex(l,k)
-if u!=null and not IsUnitInGroup(u,TSE_G) and (not TSE_PlayerExempt(OwnerOf(u)) or (GetUnitAbilityLevel(u,'Aloc')>0 and not IsUnitType(u,UNIT_TYPE_HERO))) and not IsUnitType(u,UNIT_TYPE_DEAD) and (not TSE_Area or IsUnitInRangeXY(u,TSE_AX,TSE_AY,TSE_AR)) then
+if u!=null and GetUnitTypeId(u)!=0 and not IsUnitInGroup(u,TSE_G) and not HandleListContainsHandle(TSE_AG,u) and (not TSE_PlayerExempt(OwnerOf(u)) or (GetUnitAbilityLevel(u,'Aloc')>0 and not IsUnitType(u,UNIT_TYPE_HERO))) and not IsUnitType(u,UNIT_TYPE_DEAD) and (not TSE_Area or IsUnitInRangeXY(u,TSE_AX,TSE_AY,TSE_AR)) then
 if TSE_PlayerResistant(OwnerOf(u)) and (IsUnitType(u,UNIT_TYPE_HERO) or GetUnitAbilityLevel(u,'Aloc')==0) then
 call TSE_ResUnit(u)
 else
@@ -9471,9 +9484,12 @@ set wr=null
 endfunction
 // анимация стоит скоростью 0.001 (не 0: частицы, рождённые при скорости 0, не умирали — стрела Аталанты; не заморозкой: после выхода стояла);
 // регенерация стоит: HP/MP выше запомненного срезаются, ниже (вытягивание маны и т.п. от того, кто остановил) — запоминаются
-function TSE_ZeroScale takes nothing returns nothing
-local unit u=GetEnumUnit()
-local integer id=GetHandleId(u)
+function TSE_ZeroScaleU takes unit u returns nothing
+local integer id
+if u==null or GetUnitTypeId(u)==0 then
+return
+endif
+set id=GetHandleId(u)
 //if not IsUnitAnimationFrozen(u) then
 //call SetUnitAnimationFrozen(u,true)
 //endif
@@ -9500,6 +9516,30 @@ else
 call SaveReal(TSE_HT,id,4,GetUnitState(u,UNIT_STATE_MANA))
 endif
 endif
+endfunction
+function TSE_ZeroScale takes nothing returns nothing
+call TSE_ZeroScaleU(GetEnumUnit())
+endfunction
+function TSE_ZeroScaleAloc takes nothing returns nothing
+local integer i
+local integer cnt
+local unit u
+if TSE_AG==null then
+return
+endif
+call HandleListRemoveEmpty(TSE_AG)
+set cnt=HandleListGetUnitCount(TSE_AG)
+set i=cnt-1
+loop
+exitwhen i<0
+set u=HandleListGetUnitByIndex(TSE_AG,i)
+if u==null or GetUnitTypeId(u)==0 then
+call HandleListRemoveHandle(TSE_AG,u)
+else
+call TSE_ZeroScaleU(u)
+endif
+set i=i-1
+endloop
 set u=null
 endfunction
 // урон по замороженному (вызывается из обработчика урона с итоговым уроном; там он обнуляется)
@@ -9695,6 +9735,7 @@ call TSE_ExemptScan()
 call TSE_ScanEffects()
 call TSE_PauseTimers(null)
 call ForGroup(TSE_G,function TSE_ZeroScale)
+call TSE_ZeroScaleAloc()
 // затемнение могла снять чужая маска (DisplayCineFilter(false) в коде способностей) — вернуть без появления
 if TSE_FiltOn and not IsCineFilterDisplayed() then
 call TSE_FilterD(0.)
@@ -9706,10 +9747,14 @@ return "да"
 endif
 return "нет"
 endfunction
-function TSE_UnfreezeUnit takes nothing returns nothing
-local unit u=GetEnumUnit()
-local integer id=GetHandleId(u)
-local real tsurs=LoadReal(TSE_HT,id,0)
+function TSE_UnfreezeUnitU takes unit u returns nothing
+local integer id
+local real tsurs
+if u==null or GetUnitTypeId(u)==0 then
+return
+endif
+set id=GetHandleId(u)
+set tsurs=LoadReal(TSE_HT,id,0)
 call SaveInteger(TSE_HT,id,104,IMaxBJ(0,LoadInteger(TSE_HT,id,104)-1))
 if LoadInteger(HH,id,StringHash("HitTPauseCount"))>0 then
 call PauseUnit(u,true)
@@ -9746,6 +9791,29 @@ if LoadReal(TSE_HT,id,2)>0 then
 call SetUnitAttackRemainingCooldown(u,LoadReal(TSE_HT,id,2))
 endif
 call FlushChildHashtable(TSE_HT,id)
+endfunction
+function TSE_UnfreezeUnit takes nothing returns nothing
+call TSE_UnfreezeUnitU(GetEnumUnit())
+endfunction
+function TSE_UnfreezeAloc takes nothing returns nothing
+local integer i
+local integer cnt
+local unit u
+if TSE_AG==null then
+return
+endif
+call HandleListRemoveEmpty(TSE_AG)
+set cnt=HandleListGetUnitCount(TSE_AG)
+set i=cnt-1
+loop
+exitwhen i<0
+set u=HandleListGetUnitByIndex(TSE_AG,i)
+if u!=null and GetUnitTypeId(u)!=0 then
+call TSE_UnfreezeUnitU(u)
+endif
+set i=i-1
+endloop
+call HandleListClear(TSE_AG)
 set u=null
 endfunction
 function TSE_DiscardHeldDamage takes nothing returns nothing
@@ -9776,6 +9844,7 @@ call PauseTimer(TSE_Tick)
 call PauseTimer(TSE_End)
 call ForGroup(TSE_G,function TSE_UnfreezeUnit)
 call GroupClear(TSE_G)
+call TSE_UnfreezeAloc()
 call TSE_ResumeTimers()
 if TSE_RT[0] then
 call TSE_TResume(TD)
@@ -10130,6 +10199,7 @@ call TimerStart(CreateTimer(),0.,false,function TSE_ReadyF)
 set TSE_CDG=CreateGroup()
 set TSE_CDT=CreateTimer()
 set TSE_G=CreateGroup()
+set TSE_AG=HandleListCreate()
 set TSE_RG=CreateGroup()
 set TSE_Tmp=CreateGroup()
 set TSE_HT=InitHashtable()
@@ -15617,6 +15687,43 @@ call SND_Add(5523,2,"Gengetsu_Inflate(T2).wav",12700)
 call SND_Add(5525,2,"Gengetsu_BurstGate(T2).wav",12700)
 call SND_Add(5527,2,"Gengetsu_Joki(T).wav",12700)
 call SND_Add(5529,2,"Voice\\Gengetsu_HeroSelect.wav",12700)
+call SND_Add(5531,2,"Sound\\Crocodile\\cr_burst.mp3",12700)
+call SND_Add(5533,2,"Sound\\Crocodile\\cr_charge.mp3",12700)
+call SND_Add(5535,2,"Sound\\Crocodile\\cr_crack.mp3",12700)
+call SND_Add(5537,2,"Sound\\Crocodile\\cr_death.mp3",12700)
+call SND_Add(5539,2,"Sound\\Crocodile\\cr_drain.mp3",12700)
+call SND_Add(5541,2,"Sound\\Crocodile\\cr_dry.mp3",12700)
+call SND_Add(5543,2,"Sound\\Crocodile\\cr_espada.mp3",12700)
+call SND_Add(5545,2,"Sound\\Crocodile\\cr_flight.mp3",12700)
+call SND_Add(5547,2,"Sound\\Crocodile\\cr_g.mp3",12700)
+call SND_Add(5549,2,"Sound\\Crocodile\\cr_grande.mp3",12700)
+call SND_Add(5551,2,"Sound\\Crocodile\\cr_sink.mp3",12700)
+call SND_Add(5553,2,"Sound\\Crocodile\\cr_slam.mp3",12700)
+call SND_Add(5555,2,"Sound\\Crocodile\\cr_spada.mp3",12700)
+call SND_Add(5557,2,"Sound\\Crocodile\\cr_stab.mp3",12700)
+call SND_Add(5559,2,"Sound\\Crocodile\\cr_swing.mp3",12700)
+call SND_Add(5561,2,"Sound\\Crocodile\\cr_tornado.mp3",12700)
+call SND_Add(5563,2,"Sound\\Crocodile\\v_barchan.mp3",12700)
+call SND_Add(5565,2,"Sound\\Crocodile\\v_death.mp3",12700)
+call SND_Add(5567,2,"Sound\\Crocodile\\v_espada.mp3",12700)
+call SND_Add(5569,2,"Sound\\Crocodile\\v_girasole.mp3",12700)
+call SND_Add(5571,2,"Sound\\Crocodile\\v_grande.mp3",12700)
+call SND_Add(5573,2,"Sound\\Crocodile\\v_grando.mp3",12700)
+call SND_Add(5575,2,"Sound\\Crocodile\\v_pesado.mp3",12700)
+call SND_Add(5577,2,"Sound\\Crocodile\\v_sables.mp3",12700)
+call SND_Add(5579,2,"Sound\\Crocodile\\v_secco.mp3",12700)
+call SND_Add(5581,2,"Sound\\Crocodile\\v_spada.mp3",12700)
+call SND_Add(5583,2,"Voice\\Crocodile_Pick.mp3",12700)
+call SND_Add(5585,2,"Sound\\Frieren\\fr_q1_shot.mp3",1152)
+call SND_Add(5587,2,"Sound\\Frieren\\fr_q4_charge.mp3",672)
+call SND_Add(5589,2,"Sound\\Frieren\\fr_q4_end.mp3",1056)
+call SND_Add(5591,2,"Sound\\Frieren\\fr_q4_fire.mp3",1800)
+call SND_Add(5593,2,"Sound\\Frieren\\fr_q4_loop.mp3",1200)
+call SND_Add(5595,2,"Sound\\Frieren\\fr_t1_theme.mp3",6048)
+call SND_Add(5597,2,"Sound\\Frieren\\fr_t2_boom.mp3",2472)
+call SND_Add(5599,2,"Sound\\Frieren\\fr_t2_loopa.mp3",1152)
+call SND_Add(5601,2,"Sound\\Frieren\\fr_t2_loopb.mp3",1152)
+call SND_Add(5603,2,"Sound\\Frieren\\fr_t2_spin.mp3",1320)
 endfunction
 function SND_ArrStep takes nothing returns nothing
 local timer st=GetExpiredTimer()
@@ -17487,6 +17594,13 @@ function TavSwapInit takes nothing returns nothing
     // только Дезмастер (Эсканор вторых кнопок не имеет); остальных героев владелец не просил
     call TavSwapAdd('DMQ1','DMQ2')
     call TavSwapAdd('GyQ1','GyQ2')
+call TavSwapAdd('CrQ1','CrQ2')
+call TavSwapAdd('CrW1','CrW2')
+call TavSwapAdd('CrE1','CrE2')
+call TavSwapAdd('CrR1','CrR2')
+call TavSwapAdd('CrT1','CrT2')
+call TavSwapAdd('CrF1','CrF2')
+call TavSwapAdd('CrD1','CrD2')
     call TavSwapAdd('GyT1','GyT2')
     call TavSwapAdd('SkW1','SkW2')
     call TavSwapAdd('SkT1','SkT2')
@@ -17667,6 +17781,29 @@ function Gengetsu_TavernClick takes integer slot returns nothing
 if slot==4 then
 call Gengetsu_TavernShow(not LoadBoolean(HH,StringHash("GeTav"),8))
 endif
+endfunction
+function Croc_TavernSet takes integer slot,integer id returns nothing
+call TavSwapShow(slot,id)
+call ShowFrame(GetFrameByName("TavernAbility",slot),true)
+endfunction
+function Croc_TavernShow takes nothing returns nothing
+// generic-превью не раскладывает изучаемую F и автоматическую T: Q W E R T / F G D, вторые формы через TavSwapAdd
+call Croc_TavernSet(0,'CrQ1')
+call Croc_TavernSet(1,'CrW1')
+call Croc_TavernSet(2,'CrE1')
+call Croc_TavernSet(3,'CrR1')
+call Croc_TavernSet(4,'CrT1')
+call Croc_TavernSet(5,'CrF1')
+call Croc_TavernSet(6,'CrG1')
+call Croc_TavernSet(7,'CrD1')
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",0),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",1),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",2),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",3),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",4),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",5),true)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",6),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",7),true)
 endfunction
 function Condition_AbilityString3 takes integer id returns boolean
 if HaveSavedInteger(HH,SH_TavSwap,id) then
@@ -30722,6 +30859,9 @@ endif
 if id=='HGen' then
 return "Gengetsu_HeroSelect.wav"
 endif
+if id=='HCro' then
+return "Crocodile_Pick.mp3"
+endif
 if id=='HHom' then
 set l__s="HomuraSummon.mp3"
 elseif id=='HHDv' then
@@ -31031,7 +31171,8 @@ elseif id=='H05D' then
 set l__s="SakuraSummon.mp3"
 elseif id=='H06X' then
 set l__s="TsunadeSummon.mp3"
-elseif id=='H02G' or id=='H12G' then
+endif
+if id=='H02G' or id=='H12G' then
 set l__s="JellalSummon.mp3"
 elseif id=='H04L' or id=='H06V' then
 set l__s="GraySummon.mp3"
@@ -31659,6 +31800,7 @@ set udg_RH[145]='HGai'
 set udg_RH[146]='HSak'
 set udg_RH[147]='HFri'
 set udg_RH[148]='HGen'
+set udg_RH[149]='HCro'
 //Hit — на тест (30 окт)
 //Hit1end
 loop
@@ -31671,6 +31813,7 @@ endloop
 set RH_Force[146]='HSak'
 set RH_Force[147]='HFri'
 set RH_Force[148]='HGen'
+set RH_Force[149]='HCro'
 set udg_RH2[1]="Byakuran"
 set udg_RH2[2]="Kimimaro Kaguya"
 set udg_RH2[3]="Bovino Lambo" //lambo
@@ -31824,6 +31967,7 @@ set udg_RH2[145]="Might Guy"
 set udg_RH2[146]="Sakuya Izayoi"
 set udg_RH2[147]="Frieren"
 set udg_RH2[148]="Gengetsu Hozuki"
+set udg_RH2[149]="Sir Crocodile"
 call DestroyTrigger(GetTriggeringTrigger())
 endfunction
 function InitTrig_Init takes nothing returns nothing
@@ -35271,7 +35415,7 @@ endif
 endfunction
 // Случайный индекс таверны: в Single Draft — из ещё свободных вариантов игрока, иначе (и если все заняты) — любой
 function HeroBanProtected takes integer rosterType returns boolean
-    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai' or rosterType=='HSak' or rosterType=='HFri' or rosterType=='HGen'
+    return rosterType=='HHit' or rosterType=='HHom' or rosterType=='HIor' or rosterType=='HGai' or rosterType=='HSak' or rosterType=='HFri' or rosterType=='HGen' or rosterType=='HCro'
 endfunction
 function RosterRandomAvailable takes integer rosterPlayer,boolean rosterBan returns integer
     local integer rosterSlot=1
@@ -41439,6 +41583,9 @@ call Frieren_TavernShow(false)
 elseif RH_Force[GetFrameContext(but)]=='HGen' then
 call Frieren_TavernAddon(false)
 call Gengetsu_TavernShow(false)
+elseif RH_Force[GetFrameContext(but)]=='HCro' then
+call Frieren_TavernAddon(false)
+call Croc_TavernShow()
 else
 call Frieren_TavernAddon(false)
 endif
@@ -44547,6 +44694,7 @@ call TavRole_Set('HGai',2069)
 call TavRole_Set('HSak',311)
 call TavRole_Set('HFri',1361)
 call TavRole_Set('HGen',3409)
+call TavRole_Set('HCro',3377)
 endfunction
 //TAVROLE_DATA_END
 function TavRole_Name takes integer trB returns string
@@ -54500,6 +54648,11 @@ if cmb!=true then
         call IH('HSak',u,"ReplaceableTextures\\CommandButtons\\BTNSakuyaHero.blp")
 call IH('HFri',u,"ReplaceableTextures\\CommandButtons\\BTNFrierenIcon.blp")
 call IH('HGen',u,"ReplaceableTextures\\CommandButtons\\BTNGengetsu_icon.blp")
+call IH('HCro',u,"ReplaceableTextures\\CommandButtons\\BTNCrocodileIcon.blp")
+if GetUnitTypeId(u)=='HCro' then
+call SaveUnitHandle(HH,0,StringHash("CrocSpawn"),u)
+call ExecuteFunc("Croc_OnSpawn")
+endif
         if GetUnitTypeId(u)=='HGai' then
             call ExecuteFunc("Guy_Preload")
         endif
@@ -65863,6 +66016,7 @@ call SetFrameText(CBS_QcLbl,Lng("Квиккаст: при нажатии","Quick
 call SetFrameText(CBS_MmLbl,Lng("Миникарта: герои","Minimap hero icons"))
 call SetFrameText(CBS_RangeOptLbl,Lng("Показывать круги","Show range circles"))
 call SetFrameText(CBS_SmLbl,Lng("Смарткаст: при отпускании","Smart cast: on key release"))
+call SetFrameText(CBS_AaLbl,Lng("Aim Assist: автоподхват цели","Aim Assist: auto-target snap"))
 call ExecuteFunc("CBS_HkRefresh")
 endfunction
 // ---- цвета полосок и ползунки (всё локально, без синхронизации) ----
@@ -65992,6 +66146,7 @@ call ShowFrame(CBS_Hint,cbM and CBS_ColSel<0)
 call ShowFrame(CBS_AlChk,cbM and CBS_AlOn)
 call ShowFrame(CBS_QcChk,HPB_MOpen and CBS_Tab==1 and CBS_QC)
 call ShowFrame(CBS_ScChk,HPB_MOpen and CBS_Tab==1 and CBS_SC)
+call ShowFrame(CBS_AaChk,HPB_MOpen and CBS_Tab==1 and CBS_AA)
 call ShowFrame(CBS_MmChk,HPB_MOpen and CBS_Tab==1 and CBS_MmOpt)
 call ShowFrame(CBS_RangeOptChk,HPB_MOpen and CBS_Tab==1 and CBS_RangeOpt)
 set cbK=0
@@ -66850,6 +67005,9 @@ call CBS_RngSet('A106',2000.,700.,0)
 call CBS_RngSet('CelT',0.,1000.,2)
 call CBS_RngSet('A109',1200.,400.,0)
 call CBS_RngSet('A10A',2450.,150.,1)
+call CBS_RngSet('A10B',2450.,150.,1)
+call CBS_RngSet('A20B',2450.,150.,1)
+call CBS_RngSet('A30B',2450.,150.,1)
 call CBS_RngSet('A10I',1000.,0.,0)
 call CBS_RngSet('A10D',900.,600.,0)
 call CBS_RngSet('A10F',1200.,0.,0)
@@ -67229,13 +67387,35 @@ call CBS_RngSet('FrF2',2000.,0.,0)
 call CBS_RngSet('GeQ1',1500.,75.,1)
 call CBS_RngSet('GeW1',1500.,500.,0)
 call CBS_RngSet('GeE1',1000.,1200.,0)
-call CBS_RngSet('GeR1',1500.,500.,0)
+call CBS_RngSet('GeR1',1500.,600.,0)
 call CBS_RngSet('GeG1',2000.,100.,1)
 call CBS_RngSet('GeD1',0.,400.,2)
 call CBS_RngSet('GeF1',0.,450.,2)
 call CBS_RngSet('GeT1',0.,1200.,2)
 call CBS_RngSet('GeT2',0.,800.,2)
 call CBS_RngSet('GeG2',1600.,0.,0)
+call CBS_RngSet('CrQ1',1400.,150.,1)
+call CBS_RngSet('CrQ2',1700.,270.,1)
+call CBS_RngSet('CrW1',0.,420.,2)
+call CBS_RngSet('CrW2',900.,140.,0)
+call CBS_RngSet('CrE1',1200.,460.,0)
+call CBS_RngSet('CrE2',1200.,700.,0)
+call CBS_RngSet('CrR1',1050.,330.,1)
+call CBS_RngSet('CrR2',1300.,620.,0)
+call CBS_RngSet('CrT1',0.,975.,2)
+call CBS_RngSet('CrT2',0.,1375.,2)
+call CBS_RngSet('CrF1',500.,140.,1)
+call CBS_RngSet('CrF2',500.,140.,1)
+call CBS_RngSet('CrD1',0.,0.,2)
+call CBS_RngSet('CrG1',0.,0.,2)
+call CBS_RngLv('CrF1',1,550.,140.)
+call CBS_RngLv('CrF1',2,600.,140.)
+call CBS_RngLv('CrF1',3,650.,140.)
+call CBS_RngLv('CrF1',4,700.,140.)
+call CBS_RngLv('CrF2',1,550.,140.)
+call CBS_RngLv('CrF2',2,600.,140.)
+call CBS_RngLv('CrF2',3,650.,140.)
+call CBS_RngLv('CrF2',4,700.,140.)
 call CBS_RngLv('A02X',3,0.,0.)
 call CBS_RngLv('A02Q',1,800.,0.)
 call CBS_RngLv('A02Q',2,900.,0.)
@@ -69201,6 +69381,7 @@ local framehandle cbF=GetOriginFrame(ORIGIN_FRAME_PORTRAIT,0)
 local real cbMx=GetMouseScreenRelativeX()
 local real cbMy=GetMouseScreenRelativeY()
 local string cbS=";0"
+local string cbA=";0"
 // курсор на портрете — применить на себя (как клик по портрету при обычном прицеливании): координаты мыши внутри
 // рамки портрета. GetFrameUnderCursor / GetUnitUnderCursor здесь нельзя: у себя они заводят новый handle — рассинхрон
 if CBS_InFr(cbF,cbMx,cbMy) then
@@ -69209,14 +69390,17 @@ endif
 if HPB_Debug and cbF!=null then
 call DisplayTimedTextToPlayer(GetLocalPlayer(),0,0,8,"QC mouse "+R2S(cbMx)+" "+R2S(cbMy)+" size "+R2S(GetFrameWidth(cbF))+"x"+R2S(GetFrameHeight(cbF))+" portrait "+R2S(GetFrameAbsolutePointX(cbF,FRAMEPOINT_BOTTOMLEFT))+".."+R2S(GetFrameAbsolutePointX(cbF,FRAMEPOINT_TOPRIGHT))+" x "+R2S(GetFrameAbsolutePointY(cbF,FRAMEPOINT_BOTTOMLEFT))+".."+R2S(GetFrameAbsolutePointY(cbF,FRAMEPOINT_TOPRIGHT))+" self"+cbS)
 endif
+if CBS_AA then
+set cbA=";1"
+endif
 call ForceUICancel()
 // предмет — "CBQI" со слотом, способность — "CBQC" с её типом; последнее поле — на себя (1)
 if CBS_QcIt>0 then
 // поле 4 — тип предмета на момент нажатия (из общего опроса CBS_ItT): синхронизация приходит с задержкой,
 // за это время предмет могли переложить — обработчик ищет его по типу
-call SendSyncData("CBQI",I2S(CBS_QcIt-1)+";"+R2S(cbX)+";"+R2S(cbY)+cbS+";"+I2S(CBS_ItT[CBS_Me(PId(GetLocalPlayer()))*9+CBS_QcIt-1]))
+call SendSyncData("CBQI",I2S(CBS_QcIt-1)+";"+R2S(cbX)+";"+R2S(cbY)+cbS+";"+I2S(CBS_ItT[CBS_Me(PId(GetLocalPlayer()))*9+CBS_QcIt-1])+cbA)
 else
-call SendSyncData("CBQC",I2S(cbId)+";"+R2S(cbX)+";"+R2S(cbY)+cbS)
+call SendSyncData("CBQC",I2S(cbId)+";"+R2S(cbX)+";"+R2S(cbY)+cbS+cbA)
 endif
 set cbF=null
 set CBS_QcIt=0
@@ -69716,6 +69900,11 @@ set cbD=cbD+";1"
 else
 set cbD=cbD+";0"
 endif
+if CBS_AA then
+set cbD=cbD+";1"
+else
+set cbD=cbD+";0"
+endif
 return cbD
 endfunction
 // файл — скрипт Preload: при чтении (Preloader) выполняется вставленный вызов SetPlayerName(Player(14), данные)
@@ -69745,6 +69934,7 @@ set CBS_RangeKeyCode=18
 set CBS_RangeKey=OSKEY_ALT
 set CBS_RangeKeyWait=false
 set CBS_RangeOpt=true
+set CBS_AA=true
 if CBS_Tok(cbD,0)!="CB1" then
 call CBS_HkRefresh()
 if cbSay then
@@ -69815,6 +70005,7 @@ set CBS_Wide=S2I(wideSetting)
 call SetWidescreenState(CBS_Wide==1)
 endif
 set CBS_RangeOpt=CBS_Tok(cbD,55)!="0"
+set CBS_AA=CBS_Tok(cbD,56)!="0"
 call CBS_DisplayText()
 // озвучка DB: флаг SOUND_LANGUAGE читается только для локального игрока (какой звук играть у себя),
 // поэтому из файла выставляем его сразу и локально, без синхронизации (через 3 с она у игрока не срабатывала)
@@ -69934,6 +70125,9 @@ if CBS_Tab==1 then
 call CBS_HkIcons()
 endif
 call CBS_HkRefresh()
+elseif cbK==245 then
+set CBS_AA=CBS_AA==false
+call CBS_RgbShow()
 elseif cbK==242 then
 set CBS_MmOpt=CBS_MmOpt==false
 call CBS_RgbShow()
@@ -70690,8 +70884,16 @@ local real cbPickRadius=55.
 local real cbR
 local boolean cbEnemyOnly=cbId=='A08W' or cbId=='A0CT' or cbId=='A0GP'
 local boolean cbValidTarget
+local string cbAa
 if cbId=='HmF1' or cbId=='HdF1' then
     set cbPickRadius=90.
+endif
+set cbAa=CBS_Tok(cbD,5)
+if cbAa=="" then
+set cbAa=CBS_Tok(cbD,4)
+endif
+if cbAa=="0" then
+set cbPickRadius=24.
 endif
 set cbR=cbPickRadius*cbPickRadius
 // Select from synchronized world coordinates, with a wider tolerance for Recall.
@@ -70763,6 +70965,7 @@ endif
 endif
 if cbI!=null then
 if UnitUseItemPoint(cbU,cbI,cbX,cbY)==false then
+if CBS_Tok(cbD,5)!="0" then
 call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,60.,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
@@ -70773,6 +70976,7 @@ set cbR=(GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cb
 set cbB=cbT
 endif
 endloop
+endif
 if cbB==null or UnitUseItemTarget(cbU,cbI,cbB)==false then
 call UnitUseItem(cbU,cbI)
 endif
@@ -71080,6 +71284,7 @@ set cbT=null
 return
 endif
 if IssuePointOrderById(cbU,cbO,cbX,cbY)==false then // CastAbilityGround / CastAbilityTarget убраны (12 окт): при спаме с задержкой синхронизации применяли выключенную стадию (Нанаи) в обход приказа — крит игры
+if CBS_Tok(cbD,4)!="0" then
 call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,60.,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
@@ -71090,6 +71295,7 @@ set cbR=(GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cb
 set cbB=cbT
 endif
 endloop
+endif
 if cbB==null or IssueTargetOrderById(cbU,cbO,cbB)==false then
 call IssueImmediateOrderById(cbU,cbO)
 endif
@@ -71523,7 +71729,7 @@ call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",1,true)
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",2,true)
 call SetFrameSize(cbF,(.017)*CBS_Z,(.017)*CBS_Z)
-call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.016),CBS_PY(-.322-cbK*.024))
+call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.016),CBS_PY(-.316-cbK*.019))
 call SetFramePriority(cbF,5)
 call TriggerRegisterFrameEvent(cbT,cbF,FRAMEEVENT_CONTROL_CLICK)
 call CBS_AddHk(cbF)
@@ -71536,7 +71742,7 @@ call SetFrameRelativePoint(CBS_QcChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,
 call SetFrameTextureEx(CBS_QcChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
 call SetFramePriority(CBS_QcChk,6)
 call ShowFrame(CBS_QcChk,false)
-set CBS_QcLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSQuickCastLabel",HPB_Menu,"",cbK),.012,0xFFFFFFFF,.038,-.3305)
+set CBS_QcLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSQuickCastLabel",HPB_Menu,"",cbK),.011,0xFFFFFFFF,.038,-.3245)
 call CBS_AddHk(CBS_QcLbl)
 else
 set CBS_ScChk=CreateFrameByType("SIMPLEFRAME","CBSQuickCastCheck",null,"",cbK)
@@ -71546,11 +71752,30 @@ call SetFrameRelativePoint(CBS_ScChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,
 call SetFrameTextureEx(CBS_ScChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
 call SetFramePriority(CBS_ScChk,6)
 call ShowFrame(CBS_ScChk,false)
-set CBS_SmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSQuickCastLabel",HPB_Menu,"",cbK),.012,0xFFFFFFFF,.038,-.3545)
+set CBS_SmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSQuickCastLabel",HPB_Menu,"",cbK),.011,0xFFFFFFFF,.038,-.3435)
 call CBS_AddHk(CBS_SmLbl)
 endif
 set cbK=cbK+1
 endloop
+set cbF=CreateFrameByType("SIMPLEBUTTON","CBSAimAssist",null,"",245)
+call ClearFrameAllPoints(cbF)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",0,true)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",1,true)
+call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",2,true)
+call SetFrameSize(cbF,(.017)*CBS_Z,(.017)*CBS_Z)
+call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.016),CBS_PY(-.354))
+call SetFramePriority(cbF,5)
+call TriggerRegisterFrameEvent(cbT,cbF,FRAMEEVENT_CONTROL_CLICK)
+call CBS_AddHk(cbF)
+set CBS_AaChk=CreateFrameByType("SIMPLEFRAME","CBSAimAssistCheck",null,"",0)
+call ClearFrameAllPoints(CBS_AaChk)
+call SetFrameSize(CBS_AaChk,(.017)*CBS_Z,(.017)*CBS_Z)
+call SetFrameRelativePoint(CBS_AaChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,0.)
+call SetFrameTextureEx(CBS_AaChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
+call SetFramePriority(CBS_AaChk,6)
+call ShowFrame(CBS_AaChk,false)
+set CBS_AaLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSAimAssistLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.038,-.3625)
+call CBS_AddHk(CBS_AaLbl)
 // иконки героев на миникарте (Alt): рамка цвета игрока и иконка
 // опция «иконки героев на миникарте» — справа от квиккаста
 set cbF=CreateFrameByType("SIMPLEBUTTON","CBSMinimapOpt",null,"",242)
@@ -71559,7 +71784,7 @@ call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",1,true)
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",2,true)
 call SetFrameSize(cbF,(.017)*CBS_Z,(.017)*CBS_Z)
-call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.322))
+call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.316))
 call SetFramePriority(cbF,5)
 call TriggerRegisterFrameEvent(cbT,cbF,FRAMEEVENT_CONTROL_CLICK)
 call CBS_AddHk(cbF)
@@ -71570,7 +71795,7 @@ call SetFrameRelativePoint(CBS_MmChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENTER,0.,
 call SetFrameTextureEx(CBS_MmChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
 call SetFramePriority(CBS_MmChk,6)
 call ShowFrame(CBS_MmChk,false)
-set CBS_MmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSMinimapOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3305)
+set CBS_MmLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSMinimapOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3245)
 call CBS_AddHk(CBS_MmLbl)
 set cbF=CreateFrameByType("SIMPLEBUTTON","CBSRangeOpt",null,"",244)
 call ClearFrameAllPoints(cbF)
@@ -71578,7 +71803,7 @@ call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",1,true)
 call SetFrameTexture(cbF,"UI\\Widgets\\EscMenu\\Human\\checkbox-background.blp",2,true)
 call SetFrameSize(cbF,(.017)*CBS_Z,(.017)*CBS_Z)
-call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.346))
+call SetFrameRelativePoint(cbF,FRAMEPOINT_TOPLEFT,HPB_Menu,FRAMEPOINT_TOPLEFT,CBS_PX(.252),CBS_PY(-.335))
 call SetFramePriority(cbF,5)
 call TriggerRegisterFrameEvent(cbT,cbF,FRAMEEVENT_CONTROL_CLICK)
 call CBS_AddHk(cbF)
@@ -71589,7 +71814,7 @@ call SetFrameRelativePoint(CBS_RangeOptChk,FRAMEPOINT_CENTER,cbF,FRAMEPOINT_CENT
 call SetFrameTextureEx(CBS_RangeOptChk,0,"UI\\Widgets\\EscMenu\\Human\\checkbox-check.blp",false,"",255)
 call SetFramePriority(CBS_RangeOptChk,6)
 call ShowFrame(CBS_RangeOptChk,false)
-set CBS_RangeOptLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSRangeOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3545)
+set CBS_RangeOptLbl=CBS_Label(CreateFrameByType("SIMPLETEXT","CBSRangeOptLabel",HPB_Menu,"",0),.011,0xFFFFFFFF,.274,-.3435)
 call CBS_AddHk(CBS_RangeOptLbl)
 set CBS_IlG=CreateGroup()
 set CBS_OfMini=GetOriginFrame(ORIGIN_FRAME_MINIMAP,0)
@@ -72344,7 +72569,8 @@ function EndOfChoiceAct takes nothing returns nothing
             call SetPlayerAbilityAvailable(OwnerOf(Hero[i]),'A10B',true)
         endif
         if GetUnitAbilityLevel(Hero[i],'ASR1')>0 or GetUnitAbilityLevel(Hero[i],'ASR2')>0 then
-            call UnitRemoveAbility(Hero[i],'ASR2')
+            call RemoveSavedHandle(HH,GetHandleId(Hero[i]),StringHash("AizenRChanTimer"))
+            call SafeRemoveUnitAbility(Hero[i],'ASR2')
             if GetUnitAbilityLevel(Hero[i],'ASR1')>0 and not IsUnitAbilityVisible(Hero[i],'ASR1') then
                 call ShowUnitAbility(Hero[i],'ASR1',true)
             endif
@@ -72498,8 +72724,8 @@ function EndOfChoiceAct takes nothing returns nothing
             call ShowAbility2('A0CZ',true)
         endif
         if GetUnitTypeId(Hero[i])=='H02D' then
-        call UnitRemoveAbility(Hero[i],'A0GI')
-        call UnitRemoveAbility(Hero[i],'A0GJ')
+        call SafeRemoveUnitAbility(Hero[i],'A0GI')
+        call SafeRemoveUnitAbility(Hero[i],'A0GJ')
         call SetUnitPathing(Hero[i],true)
         call SaveInteger(HH,GetHandleId(Hero[i]),SH_HakuW,0)
         if LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer"))!=null then
@@ -72508,6 +72734,10 @@ function EndOfChoiceAct takes nothing returns nothing
         call TSE_DestroyTimer(LoadTimerHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer")))
         call RemoveSavedHandle(HH,GetHandleId(Hero[i]),StringHash("HakuWTimer"))
         endif
+        endif
+        if GetUnitTypeId(Hero[i])=='HCro' then
+        call SaveUnitHandle(HH,0,StringHash("CrocReset"),Hero[i])
+        call ExecuteFunc("Croc_RoundReset")
         endif
         set rfhr[i]=1
         if GetUnitTypeId(Hero[i])=='H04B' then          // Gon Откат T
@@ -106998,17 +107228,18 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(h,id,1)
 local integer i=LoadInteger(h,id,3)
-if u==null then
+if u==null or GetUnitTypeId(u)==0 then
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
+set u=null
 set t=null
 return
 endif
 if i<3 and UnitIsAlive(u) and udg_B and DU2 and LoadTimerHandle(HH,GetHandleId(u),StringHash("HakuFMirror"))==null then
 if GetUnitAbilityLevel(u,'A0GI')>0 then
-call UnitRemoveAbility(u,'A0GI')
-call UnitRemoveAbility(u,'A0GJ')
+call SafeRemoveUnitAbility(u,'A0GI')
+call SafeRemoveUnitAbility(u,'A0GJ')
 call SetUnitPathing(u,true)
 call SaveInteger(HH,GetHandleId(u),SH_HakuW,0)
 elseif GetUnitAbilityLevel(u, 'CBC2')==0 and GetUnitAbilityLevel(u, 'CBC1')==0 and GetUnitAbilityLevel(u, 'cbc4')==0 and GetUnitAbilityLevel(u, 'cbc6')==0 and GetUnitAbilityLevel(u, 'cbc5')==0  and GetUnitAbilityLevel(u, 'cbc7')==0 and GetUnitAbilityLevel(u, 'cbc8')==0 and GetUnitAbilityLevel(u, 'cbc9')==0 and IsUnitPaused(u)==false then
@@ -107019,8 +107250,8 @@ call SaveInteger(HH,GetHandleId(u),SH_HakuW,2)
 endif
 call SaveInteger(h,id,3,i+1)
 else
-call UnitRemoveAbility(u,'A0GJ')
-call UnitRemoveAbility(u,'A0GI')
+call SafeRemoveUnitAbility(u,'A0GJ')
+call SafeRemoveUnitAbility(u,'A0GI')
 call PauseTimer(t)
 if LoadTimerHandle(HH,GetHandleId(u),StringHash("HakuWTimer"))==t then
 call RemoveSavedHandle(HH,GetHandleId(u),StringHash("HakuWTimer"))
@@ -147078,7 +147309,7 @@ endif
                 set E=FirstOfGroup(DG)
                 exitwhen E==null
                         if Condition_Base(p,E)then
-                                call RemoveUnit(l__d)
+                                call SaveReal(h,id,9,4000.) // попадание: на следующем тике сработает общий взрыв
                         endif
                 call GroupRemoveUnit(DG,E)
                 endloop
@@ -154469,6 +154700,31 @@ call SaveStr(HH,SH_ShnChanO,'GeT1',"roar")
 call SaveStr(HH,SH_ShnChanO,'GeT2',"stomp")
 call SaveStr(HH,SH_ShnChanO,'GeW1',"blizzard")
 call SaveInteger(HH,SH_ShnChanT,'GeW1',2)
+call SaveStr(HH,SH_ShnChanO,'CrQ1',"shadowstrike")
+call SaveInteger(HH,SH_ShnChanT,'CrQ1',2)
+call SaveStr(HH,SH_ShnChanO,'CrQ2',"fingerofdeath")
+call SaveInteger(HH,SH_ShnChanT,'CrQ2',2)
+call SaveStr(HH,SH_ShnChanO,'CrW1',"clusterrockets")
+call SaveInteger(HH,SH_ShnChanT,'CrW1',2)
+call SaveStr(HH,SH_ShnChanO,'CrW2',"forkedlightning")
+call SaveInteger(HH,SH_ShnChanT,'CrW2',1)
+call SaveStr(HH,SH_ShnChanO,'CrE1',"lavamonster")
+call SaveInteger(HH,SH_ShnChanT,'CrE1',2)
+call SaveStr(HH,SH_ShnChanO,'CrE2',"stasistrap")
+call SaveInteger(HH,SH_ShnChanT,'CrE2',2)
+call SaveStr(HH,SH_ShnChanO,'CrR1',"rainoffire")
+call SaveInteger(HH,SH_ShnChanT,'CrR1',2)
+call SaveStr(HH,SH_ShnChanO,'CrR2',"volcano")
+call SaveInteger(HH,SH_ShnChanT,'CrR2',2)
+call SaveStr(HH,SH_ShnChanO,'CrT1',"howlofterror")
+call SaveStr(HH,SH_ShnChanO,'CrT2',"starfall")
+call SaveStr(HH,SH_ShnChanO,'CrF1',"tranquility")
+call SaveInteger(HH,SH_ShnChanT,'CrF1',2)
+call SaveStr(HH,SH_ShnChanO,'CrF2',"monsoon")
+call SaveInteger(HH,SH_ShnChanT,'CrF2',2)
+call SaveStr(HH,SH_ShnChanO,'CrD1',"stampede")
+call SaveStr(HH,SH_ShnChanO,'CrD2',"breathoffire")
+call SaveStr(HH,SH_ShnChanO,'CrG1',"healingspray")
 call SaveStr(HH,SH_ShnChanO,'GinD',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'GinD',2)
 call SaveStr(HH,SH_ShnChanO,'GinG',"purge")
@@ -156886,6 +157142,21 @@ call SaveStr(HH,SH_AbOrd,'GeR1',"flamestrike")
 call SaveStr(HH,SH_AbOrd,'GeT1',"roar")
 call SaveStr(HH,SH_AbOrd,'GeT2',"stomp")
 call SaveStr(HH,SH_AbOrd,'GeW1',"blizzard")
+call SaveStr(HH,SH_AbOrd,'CrQ1',"shadowstrike")
+call SaveStr(HH,SH_AbOrd,'CrQ2',"fingerofdeath")
+call SaveStr(HH,SH_AbOrd,'CrW1',"clusterrockets")
+call SaveStr(HH,SH_AbOrd,'CrW2',"forkedlightning")
+call SaveStr(HH,SH_AbOrd,'CrE1',"lavamonster")
+call SaveStr(HH,SH_AbOrd,'CrE2',"stasistrap")
+call SaveStr(HH,SH_AbOrd,'CrR1',"rainoffire")
+call SaveStr(HH,SH_AbOrd,'CrR2',"volcano")
+call SaveStr(HH,SH_AbOrd,'CrT1',"howlofterror")
+call SaveStr(HH,SH_AbOrd,'CrT2',"starfall")
+call SaveStr(HH,SH_AbOrd,'CrF1',"tranquility")
+call SaveStr(HH,SH_AbOrd,'CrF2',"monsoon")
+call SaveStr(HH,SH_AbOrd,'CrD1',"stampede")
+call SaveStr(HH,SH_AbOrd,'CrD2',"breathoffire")
+call SaveStr(HH,SH_AbOrd,'CrG1',"healingspray")
 call SaveStr(HH,SH_AbOrd,'Gf01',"slow")
 call SaveStr(HH,SH_AbOrd,'Gf02',"slow")
 call SaveStr(HH,SH_AbOrd,'Gf03',"silence")
@@ -259700,6 +259971,30 @@ local real time2=LoadReal(HH,id,8)
 local real x1=GetUnitX(Dummy)
 local real y1=GetUnitY(Dummy)
 local real damage=LoadReal(HH,id,15)
+if caster==null or GetUnitTypeId(caster)==0 then
+if LoadUnitHandle(HH,id,25)!=null then
+call RemoveUnit(LoadUnitHandle(HH,id,25))
+endif
+if LoadUnitHandle(HH,id,27)!=null then
+call RemoveUnit(LoadUnitHandle(HH,id,27))
+endif
+if LoadEffectHandle(HH,id,28)!=null then
+call DestroyEffect(LoadEffectHandle(HH,id,28))
+endif
+if LoadEffectHandle(HH,id,29)!=null then
+call DestroyEffect(LoadEffectHandle(HH,id,29))
+endif
+if LoadSoundHandle(HH,id,24)!=null then
+call StopSound(LoadSoundHandle(HH,id,24),false,false)
+endif
+call PauseTimer(GetExpiredTimer())
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+set caster=null
+set Dummy=null
+set casterOriginal=null
+return
+endif
 set time=time+0.02
 call SaveReal(HH,id,5,time)
 set time1=time1+0.02
@@ -259711,12 +260006,15 @@ endif
 
 
 if time==23 then
+if LoadTimerHandle(HH,GetHandleId(caster),StringHash("AizenRChanTimer"))==GetExpiredTimer() then
+call RemoveSavedHandle(HH,GetHandleId(caster),StringHash("AizenRChanTimer"))
 call SaveReal(HH,GetHandleId(caster),SH_AizenR,0)
-call UnitRemoveAbility(caster,'ASR2')
+call SafeRemoveUnitAbility(caster,'ASR2')
 if not IsUnitAbilityVisible(caster,'ASR1') then
 call ShowUnitAbility(caster,'ASR1',true)
 endif
 call SetPlayerAbilityAvailable(OwnerOf(caster),'ASR1',true)
+endif
 call PauseTimer(GetExpiredTimer())
 call FlushChildHashtable(HH,id)
 call TSE_DestroyTimer(GetExpiredTimer())
@@ -261284,6 +261582,7 @@ call SaveReal(HH,id,15,(3+GetUnitAbilityLevel(casterOriginal,'ASR1'))*GetHeroInt
 call SetUnitState(caster,UNIT_STATE_MANA,GetUnitState(caster,UNIT_STATE_MANA)-GetUnitState(caster,UNIT_STATE_MAX_MANA)*0.2)
 call ScrChanStartEx(caster,20.1,false,OrderId("drain"))
 call ScrChanMarkAid(caster,'ASR1')
+call SaveTimerHandle(HH,GetHandleId(caster),StringHash("AizenRChanTimer"),t)
 call TSE_TimerStart(t,0.02,true,function AizenRChargeAct)
 else
 call MapPauseUnit(caster,true)
@@ -286273,6 +286572,10 @@ call SaveStr(SG_DB,'HGen',0,"I01F I01M I01M I054 I040 I00K I037 I06Q I06W I00W I
 call SaveStr(SG_DB,'HGen',1,"I01F I01M I01M I054 I04V I040 I066 I018 I06R I043 I00K I06Q I04T I03P I06W")
 call SaveInteger(SG_DB,'HGen',20,11)
 call SaveInteger(SG_DB,'HGen',21,3)
+call SaveStr(SG_DB,'HCro',0,"I01F I01M I01M I054 I040 I00K I037 I06Q I06W I00W I043 I04L I06R I018 I04T")
+call SaveStr(SG_DB,'HCro',1,"I01F I01M I01M I054 I04V I040 I066 I018 I06R I043 I00K I06Q I04T I03P I06W")
+call SaveInteger(SG_DB,'HCro',20,11)
+call SaveInteger(SG_DB,'HCro',21,3)
 call SaveInteger(SG_DB,-2,'H006','H006')
 call SaveInteger(SG_DB,-2,'H007','H006')
 call SaveInteger(SG_DB,-2,'H009','H10L')
@@ -286826,12 +287129,14 @@ call SaveStr(SG_DB,'HGai',22,"Might Guy")
 call SaveStr(SG_DB,'HSak',22,"Sakuya Izayoi")
 call SaveStr(SG_DB,'HFri',22,"Frieren")
 call SaveStr(SG_DB,'HGen',22,"Gengetsu Hozuki")
+call SaveStr(SG_DB,'HCro',22,"Sir Crocodile")
 call SaveStr(SG_DB,'HGai',23,"Майто Гай")
 call SaveStr(SG_DB,'HHom',23,"Хомура Акэми Акеми")
 call SaveStr(SG_DB,'HIor',23,"Иори Ягами")
 call SaveStr(SG_DB,'HSak',23,"Сакуя Идзаёй")
 call SaveStr(SG_DB,'HFri',23,"Фрирен")
 call SaveStr(SG_DB,'HGen',23,"Гэнгэцу Хозуки Ходзуки")
+call SaveStr(SG_DB,'HCro',23,"Сэр Крокодайл Крокодайл")
 endfunction
 
 function SG_DataInit takes nothing returns nothing
@@ -288944,7 +289249,8 @@ set SG_Roster[144]='HGai'
 set SG_Roster[145]='HSak'
 set SG_Roster[146]='HFri'
 set SG_Roster[147]='HGen'
-set SG_RosterN=148
+set SG_Roster[148]='HCro'
+set SG_RosterN=149
 set SG_DragTrg=CreateTrigger()
 set SG_DropTrg=CreateTrigger()
 call TriggerAddAction(SG_DragTrg,function SG_DragStart)
@@ -292420,6 +292726,1892 @@ set t=null
 endfunction
 
 //DeadMaster2end
+//CrocodileStart
+// ===== Сэр Крокодайл (HCro), One Piece. Дизайн владельца: Q W E R T - песчаные техники, G - усиление ТОЛЬКО
+// следующего навыка, D - песчаный полёт, F - рывок с захватом, пассивка - замедление стаками. =====
+// Усиленные версии - отдельные скрытые кнопки (код обычной + 1: CrQ1 -> CrQ2). По G встают на место обычных с
+// переносом перезарядки (как W<->TW у Фрирен), после применения любой из них всё возвращается.
+// Модели и текстуры эффектов свои (папка Crocodile). Разовые модели: всё действие в Birth, дальше пусто; длящиеся:
+// Birth/Stand/Death. Размеры подогнаны в самих моделях. Модель героя: 10 удар ладонью в землю, 11 взмах правой рукой,
+// 12 рывок, 13 удержание, 14 ладонь у груди, 17 ладонь на земле (плащ на ветру); 4 и 5 - удары крюком.
+function Croc_Slot takes integer k returns integer
+// обычная кнопка по номеру: 0 Q, 1 W, 2 E, 3 R, 4 T, 5 F
+if k==0 then
+return 'CrQ1'
+elseif k==1 then
+return 'CrW1'
+elseif k==2 then
+return 'CrE1'
+elseif k==3 then
+return 'CrR1'
+elseif k==4 then
+return 'CrT1'
+endif
+return 'CrF1'
+endfunction
+function Croc_Fx takes string path,real x,real y,real facing,real high,real dur returns effect
+// эффект в точке: угол в градусах, высота над землёй; dur>0 - через dur сек уничтожить (Death проиграется)
+local effect e=AddSpecialEffect(path,x,y)
+call SetSpecialEffectHeight(e,high)
+call SetSpecialEffectFacing(e,facing)
+if dur>0. then
+call RemoveEffect(e,dur,true,CreateTimer())
+endif
+set bj_lastCreatedEffect=e
+set e=null
+return bj_lastCreatedEffect
+endfunction
+function Croc_Pre1 takes integer k returns string
+if k==0 then
+return "cr_slam"
+elseif k==1 then
+return "cr_spada_a"
+elseif k==2 then
+return "cr_spada_b"
+elseif k==3 then
+return "cr_spada_head"
+elseif k==4 then
+return "cr_barchan"
+elseif k==5 then
+return "cr_mummy"
+elseif k==6 then
+return "cr_girasole"
+elseif k==7 then
+return "cr_palm"
+elseif k==8 then
+return "cr_sables"
+elseif k==9 then
+return "cr_boom"
+elseif k==10 then
+return "cr_secco"
+elseif k==11 then
+return "cr_flight"
+elseif k==12 then
+return "cr_dissolve"
+elseif k==13 then
+return "cr_suck"
+elseif k==14 then
+return "cr_gon"
+elseif k==15 then
+return "cr_gaura"
+elseif k==16 then
+return "cr_hit"
+elseif k==17 then
+return "cr_arm"
+endif
+return ""
+endfunction
+function Croc_Pre2 takes integer k returns string
+if k==0 then
+return "cr_espada_head"
+elseif k==1 then
+return "cr_espada_a"
+elseif k==2 then
+return "cr_espada_b"
+elseif k==3 then
+return "cr_grande_r"
+elseif k==4 then
+return "cr_grande_l"
+elseif k==5 then
+return "cr_grando"
+elseif k==6 then
+return "cr_palm_g"
+elseif k==7 then
+return "cr_pesado_ball"
+elseif k==8 then
+return "cr_pesado"
+elseif k==9 then
+return "cr_boom_big"
+elseif k==10 then
+return "cr_death"
+elseif k==11 then
+return "cr_hook"
+elseif k==12 then
+return "cr_venom"
+elseif k==13 then
+return "cr_coat1"
+elseif k==14 then
+return "cr_coat2"
+elseif k==15 then
+return "cr_coat3"
+elseif k==16 then
+return "cr_coat4"
+elseif k==17 then
+return "cr_coat5"
+endif
+return ""
+endfunction
+function Croc_PreName takes integer k returns string
+// очередь прогрузки моделей (первый показ модели подвешивает игру); части по 18, длинные цепочки ломают разбор
+if k<18 then
+return Croc_Pre1(k)
+endif
+return Croc_Pre2(k-18)
+endfunction
+function Croc_PreAct takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local integer k=LoadInteger(HH,id,2)
+local string crPre=Croc_PreName(k)
+local effect e=null
+if crPre=="" then
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+else
+set e=AddSpecialEffect("Crocodile\\"+crPre+".mdl",LoadReal(HH,id,3),LoadReal(HH,id,4))
+call SetSpecialEffectScale(e,0.01)
+call SetSpecialEffectVisible(e,false)
+call DestroyEffect(e)
+call SaveInteger(HH,id,2,k+1)
+set e=null
+endif
+set t=null
+endfunction
+function Croc_DFGLevel takes unit u returns integer
+// D, F и G не изучаются и не растут от уровня героя: уровень равен уровню R, минимум 1; доступ закрыт требованием юнита «X уровень»
+return IMaxBJ(1,GetUnitAbilityLevel(u,'CrR1'))
+endfunction
+function Croc_Sync takes unit u returns nothing
+// усиленные кнопки выдаются скрытыми вместе с обычными и держат их уровень
+local player p=GetOwningPlayer(u)
+local boolean on=LoadBoolean(HH,GetHandleId(u),StringHash("CrocG"))
+local integer k=0
+local integer a=0
+local integer dfg=Croc_DFGLevel(u)
+if GetUnitAbilityLevel(u,'CrD1')>0 and GetUnitAbilityLevel(u,'CrD1')!=dfg then
+call SetUnitAbilityLevel(u,'CrD1',dfg)
+endif
+if GetUnitAbilityLevel(u,'CrF1')>0 and GetUnitAbilityLevel(u,'CrF1')!=dfg then
+call SetUnitAbilityLevel(u,'CrF1',dfg)
+endif
+if GetUnitAbilityLevel(u,'CrG1')>0 and GetUnitAbilityLevel(u,'CrG1')!=dfg then
+call SetUnitAbilityLevel(u,'CrG1',dfg)
+endif
+loop
+exitwhen k>5
+set a=Croc_Slot(k)
+if GetUnitAbilityLevel(u,a)>0 then
+if GetUnitAbilityLevel(u,a+1)==0 then
+call UnitAddAbility(u,a+1)
+call UnitMakeAbilityPermanent(u,true,a+1)
+// если навык изучен при включённом усилении - сразу показать усиленный
+call SetPlayerAbilityAvailable(p,a+1,on)
+call SetPlayerAbilityAvailable(p,a,not on)
+endif
+call SetUnitAbilityLevel(u,a+1,GetUnitAbilityLevel(u,a))
+endif
+set k=k+1
+endloop
+set p=null
+endfunction
+function Croc_Swap takes unit u,boolean on returns nothing
+// обычные <-> усиленные, перезарядка переносится
+local player p=GetOwningPlayer(u)
+local ability a=null
+local integer k=0
+local integer from=0
+local integer to=0
+local real cd=0.
+loop
+exitwhen k>5
+set from=Croc_Slot(k)
+set to=from+1
+if GetUnitAbilityLevel(u,from)>0 and GetUnitAbilityLevel(u,to)>0 then
+call SetUnitAbilityLevel(u,to,GetUnitAbilityLevel(u,from))
+if on==false then
+set from=to
+set to=to-1
+endif
+set cd=0.
+set a=GetUnitAbility(u,from)
+if a!=null then
+set cd=GetAbilityRemainingCooldown(a)
+endif
+call SetPlayerAbilityAvailable(p,from,false)
+call SetPlayerAbilityAvailable(p,to,true)
+set a=GetUnitAbility(u,to)
+if a!=null then
+if cd>0. then
+call StartAbilityCooldown(a,cd)
+endif
+call SetAbilityRemainingCooldown(a,cd)
+endif
+endif
+set k=k+1
+endloop
+set a=null
+set p=null
+endfunction
+function Croc_OnSpawn takes nothing returns nothing
+// появление героя (Trig_Ih_Actions через ExecuteFunc, герой в HH[0]["CrocSpawn"]): прячем вторые кнопки, грузим модели
+local unit u=LoadUnitHandle(HH,0,StringHash("CrocSpawn"))
+local timer t=null
+local integer id=0
+local integer k=0
+local integer a=0
+local player p=null
+if u!=null and not LoadBoolean(HH,GetHandleId(u),StringHash("CrocSpawn")) then
+call SaveBoolean(HH,GetHandleId(u),StringHash("CrocSpawn"),true)
+set p=GetOwningPlayer(u)
+loop
+exitwhen k>5
+set a=Croc_Slot(k)
+call SetPlayerAbilityAvailable(p,a,true)
+call SetPlayerAbilityAvailable(p,a+1,false)
+set k=k+1
+endloop
+call SetPlayerAbilityAvailable(p,'CrD1',true)
+call UnitAddAbility(u,'CrD2')
+call UnitMakeAbilityPermanent(u,true,'CrD2')
+call SetPlayerAbilityAvailable(p,'CrD2',false)
+call Croc_Sync(u)
+// D, F и G синхронизируются с R при изучении навыков через Croc_Sync, а не с уровнем героя
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveInteger(HH,id,2,0)
+call SaveReal(HH,id,3,GetUnitX(u))
+call SaveReal(HH,id,4,GetUnitY(u))
+call TSE_TimerStart(t,.12,true,function Croc_PreAct)
+endif
+call RemoveSavedHandle(HH,0,StringHash("CrocSpawn"))
+set p=null
+set u=null
+set t=null
+endfunction
+function Croc_RoundReset takes nothing returns nothing
+local unit u=LoadUnitHandle(HH,0,StringHash("CrocReset"))
+local integer cid=0
+if u!=null and GetUnitTypeId(u)=='HCro' then
+set cid=GetHandleId(u)
+if LoadBoolean(HH,cid,StringHash("CrocG")) then
+call SaveBoolean(HH,cid,StringHash("CrocG"),false)
+call Croc_Swap(u,false)
+if HaveSavedHandle(HH,cid,StringHash("CrocGfx")) then
+call DestroyEffect(LoadEffectHandle(HH,cid,StringHash("CrocGfx")))
+call RemoveSavedHandle(HH,cid,StringHash("CrocGfx"))
+endif
+endif
+endif
+call RemoveSavedHandle(HH,0,StringHash("CrocReset"))
+set u=null
+endfunction
+//CrocodileEnd
+
+//Crocodile1Start
+// ===== Сэр Крокодайл (HCro): применение навыков. Кнопки, усиление и прогрузка - выше, перед изучением навыков. =====
+// Один таймер на каст, всё состояние в HH[таймер]. Общие ключи: 1 кастер, 2 цель, 3 угол, 4 задетые, 5 время фазы,
+// 6 усиление, 7 фаза, 9 время от начала каста, 10/11 точка, 13 раунд (udg_B), 15 урон, 20-22 эффекты, 30 отпущен.
+function Croc_Dist takes real x,real y,real xx,real yy returns real
+// SR карты возвращает 3, если совпала хотя бы одна координата
+return SquareRoot((xx-x)*(xx-x)+(yy-y)*(yy-y))
+endfunction
+function Croc_Free takes real x,real y returns boolean
+// точка на карте, и край арены не мешает
+return RectContainsCoords(bj_mapInitialPlayableArea,x,y) and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false
+endfunction
+function Croc_Move takes unit u,real x,real y returns nothing
+if Croc_Free(x,y) then
+call SetUnitX(u,x)
+call SetUnitY(u,y)
+endif
+endfunction
+function Croc_VisionEnd takes nothing returns nothing
+local integer id=GetHandleId(GetExpiredTimer())
+call DestroyFogModifier(LoadFogModifierHandle(HH,id,1))
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+endfunction
+function Croc_Vision takes unit caster,real x,real y,real r,real dur returns nothing
+local timer t=CreateTimer()
+call SaveFogModifierHandle(HH,GetHandleId(t),1,CreateFogModifierRadius(GetOwningPlayer(caster),FOG_OF_WAR_VISIBLE,x,y,r,true,false))
+call FogModifierStart(LoadFogModifierHandle(HH,GetHandleId(t),1))
+call TSE_TimerStart(t,dur,false,function Croc_VisionEnd)
+set t=null
+endfunction
+function Croc_VisionLine takes unit caster,real x,real y,real f,real dist,real dur returns nothing
+local real crDist=0.
+loop
+exitwhen crDist>dist
+call Croc_Vision(caster,PolX(x,crDist,f),PolY(y,crDist,f),450.,dur)
+set crDist=crDist+400.
+endloop
+endfunction
+function Croc_ShakeEnd takes nothing returns nothing
+call CameraClearNoiseForPlayer(LoadPlayerHandle(HH,GetHandleId(GetExpiredTimer()),1))
+call FlushChildHashtable(HH,GetHandleId(GetExpiredTimer()))
+call TSE_DestroyTimer(GetExpiredTimer())
+endfunction
+function Croc_Shake takes unit caster,real mag,real dur returns nothing
+// тряска экрана только у игрока Крокодайла
+local timer t=CreateTimer()
+call CameraSetEQNoiseForPlayer(GetOwningPlayer(caster),mag)
+call SavePlayerHandle(HH,GetHandleId(t),1,GetOwningPlayer(caster))
+call TSE_TimerStart(t,dur,false,function Croc_ShakeEnd)
+set t=null
+endfunction
+function Croc_AnimAgain takes nothing returns nothing
+local integer id=GetHandleId(GetExpiredTimer())
+local unit u=LoadUnitHandle(HH,id,1)
+if u!=null and UnitIsAlive(u) then
+call SetUnitAnimationByIndex(u,LoadInteger(HH,id,2))
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+set u=null
+endfunction
+function Croc_Anim takes unit u,integer idx,real ts returns nothing
+// начало каста: анимация по номеру и ещё раз через 0 сек - движок сразу после каста ставит свою (как у Фрирен)
+local timer t=CreateTimer()
+call SetUnitTimeScale(u,ts)
+call SetUnitAnimationByIndex(u,idx)
+call SaveUnitHandle(HH,GetHandleId(t),1,u)
+call SaveInteger(HH,GetHandleId(t),2,idx)
+call TSE_TimerStart(t,0.,false,function Croc_AnimAgain)
+set t=null
+endfunction
+function Croc_Hold takes unit u,boolean on returns nothing
+// пауза = неуязвимость (правило карты); отпущен - обычная стойка
+call MapPauseUnit(u,on)
+call SetUnitInvulnerable(u,on)
+call SetUnitPathing(u,not on)
+if on==false then
+call SetUnitTimeScale(u,1.)
+call SetUnitAnimation(u,"stand")
+call IssueImmediateOrder(u,"stop")
+endif
+endfunction
+function Croc_Free1 takes integer id,unit caster returns nothing
+// отпустить Крокодайла один раз за каст
+if LoadBoolean(HH,id,30)==false then
+call SaveBoolean(HH,id,30,true)
+call Croc_Hold(caster,false)
+endif
+endfunction
+function Croc_Off takes integer id,integer k returns nothing
+// убрать эффект из ключа, если он ещё есть (проиграет Death)
+if HaveSavedHandle(HH,id,k) then
+call DestroyEffect(LoadEffectHandle(HH,id,k))
+call RemoveSavedHandle(HH,id,k)
+endif
+endfunction
+function Croc_Start takes unit caster,real f,boolean big returns timer
+// общее начало каста: таймер и ключи, Крокодайл на паузе лицом к цели
+local timer t=CreateTimer()
+local integer id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveReal(HH,id,3,f)
+call SaveReal(HH,id,5,0.)
+call SaveBoolean(HH,id,6,big)
+call SaveInteger(HH,id,7,0)
+call SaveReal(HH,id,9,0.)
+call SaveBoolean(HH,id,13,udg_B)
+call SaveBoolean(HH,GetHandleId(caster),SH_bofRevd,false)
+call SetUnitFacingInstant(caster,f)
+call Croc_Hold(caster,true)
+set bj_lastStartedTimer=t
+set t=null
+return bj_lastStartedTimer
+endfunction
+function Croc_End takes integer id,timer t returns nothing
+if HaveSavedHandle(HH,id,4) then
+call DestroyGroup(LoadGroupHandle(HH,id,4))
+endif
+call PauseTimer(t)
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(t)
+endfunction
+function Croc_BindFx takes timer t,integer id returns nothing
+if HaveSavedHandle(HH,id,20) then
+call TSE_BindEffectTimer(t,LoadEffectHandle(HH,id,20))
+endif
+endfunction
+function Croc_Stop takes integer id,unit caster returns boolean
+// раунд сменился или Крокодайл погиб - навык обрывается
+return udg_B!=LoadBoolean(HH,id,13) or UnitIsAlive(caster)==false or (GetUnitTypeId(caster)=='HCro' and Bof_RevEnd(caster))
+endfunction
+// ===== Пассивка Sand Coating: каждый навык, задевший врага, вешает слой замедления 10% (до 5), один за применение. Стаки обновляются
+// при попадании, через 4 сек без попаданий спадают по одному в секунду. У ног цели кружит столько комьев, сколько стаков.
+// HH[цель]["CrocCoat"] - таймер; его ключи: 1 кастер, 2 цель, 3 стаки, 4 время без попаданий, 5 эффект, 6 до обновления
+function Croc_CoatSlow takes unit caster,unit target,integer st returns nothing
+// Sand Coating through the map slow system: reverse, resists and stacking with other slows
+call Bof_Slow(caster,target,.1*st,0.,1.6,2.,false)
+endfunction
+function Croc_CoatShow takes integer id,unit target,integer st returns nothing
+call Croc_Off(id,5)
+if st>0 then
+call SaveEffectHandle(HH,id,5,AddSpecialEffectTarget("Crocodile\\cr_coat"+I2S(st)+".mdl",target,"origin"))
+endif
+endfunction
+function Croc_CoatTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer st=LoadInteger(HH,id,3)
+local integer old=st
+local real time=LoadReal(HH,id,4)+.25
+local real next=LoadReal(HH,id,6)-.25
+if udg_B!=LoadBoolean(HH,id,13) or UnitIsAlive(target)==false then
+set st=0
+elseif time>=5. then
+set st=st-1
+set time=4.
+endif
+if st<=0 then
+call Croc_Off(id,5)
+call RemoveSavedHandle(HH,GetHandleId(target),StringHash("CrocCoat"))
+call Croc_End(id,t)
+else
+if st!=old then
+call Croc_CoatShow(id,target,st)
+set next=0.
+endif
+if next<=0. then
+set next=1.
+call SlowUnit(LoadUnitHandle(HH,id,1),target,.1*st,0.,1.6,2.,false)
+endif
+call SaveInteger(HH,id,3,st)
+call SaveReal(HH,id,4,time)
+call SaveReal(HH,id,6,next)
+endif
+set target=null
+set t=null
+endfunction
+function Croc_Coat takes unit caster,unit target returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(target),StringHash("CrocCoat"))
+local integer id=0
+local integer st=0
+if UnitIsAlive(target)==false then
+set t=null
+return
+endif
+if t==null then
+set t=CreateTimer()
+call SaveTimerHandle(HH,GetHandleId(target),StringHash("CrocCoat"),t)
+call SaveBoolean(HH,GetHandleId(t),13,udg_B)
+call TSE_TimerStart(t,.25,true,function Croc_CoatTick)
+endif
+set id=GetHandleId(t)
+set st=IMinBJ(5,LoadInteger(HH,id,3)+1)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+if st!=LoadInteger(HH,id,3) then
+call Croc_CoatShow(id,target,st)
+endif
+call SaveInteger(HH,id,3,st)
+call SaveReal(HH,id,4,0.)
+call SaveReal(HH,id,6,1.)
+call Croc_CoatSlow(caster,target,st)
+set t=null
+endfunction
+function Croc_Hurt takes unit caster,unit target,real dmg returns nothing
+// вспышка песка и урон
+call Croc_Fx("Crocodile\\cr_hit.mdl",GetUnitX(target),GetUnitY(target),0.,GetUnitFlyHeight(target),.6)
+if dmg>0. then
+call Bof_Dmg(caster,target,dmg)
+endif
+endfunction
+function Croc_Hit takes unit caster,unit target,real dmg,real stun returns nothing
+if Bof_Rev(caster,target) then
+return
+endif
+// удар навыка: вспышка, урон, оглушение, слой пассивки
+call Croc_Hurt(caster,target,dmg)
+if UnitIsAlive(target) then
+if stun>0. then
+call Bof_Ctrl(caster,target,stun,"stun")
+endif
+call Croc_Coat(caster,target)
+endif
+endfunction
+// ===== Высохший вид (T, F): цель сереет, влага уходит вверх, под ногами трескается корка. Только картинка, урона не наносит.
+// Повторное попадание обновляет время. HH[цель]["CrocDry"] - таймер; 3 осталось тиков, 8 всего
+function Croc_Tint takes unit u,real q returns nothing
+// q 1 - высох полностью (серо-бурый), 0 - обычный цвет
+call SetUnitVertexColor(u,255-R2I(118*q),255-R2I(140*q),255-R2I(168*q),255)
+endfunction
+function Croc_DryTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer k=LoadInteger(HH,id,3)-1
+local boolean busy=IsUnitPaused(target)
+call SaveInteger(HH,id,3,k)
+if udg_B!=LoadBoolean(HH,id,13) or UnitIsAlive(target)==false or (k<0 and (busy==false or k<-20)) then
+// чужая сцена держит цель - дождаться её конца и только тогда вернуть цвет
+call Croc_Tint(target,0.)
+call Croc_Off(id,20)
+call RemoveSavedHandle(HH,GetHandleId(target),StringHash("CrocDry"))
+call Croc_End(id,t)
+elseif k>=0 then
+if busy==false then
+call Croc_Tint(target,I2R(k)/I2R(LoadInteger(HH,id,8)))
+endif
+if k==0 then
+call Croc_Off(id,20)
+endif
+endif
+set target=null
+set t=null
+endfunction
+function Croc_Dry takes unit target,integer ticks returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(target),StringHash("CrocDry"))
+local integer id=0
+if UnitIsAlive(target)==false then
+set t=null
+return
+endif
+if t==null then
+set t=CreateTimer()
+call SaveTimerHandle(HH,GetHandleId(target),StringHash("CrocDry"),t)
+call TSE_TimerStart(t,.5,true,function Croc_DryTick)
+endif
+set id=GetHandleId(t)
+if HaveSavedHandle(HH,id,20)==false then
+call SaveEffectHandle(HH,id,20,AddSpecialEffectTarget("Crocodile\\cr_mummy.mdl",target,"origin"))
+call Croc_BindFx(t,id)
+endif
+call SaveUnitHandle(HH,id,2,target)
+call SaveInteger(HH,id,3,ticks)
+call SaveInteger(HH,id,8,ticks)
+call SaveBoolean(HH,id,13,udg_B)
+call Croc_Tint(target,1.)
+set t=null
+endfunction
+// ===== Q: Desert Spada. Замах, удар ладонью - клинок бежит по земле, за ним встаёт стена песка и остаётся разлом.
+// G: Desert La Espada - четыре костяных клинка широким фронтом, на ступень сильнее, в конце пути взрыв песка ещё на 2 x INT.
+// Ключи: 8 остаток пути, 12 до следующего куска стены, 14 номер куска, 16 урон взрыва, 20 клинок, 21 песок на руке
+function Croc_Q_Front takes unit caster,group gr,real x,real y,real f,real wide,real dmg returns nothing
+// кого задел фронт клинка: полоса 110 вперёд-назад и wide в стороны
+local group g=CreateGroup()
+local unit u=null
+local real dx=0.
+local real dy=0.
+call GroupEnumUnitsInRange(g,x,y,wide+120.,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if IsUnitInGroup(u,gr)==false and Condition_Base_Random(caster,u) then
+set dx=GetUnitX(u)-x
+set dy=GetUnitY(u)-y
+if RAbsBJ(dx*CosBJ(f)+dy*SinBJ(f))<=110. and RAbsBJ(dy*CosBJ(f)-dx*SinBJ(f))<=wide then
+call GroupAddUnit(gr,u)
+call Croc_Hit(caster,u,dmg,0.)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Croc_Area takes unit caster,group gr,real x,real y,real r,real dmg returns nothing
+// удар по площади; слой пассивки - один за навык (кого навык уже задел, те в gr)
+local group g=CreateGroup()
+local unit u=null
+call GroupEnumUnitsInRange(g,x,y,r,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) and not Bof_Rev(caster,u) then
+call Croc_Fx("Crocodile\\cr_hit.mdl",GetUnitX(u),GetUnitY(u),0.,GetUnitFlyHeight(u),.6)
+if dmg>0. then
+call myCustomDamage(caster,u,dmg,false,false,null,null,null)
+endif
+if UnitIsAlive(u) and IsUnitInGroup(u,gr)==false then
+call GroupAddUnit(gr,u)
+call Croc_Coat(caster,u)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Croc_Q_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local real f=LoadReal(HH,id,3)
+local boolean big=LoadBoolean(HH,id,6)
+local real time=LoadReal(HH,id,9)+.02
+local real x=LoadReal(HH,id,10)
+local real y=LoadReal(HH,id,11)
+local real dist=LoadReal(HH,id,8)
+local real next=LoadReal(HH,id,12)
+local integer k=LoadInteger(HH,id,14)
+local real step=50.
+local real slam=.38
+local real wide=150.
+local string m="Crocodile\\cr_spada_"
+local boolean done=Croc_Stop(id,caster)
+if big then
+set step=56.
+set slam=.52
+set wide=270.
+set m="Crocodile\\cr_espada_"
+endif
+call SaveReal(HH,id,9,time)
+if LoadInteger(HH,id,7)==0 then
+if time>=slam and done==false then
+// ладонь ударила в землю (рука в 95 перед героем)
+call SaveInteger(HH,id,7,1)
+call Croc_Off(id,21)
+set x=PolX(GetUnitX(caster),95.,f)
+set y=PolY(GetUnitY(caster),95.,f)
+call Croc_Fx("Crocodile\\cr_slam.mdl",x,y,f,0.,.9)
+call SaveEffectHandle(HH,id,20,Croc_Fx(m+"head.mdl",x,y,f,0.,0.))
+call Croc_BindFx(t,id)
+if big then
+call sound_play("Sound\\Crocodile\\cr_espada.mp3",-1)
+call Croc_Shake(caster,30.,.6)
+else
+call sound_play("Sound\\Crocodile\\cr_spada.mp3",-1)
+call Croc_Shake(caster,18.,.35)
+endif
+endif
+else
+// клинок бежит: 2500/сек (усиленный 2800/сек), кусок стены каждые 130
+set x=PolX(x,step,f)
+set y=PolY(y,step,f)
+set dist=dist-step
+if done or RectContainsCoords(bj_mapInitialPlayableArea,x,y)==false then
+set dist=0.
+endif
+if dist>0. then
+call SetSpecialEffectX(LoadEffectHandle(HH,id,20),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,20),y)
+set next=next-step
+if next<=0. then
+// куски ровно через 130 (next<=0 - на сколько клинок проскочил), чередуются и разворачиваются, чтобы стена не повторялась
+if ModuloInteger(k,2)==0 then
+call Croc_Fx(m+"a.mdl",PolX(x,next,f),PolY(y,next,f),f+180.*ModuloInteger(k/2,2),0.,3.)
+else
+call Croc_Fx(m+"b.mdl",PolX(x,next,f),PolY(y,next,f),f+180.*ModuloInteger(k/2,2),0.,3.)
+endif
+set next=next+130.
+set k=k+1
+endif
+call Croc_Q_Front(caster,LoadGroupHandle(HH,id,4),x,y,f,wide,LoadReal(HH,id,15))
+elseif HaveSavedHandle(HH,id,20) then
+call Croc_Off(id,20)
+if big and done==false then
+call Croc_Fx("Crocodile\\cr_boom.mdl",x,y,f,0.,2.6)
+call sound_play("Sound\\Crocodile\\cr_burst.mp3",-1)
+call Croc_Shake(caster,35.,.5)
+call Croc_Area(caster,LoadGroupHandle(HH,id,4),x,y,380.,LoadReal(HH,id,16))
+endif
+endif
+endif
+call SaveReal(HH,id,8,dist)
+call SaveReal(HH,id,10,x)
+call SaveReal(HH,id,11,y)
+call SaveReal(HH,id,12,next)
+call SaveInteger(HH,id,14,k)
+if time>=slam+.26 or done then
+call Croc_Free1(id,caster)
+endif
+if done or (dist<=0. and LoadBoolean(HH,id,30)) then
+call Croc_Off(id,20)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+endif
+set caster=null
+set t=null
+endfunction
+function Croc_Q_Act takes unit caster,real x1,real y1,boolean big returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local timer t=Croc_Start(caster,f,big)
+local integer id=GetHandleId(t)
+local integer lvl=GetUnitAbilityLevel(caster,'CrQ1')
+call SaveGroupHandle(HH,id,4,CreateGroup())
+call SaveInteger(HH,id,14,0)
+call SaveReal(HH,id,12,0.)
+call SaveEffectHandle(HH,id,21,AddSpecialEffectTarget("Crocodile\\cr_arm.mdl",caster,"hand right"))
+if big then
+call Croc_Anim(caster,10,1.0)
+call SaveReal(HH,id,8,1700.)
+// (2..6 x INT + 50..250) + 1 x INT, в точке взрыва ещё 2 x INT
+call SaveReal(HH,id,15,(2+lvl)*GetHeroInt(caster,true)+50.*lvl)
+call SaveReal(HH,id,16,2.*GetHeroInt(caster,true))
+call sound_play("Sound\\Crocodile\\v_espada.mp3",-1)
+else
+call Croc_Anim(caster,10,1.35)
+call SaveReal(HH,id,8,1400.)
+call SaveReal(HH,id,15,(1+lvl)*GetHeroInt(caster,true)+50.*lvl)
+call sound_play("Sound\\Crocodile\\v_spada.mp3",-1)
+endif
+call Croc_VisionLine(caster,GetUnitX(caster),GetUnitY(caster),f,LoadReal(HH,id,8),2.5)
+call TSE_TimerStart(t,.02,true,function Croc_Q_Act2)
+set t=null
+endfunction
+// ===== W: Barchan. Рука-серп описывает дугу вокруг Крокодайла: урон при попадании.
+function Croc_W_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local real f=LoadReal(HH,id,3)
+local real time=LoadReal(HH,id,9)+.02
+local integer phase=LoadInteger(HH,id,7)
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real a=0.
+local group g=null
+local unit u=null
+call SaveReal(HH,id,9,time)
+if Croc_Stop(id,caster) then
+call Croc_Free1(id,caster)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+elseif phase==0 then
+if time>=.10 then
+call SaveInteger(HH,id,7,1)
+call Croc_Fx("Crocodile\\cr_barchan.mdl",x,y,f,GetUnitFlyHeight(caster),1.)
+call sound_play("Sound\\Crocodile\\cr_swing.mp3",-1)
+endif
+elseif phase==1 then
+if time>=.26 then
+// серп прошёл перед Крокодайлом: все в 420, кроме узкого сектора за спиной
+call SaveInteger(HH,id,7,2)
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x,y,420.,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+set a=Angle2(x,y,GetUnitX(u),GetUnitY(u))
+if CosBJ(a-f)>-.5 then
+call Croc_Hit(caster,u,LoadReal(HH,id,15),0.)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endif
+elseif time>=.52 then
+call Croc_Free1(id,caster)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+endif
+set g=null
+set u=null
+set caster=null
+set t=null
+endfunction
+function Croc_W_Act takes unit caster,real x1,real y1 returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local timer t=Croc_Start(caster,f,false)
+local integer id=GetHandleId(t)
+call Croc_Anim(caster,11,1.15)
+call SaveEffectHandle(HH,id,21,AddSpecialEffectTarget("Crocodile\\cr_arm.mdl",caster,"hand right"))
+// 3/4/5/6/7 x INT
+call SaveReal(HH,id,15,I2R((2+GetUnitAbilityLevel(caster,'CrW1'))*GetHeroInt(caster,true)))
+call sound_play("Sound\\Crocodile\\v_barchan.mp3",-1)
+call TSE_TimerStart(t,.02,true,function Croc_W_Act2)
+set t=null
+endfunction
+// ===== G+W: Desert Grande Espada (по цели). Рассыпается, песком долетает до цели и рубит исполинским мечом сверху: на ступень
+// сильнее Barchan, цель оглушена на 1 сек. Кто стоит под клинком рядом с целью, получает 60%.
+// Фазы: 0 летит, 1 меч падает, 2 добор. Ключи: 10/11 где цель, 20 песчаный поток
+function Croc_Hide takes unit u,boolean on returns nothing
+// тело рассыпалось песком: только прозрачность, сам юнит на месте
+if on then
+call SetUnitVertexColor(u,255,255,255,0)
+else
+call SetUnitVertexColor(u,255,255,255,255)
+endif
+endfunction
+function Croc_W2_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer phase=LoadInteger(HH,id,7)
+local real time=LoadReal(HH,id,5)+.02
+local real f=LoadReal(HH,id,3)
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real tx=LoadReal(HH,id,10)
+local real ty=LoadReal(HH,id,11)
+local real crD=0.
+local real dx=0.
+local real dy=0.
+local group g=null
+local unit u=null
+call SaveReal(HH,id,5,time)
+if Croc_Stop(id,caster) then
+call Croc_Hide(caster,false)
+call Croc_Free1(id,caster)
+call Croc_Off(id,20)
+call Croc_End(id,t)
+elseif phase==0 then
+if UnitIsAlive(target) and IsUnitHidden(target)==false then
+set tx=GetUnitX(target)
+set ty=GetUnitY(target)
+call SaveReal(HH,id,10,tx)
+call SaveReal(HH,id,11,ty)
+endif
+set crD=Croc_Dist(x,y,tx,ty)
+if crD>1. then
+set f=Angle2(x,y,tx,ty)
+endif
+call SaveReal(HH,id,3,f)
+if crD>340. and time<1.5 then
+set x=PolX(x,RMinBJ(90.,crD-330.),f)
+set y=PolY(y,RMinBJ(90.,crD-330.),f)
+call SetUnitX(caster,x)
+call SetUnitY(caster,y)
+call SetUnitFacingInstant(caster,f)
+call SetSpecialEffectX(LoadEffectHandle(HH,id,20),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,20),y)
+call SetSpecialEffectFacing(LoadEffectHandle(HH,id,20),f)
+elseif time>=.16 then
+// собрался перед целью, меч уже над головой; если там стена - встаёт вплотную к цели
+if Croc_Free(x,y)==false then
+if Croc_Free(PolX(tx,-110.,f),PolY(ty,-110.,f)) then
+set x=PolX(tx,-110.,f)
+set y=PolY(ty,-110.,f)
+elseif Croc_Free(tx,ty) then
+set x=tx
+set y=ty
+endif
+call SetUnitX(caster,x)
+call SetUnitY(caster,y)
+endif
+call SaveInteger(HH,id,7,1)
+call SaveReal(HH,id,5,0.)
+call Croc_Off(id,20)
+call Croc_Hide(caster,false)
+call SetUnitFacingInstant(caster,f)
+call SetUnitTimeScale(caster,1.9)
+call SetUnitAnimationByIndex(caster,10)
+// собирается вдвое быстрее, чем рассыпается: удар не должен прятаться в песке
+call SetSpecialEffectTimeScale(Croc_Fx("Crocodile\\cr_dissolve.mdl",x,y,f,0.,1.),2.2)
+// меч падает наискось; зеркальная модель, чтобы плоскость удара всегда смотрела на камеру
+if CosBJ(f)>=0. then
+call Croc_Fx("Crocodile\\cr_grande_r.mdl",x,y,f,0.,2.3)
+else
+call Croc_Fx("Crocodile\\cr_grande_l.mdl",x,y,f,0.,2.3)
+endif
+call sound_play("Sound\\Crocodile\\cr_grande.mp3",-1)
+endif
+elseif phase==1 then
+if time>=.25 then
+call SaveInteger(HH,id,7,2)
+call Croc_Shake(caster,40.,.5)
+// меч лёг полосой 700x130: цели - полный урон, остальным 60%
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,PolX(x,360.,f),PolY(y,360.,f),480.,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) then
+set dx=GetUnitX(u)-x
+set dy=GetUnitY(u)-y
+set crD=dx*CosBJ(f)+dy*SinBJ(f)
+if u==target or (crD>=0. and crD<=720. and RAbsBJ(dy*CosBJ(f)-dx*SinBJ(f))<=140.) then
+if u==target then
+call Croc_Hit(caster,u,LoadReal(HH,id,15),1.)
+else
+call Croc_Hit(caster,u,LoadReal(HH,id,15)*.6,0.)
+endif
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endif
+elseif time>=.62 then
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+endif
+set g=null
+set u=null
+set caster=null
+set target=null
+set t=null
+endfunction
+function Croc_W2_Act takes unit caster,unit target returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),GetUnitX(target),GetUnitY(target))
+local timer t=Croc_Start(caster,f,true)
+local integer id=GetHandleId(t)
+local integer lvl=GetUnitAbilityLevel(caster,'CrW1')
+call SaveUnitHandle(HH,id,2,target)
+call SaveReal(HH,id,10,GetUnitX(target))
+call SaveReal(HH,id,11,GetUnitY(target))
+call SaveReal(HH,id,15,I2R((3+lvl)*GetHeroInt(caster,true)))
+call Croc_Fx("Crocodile\\cr_dissolve.mdl",GetUnitX(caster),GetUnitY(caster),f,0.,1.)
+call Croc_Hide(caster,true)
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_flight.mdl",GetUnitX(caster),GetUnitY(caster),f,0.,0.))
+call Croc_BindFx(t,id)
+call Croc_Vision(caster,GetUnitX(target),GetUnitY(target),700.,3.)
+call sound_play("Sound\\Crocodile\\v_grande.mp3",-1)
+call sound_play("Sound\\Crocodile\\cr_flight.mp3",-1)
+call TSE_TimerStart(t,.02,true,function Croc_W2_Act2)
+set t=null
+endfunction
+// ===== E: Desert Girasole. Клинок втыкается в землю - в точке открывается зыбучая воронка: тянет к центру, крутит и
+// бьёт раз в 0.4 сек, под конец захлопывается и хоронит всех, кто внутри. 4/6/8/10/12 x INT - за всё время, равными частями:
+// 7 тиков и погребение, у усиленной 8 тиков и погребение.
+// G: Desert Grando Girasole - воронка шире и тянет сильнее, урон тот же.
+// Ключи: 8 до следующего тика, 20 воронка, 21 песок на руке, 23 радиус, 24 сила, 25 длительность
+function Croc_Pull takes unit caster,real x,real y,real r,real step,real side returns nothing
+// тянет врагов к центру (step за тик) и закручивает (side); пойманных чужой сценой не трогает
+local group g=CreateGroup()
+local unit u=null
+local real a=0.
+local real crD=0.
+call GroupEnumUnitsInRange(g,x,y,r,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) and IsUnitPaused(u)==false then
+set crD=Croc_Dist(GetUnitX(u),GetUnitY(u),x,y)
+if crD>40. then
+set a=Angle2(GetUnitX(u),GetUnitY(u),x,y)
+call Croc_Move(u,GetUnitX(u)+step*CosBJ(a)-side*SinBJ(a),GetUnitY(u)+step*SinBJ(a)+side*CosBJ(a))
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Croc_Tick takes unit caster,group gr,real x,real y,real r,real dmg,real pct returns nothing
+// периодический урон зоны: dmg и доля pct от max HP цели; стак пассивки каждый враг получает один раз за навык (группа gr)
+local group g=CreateGroup()
+local unit u=null
+call GroupEnumUnitsInRange(g,x,y,r,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) and not Bof_Rev(caster,u) then
+if dmg+pct>0. then
+call myCustomDamage(caster,u,dmg+pct*GetUnitState(u,UNIT_STATE_MAX_LIFE),false,false,null,null,null)
+endif
+if UnitIsAlive(u) and IsUnitInGroup(u,gr)==false then
+call GroupAddUnit(gr,u)
+call Croc_Coat(caster,u)
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Croc_E_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local boolean big=LoadBoolean(HH,id,6)
+local integer phase=LoadInteger(HH,id,7)
+local real time=LoadReal(HH,id,5)+.03
+local real x=LoadReal(HH,id,10)
+local real y=LoadReal(HH,id,11)
+local real r=LoadReal(HH,id,23)
+local real next=LoadReal(HH,id,8)-.03
+local real x0=0.
+local real y0=0.
+call SaveReal(HH,id,5,time)
+if Croc_Stop(id,caster) then
+call Croc_Free1(id,caster)
+call Croc_Off(id,20)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+elseif phase==0 then
+if time>=.38 then
+// ладонь в земле, воронка раскрывается
+call SaveInteger(HH,id,7,1)
+call SaveReal(HH,id,5,0.)
+call SaveReal(HH,id,8,.4)
+call Croc_Off(id,21)
+set x0=PolX(GetUnitX(caster),95.,LoadReal(HH,id,3))
+set y0=PolY(GetUnitY(caster),95.,LoadReal(HH,id,3))
+call Croc_Fx("Crocodile\\cr_slam.mdl",x0,y0,0.,0.,.9)
+if big then
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_grando.mdl",x,y,0.,0.,0.))
+call Croc_BindFx(t,id)
+call Croc_Shake(caster,28.,.7)
+else
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_girasole.mdl",x,y,0.,0.,0.))
+call Croc_BindFx(t,id)
+call Croc_Shake(caster,18.,.4)
+endif
+call sound_play("Sound\\Crocodile\\cr_slam.mp3",-1)
+call sound_play("Sound\\Crocodile\\cr_sink.mp3",-1)
+endif
+else
+if time>=.26 then
+call Croc_Free1(id,caster)
+endif
+if time>=LoadReal(HH,id,25) then
+// воронка захлопнулась: последняя часть урона, все внутри погребены заживо
+call Croc_Off(id,20)
+call sound_play("Sound\\Crocodile\\cr_burst.mp3",-1)
+call Croc_Shake(caster,30.,.4)
+call Croc_Tick(caster,LoadGroupHandle(HH,id,4),x,y,r,LoadReal(HH,id,15),0.)
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+else
+call Croc_Pull(caster,x,y,r,LoadReal(HH,id,24),LoadReal(HH,id,24)*.6)
+if next<=0. then
+set next=next+.4
+call Croc_Tick(caster,LoadGroupHandle(HH,id,4),x,y,r,LoadReal(HH,id,15),0.)
+endif
+call SaveReal(HH,id,8,next)
+endif
+endif
+set caster=null
+set t=null
+endfunction
+function Croc_E_Act takes unit caster,real x1,real y1,boolean big returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local timer t=Croc_Start(caster,f,big)
+local integer id=GetHandleId(t)
+local integer lvl=GetUnitAbilityLevel(caster,'CrE1')
+local integer int=GetHeroInt(caster,true)
+call Croc_Anim(caster,10,1.35)
+call SaveGroupHandle(HH,id,4,CreateGroup())
+call SaveEffectHandle(HH,id,21,AddSpecialEffectTarget("Crocodile\\cr_arm.mdl",caster,"hand right"))
+call SaveReal(HH,id,10,x1)
+call SaveReal(HH,id,11,y1)
+if big then
+call SaveReal(HH,id,15,(2+2*lvl)*int/9.)
+call SaveReal(HH,id,23,700.)
+// всасывание +25% к прежнему
+call SaveReal(HH,id,24,8.75)
+call SaveReal(HH,id,25,3.5)
+call sound_play("Sound\\Crocodile\\v_grando.mp3",-1)
+else
+call SaveReal(HH,id,15,(2+2*lvl)*int/8.)
+call SaveReal(HH,id,23,460.)
+// всасывание -25% к прежнему
+call SaveReal(HH,id,24,2.625)
+call SaveReal(HH,id,25,3.)
+call sound_play("Sound\\Crocodile\\v_girasole.mp3",-1)
+endif
+call Croc_Vision(caster,x1,y1,LoadReal(HH,id,23)+200.,5.)
+call TSE_TimerStart(t,.03,true,function Croc_E_Act2)
+set t=null
+endfunction
+// ===== R: Sables. Вихрь на ладони, бросок - смерч идёт вперёд, растёт и всё сильнее виляет (контроль теряется). На первом
+// враге или в конце пути - ударная волна, дальше смерч бродит сам и треплет всех внутри. 4/6/8/10/12 x INT - за всё время:
+// пятая часть в ударной волне и 8 тиков по десятой.
+// G: Sables Pesado - сжатый вихрь с молниями летит в точку: взрыв 8 x INT, на месте встаёт исполинский смерч, слабо тянет к центру и
+// бьёт всё сильнее: 8 тиков по 1/6, 2/6 .. 8/6 x INT, вместе 6 x INT.
+// Фазы: 0 вихрь на ладони, 1 бросок, 2 летит, 3 после взрыва. Ключи: 8 до тика, 14 курс, 16 урон взрыва, 17 дальность,
+// 18 размер, 19 номер тика, 20 смерч, 21 вихрь/шар
+function Croc_R_Boom takes unit caster,integer id,real x,real y,boolean big returns nothing
+if big then
+call Croc_Fx("Crocodile\\cr_boom_big.mdl",x,y,GetRandomReal(0.,360.),0.,2.6)
+call Croc_Shake(caster,50.,.8)
+call Croc_Area(caster,LoadGroupHandle(HH,id,4),x,y,620.,LoadReal(HH,id,16))
+else
+call Croc_Fx("Crocodile\\cr_boom.mdl",x,y,GetRandomReal(0.,360.),0.,2.6)
+call Croc_Shake(caster,32.,.5)
+call Croc_Area(caster,LoadGroupHandle(HH,id,4),x,y,380.,LoadReal(HH,id,16))
+endif
+call sound_play("Sound\\Crocodile\\cr_burst.mp3",-1)
+endfunction
+function Croc_AnyEnemy takes unit caster,real x,real y,real r returns boolean
+local boolean b=false
+call GroupEnumUnitsInRange(G,x,y,r,Base)
+loop
+set n0=FirstOfGroup(G)
+exitwhen n0==null
+call GroupRemoveUnit(G,n0)
+if Condition_Base_Random(caster,n0) then
+set b=true
+endif
+endloop
+call GroupClear(G)
+return b
+endfunction
+function Croc_R_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local boolean big=LoadBoolean(HH,id,6)
+local integer phase=LoadInteger(HH,id,7)
+local real f=LoadReal(HH,id,3)
+local real time=LoadReal(HH,id,5)+.03
+local real x=LoadReal(HH,id,10)
+local real y=LoadReal(HH,id,11)
+local real next=LoadReal(HH,id,8)-.03
+local real sz=LoadReal(HH,id,18)
+local real a=LoadReal(HH,id,14)
+local real charge=.55
+local real step=0.
+call SaveReal(HH,id,5,time)
+if big then
+set charge=.8
+endif
+if Croc_Stop(id,caster) then
+call Croc_Free1(id,caster)
+call Croc_Off(id,20)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+elseif phase==0 then
+if time>=charge then
+// бросок правой рукой
+call SaveInteger(HH,id,7,1)
+call SaveReal(HH,id,5,0.)
+call Croc_Off(id,21)
+call SetUnitTimeScale(caster,1.5)
+call SetUnitAnimationByIndex(caster,11)
+call sound_play("Sound\\Crocodile\\cr_swing.mp3",-1)
+endif
+elseif phase==1 then
+if time>=.18 then
+call SaveInteger(HH,id,7,2)
+call SaveReal(HH,id,5,0.)
+set x=PolX(GetUnitX(caster),150.,f)
+set y=PolY(GetUnitY(caster),150.,f)
+call SaveReal(HH,id,14,f)
+call SaveReal(HH,id,18,.45)
+if big then
+call SaveEffectHandle(HH,id,21,Croc_Fx("Crocodile\\cr_pesado_ball.mdl",x,y,f,20.,0.))
+else
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_sables.mdl",x,y,f,0.,0.))
+call Croc_BindFx(t,id)
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,20),.45)
+endif
+call sound_play("Sound\\Crocodile\\cr_tornado.mp3",-1)
+endif
+elseif phase==2 and big then
+// шар летит в точку, 2000 в секунду
+if time>=.25 then
+call Croc_Free1(id,caster)
+endif
+set step=RMinBJ(60.,LoadReal(HH,id,17))
+set x=PolX(x,step,f)
+set y=PolY(y,step,f)
+call SaveReal(HH,id,17,LoadReal(HH,id,17)-step)
+call SetSpecialEffectX(LoadEffectHandle(HH,id,21),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,21),y)
+if LoadReal(HH,id,17)<=1. or Croc_AnyEnemy(caster,x,y,130.) or Croc_Free(x,y)==false then
+call SaveInteger(HH,id,7,3)
+call SaveReal(HH,id,5,0.)
+set next=.35
+call Croc_Off(id,21)
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_pesado.mdl",x,y,f,0.,0.))
+call Croc_BindFx(t,id)
+call Croc_R_Boom(caster,id,x,y,true)
+endif
+elseif phase==2 then
+if time>=.25 then
+call Croc_Free1(id,caster)
+endif
+// растёт и виляет: размах курса увеличивается до 60 градусов
+set sz=RMinBJ(1.05,.45+time*.5)
+set step=14.
+set a=f+RMinBJ(60.,time*32.)*SinBJ(time*330.)
+if Croc_Free(PolX(x,step,a),PolY(y,step,a)) then
+set x=PolX(x,step,a)
+set y=PolY(y,step,a)
+else
+call SaveReal(HH,id,17,0.)
+endif
+call SaveReal(HH,id,17,LoadReal(HH,id,17)-step)
+if LoadReal(HH,id,17)<=0. or Croc_AnyEnemy(caster,x,y,150.*sz+30.) then
+call SaveInteger(HH,id,7,3)
+call SaveReal(HH,id,5,0.)
+call SaveReal(HH,id,14,a)
+set next=.35
+call Croc_R_Boom(caster,id,x,y,false)
+endif
+else
+// после взрыва: бродит и бьёт раз в 0.35 сек, усиленный слабо подтягивает
+call Croc_Free1(id,caster)
+if big then
+set step=2.
+call Croc_Pull(caster,x,y,560.,2.5,2.)
+set sz=1.
+else
+set step=7.
+set sz=RMinBJ(1.2,sz+.01)
+endif
+set a=a+GetRandomReal(-16.,16.)
+if Croc_Free(PolX(x,step*8.,a),PolY(y,step*8.,a)) then
+set x=PolX(x,step,a)
+set y=PolY(y,step,a)
+else
+set a=a+120.
+endif
+call SaveReal(HH,id,14,a)
+if next<=0. then
+set next=next+.35
+call SaveInteger(HH,id,19,LoadInteger(HH,id,19)+1)
+if big then
+call Croc_Tick(caster,LoadGroupHandle(HH,id,4),x,y,560.,LoadReal(HH,id,15)*LoadInteger(HH,id,19),0.)
+else
+call Croc_Tick(caster,LoadGroupHandle(HH,id,4),x,y,330.,LoadReal(HH,id,15),0.)
+endif
+endif
+if time>=2.8 then
+call Croc_Free1(id,caster)
+call Croc_Off(id,20)
+call Croc_End(id,t)
+set phase=9
+endif
+endif
+if phase>0 and phase<9 and HaveSavedHandle(HH,id,1) then
+if HaveSavedHandle(HH,id,20) then
+call SetSpecialEffectX(LoadEffectHandle(HH,id,20),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,20),y)
+if big==false then
+call SetSpecialEffectScale(LoadEffectHandle(HH,id,20),sz)
+endif
+endif
+call SaveReal(HH,id,8,next)
+call SaveReal(HH,id,10,x)
+call SaveReal(HH,id,11,y)
+if phase>=2 then
+call SaveReal(HH,id,18,sz)
+endif
+endif
+set caster=null
+set t=null
+endfunction
+function Croc_R_Act takes unit caster,real x1,real y1,boolean big returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local timer t=Croc_Start(caster,f,big)
+local integer id=GetHandleId(t)
+local integer lvl=GetUnitAbilityLevel(caster,'CrR1')
+local integer int=GetHeroInt(caster,true)
+// правая ладонь в позе 14: 61 вперёд, 25 вправо, высота 147
+local real x=PolX(PolX(GetUnitX(caster),61.,f),25.,f-90.)
+local real y=PolY(PolY(GetUnitY(caster),61.,f),25.,f-90.)
+call SaveGroupHandle(HH,id,4,CreateGroup())
+call SaveInteger(HH,id,19,0)
+if big then
+call Croc_Anim(caster,14,.38)
+call SaveEffectHandle(HH,id,21,Croc_Fx("Crocodile\\cr_palm_g.mdl",x,y,f,GetUnitFlyHeight(caster)+150.,0.))
+call SaveReal(HH,id,15,int/6.)
+call SaveReal(HH,id,16,8.*int)
+call SaveReal(HH,id,17,RMaxBJ(60.,RMinBJ(1300.,Croc_Dist(GetUnitX(caster),GetUnitY(caster),x1,y1))-150.))
+call sound_play("Sound\\Crocodile\\v_pesado.mp3",-1)
+else
+call Croc_Anim(caster,14,.55)
+call SaveEffectHandle(HH,id,21,Croc_Fx("Crocodile\\cr_palm.mdl",x,y,f,GetUnitFlyHeight(caster)+150.,0.))
+call SaveReal(HH,id,15,(2+2*lvl)*int*.1)
+call SaveReal(HH,id,16,(2+2*lvl)*int*.2)
+call SaveReal(HH,id,17,1050.)
+call sound_play("Sound\\Crocodile\\v_sables.mp3",-1)
+endif
+call sound_play("Sound\\Crocodile\\cr_charge.mp3",-1)
+call Croc_VisionLine(caster,GetUnitX(caster),GetUnitY(caster),f,1300.,5.)
+call TSE_TimerStart(t,.03,true,function Croc_R_Act2)
+set t=null
+endfunction
+// ===== T: Ground Secco. Ладонь на земле: иссушение лучами расходится от руки на 975, затем земля трескается на плиты - 12 x INT.
+// G: Ground Death - в песок обращается всё в 1375. Пока песок рвётся вверх, 10 тиков по 1% max HP цели (вместе не больше 10%),
+// в конце обвал 12 x INT. Фазы: 0 удар ладонью, 1 иссушение, 2 добор. Ключи: 8 до тика, 16 урон в конце, 20 модель, 23 радиус
+function Croc_T_Wave takes unit caster,group gr,real x,real y,real r returns nothing
+// фронт иссушения дошёл до врага: сереет на глазах и получает стак
+local group g=CreateGroup()
+local unit u=null
+call GroupEnumUnitsInRange(g,x,y,r,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if IsUnitInGroup(u,gr)==false and Condition_Base_Random(caster,u) then
+call GroupAddUnit(gr,u)
+if not Bof_Rev(caster,u) then
+call Croc_Fx("Crocodile\\cr_hit.mdl",GetUnitX(u),GetUnitY(u),0.,GetUnitFlyHeight(u),.6)
+if UnitIsAlive(u) then
+call Croc_Coat(caster,u)
+call Croc_Dry(u,8)
+endif
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+endfunction
+function Croc_T_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local boolean big=LoadBoolean(HH,id,6)
+local integer phase=LoadInteger(HH,id,7)
+local real time=LoadReal(HH,id,5)+.03
+local real next=LoadReal(HH,id,8)-.03
+local real x=LoadReal(HH,id,10)
+local real y=LoadReal(HH,id,11)
+local real r=LoadReal(HH,id,23)
+call SaveReal(HH,id,5,time)
+call SaveReal(HH,id,8,next)
+if Croc_Stop(id,caster) then
+call Croc_Free1(id,caster)
+call Croc_Off(id,20)
+call Croc_Off(id,21)
+call Croc_End(id,t)
+elseif phase==0 then
+if time>=.36 then
+call SaveInteger(HH,id,7,1)
+call SaveReal(HH,id,5,0.)
+call SaveReal(HH,id,8,.3)
+call Croc_Off(id,21)
+// плащ на ветру, ладонь на земле
+call SetUnitTimeScale(caster,1.)
+call SetUnitAnimationByIndex(caster,17)
+set x=PolX(GetUnitX(caster),95.,LoadReal(HH,id,3))
+set y=PolY(GetUnitY(caster),95.,LoadReal(HH,id,3))
+call SaveReal(HH,id,10,x)
+call SaveReal(HH,id,11,y)
+call Croc_Fx("Crocodile\\cr_slam.mdl",x,y,0.,0.,.9)
+call sound_play("Sound\\Crocodile\\cr_slam.mp3",-1)
+if big then
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_death.mdl",x,y,0.,0.,0.))
+call Croc_BindFx(t,id)
+call sound_play("Sound\\Crocodile\\cr_death.mp3",-1)
+call Croc_Shake(caster,26.,3.2)
+else
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_secco.mdl",x,y,0.,0.,0.))
+call Croc_BindFx(t,id)
+call sound_play("Sound\\Crocodile\\cr_dry.mp3",-1)
+call Croc_Shake(caster,12.,.9)
+endif
+endif
+elseif phase==1 then
+if GetUnitCurrentAnimationId(caster)!=17 then
+call SetUnitAnimationByIndex(caster,17)
+endif
+call Croc_T_Wave(caster,LoadGroupHandle(HH,id,4),x,y,RMinBJ(r,r*time/.9))
+if big and next<=0. and LoadInteger(HH,id,19)<10 then
+call SaveReal(HH,id,8,next+.3)
+call SaveInteger(HH,id,19,LoadInteger(HH,id,19)+1)
+call Croc_Tick(caster,LoadGroupHandle(HH,id,4),x,y,r,0.,.01)
+endif
+if (big and time>=3.1) or (big==false and time>=.93) then
+call SaveInteger(HH,id,7,2)
+call SaveReal(HH,id,5,0.)
+if big then
+call sound_play("Sound\\Crocodile\\cr_burst.mp3",-1)
+call Croc_Shake(caster,60.,.9)
+call Croc_Area(caster,LoadGroupHandle(HH,id,4),x,y,r,LoadReal(HH,id,16))
+else
+call sound_play("Sound\\Crocodile\\cr_crack.mp3",-1)
+call Croc_Shake(caster,42.,.6)
+call Croc_Area(caster,LoadGroupHandle(HH,id,4),x,y,r,LoadReal(HH,id,16))
+endif
+endif
+elseif time>=.35 then
+call Croc_Free1(id,caster)
+// модель догорает сама: Secco 4.2 сек, Death 5 сек с удара ладонью
+if big then
+call RemoveEffect(LoadEffectHandle(HH,id,20),1.6,true,CreateTimer())
+else
+call RemoveEffect(LoadEffectHandle(HH,id,20),3.,true,CreateTimer())
+endif
+call Croc_End(id,t)
+endif
+set caster=null
+set t=null
+endfunction
+function Croc_T_Act takes unit caster,boolean big returns nothing
+local timer t=Croc_Start(caster,GetUnitFacing(caster),big)
+local integer id=GetHandleId(t)
+call Croc_Anim(caster,10,1.45)
+call SaveGroupHandle(HH,id,4,CreateGroup())
+call SaveEffectHandle(HH,id,21,AddSpecialEffectTarget("Crocodile\\cr_arm.mdl",caster,"hand right"))
+call SaveInteger(HH,id,19,0)
+call SaveReal(HH,id,16,12.*GetHeroInt(caster,true))
+if big then
+call SaveReal(HH,id,23,1375.)
+call sound_play("Sound\\Crocodile\\v_death.mp3",-1)
+else
+call SaveReal(HH,id,23,975.)
+call sound_play("Sound\\Crocodile\\v_secco.mp3",-1)
+endif
+call Croc_Vision(caster,GetUnitX(caster),GetUnitY(caster),LoadReal(HH,id,23)+200.,6.)
+call TSE_TimerStart(t,.03,true,function Croc_T_Act2)
+set t=null
+endfunction
+// ===== F: Desert Encierro. Рывок вперёд песком (500..700); первого врага хватает правой рукой, держит и высасывает влагу:
+// 2.5% за уровень от max HP и столько же от max маны цели, пятью глотками. Другого урона нет. В долгой сцене цель в паузе и
+// неуязвима (правило владельца, как Guy_Grab), урон идёт через Croc_Dmg.
+// G: в конце протыкает отравленным крюком - яд 10 сек.
+// Фазы: 0 рывок, 1 держит, 2 крюк. Ключи: 8 остаток рывка / до глотка, 14 глотков, 15 доля за глоток, 20 поток, 21 струя влаги,
+// 22 корка
+function Croc_Dmg takes unit caster,unit whom,real dmg returns nothing
+local boolean held=LoadBoolean(HH,GetHandleId(whom),StringHash("CrocHeld"))
+if held then
+call SetUnitInvulnerable(whom,false)
+endif
+if IsUnitPaused(whom) and PauseRes and GetUnitAbilityLevel(caster,'GST4')==0 and GetUnitAbilityLevel(caster,'A1WR')==0 then
+set dmg=dmg*2.
+endif
+call DamageU(false,caster,whom,dmg)
+if held and UnitIsAlive(whom) then
+call SetUnitInvulnerable(whom,true)
+endif
+endfunction
+function Croc_Grab takes unit target,boolean on returns nothing
+local integer tid=GetHandleId(target)
+if on then
+call SaveBoolean(HH,tid,TARGET_ABILITY,true)
+call SaveBoolean(HH,tid,StringHash("CrocHeld"),true)
+if GetUnitAbilityLevel(target,'Amrf')==0 then
+call UnitAddAbility(target,'Amrf')
+call SafeRemoveUnitAbility(target,'Amrf')
+endif
+call MapPauseUnit(target,true)
+call SetUnitInvulnerable(target,true)
+elseif LoadBoolean(HH,tid,StringHash("CrocHeld")) then
+call SaveBoolean(HH,tid,TARGET_ABILITY,false)
+call SaveBoolean(HH,tid,StringHash("CrocHeld"),false)
+call MapPauseUnit(target,false)
+call SetUnitInvulnerable(target,false)
+call SetUnitFlyHeight(target,GetUnitDefaultFlyHeight(target),0.)
+endif
+endfunction
+// яд крюка: 10 сек, первые 5 из них 1 x INT в секунду, повторное отравление обновляет. Живёт, пока на цели бафф BCrV: очищение
+// снимает и его, и яд (как у Хаку). HH[цель]["CrocVenom"] - таймер, 3 прошло четвертей секунды
+function Croc_VenomTick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit target=LoadUnitHandle(HH,id,2)
+local integer k=LoadInteger(HH,id,3)+1
+call SaveInteger(HH,id,3,k)
+if k>40 or udg_B!=LoadBoolean(HH,id,13) or UnitIsAlive(target)==false or (k>2 and GetUnitAbilityLevel(target,'BCrV')==0) then
+call Croc_Off(id,20)
+if target!=null then
+if GetUnitTypeId(target)!=0 then
+call SafeRemoveUnitAbility(target,'BCrV')
+endif
+call RemoveSavedHandle(HH,GetHandleId(target),StringHash("CrocVenom"))
+endif
+call Croc_End(id,t)
+elseif k<=20 and ModuloInteger(k,4)==0 then
+call Croc_Dmg(LoadUnitHandle(HH,id,1),target,LoadReal(HH,id,15))
+endif
+set target=null
+set t=null
+endfunction
+function Croc_Venom takes unit caster,unit target returns nothing
+local timer t=LoadTimerHandle(HH,GetHandleId(target),StringHash("CrocVenom"))
+local unit slw=null
+local integer id=0
+if UnitIsAlive(target)==false then
+set t=null
+return
+endif
+if t==null then
+set t=CreateTimer()
+call SaveTimerHandle(HH,GetHandleId(target),StringHash("CrocVenom"),t)
+call SaveEffectHandle(HH,GetHandleId(t),20,AddSpecialEffectTarget("Crocodile\\cr_venom.mdl",target,"origin"))
+call TSE_TimerStart(t,.25,true,function Croc_VenomTick)
+endif
+// значок яда на цели: дамми h019 вешает Cripple без замедления, как Haku_D_Hit
+set slw=CreateUnit(GetOwningPlayer(caster),'h019',GetUnitX(target),GetUnitY(target),0.)
+call UnitAddAbility(slw,'CrV1')
+call IssueTargetOrder(slw,"cripple",target)
+call UnitApplyTimedLife(slw,'BTLF',1.)
+set id=GetHandleId(t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveUnitHandle(HH,id,2,target)
+call SaveInteger(HH,id,3,0)
+call SaveBoolean(HH,id,13,udg_B)
+call SaveReal(HH,id,15,I2R(GetHeroInt(caster,true)))
+set slw=null
+set t=null
+endfunction
+function Croc_F_Pick takes unit caster,real x,real y,real r returns unit
+// ближайший враг, герои в приоритете; пойманных чужой сценой не берём
+local group g=CreateGroup()
+local unit u=null
+local unit best=null
+local real crD=0.
+local real bd=99999.
+call GroupEnumUnitsInRange(g,x,y,r,Base)
+loop
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if Condition_Base_Random(caster,u) and IsUnitPaused(u)==false and IsUnitHidden(u)==false then
+set crD=Croc_Dist(x,y,GetUnitX(u),GetUnitY(u))
+if IsUnitType(u,UNIT_TYPE_HERO)==false then
+set crD=crD+1000.
+endif
+if crD<bd then
+set bd=crD
+set best=u
+endif
+endif
+endloop
+call DestroyGroup(g)
+set g=null
+set u=null
+set bj_lastCreatedUnit=best
+set best=null
+return bj_lastCreatedUnit
+endfunction
+function Croc_F_Drop takes integer id,unit caster,unit target returns nothing
+// отпустить цель и убрать эффекты захвата
+call Croc_Off(id,20)
+call Croc_Off(id,21)
+call Croc_Off(id,22)
+if target!=null then
+call Croc_Grab(target,false)
+endif
+endfunction
+function Croc_F_Act2 takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local unit target=LoadUnitHandle(HH,id,2)
+local boolean big=LoadBoolean(HH,id,6)
+local integer phase=LoadInteger(HH,id,7)
+local real f=LoadReal(HH,id,3)
+local real time=LoadReal(HH,id,5)+.02
+local real left=LoadReal(HH,id,8)
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real tx=0.
+local real ty=0.
+call SaveReal(HH,id,5,time)
+if Croc_Stop(id,caster) or (phase>0 and UnitIsAlive(target)==false) then
+if phase>0 then
+call Croc_Tint(target,0.)
+endif
+call Croc_F_Drop(id,caster,target)
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+elseif phase==0 then
+// рывок 2250 в секунду
+if Croc_Free(PolX(x,RMinBJ(45.,left),f),PolY(y,RMinBJ(45.,left),f)) then
+call SetUnitX(caster,PolX(x,RMinBJ(45.,left),f))
+call SetUnitY(caster,PolY(y,RMinBJ(45.,left),f))
+else
+set left=0.
+endif
+set x=GetUnitX(caster)
+set y=GetUnitY(caster)
+call SetSpecialEffectX(LoadEffectHandle(HH,id,20),PolX(x,-70.,f))
+call SetSpecialEffectY(LoadEffectHandle(HH,id,20),PolY(y,-70.,f))
+set left=left-45.
+call SaveReal(HH,id,8,left)
+set target=Croc_F_Pick(caster,PolX(x,60.,f),PolY(y,60.,f),140.)
+if target!=null then
+// поймал: рука анимации 13 смотрит на 46 градусов левее взгляда - доворачиваемся, цель на вытянутой руке
+call SaveUnitHandle(HH,id,2,target)
+call SaveInteger(HH,id,7,1)
+call SaveReal(HH,id,5,0.)
+call SaveReal(HH,id,8,.25)
+call Croc_Off(id,20)
+set f=Angle2(x,y,GetUnitX(target),GetUnitY(target))
+call SaveReal(HH,id,3,f)
+if ReverseIntercept(caster,target) then
+call Croc_Off(id,20)
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+set target=null
+set caster=null
+set t=null
+return
+endif
+call Croc_Hit(caster,target,0.,0.)
+call Croc_Grab(target,true)
+call SetUnitTimeScale(caster,1.)
+call SetUnitFacingInstant(caster,f-46.)
+call SetUnitAnimationByIndex(caster,13)
+call SetUnitFlyHeight(target,40.,400.)
+call SaveEffectHandle(HH,id,21,Croc_Fx("Crocodile\\cr_suck.mdl",PolX(x,40.,f),PolY(y,40.,f),f,-5.,0.))
+call SaveEffectHandle(HH,id,22,AddSpecialEffectTarget("Crocodile\\cr_mummy.mdl",target,"origin"))
+call sound_play("Sound\\Crocodile\\cr_drain.mp3",-1)
+call Croc_Shake(caster,16.,.25)
+elseif left<=0. then
+call Croc_Off(id,20)
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+endif
+elseif phase==1 then
+// держит: цель на вытянутой руке, сереет, глоток каждые 0.25 сек забирает долю max HP и max маны
+set tx=PolX(x,150.,f)
+set ty=PolY(y,150.,f)
+if Croc_Free(tx,ty)==false then
+set tx=PolX(x,80.,f)
+set ty=PolY(y,80.,f)
+if Croc_Free(tx,ty)==false then
+set tx=x
+set ty=y
+endif
+endif
+call SetUnitX(target,tx)
+call SetUnitY(target,ty)
+call SetUnitFacingInstant(target,f+180.)
+call SetUnitFacingInstant(caster,f-46.)
+if GetUnitCurrentAnimationId(caster)!=13 then
+call SetUnitAnimationByIndex(caster,13)
+endif
+call Croc_Tint(target,RMinBJ(1.,time/1.))
+if time>=left and LoadInteger(HH,id,14)<5 then
+call SaveReal(HH,id,8,left+.25)
+call SaveInteger(HH,id,14,LoadInteger(HH,id,14)+1)
+call SetUnitState(target,UNIT_STATE_MANA,RMaxBJ(0.,GetUnitState(target,UNIT_STATE_MANA)-LoadReal(HH,id,15)*GetUnitState(target,UNIT_STATE_MAX_MANA)))
+call Croc_Dmg(caster,target,LoadReal(HH,id,15)*GetUnitState(target,UNIT_STATE_MAX_LIFE))
+endif
+if time>=1.3 and UnitIsAlive(target) then
+call Croc_Off(id,21)
+if big then
+// замах крюком
+call SaveInteger(HH,id,7,2)
+call SaveReal(HH,id,5,0.)
+call SetUnitFacingInstant(caster,f)
+call SetUnitTimeScale(caster,1.3)
+call SetUnitAnimationByIndex(caster,4)
+else
+call Croc_F_Drop(id,caster,target)
+call Croc_Dry(target,5)
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+endif
+endif
+elseif phase==2 then
+call SetUnitFacingInstant(caster,f)
+if time>=.2 and LoadBoolean(HH,id,31)==false then
+call SaveBoolean(HH,id,31,true)
+call Croc_Fx("Crocodile\\cr_hook.mdl",GetUnitX(target),GetUnitY(target),f+180.,0.,1.3)
+call sound_play("Sound\\Crocodile\\cr_stab.mp3",-1)
+call Croc_Shake(caster,30.,.35)
+call Croc_F_Drop(id,caster,target)
+call Croc_Dry(target,5)
+call Croc_Venom(caster,target)
+endif
+if time>=.55 then
+call Croc_Free1(id,caster)
+call Croc_End(id,t)
+endif
+endif
+set caster=null
+set target=null
+set t=null
+endfunction
+function Croc_F_Act takes unit caster,real x1,real y1,boolean big returns nothing
+local real f=Angle2(GetUnitX(caster),GetUnitY(caster),x1,y1)
+local timer t=Croc_Start(caster,f,big)
+local integer id=GetHandleId(t)
+local integer lvl=IMaxBJ(1,GetUnitAbilityLevel(caster,'CrF1'))
+call Croc_Anim(caster,12,1.)
+call SaveReal(HH,id,8,450.+50.*lvl)
+call SaveInteger(HH,id,14,0)
+call SaveReal(HH,id,15,.005*lvl)
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_flight.mdl",PolX(GetUnitX(caster),-70.,f),PolY(GetUnitY(caster),-70.,f),f,0.,0.))
+call Croc_BindFx(t,id)
+call Croc_VisionLine(caster,GetUnitX(caster),GetUnitY(caster),f,LoadReal(HH,id,8),2.5)
+call sound_play("Sound\\Crocodile\\cr_flight.mp3",-1)
+call TSE_TimerStart(t,.02,true,function Croc_F_Act2)
+set t=null
+endfunction
+// ===== D: Sand Flight. Крокодайл рассыпается и летит песком: неуязвим, проходит сквозь юнитов, скорость +150 и ещё 2*ИНТ.
+// Предел скорости карты (700) полёт пробивает: чего не хватило, добирается сдвигом по ходу движения, не дальше точки приказа.
+// 2/2.5/3/3.5/4 сек; вместо D - кнопка CrD2 «собраться». Любой навык тоже собирает его (усиления G полёт не тратит).
+// HH[герой]["CrocD"] - таймер; ключи: 8 прибавка скорости, 9 длительность, 10/11 последняя точка внутри арены, 12 сверх предела,
+// 20 поток, 24/25 точка приказа, 26 есть приказ, 27 цель приказа, 28 триггер приказов
+function Croc_D_End takes unit caster,boolean land returns nothing
+// land=false - полёт прервал навык: без SetUnitPosition, она отдаёт приказ «стоп» посреди каста
+local integer cid=GetHandleId(caster)
+local timer t=LoadTimerHandle(HH,cid,StringHash("CrocD"))
+local integer id=0
+if t!=null then
+set id=GetHandleId(t)
+call RemoveSavedHandle(HH,cid,StringHash("CrocD"))
+call Croc_Off(id,20)
+if HaveSavedHandle(HH,id,28) then
+call TriggerClearActions(LoadTriggerHandle(HH,id,28))
+call DestroyTrigger(LoadTriggerHandle(HH,id,28))
+endif
+call SetUnitBaseMoveSpeed(caster,RMaxBJ(1.,GetUnitBaseMoveSpeed(caster)-LoadReal(HH,id,8)))
+call SafeRemoveUnitAbility(caster,'Abun')
+call SetUnitInvulnerable(caster,false)
+call SetUnitPathing(caster,true)
+call Croc_Hide(caster,false)
+if Croc_Free(GetUnitX(caster),GetUnitY(caster))==false then
+call SetUnitX(caster,LoadReal(HH,id,10))
+call SetUnitY(caster,LoadReal(HH,id,11))
+endif
+if land then
+call SetUnitPosition(caster,GetUnitX(caster),GetUnitY(caster))
+endif
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'CrD2',false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'CrD1',true)
+call Croc_Fx("Crocodile\\cr_dissolve.mdl",GetUnitX(caster),GetUnitY(caster),GetUnitFacing(caster),0.,1.)
+call Croc_End(id,t)
+endif
+set t=null
+endfunction
+function Croc_D_Order takes nothing returns nothing
+// куда летит: точка под курсором или юнит
+local unit u=GetOrderedUnit()
+local timer t=LoadTimerHandle(HH,GetHandleId(u),StringHash("CrocD"))
+local integer id=0
+if t!=null then
+set id=GetHandleId(t)
+call SaveBoolean(HH,id,26,true)
+call RemoveSavedHandle(HH,id,27)
+if GetOrderTargetUnit()!=null then
+call SaveUnitHandle(HH,id,27,GetOrderTargetUnit())
+else
+call SaveReal(HH,id,24,GetOrderPointX())
+call SaveReal(HH,id,25,GetOrderPointY())
+endif
+endif
+set u=null
+set t=null
+endfunction
+function Croc_D_Tick takes nothing returns nothing
+local timer t=GetExpiredTimer()
+local integer id=GetHandleId(t)
+local unit caster=LoadUnitHandle(HH,id,1)
+local real time=LoadReal(HH,id,5)+.03
+local real x=GetUnitX(caster)
+local real y=GetUnitY(caster)
+local real crD=0.
+local real a=0.
+local real step=0.
+call SaveReal(HH,id,5,time)
+if time>=LoadReal(HH,id,9) or Croc_Stop(id,caster) then
+call Croc_D_End(caster,true)
+else
+if LoadInteger(HH,id,7)==0 then
+// кнопку меняем не в самом событии каста, иначе D не уйдёт в перезарядку
+call SaveInteger(HH,id,7,1)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'CrD1',false)
+call SetPlayerAbilityAvailable(GetOwningPlayer(caster),'CrD2',true)
+endif
+// скорость сверх предела карты: ещё шаг туда, куда он уже движется
+set crD=Croc_Dist(LoadReal(HH,id,10),LoadReal(HH,id,11),x,y)
+if crD>2. and LoadReal(HH,id,12)>0. and LoadBoolean(HH,id,26) then
+set a=Angle2(LoadReal(HH,id,10),LoadReal(HH,id,11),x,y)
+set step=LoadReal(HH,id,12)*.03
+if HaveSavedHandle(HH,id,27) then
+set crD=Croc_Dist(x,y,GetUnitX(LoadUnitHandle(HH,id,27)),GetUnitY(LoadUnitHandle(HH,id,27)))-100.
+else
+set crD=Croc_Dist(x,y,LoadReal(HH,id,24),LoadReal(HH,id,25))
+endif
+set step=RMinBJ(step,crD)
+if step>1. and Croc_Free(PolX(x,step,a),PolY(y,step,a)) then
+set x=PolX(x,step,a)
+set y=PolY(y,step,a)
+call SetUnitX(caster,x)
+call SetUnitY(caster,y)
+endif
+endif
+if Croc_Free(x,y) then
+call SaveReal(HH,id,10,x)
+call SaveReal(HH,id,11,y)
+else
+// край арены: назад в последнюю точку
+set x=LoadReal(HH,id,10)
+set y=LoadReal(HH,id,11)
+call SetUnitX(caster,x)
+call SetUnitY(caster,y)
+endif
+call SetUnitInvulnerable(caster,true)
+call SetSpecialEffectX(LoadEffectHandle(HH,id,20),x)
+call SetSpecialEffectY(LoadEffectHandle(HH,id,20),y)
+call SetSpecialEffectFacing(LoadEffectHandle(HH,id,20),GetUnitFacing(caster))
+endif
+set caster=null
+set t=null
+endfunction
+function Croc_D_Act takes unit caster returns nothing
+local timer t=null
+local trigger tr=null
+local integer id=0
+local real baseMs=GetUnitBaseMoveSpeed(caster)
+local real ms=GetUnitMoveSpeed(caster)
+local real add=150.+2.*GetHeroInt(caster,true)
+if HaveSavedHandle(HH,GetHandleId(caster),StringHash("CrocD")) then
+return
+endif
+set t=CreateTimer()
+set id=GetHandleId(t)
+call SaveTimerHandle(HH,GetHandleId(caster),StringHash("CrocD"),t)
+call SaveUnitHandle(HH,id,1,caster)
+call SaveBoolean(HH,id,13,udg_B)
+call SaveReal(HH,id,10,GetUnitX(caster))
+call SaveReal(HH,id,11,GetUnitY(caster))
+call Croc_Fx("Crocodile\\cr_dissolve.mdl",GetUnitX(caster),GetUnitY(caster),GetUnitFacing(caster),0.,1.)
+call SaveEffectHandle(HH,id,20,Croc_Fx("Crocodile\\cr_flight.mdl",GetUnitX(caster),GetUnitY(caster),GetUnitFacing(caster),0.,0.))
+call Croc_BindFx(t,id)
+call Croc_Hide(caster,true)
+call SetUnitInvulnerable(caster,true)
+call SetUnitPathing(caster,false)
+call UnitAddAbility(caster,'Abun')
+call SetUnitBaseMoveSpeed(caster,baseMs+add)
+// запоминаем, сколько прибавилось к базовой скорости; что срезал предел карты (GetMoveSpeedMaxAllowed), доберёт Croc_D_Tick
+call SaveReal(HH,id,8,GetUnitBaseMoveSpeed(caster)-baseMs)
+call SaveReal(HH,id,9,1.5+.5*IMaxBJ(1,GetUnitAbilityLevel(caster,'CrD1')))
+call SaveReal(HH,id,12,RMaxBJ(0.,ms+add-RMinBJ(GetMoveSpeedMaxAllowed(),GetUnitMoveSpeed(caster))))
+set tr=CreateTrigger()
+call TriggerRegisterUnitEvent(tr,caster,EVENT_UNIT_ISSUED_POINT_ORDER)
+call TriggerRegisterUnitEvent(tr,caster,EVENT_UNIT_ISSUED_TARGET_ORDER)
+call TriggerAddAction(tr,function Croc_D_Order)
+call SaveTriggerHandle(HH,id,28,tr)
+call sound_play("Sound\\Crocodile\\cr_flight.mp3",-1)
+call TSE_TimerStart(t,.03,true,function Croc_D_Tick)
+set t=null
+set tr=null
+endfunction
+// ===== G: усиление следующего навыка. Кольца песка вокруг Крокодайла держатся, пока усиление не потрачено.
+function Croc_G_Clear takes nothing returns nothing
+// после усиленного навыка (через 0 сек: его перезарядка уже пошла и переносится на обычную кнопку)
+local integer id=GetHandleId(GetExpiredTimer())
+local unit caster=LoadUnitHandle(HH,id,1)
+local integer cid=GetHandleId(caster)
+local integer aid=LoadInteger(HH,id,2)
+local real cd=0.
+if LoadBoolean(HH,cid,StringHash("CrocG")) then
+call SaveBoolean(HH,cid,StringHash("CrocG"),false)
+if GetAbilityRemainingCooldown(GetUnitAbility(caster,aid))<=0. then
+set cd=GetAbilityCooldown(GetUnitAbility(caster,aid))
+call StartAbilityCooldown(GetUnitAbility(caster,aid),cd)
+call SetAbilityRemainingCooldown(GetUnitAbility(caster,aid),cd)
+endif
+call Croc_Swap(caster,false)
+if HaveSavedHandle(HH,cid,StringHash("CrocGfx")) then
+call DestroyEffect(LoadEffectHandle(HH,cid,StringHash("CrocGfx")))
+call RemoveSavedHandle(HH,cid,StringHash("CrocGfx"))
+endif
+endif
+call FlushChildHashtable(HH,id)
+call TSE_DestroyTimer(GetExpiredTimer())
+set caster=null
+endfunction
+function Croc_G_Used takes unit caster,integer aid returns nothing
+local timer t=CreateTimer()
+call SaveUnitHandle(HH,GetHandleId(t),1,caster)
+call SaveInteger(HH,GetHandleId(t),2,aid)
+call TSE_TimerStart(t,0.,false,function Croc_G_Clear)
+set t=null
+endfunction
+function Croc_G_Act takes unit caster returns nothing
+local integer cid=GetHandleId(caster)
+call Croc_Sync(caster)
+if LoadBoolean(HH,cid,StringHash("CrocG")) then
+call DisplayTimedTextToPlayer(GetOwningPlayer(caster),0,0,2,Lng("|cffffcc66Усиление уже готово: примени Q, W, E, R, T или F|r","|cffffcc66Empower is ready: use Q, W, E, R, T or F|r"))
+return
+endif
+call SaveBoolean(HH,cid,StringHash("CrocG"),true)
+call Croc_Swap(caster,true)
+call Croc_Fx("Crocodile\\cr_gon.mdl",GetUnitX(caster),GetUnitY(caster),0.,GetUnitFlyHeight(caster),.9)
+call SaveEffectHandle(HH,cid,StringHash("CrocGfx"),AddSpecialEffectTarget("Crocodile\\cr_gaura.mdl",caster,"origin"))
+call sound_play("Sound\\Crocodile\\cr_g.mp3",-1)
+endfunction
+//Crocodile1End
+
 function AbilitiesForChoice_Cond takes nothing returns boolean
     local boolean cond1=GetSpellAbilityId()=='RsQ1' or GetSpellAbilityId()=='RsQ2' or GetSpellAbilityId()=='RsQ3' or GetSpellAbilityId()=='RsW1' or GetSpellAbilityId()=='RsW2' or GetSpellAbilityId()=='RsE1' or GetSpellAbilityId()=='RsR1' or GetSpellAbilityId()=='RsR2' or GetSpellAbilityId()=='RsT1' or GetSpellAbilityId()=='RsD1' or GetSpellAbilityId()=='RsD2' or GetSpellAbilityId()=='RsD3' or GetSpellAbilityId()=='RsF1' or GetSpellAbilityId()=='RsF2' or GetSpellAbilityId()=='RsF3' or GetSpellAbilityId()=='RsG1' or GetSpellAbilityId()=='GinG' or GetSpellAbilityId()=='LamF' or GetSpellAbilityId()=='SiD1' or GetSpellAbilityId()=='AKQ1' or GetSpellAbilityId()=='AKW1' or GetSpellAbilityId()=='AKE1' or GetSpellAbilityId()=='AKR1' or GetSpellAbilityId()=='AKT1' or GetSpellAbilityId()=='AKF1' or GetSpellAbilityId()=='AKG1' or GetSpellAbilityId()=='GrQ1' or GetSpellAbilityId()=='GrW1' or GetSpellAbilityId()=='GrE1' or GetSpellAbilityId()=='GrR1' or GetSpellAbilityId()=='GrT1' or GetSpellAbilityId()=='GrF1' or GetSpellAbilityId()=='GrG2' or GetSpellAbilityId()=='UKD1' or GetSpellAbilityId()=='BuuG' or GetSpellAbilityId()=='GSQ1' or GetSpellAbilityId()=='GSQ2' or GetSpellAbilityId()=='GSW1' or GetSpellAbilityId()=='GSE1' or GetSpellAbilityId()=='GSE2' or GetSpellAbilityId()=='GSF1' or GetSpellAbilityId()=='GSF2' or GetSpellAbilityId()=='GSG1' or GetSpellAbilityId()=='GSR1' or GetSpellAbilityId()=='GST1' or GetSpellAbilityId()=='GST2' or GetSpellAbilityId()=='GST3' or GetSpellAbilityId()=='SHG1' or GetSpellAbilityId()=='CelF' or GetSpellAbilityId()=='CelG' or GetSpellAbilityId()=='CelT' or GetSpellAbilityId()=='AccD' or GetSpellAbilityId()=='AccG' or GetSpellAbilityId()=='FSF1' or GetSpellAbilityId()=='FSG1' or GetSpellAbilityId()=='ASGD'
     local boolean cond2=GetSpellAbilityId()=='BbQ1' or GetSpellAbilityId()=='BbW1' or GetSpellAbilityId()=='BbE1' or GetSpellAbilityId()=='BbR1' or GetSpellAbilityId()=='BbT1' or GetSpellAbilityId()=='BbT2' or GetSpellAbilityId()=='BbD1' or GetSpellAbilityId()=='BbF1' or GetSpellAbilityId()=='BbGb' //Barragan1start//Barragan1end
@@ -292430,7 +294622,8 @@ function AbilitiesForChoice_Cond takes nothing returns boolean
     local boolean condMei=GetSpellAbilityId()=='MeiQ' or GetSpellAbilityId()=='MeiW' or GetSpellAbilityId()=='MeiE' or GetSpellAbilityId()=='MeiR' or GetSpellAbilityId()=='MeiT' or GetSpellAbilityId()=='MeiG'
     local boolean condDM=GetSpellAbilityId()=='DMQ1' or GetSpellAbilityId()=='DMQ2' or GetSpellAbilityId()=='DMW1' or GetSpellAbilityId()=='DME1' or GetSpellAbilityId()=='DMR1' or GetSpellAbilityId()=='DMT1' or GetSpellAbilityId()=='DMD1' or GetSpellAbilityId()=='DMF1' or GetSpellAbilityId()=='DMG1' //DeadMaster
     local boolean condFrieren=GetSpellAbilityId()=='FrQ1' or GetSpellAbilityId()=='FrQ2' or GetSpellAbilityId()=='FrQ3' or GetSpellAbilityId()=='FrQ4' or GetSpellAbilityId()=='FrQ5' or GetSpellAbilityId()=='FrB1' or GetSpellAbilityId()=='FrC1' or GetSpellAbilityId()=='FrK1' or GetSpellAbilityId()=='FrW1' or GetSpellAbilityId()=='FrWT' or GetSpellAbilityId()=='FrE1' or GetSpellAbilityId()=='FrE2' or GetSpellAbilityId()=='FrR1' or GetSpellAbilityId()=='FrRT' or GetSpellAbilityId()=='FrTA' or GetSpellAbilityId()=='FrTB' or GetSpellAbilityId()=='FrTD' or GetSpellAbilityId()=='FrG1' or GetSpellAbilityId()=='FrG2' or GetSpellAbilityId()=='FrF1' or GetSpellAbilityId()=='FrF2' or GetSpellAbilityId()=='FrD1' or GetSpellAbilityId()=='FrD2' or GetSpellAbilityId()=='FrTT'
-if cond1 or cond2 or condEscanor or condFlandre or condRemilia or condSuigintou or condMei or condDM or condFrieren then
+    local boolean condCroc=GetSpellAbilityId()=='CrQ1' or GetSpellAbilityId()=='CrQ2' or GetSpellAbilityId()=='CrW1' or GetSpellAbilityId()=='CrW2' or GetSpellAbilityId()=='CrE1' or GetSpellAbilityId()=='CrE2' or GetSpellAbilityId()=='CrR1' or GetSpellAbilityId()=='CrR2' or GetSpellAbilityId()=='CrT1' or GetSpellAbilityId()=='CrT2' or GetSpellAbilityId()=='CrF1' or GetSpellAbilityId()=='CrF2' or GetSpellAbilityId()=='CrD1' or GetSpellAbilityId()=='CrD2' or GetSpellAbilityId()=='CrG1'
+if cond1 or cond2 or condEscanor or condFlandre or condRemilia or condSuigintou or condMei or condDM or condFrieren or condCroc then
         return true
     else
         return false
@@ -304949,6 +307142,39 @@ call Frieren_W_PreloadHidden("Frieren\\frieren_ring.mdl",x,y)
 call Frieren_W_PreloadHidden("Frieren\\frieren_bwdisc.mdl",x,y)
 call Frieren_W_PreloadHidden("Frieren\\frieren_bwimp.mdl",x,y)
 call Frieren_W_PreloadHidden("Frieren\\frieren_bigsign.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q178_cir.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q180_zol.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q180_zgnd.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q15_end.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_chg0.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_chg1.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_chg2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_chg3.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_beam0.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_beam1.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_beam2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_beam3.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q9_hit.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q6_rck.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_b6_hole.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_b7_boom.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q8_orb.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q8_brst.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q8_hit.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q8_boom.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q8_gnd.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc0.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc1.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc2.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc3.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc4.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q177_arc5.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q10_hit.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_g9_rise.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_g9_stomp.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_t9_circle.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_t9_aura.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_t9_burst.mdl",x,y)
 endfunction
 
 // source lines 322825-322856
@@ -305057,21 +307283,8 @@ endfunction
 
 // source lines 322926-322942
 function Frieren_Q2_Boom takes real x,real y returns nothing
-local effect e
-local integer k=0
-loop
-exitwhen k>=4
-set e=Frieren_D_Effect("Frieren\\frieren_q2hit.mdl",x,y,k*90+GetRandomReal(-20,20),1,4.5-k*0.5,100.+GetRandomReal(-30,30))
-call SetSpecialEffectOrientation(e,k*90+GetRandomReal(-20,20),GetRandomReal(-30,30),0)
-call DestroyEffect(e)
-set k=k+1
-endloop
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,2.6,110.),0.6,true,CreateTimer())
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,1.6,110.),0.6,true,CreateTimer())
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,2.2,110.),0.6,true,CreateTimer())
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x,y,GetRandomReal(0,359),1,1.4,110.),0.6,true,CreateTimer())
-// v140: голос Q3_2 отсюда убран — он звучал на каждом попадании Q2 (8 раз) и в конце каждого луча Q1
-set e=null
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_q8_boom.mdl",x,y,0,1,1.,110.))
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q8_hit.mdl",x,y,GetRandomReal(0.,359.),1,1.,100.),0.45,true,CreateTimer())
 endfunction
 
 // source lines 322943-322946
@@ -305259,7 +307472,7 @@ call SetUnitVertexColor(dum,255,255,255,0)
 call SaveUnitHandle(HH,id,48,dum)
 call WaveRegisterShared(dum,t)
 call SaveEffectHandle(HH,id,3,Frieren_D_Effect("Frieren\\frieren_q2soul.mdl",x,y,Atan2(GetUnitY(target)-y,GetUnitX(target)-x)*bj_RADTODEG,1,1.3,hh))
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2burst.mdl",x,y,0,1,0.3,hh),0.6,true,CreateTimer())
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q8_brst.mdl",x,y,0,1,0.3,hh),0.6,true,CreateTimer())
 call SaveUnitHandle(HH,id,1,caster)
 call SaveUnitHandle(HH,id,2,target)
 call SaveBoolean(HH,id,7,udg_B)
@@ -305398,14 +307611,14 @@ call SaveReal(HH,id,200+i,y)
 call SaveReal(HH,id,300+i,hh)
 endif
 if shot>0 and HaveSavedHandle(HH,id,13)==false and UnitIsAlive(target) then
-call SaveEffectHandle(HH,id,13,Frieren_D_Effect("Frieren\\frieren_q2ring.mdl",GetUnitX(target),GetUnitY(target),0,1,1.,2.))
+call SaveEffectHandle(HH,id,13,Frieren_D_Effect("Frieren\\frieren_q8_gnd.mdl",GetUnitX(target),GetUnitY(target),0,1,0.8,-1360.))
 endif
 if HaveSavedHandle(HH,id,13) then
 set e=LoadEffectHandle(HH,id,13)
 call SetSpecialEffectX(e,GetUnitX(target))
 call SetSpecialEffectY(e,GetUnitY(target))
-call SetSpecialEffectHeight(e,2.)
-call SetSpecialEffectScale(e,1.+0.06*IMinBJ(30,LoadInteger(HH,id,12)))
+call SetSpecialEffectHeight(e,-1700.*(0.8+0.02*IMinBJ(30,LoadInteger(HH,id,12))))
+call SetSpecialEffectScale(e,0.8+0.02*IMinBJ(30,LoadInteger(HH,id,12)))
 endif
 // круги плавно вырастают за 0.3 сек и вращаются (без пульсации); в конце плавно сжимаются
 set i=0
@@ -305430,7 +307643,7 @@ call SetSpecialEffectScale(LoadEffectHandle(HH,id,30+i),sc)
 call SetSpecialEffectScale(LoadEffectHandle(HH,id,60+i),sc)
 endif
 if step==LoadInteger(HH,id,800+i) then
-set e=Frieren_D_Effect("Frieren\\frieren_q2orb.mdl",LoadReal(HH,id,100+i),LoadReal(HH,id,200+i),0,1,0.05,LoadReal(HH,id,300+i))
+set e=Frieren_D_Effect("Frieren\\frieren_q8_orb.mdl",LoadReal(HH,id,100+i),LoadReal(HH,id,200+i),0,1,0.05,LoadReal(HH,id,300+i))
 call SetSpecialEffectVertexColour(e,255,255,255,255)
 call SaveEffectHandle(HH,id,50+i,e)
 endif
@@ -306197,47 +308410,37 @@ return k
 endfunction
 
 // source lines 323979-324020
+function Frieren_Q4_Var takes real facing returns integer
+local integer k=0
+if PolX(0,1,facing)<0 then
+set k=2
+endif
+if PolY(0,1,facing)<-0.166 then
+set k=k+1
+endif
+return k
+endfunction
 function Frieren_Q4_Beam takes integer id,real x,real y,real zc,real facing returns nothing
-local integer j=0
-local real sa
-local real sm
-local real kk
-local real f=Frieren_Q4_F(facing)
-local real cc=Frieren_Q4_C(facing)
-local real d0=Frieren_Q4_Depth(x,y,zc)
-local string m
-local effect seg
-loop
-exitwhen j>9
-set seg=LoadEffectHandle(HH,id,500+j)
-if j==0 then
-set sa=530
-set sm=470
-set m="Frieren\\frieren_rib_r.mdl"
-elseif j==9 then
-set sa=2700
-set sm=2850
-set m="Frieren\\frieren_rib_f.mdl"
+local effect beam=LoadEffectHandle(HH,id,500)
+local effect rock=LoadEffectHandle(HH,id,501)
+if beam==null then
+set beam=Frieren_D_Effect("Frieren\\frieren_q9_beam"+I2S(LoadInteger(HH,id,StringHash("FrQ4Var")))+".mdl",PolX(x,350,facing),PolY(y,350,facing),facing,1,1,315)
+call SaveEffectHandle(HH,id,500,beam)
 else
-set sa=530+271.25*(j-1)
-set sm=sa+135.625
-set m="Frieren\\frieren_rib_"+I2S(j-1)+".mdl"
+call SetSpecialEffectX(beam,PolX(x,350,facing))
+call SetSpecialEffectY(beam,PolY(y,350,facing))
+call SetSpecialEffectFacing(beam,facing)
 endif
-set sa=sa*f
-set sm=sm*f
-if seg==null then
-set seg=Frieren_D_Effect(m,PolX(x,sa,facing),PolY(y,sa,facing),facing,1,1,300)
-call SaveEffectHandle(HH,id,500+j,seg)
+if rock==null then
+set rock=Frieren_D_Effect("Frieren\\frieren_q6_rck.mdl",PolX(x,350,facing),PolY(y,350,facing),facing,1,1,300)
+call SaveEffectHandle(HH,id,501,rock)
 else
-call SetSpecialEffectX(seg,PolX(x,sa,facing))
-call SetSpecialEffectY(seg,PolY(y,sa,facing))
-call SetSpecialEffectFacing(seg,facing)
+call SetSpecialEffectX(rock,PolX(x,350,facing))
+call SetSpecialEffectY(rock,PolY(y,350,facing))
+call SetSpecialEffectFacing(rock,facing)
 endif
-set kk=Frieren_Q4_K(Frieren_Q4_Depth(PolX(x,sm,facing),PolY(y,sm,facing),zc),d0)
-call SetSpecialEffectMatrixScale(seg,f,kk*cc,1)
-set j=j+1
-endloop
-set seg=null
+set beam=null
+set rock=null
 endfunction
 
 // source lines 324022-324035
@@ -306272,6 +308475,9 @@ return u
 endfunction
 
 // source lines 324050-324078
+function Frieren_Q4_Hit takes unit u,real facing returns nothing
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q9_hit.mdl",GetUnitX(u),GetUnitY(u),facing+GetRandomReal(-7,7),1,GetRandomReal(0.9,1.1),GetUnitFlyHeight(u)+100.),0.45,true,CreateTimer())
+endfunction
 function Frieren_Q4_Damage takes unit caster,real x,real y,real facing,real length,real damage,real repeatDmg,real stun,group hitG returns nothing
 local group g=CreateGroup()
 local unit u
@@ -306281,6 +308487,7 @@ local real px
 local real py
 local real along
 local integer hits=0
+local integer nhit=0
 local real curStun=0.
 call GroupEnumUnitsInRange(g,PolX(x,(200+length)*0.5,facing),PolY(y,(200+length)*0.5,facing),(length-200)*0.5+450,null)
 loop
@@ -306292,6 +308499,10 @@ set px=GetUnitX(u)-x
 set py=GetUnitY(u)-y
 set along=px*dx+py*dy
 if along>=150 and along<=length+60 and RAbsBJ(px*dy-py*dx)<=430 then
+if nhit<6 then
+call Frieren_Q4_Hit(u,facing)
+set nhit=nhit+1
+endif
 if hitG!=null and IsUnitInGroup(u,hitG)==false then
 call GroupAddUnit(hitG,u)
 call SaveInteger(HH,GetHandleId(hitG),GetHandleId(u),0)
@@ -306357,13 +308568,35 @@ call SetUnitY(circle,PolY(y,350,facing))
 call SetUnitFacing(circle,facing)
 call SetUnitOrientation(circle,facing,-90,0)
 // порядок: стойка и круг, затем вспышка (0.55 с), затем луч (0.85 с)
+if time<0.85 then
+if not HaveSavedHandle(HH,id,521) then
+call SaveInteger(HH,id,StringHash("FrQ4Var"),Frieren_Q4_Var(facing))
+call SaveEffectHandle(HH,id,521,Frieren_D_Effect("Frieren\\frieren_q9_chg"+I2S(LoadInteger(HH,id,StringHash("FrQ4Var")))+".mdl",PolX(x,350,facing),PolY(y,350,facing),facing,1,1,315))
+else
+call SetSpecialEffectX(LoadEffectHandle(HH,id,521),PolX(x,350,facing))
+call SetSpecialEffectY(LoadEffectHandle(HH,id,521),PolY(y,350,facing))
+call SetSpecialEffectFacing(LoadEffectHandle(HH,id,521),facing)
+endif
+if time>=0.18 and not LoadBoolean(HH,id,StringHash("FrQ4ChgSnd")) then
+call SaveBoolean(HH,id,StringHash("FrQ4ChgSnd"),true)
+call sound_play("Sound\\Frieren\\fr_q4_charge.mp3",127)
+endif
+endif
 if time>=0.85 then
 if LoadBoolean(HH,id,10)==false then
 call SaveBoolean(HH,id,10,true)
 call sound_play("Sound\\Frieren\\Hero_Frieren_W5.mp3",127)
+call sound_play("Sound\\Frieren\\fr_q4_fire.mp3",127)
 endif
 // луч как в R Вастер Лорда: один кусок модели, масштаб 1.6, скорость анимации 0.6; живёт 2 сек, поэтому перезапускается. Юнит на той же высоте, что и круг
 // луч: круглая труба с чёрным ядром и белым рваным свечением (frieren_tuber, ось модели X идёт по лучу; одинаковая толщина с любого ракурса), стоит в точке Фрирен и поворачивается вместе с лучом
+if HaveSavedHandle(HH,id,521) then
+call DestroyEffect(LoadEffectHandle(HH,id,521))
+call RemoveSavedHandle(HH,id,521)
+endif
+if ModuloInteger(step,40)==0 then
+call sound_play("Sound\\Frieren\\fr_q4_loop.mp3",127)
+endif
 call Frieren_Q4_Beam(id,x,y,GetUnitZ(caster)+300,facing)
 // ход колец как у Цуны в R: по кольцу каждые 0.06 сек бежит волна от круга до почти конца луча (9 позиций), кольцо живёт 0.5 сек
 if ModuloInteger(step,2)==0 then
@@ -306401,6 +308634,9 @@ endif
 endif
 if done then
 call RemoveUnit(LoadUnitHandle(HH,id,17))
+if LoadBoolean(HH,id,10) then
+call sound_play("Sound\\Frieren\\fr_q4_end.mp3",127)
+endif
 call DestroyEffect(LoadEffectHandle(HH,id,500))
 call DestroyEffect(LoadEffectHandle(HH,id,501))
 call DestroyEffect(LoadEffectHandle(HH,id,502))
@@ -306536,6 +308772,44 @@ return 83.0 //постоянная скорость (в WOS2 шаг рос со 
 endfunction
 
 // source lines 324289-324297
+function Frieren_Q1_Beam takes real x,real y,real hh,real facing,real pitch,real ln,boolean ground,boolean cap returns effect
+local integer num=7
+local real base=2120.
+local effect e
+if ln<=459. then
+set num=1
+set base=397.5
+elseif ln<=649. then
+set num=2
+set base=530.
+elseif ln<=918. then
+set num=3
+set base=795.
+elseif ln<=1185. then
+set num=4
+set base=1060.
+elseif ln<=1511. then
+set num=5
+set base=1325.
+elseif ln<=1911. then
+set num=6
+set base=1722.5
+endif
+set base=RMaxBJ(0.6,RMinBJ(1.2,ln/base))
+if ground then
+set e=Frieren_D_Effect("Frieren\\frieren_q180_zgnd.mdl",x,y,facing,1,base,0.)
+call SetSpecialEffectAnimationByIndex(e,num)
+call RemoveEffect(e,0.95,true,CreateTimer())
+endif
+set e=Frieren_D_Effect("Frieren\\frieren_q180_zol.mdl",x,y,facing,1,base,hh)
+call SetSpecialEffectAnimationByIndex(e,num)
+call SetSpecialEffectOrientation(e,facing,pitch,0)
+if cap then
+call RemoveEffect(e,0.95,true,CreateTimer())
+endif
+return e
+endfunction
+
 function Frieren_Q1_Preload takes real x,real y returns nothing
 // прогрузка моделей луча на время зарядки: первый показ модели в игре даёт подвисание посреди полёта
 local integer i=2979
@@ -306622,27 +308896,32 @@ call SetUnitPathing(uo,false)
 endif
 if LoadBoolean(HH,id,31)==false then
 call SaveBoolean(HH,id,31,true)
+// v180: заклинание вслух — только на первом выстреле серии
+if LoadInteger(HH,id,57)==1 then
 call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_1.mp3",127)
+endif
 call SetUnitAnimationByIndex(uo,13)
 call UnitSpeed(uo,0.5)
 endif
 if time>=0.06 and sg==null and Dummy==null then
 // магический круг (тип 090e: у e200 maxPitch=10): вертикально перед Фрирен, нормаль вдоль направления каста
 set sg=CreateUnit(GetOwningPlayer(caster),'090e',PolX(GetUnitX(uo),220,facing),PolY(GetUnitY(uo),220,facing),facing)
-// sg — только точка круга (невидимый дамми); сам круг, заряд и луч — одна модель Зольтраака (frieren_zoltraak):
-// круг вырастает, в центре копится свет, затем из круга выходит луч. Модель смотрит по направлению каста.
+// sg — только точка круга (невидимый дамми); круг и заряд — frieren_q178_cir, луч — frieren_q180_zol (визуал v180)
 call UnitColor(sg,100,100,100,100)
 call SaveUnitHandle(HH,id,21,sg)
 set n0=null
-// размер 1.25; скорость анимации 2.6 — луч в модели выходит из круга ровно в момент выстрела (0.29 сек)
-// и растёт вперёд с той же скоростью, что голова Q1 (5533/сек, дальность 2000) — растяжка луча заложена в саму модель
-call SaveEffectHandle(HH,id,41,Frieren_D_Effect("Frieren\\frieren_zoltraak.mdl",GetUnitX(sg),GetUnitY(sg),facing,2.6,1.25,GetUnitFlyHeight(uo)+135))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_q178_cir.mdl",GetUnitX(sg),GetUnitY(sg),facing,1,1.,GetUnitFlyHeight(uo)+135))
 endif
 if time>=0.29 and Dummy==null then
 // вспышка заряда в круге; луч стартует из круга (в WOS2: старт 150 + первый шаг 70 = ~220)
+if LoadInteger(HH,id,57)==1 then
 call sound_play("Sound\\Frieren\\Hero_Frieren_Q1_2.mp3",127)
+else
+call sound_play("Sound\\Frieren\\fr_q1_shot.mp3",127)
+endif
 call Frieren_VisionLine(caster,GetUnitX(uo),GetUnitY(uo),facing,2000.,2.)
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",GetUnitX(sg),GetUnitY(sg),0,1,1.6,GetUnitFlyHeight(uo)+135),0.6,true,CreateTimer())
+call SaveEffectHandle(HH,id,41,Frieren_Q1_Beam(GetUnitX(sg),GetUnitY(sg),GetUnitFlyHeight(uo)+135,facing,0.,2000.,true,false))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_q10_hit.mdl",GetUnitX(sg),GetUnitY(sg),facing,1,1.3,GetUnitFlyHeight(uo)+90.))
 // полная длина пути луча (от круга): нужна, чтобы растягивать модель вслед за головой
 call SaveReal(HH,id,44,LoadReal(HH,id,8))
 set n0=CreateUnit(GetOwningPlayer(caster),'e200',GetUnitX(sg),GetUnitY(sg),facing)
@@ -306653,7 +308932,7 @@ call UnitSpeed(n0,1)
 call SaveUnitHandle(HH,id,20,n0)
 call WaveRegister(n0,GetExpiredTimer(),gr,null)
 call SaveHashtableHandle(HH,GetHandleId(n0),StringHash("WaveData"),HH)
-call WaveTrackCastEffect(n0,LoadEffectHandle(HH,id,41),1.5)
+call WaveTrackCastEffect(n0,LoadEffectHandle(HH,id,41),0.95)
 call SaveReal(HH,id,10,PolX(GetUnitX(sg),120,facing)) //координаты головы луча хранятся отдельно: не зависят от состояния дамми
 call SaveReal(HH,id,11,PolY(GetUnitY(sg),120,facing))
 set cx=PolX(GetUnitX(sg),120,facing)
@@ -306673,12 +308952,13 @@ if Frieren_Q1_ApplyRedirect(id,caster,Dummy) then //FixReflect: луч отби�
 set dist=LoadReal(HH,id,8)
 set caster=LoadUnitHandle(HH,id,1)
 set facing=LoadReal(HH,id,3)
-// луч отбит: модель Зольтраака стоит у круга и не может развернуться — гасим её
+// луч отбит: прежний гасим, назад летит новый луч v180 от точки отражения
 if HaveSavedHandle(HH,id,41) then
 call WaveDetachCastEffect(Dummy)
 call DestroyEffect(LoadEffectHandle(HH,id,41))
 call RemoveSavedHandle(HH,id,41)
 endif
+call Frieren_Q1_Beam(cx,cy,135.,facing,0.,RMinBJ(dist,2120.),true,true)
 endif
 set k=0
 loop
@@ -306720,7 +309000,7 @@ if r3>0.03 then
 // по краям луча мерцают белые искры (как в аниме)
 set r3=0
 set scale2=scale2+0.005
-call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_q2spark.mdl",x0,y0,GetRandomReal(0,359),1,1.1,135+GetRandomReal(-60,60)),0.5,true,CreateTimer())
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_q15_end.mdl",x0,y0,facing,1,1.,0.))
 else
 set r3=r3+0.03
 endif
@@ -306729,6 +309009,7 @@ if dist<=0 then
 if HaveSavedHandle(HH,id,41) then
 call WaveDetachCastEffect(Dummy)
 call RemoveEffect(LoadEffectHandle(HH,id,41),0.15,true,CreateTimer())
+call RemoveSavedHandle(HH,id,41)
 endif
 call Frieren_Q2_Boom(x0,y0)
 call DestroyGroup(gr)
@@ -306879,6 +309160,7 @@ endif
 // урон серии Q: (0.75+0.15*номер применения) x уровень x INT; каждое следующее применение сильнее
 set damage=(0.75+0.15*cnt)*lvl*GetHeroInt(caster,true)
 call SaveUnitHandle(HH,id,1,caster)
+call SaveInteger(HH,id,57,cnt)
 call SaveReal(HH,id,3,facing)
 call SaveGroupHandle(HH,id,4,CreateGroup())
 call SaveReal(HH,id,8,2000)
@@ -307028,6 +309310,32 @@ set b=null
 endfunction
 
 // source lines 324718-324851
+function Frieren_E2_Show takes integer id,real x,real y returns nothing
+call SaveEffectHandle(HH,id,20,Frieren_D_Effect("Frieren\\frieren_e12_arcs.mdl",x,y,0,1,1.,0.))
+call SaveEffectHandle(HH,id,21,Frieren_D_Effect("Frieren\\frieren_e12_orb.mdl",x,y,0,1,1.,0.))
+endfunction
+function Frieren_E1_Beam takes unit u,real x,real y,real fa,real ex returns nothing
+local real hh=GetUnitFlyHeight(u)+125.
+local real dz=Frieren_Q1_Z(PolX(x,ex,fa),PolY(y,ex,fa))+50.-Frieren_Q1_Z(x,y)-hh
+local real len=200.
+local integer num=1
+local effect e
+loop
+exitwhen num>=17 or ex<=len*1.0747
+set len=len*1.155
+set num=num+1
+endloop
+set e=Frieren_D_Effect("Frieren\\frieren_e8_gnd.mdl",x,y,fa,1,ex/len,-1700.*ex/len)
+call SetSpecialEffectAnimationByIndex(e,num)
+call RemoveEffect(e,0.95,true,CreateTimer())
+set e=Frieren_D_Effect("Frieren\\frieren_e8_bolt.mdl",x,y,fa,1,SquareRoot(ex*ex+dz*dz)/len,hh)
+call SetSpecialEffectAnimationByIndex(e,num)
+call SetSpecialEffectOrientation(e,fa,Atan2(dz,ex)*bj_RADTODEG,0)
+call RemoveEffect(e,0.95,true,CreateTimer())
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_e8_smk.mdl",GetUnitX(u),GetUnitY(u),fa,1,1.,GetUnitFlyHeight(u)))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_e8_shot.mdl",x,y,fa,1,1.,hh-6.))
+set e=null
+endfunction
 function Frieren_E1_Act2 takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
@@ -307070,7 +309378,7 @@ call SetUnitTimeScale(u,0)
 endif
 if c==10 then
 // начало накопления: шар у посоха
-call SaveEffectHandle(HH,id,8,Frieren_Q1_Eff(2996,tx,ty,f*bj_RADTODEG,1,0.13,tz-Frieren_Q1_Z(tx,ty),0,255,255,255,255))
+call SaveEffectHandle(HH,id,8,Frieren_D_Effect("Frieren\\frieren_e8_chg.mdl",tx,ty,0,1,1.,GetUnitFlyHeight(u)+125.))
 set sc=tz-Frieren_Q1_Z(tx,ty)-GetUnitFlyHeight(u)-210
 if sc<0 then
 set sc=0
@@ -307079,7 +309387,7 @@ call Frieren_E1_Piece(u,2997,f*bj_RADTODEG,4.2,sc,tx,ty,0.85,0)
 endif
 if c>10 and c<36 and HaveSavedHandle(HH,id,8) then
 // накопление: шар растёт и следует за посохом
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,8),0.13+0.32*(c-10)/26.)
+// charge grows inside the frieren_e8_chg model
 call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,8),tx,ty,tz)
 endif
 if c==36 then
@@ -307103,8 +309411,8 @@ call SaveReal(HH,id,16,ex)
 // выстрел: модель Purple_lightning (SisTNld): куски растянуты по длине так, чтобы встык покрыть путь от шара до точки удара; толщина всегда одна (1.8)
 // масштаб юнита у WC3 единый (по X), поэтому ширина = масштаб; один кусок на всю дальность
 // модель пересобрана (сжата по длине в 3 раза вместе с анимацией сдвига): видимый луч (по замеру) начинается через ~18*масштаб от начала модели и тянется ~369*масштаб
-set sc=(ex-75)/369.
-call Frieren_E1_Piece(u,2998,f*bj_RADTODEG,sc,125,PolX(tx,-18*sc,f*bj_RADTODEG),PolY(ty,-18*sc,f*bj_RADTODEG),1.5,0)
+call Frieren_E1_Beam(u,tx,ty,f*bj_RADTODEG,ex)
+
 // обзор по всему пути выстрела и в конце
 set edist=250
 loop
@@ -307125,20 +309433,20 @@ set edist=edist+150
 endloop
 set ex=PolX(tx,r,f*bj_RADTODEG)
 set ey=PolY(ty,r,f*bj_RADTODEG)
-call DestroyEffect(Frieren_Q1_Eff(2982,ex,ey,f*bj_RADTODEG,1,2.8,40,0,200,120,255,255))
-call DestroyEffect(Frieren_Q1_Eff(2989,ex,ey,GetRandomReal(0,359),1,2.8,0,0,255,255,255,255))
-call DestroyEffect(Frieren_Q1_Eff(2995,ex,ey,f*bj_RADTODEG+180,1.25,5.6,30,0,255,255,255,255))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_e8_hit.mdl",ex,ey,f*bj_RADTODEG,1,1.,0.))
+
+
 // v144: взрыв молнии в конце луча — purple lightning cosmic explosion (frieren_pce), перекрашен в фиолетовый цвет луча E;
 // анимация 1 с (Stand), затем эффект убирается
-set lbe=AddSpecialEffect("Frieren\\frieren_pce.mdl",ex,ey)
-call SetSpecialEffectYaw(lbe,(f)*bj_RADTODEG)
-call RemoveEffect(lbe,1.,false,CreateTimer())
+
+
+
 set lbe=null
 call Frieren_E1_Hit(u,gr,ex,ey,400,dmg)
 call SaveReal(HH,id,18,ex)
 call SaveReal(HH,id,19,ey)
 if strong then
-call SaveEffectHandle(HH,id,20,Frieren_Q1_Eff(2999,ex,ey,0,1,0.8,60,0,200,80,255,255))
+call Frieren_E2_Show(id,ex,ey)
 endif
 endif
 if strong and c>=64 and c<164 and ModuloInteger(c,8)==0 then
@@ -307178,11 +309486,11 @@ call SaveBoolean(HH,GetHandleId(caster),9702,true)
 set t=CreateTimer()
 set id=GetHandleId(t)
 // прогрузка моделей, чтобы не было подвисания в момент выстрела (у самой Фрирен, невидимо)
-call DestroyEffect(Frieren_Q1_Eff(2982,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
-call DestroyEffect(Frieren_Q1_Eff(2996,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
-call DestroyEffect(Frieren_Q1_Eff(2997,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
-call DestroyEffect(Frieren_Q1_Eff(2998,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
-call DestroyEffect(Frieren_Q1_Eff(2999,GetUnitX(caster),GetUnitY(caster),0,1,0.01,0,0,255,255,255,0))
+call Frieren_W_PreloadHidden("Frieren\\frieren_e8_chg.mdl",GetUnitX(caster),GetUnitY(caster))
+call Frieren_W_PreloadHidden("Frieren\\frieren_e8_bolt.mdl",GetUnitX(caster),GetUnitY(caster))
+call Frieren_W_PreloadHidden("Frieren\\frieren_e8_gnd.mdl",GetUnitX(caster),GetUnitY(caster))
+call Frieren_W_PreloadHidden("Frieren\\frieren_e8_shot.mdl",GetUnitX(caster),GetUnitY(caster))
+call Frieren_W_PreloadHidden("Frieren\\frieren_e8_smk.mdl",GetUnitX(caster),GetUnitY(caster))
 call SaveUnitHandle(HH,id,1,caster)
 call SaveReal(HH,id,2,x1)
 call SaveReal(HH,id,3,y1)
@@ -307217,9 +309525,9 @@ local real dmg=LoadReal(HH,id,4)
 local integer c=LoadInteger(HH,id,5)+1
 call SaveInteger(HH,id,5,c)
 if c==1 then
-call SaveEffectHandle(HH,id,20,Frieren_Q1_Eff(2999,ex,ey,0,1,0.8,60,0,200,80,255,255))
+call Frieren_E2_Show(id,ex,ey)
 // чёрно-фиолетовый шар молний в центре щупалец, держится всё время E2
-call SaveEffectHandle(HH,id,21,Frieren_D_Effect("Frieren\\frieren_blackball.mdl",ex,ey,0,1,1,100))
+
 call Frieren_VisionUnit(u,ex,ey,700,3.5)
 // v145: звук начала молний
 call sound_play("Sound\\Frieren\\Hero_Frieren_W.mp3",127)
@@ -307640,6 +309948,8 @@ call RemoveSavedHandle(HH,GetHandleId(fr),StringHash("FrGolem"))
 endif
 call DestroyEffect(Frieren_Q1_Eff(3022,GetUnitX(golem),GetUnitY(golem),GetRandomReal(0,359),1.25,1.6,5.,0.,255,255,255,255))
 call DestroyEffect(Frieren_Q1_Eff(3023,GetUnitX(golem),GetUnitY(golem),GetUnitFacing(golem),1.15,1.2,60.,0.,255,255,255,255))
+call DestroyEffect(Frieren_D_Effect("Frieren\\Golem.mdl",GetUnitX(golem),GetUnitY(golem),GetUnitFacing(golem),1,0.54,GetUnitFlyHeight(golem)))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_g9_stomp.mdl",GetUnitX(golem),GetUnitY(golem),GetRandomReal(0.,359.),1,0.8,0.))
 call FlushChildHashtable(HH,GetHandleId(golem))
 call RemoveUnit(golem)
 set fr=null
@@ -308007,6 +310317,7 @@ if time<99. then
 call DestroyEffect(Frieren_Q1_Eff(3022,x,y,GetRandomReal(0,359),1.25,1.6,5.,0.,255,255,255,255))
 call DestroyEffect(Frieren_Q1_Eff(3021,x,y,GetRandomReal(0,359),1.25,2.,60.,0.,255,255,255,255))
 call sound_play("Sound\\Frieren\\Hero_Frieren_R4.mp3",127)
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_g9_stomp.mdl",x,y,GetRandomReal(0.,359.),1,1.,0.))
 call PauseUnit(golem,false)
 call SetUnitInvulnerable(golem,false)
 call SetUnitVertexColor(golem,255,255,255,255)
@@ -308047,7 +310358,8 @@ call PauseUnit(golem,true)
 call SetUnitInvulnerable(golem,true)
 call UnitAddAbility(golem,'Amrf')
 call SafeRemoveUnitAbility(golem,'Amrf')
-call DestroyEffect(Frieren_Q1_Eff(3022,x,y,GetRandomReal(0,359),1.25,1.2,5.,0.,255,255,255,255))
+call SetUnitAnimationByIndex(golem,9)
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_g9_rise.mdl",x,y,GetUnitFacing(golem),1,1.,0.))
 set t=CreateTimer()
 set id=GetHandleId(t)
 call SaveUnitHandle(HH,id,1,golem)
@@ -308113,6 +310425,8 @@ call SetUnitPosition(golem,tx,ty)
 call PauseUnit(golem,false)
 call SetUnitTimeScale(golem,1.)
 call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),false)
+call SetUnitAnimationByIndex(golem,10)
+call QueueUnitAnimation(golem,"stand")
 call sound_play("Sound\\Frieren\\Hero_Frieren_R4.mp3",127)
 call Frieren_Vision(caster,tx,ty,650.,2.)
 call DestroyEffect(Frieren_Q1_Eff(3021,tx,ty,ang*bj_RADTODEG+180.,1.25,4.85,125.,0.,255,255,255,255))
@@ -308262,7 +310576,7 @@ set id=GetHandleId(t)
 call SaveBoolean(HH,GetHandleId(golem),StringHash("FrGBusy"),true)
 call SetUnitFacing(golem,ang*bj_RADTODEG)
 call PauseUnit(golem,true)
-call SetUnitAnimation(golem,"attack")
+call SetUnitAnimationByIndex(golem,5)
 call SetUnitTimeScale(golem,.6)
 call UnitAddAbility(golem,'Amrf')
 call SafeRemoveUnitAbility(golem,'Amrf')
@@ -308451,6 +310765,7 @@ local real hx=LoadReal(HH,id,8)
 local real hy=LoadReal(HH,id,9)
 local real f=LoadReal(HH,id,13)
 local unit u
+call RemoveEffect(Frieren_D_Effect("Frieren\\frieren_b7_boom.mdl",hx,hy,0.,1,1.,0.),2.1,true,CreateTimer())
 call Frieren_T2_Fx("Saber-13",hx,hy,1.5,0.,-1.,1.,0.)
 call Frieren_T2_Fx("Saber-15",hx,hy,1.75,0.,-1.,1.,0.)
 call Frieren_T2_Fx("Saber-16",hx,hy,1.75,0.,-1.,1.,0.)
@@ -308461,7 +310776,7 @@ call Frieren_T2_Fx("Kakarotto-18",hx,hy,.75,f,-1.,1.,0.)
 call Frieren_T2_Fx("Kakarotto-19",hx,hy,1.,f,50.,.5,0.)
 call Frieren_T2_Shake(GetOwningPlayer(caster))
 // v140: звук взрыва, как в WOS2 у T2 (W3 в момент взрыва)
-call sound_play("Sound\\Frieren\\Hero_Frieren_W3.mp3",127)
+call sound_play("Sound\\Frieren\\fr_t2_boom.mp3",127)
 call Frieren_Vision(caster,hx,hy,700.,2.)
 call GroupEnumUnitsInRange(gg,hx,hy,450.,Base)
 loop
@@ -308531,27 +310846,19 @@ endfunction
 // source lines 326059-326067
 function Frieren_T2_PlaceZ takes integer id,real hx,real hy,real z returns nothing
 call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,10),hx,hy,z)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,12),hx,hy,z-12.)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,17),hx,hy,z)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,23),hx,hy,z-20.)
 if HaveSavedHandle(HH,id,28) then
 call WaveUnregister(LoadUnitHandle(HH,id,28),false)
 if GetUnitTypeId(LoadUnitHandle(HH,id,28))!=0 then
 call RemoveUnit(LoadUnitHandle(HH,id,28))
 endif
 endif
-if HaveSavedHandle(HH,id,26) then
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,26),hx,hy,z)
-endif
+
 endfunction
 
 // source lines 326068-326074
 function Frieren_T2_Place takes integer id,real hx,real hy returns nothing
 local real z=Frieren_T2_Z(hx,hy)
 call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,10),hx,hy,z)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,12),hx,hy,z-12.)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,17),hx,hy,z)
-call SetSpecialEffectPositionWithZ(LoadEffectHandle(HH,id,23),hx,hy,z-20.)
 endfunction
 
 // source lines 326075-326159
@@ -308586,20 +310893,8 @@ if LoadInteger(HH,id,3)==0 then
 // v140: шар вылетает из рук Фрирен (40 вперёд, высота 110) и поднимается на своё место (150 вперёд, высота 380);
 // пока растёт — внутри сплошной оранжево-красный шар (frieren_t2orb): к концу каста он сжимается и «уходит» в чёрную дыру
 set r=RMinBJ(1.,time/.4)
-call Frieren_T2_PlaceZ(id,LoadReal(HH,id,24)+(hx-LoadReal(HH,id,24))*r,LoadReal(HH,id,25)+(hy-LoadReal(HH,id,25))*r,Frieren_Q1_Z(hx,hy)+110.+270.*r*(2.-r))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,10),1.06*(.05+.95*r))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,12),.58*(.05+.95*r))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,17),1.6*(.05+.95*r))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,23),.05+.95*r)
-if r<.7 then
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),.25+.95*r/.7)
-else
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),RMaxBJ(.01,1.2*(1.-r)/.3))
-endif
+call Frieren_T2_PlaceZ(id,LoadReal(HH,id,24)+(hx-LoadReal(HH,id,24))*r,LoadReal(HH,id,25)+(hy-LoadReal(HH,id,25))*r,Frieren_Q1_Z(hx,hy)+110.+GetUnitFlyHeight(caster)+(270.-GetUnitFlyHeight(caster))*r*(2.-r))
 if time>=.4 then
-call SetSpecialEffectVisible(LoadEffectHandle(HH,id,26),false)
-call DestroyEffect(LoadEffectHandle(HH,id,26))
-call RemoveSavedHandle(HH,id,26)
 call Frieren_T2_Place(id,hx,hy)
 // конец каста: шар полного размера летит
 call Frieren_T2_Lock(caster,false)
@@ -308632,6 +310927,11 @@ endif
 endif
 set tk=LoadInteger(HH,id,19)+1
 call SaveInteger(HH,id,19,tk)
+if ModuloInteger(tk,80)==28 then
+call sound_play("Sound\\Frieren\\fr_t2_loopa.mp3",127)
+elseif ModuloInteger(tk,80)==68 then
+call sound_play("Sound\\Frieren\\fr_t2_loopb.mp3",127)
+endif
 // v140: обзор вокруг летящего шара
 if ModuloInteger(tk,10)==1 then
 call Frieren_Vision(caster,hx,hy,700.,.5)
@@ -308698,27 +310998,17 @@ set t=CreateTimer()
 set id=GetHandleId(t)
 call Frieren_Anim(caster,5)
 call SetUnitFacing(caster,f*bj_RADTODEG)
-call sound_play("Sound\\Frieren\\Hero_Frieren_TT1.mp3",127)
+call sound_play("Sound\\Frieren\\fr_t2_spin.mp3",127)
 call sound_play("Sound\\Frieren\\Hero_Frieren_TT2.mp3",127)
 call Frieren_T2_Lock(caster,true)
 // v138: Фрирен стоит и кастует 0.4 с; шар появляется сразу маленьким перед ней над головой и растёт
 call PauseUnit(caster,true)
 // шар как в v108: чёрная дыра (frieren_t2bh), красные кольца (frieren_t2bhr), красная спиральная воронка (frieren_t2bhv)
-call SaveEffectHandle(HH,id,10,AddSpecialEffect("Frieren\\frieren_t2bh.mdl",hx,hy))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,10),1.06*.05)
-call SaveEffectHandle(HH,id,12,AddSpecialEffect("Frieren\\frieren_t2bhv.mdl",hx,hy))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,12),.58*.05)
-call SaveEffectHandle(HH,id,17,AddSpecialEffect("Frieren\\frieren_t2bhr.mdl",hx,hy))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,17),1.6*.05)
-// v139: тёмная подложка под воронкой (чёрный диск с мягким краем) — дыра не выглядит прозрачной
-call SaveEffectHandle(HH,id,23,AddSpecialEffect("Frieren\\frieren_t2dark.mdl",hx,hy))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,23),.05)
-// v140: сплошной оранжево-красный шар в руках Фрирен — с ним дыра растёт и поднимается
-call SaveEffectHandle(HH,id,26,AddSpecialEffect("Frieren\\frieren_t2orb.mdl",hx,hy))
-call SetSpecialEffectScale(LoadEffectHandle(HH,id,26),.25)
+call SaveEffectHandle(HH,id,10,AddSpecialEffect("Frieren\\frieren_b6_hole.mdl",hx,hy))
+call SetSpecialEffectYaw(LoadEffectHandle(HH,id,10),f*bj_RADTODEG)
 call SaveReal(HH,id,24,GetUnitX(caster)+40.*Cos(f))
 call SaveReal(HH,id,25,GetUnitY(caster)+40.*Sin(f))
-call Frieren_T2_PlaceZ(id,GetUnitX(caster)+40.*Cos(f),GetUnitY(caster)+40.*Sin(f),Frieren_Q1_Z(hx,hy)+110.)
+call Frieren_T2_PlaceZ(id,GetUnitX(caster)+40.*Cos(f),GetUnitY(caster)+40.*Sin(f),Frieren_Q1_Z(hx,hy)+110.+GetUnitFlyHeight(caster))
 call SaveTimerHandle(HH,GetHandleId(caster),StringHash("FrT2"),t)
 call SaveUnitHandle(HH,id,1,caster)
 call SaveTimerHandle(HH,id,2,t)
@@ -308804,6 +311094,7 @@ local integer k=0
 local unit u
 local real dmg=GetHeroInt(c,true)*3.
 local real dd
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_t9_burst.mdl",x,y,0.,1,1.,0.))
 // (восстановление 1000 HP/MP убрано: HP/MP теперь даёт бонус режима T)
 // волна: эффект в центре и 12 вспышек по кругу радиуса 250 (как в WOS2)
 call Frieren_T1_Fx(3010,x,y,0.,1.2,4.,1.)
@@ -308959,6 +311250,9 @@ call UnitMakeAbilityPermanent(c,true,'FrTB')
 call SetPlayerAbilityAvailable(pl,'FrTA',false)
 call SetPlayerAbilityAvailable(pl,'FrTB',true)
 call sound_play("Sound\\Frieren\\Hero_Frieren_T1.mp3",127)
+call sound_play("Sound\\Frieren\\fr_t1_theme.mp3",127)
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_t9_circle.mdl",GetUnitX(c),GetUnitY(c),0.,1,1.,0.))
+call DestroyEffect(Frieren_D_Effect("Frieren\\frieren_t9_aura.mdl",GetUnitX(c),GetUnitY(c),0.,1,1.,0.))
 call TSE_TimerStart(t,.03,true,function Frieren_T1_Tick)
 set t=null
 set pl=null
@@ -309480,6 +311774,61 @@ if GetSpellAbilityId()=='FrRT' then
 call Frieren_R_Act(caster,x1,y1,true)
 endif
 //Frieren2End
+//Crocodile2Start
+if GetSpellAbilityId()=='CrD1' then
+call Croc_D_Act(caster)
+endif
+if GetSpellAbilityId()=='CrD2' then
+call Croc_D_End(caster,true)
+endif
+if GetSpellAbilityId()=='CrG1' then
+call Croc_G_Act(caster)
+endif
+// любой боевой навык прерывает песчаный полёт
+if GetSpellAbilityId()=='CrQ1' or GetSpellAbilityId()=='CrQ2' or GetSpellAbilityId()=='CrW1' or GetSpellAbilityId()=='CrW2' or GetSpellAbilityId()=='CrE1' or GetSpellAbilityId()=='CrE2' or GetSpellAbilityId()=='CrR1' or GetSpellAbilityId()=='CrR2' or GetSpellAbilityId()=='CrT1' or GetSpellAbilityId()=='CrT2' or GetSpellAbilityId()=='CrF1' or GetSpellAbilityId()=='CrF2' then
+call Croc_D_End(caster,false)
+endif
+// усиленный навык тратит усиление G
+if GetSpellAbilityId()=='CrQ2' or GetSpellAbilityId()=='CrW2' or GetSpellAbilityId()=='CrE2' or GetSpellAbilityId()=='CrR2' or GetSpellAbilityId()=='CrT2' or GetSpellAbilityId()=='CrF2' then
+call Croc_G_Used(caster,GetSpellAbilityId())
+endif
+if GetSpellAbilityId()=='CrQ1' then
+call Croc_Q_Act(caster,x1,y1,false)
+endif
+if GetSpellAbilityId()=='CrQ2' then
+call Croc_Q_Act(caster,x1,y1,true)
+endif
+if GetSpellAbilityId()=='CrW1' then
+call Croc_W_Act(caster,x1,y1)
+endif
+if GetSpellAbilityId()=='CrW2' then
+call Croc_W2_Act(caster,target)
+endif
+if GetSpellAbilityId()=='CrE1' then
+call Croc_E_Act(caster,x1,y1,false)
+endif
+if GetSpellAbilityId()=='CrE2' then
+call Croc_E_Act(caster,x1,y1,true)
+endif
+if GetSpellAbilityId()=='CrR1' then
+call Croc_R_Act(caster,x1,y1,false)
+endif
+if GetSpellAbilityId()=='CrR2' then
+call Croc_R_Act(caster,x1,y1,true)
+endif
+if GetSpellAbilityId()=='CrT1' then
+call Croc_T_Act(caster,false)
+endif
+if GetSpellAbilityId()=='CrT2' then
+call Croc_T_Act(caster,true)
+endif
+if GetSpellAbilityId()=='CrF1' then
+call Croc_F_Act(caster,x1,y1,false)
+endif
+if GetSpellAbilityId()=='CrF2' then
+call Croc_F_Act(caster,x1,y1,true)
+endif
+//Crocodile2End
 //DeadMaster2End
 set caster=null
     set target=null
@@ -309502,7 +311851,7 @@ endfunction
 
 
 function AbilitiesForChoiceLearn_Cond takes nothing returns boolean
-return (GetLearnedSkill()=='DMQ1' or GetLearnedSkill()=='DME1' or GetLearnedSkill()=='DMR1' or GetLearnedSkill()=='AKR1' or GetLearnedSkill()=='A19R' or GetLearnedSkill()=='A19S' or GetLearnedSkill()=='A0QU' or GetLearnedSkill()=='RsT1' or GetLearnedSkill()=='RsR1' or GetLearnedSkill()=='RsE1' or GetLearnedSkill()=='GSE1' or GetLearnedSkill()=='A0BG' or GetLearnedSkill()=='A0K4' or GetLearnedSkill()=='JNQ1' or GetLearnedSkill()=='A0P6' or GetLearnedSkill()=='A0P5' or GetLearnedSkill()=='FrQ1' or GetLearnedSkill()=='FrW1' or GetLearnedSkill()=='FrR1' or GetLearnedSkill()=='FrE1') and IsUnitIllusion(GetTriggerUnit())==false
+return (GetLearnedSkill()=='DMQ1' or GetLearnedSkill()=='DME1' or GetLearnedSkill()=='DMR1' or GetLearnedSkill()=='AKR1' or GetLearnedSkill()=='A19R' or GetLearnedSkill()=='A19S' or GetLearnedSkill()=='A0QU' or GetLearnedSkill()=='RsT1' or GetLearnedSkill()=='RsR1' or GetLearnedSkill()=='RsE1' or GetLearnedSkill()=='GSE1' or GetLearnedSkill()=='A0BG' or GetLearnedSkill()=='A0K4' or GetLearnedSkill()=='JNQ1' or GetLearnedSkill()=='A0P6' or GetLearnedSkill()=='A0P5' or GetLearnedSkill()=='FrQ1' or GetLearnedSkill()=='FrW1' or GetLearnedSkill()=='FrR1' or GetLearnedSkill()=='FrE1' or GetLearnedSkill()=='CrQ1' or GetLearnedSkill()=='CrW1' or GetLearnedSkill()=='CrE1' or GetLearnedSkill()=='CrR1' or GetLearnedSkill()=='CrT1') and IsUnitIllusion(GetTriggerUnit())==false
 endfunction
 
 function AbilitiesForChoiceLearn_Act takes nothing returns nothing//моя прокачка абилок для всех героев разберешься
@@ -309687,6 +312036,11 @@ if GetUnitTypeId(caster)=='HFri' then
 call Frieren_SyncLevels(caster)
 endif
 //FrierenLearnEnd
+//CrocodileLearnStart
+if GetUnitTypeId(caster)=='HCro' then
+call Croc_Sync(caster)
+endif
+//CrocodileLearnEnd
 //DeadMaster5End
 //Kimimaro GPass
 set lvl='AKR1'
@@ -329413,7 +331767,7 @@ call SaveReal(Gengetsu_W_Data,k,5,tx)
 call SaveReal(Gengetsu_W_Data,k,6,ty)
 call SaveReal(Gengetsu_W_Data,k,7,angle+GetRandomReal(0.,6.2831853))
 call SaveReal(Gengetsu_W_Data,k,8,GetTerrainHeightAt(x,y)+GetUnitFlyHeight(u))
-call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLevel*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_WId)))*I2R(GetHeroInt(u,true)))
+call SaveReal(Gengetsu_W_Data,k,9,(Gengetsu_W_DamageBase+Gengetsu_W_DamagePerLevel*I2R(GetUnitAbilityLevel(u,Gengetsu_Core_WId)))*I2R(GetHeroInt(u,true))+Gengetsu_W_DamageFlat)
 call SaveBoolean(Gengetsu_W_Data,k,15,udg_B and DU2)
 call SaveGroupHandle(Gengetsu_W_Data,k,16,CreateGroup())
 call UnitAttackCancel(u)
@@ -329720,7 +332074,7 @@ call SaveInteger(Gengetsu_Core_Combat,k,2,Gengetsu_G_Serial)
 call SaveReal(Gengetsu_Core_Combat,k,3,x)
 call SaveReal(Gengetsu_Core_Combat,k,4,y)
 call SaveReal(Gengetsu_Core_Combat,k,5,a)
-call SaveReal(Gengetsu_Core_Combat,k,7,(Gengetsu_G_Damage+Gengetsu_G_DamageStep*I2R(IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId)))))*I2R(GetHeroInt(u,true)))
+call SaveReal(Gengetsu_Core_Combat,k,7,(Gengetsu_G_Damage+Gengetsu_G_DamageStep*I2R(IMaxBJ(1,IMinBJ(5,GetUnitAbilityLevel(u,Gengetsu_Core_RId)))))*I2R(GetHeroInt(u,true))+Gengetsu_G_DamageFlat)
 call UnitAttackCancel(u)
 call IssueImmediateOrder(u,"stop")
 call ScrChanStartEx(u,-1.,false,OrderId("acidbomb"))
@@ -331987,6 +334341,11 @@ else
 call SetUnitFacingInstant(boy,a*bj_RADTODEG)
 call SetUnitX(boy,x+step*Cos(a))
 call SetUnitY(boy,y+step*Sin(a))
+set e=Gengetsu_Core_Effect(Gengetsu_G2_Trail,x,y,Gengetsu_G2_TrailScale,0,1.)
+call Gengetsu_Core_Position(e,x,y,GetUnitFlyHeight(boy)+16.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectVertexColour(e,214,178,92,145)
+call Gengetsu_Core_ExpireLater(e,.30,-1,0.)
 if ggx_d-step<=52.1 then
 call RemoveSavedHandle(Gengetsu_Core_JokiStateTable,k,20)
 call PauseTimer(dash)
@@ -331999,7 +334358,13 @@ call SetUnitAnimationOffsetPercent(boy,.259)
 call Gengetsu_Core_PlaySound(Gengetsu_G2_HitSound,GetUnitX(ggx_v),GetUnitY(ggx_v),127,5)
 set e=Gengetsu_Core_Effect(Gengetsu_G2_Blade,GetUnitX(ggx_v),GetUnitY(ggx_v),Gengetsu_G2_HitScale,0,1.)
 call Gengetsu_Core_Position(e,GetUnitX(ggx_v),GetUnitY(ggx_v),GetUnitFlyHeight(ggx_v)+14.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
 call Gengetsu_Core_ExpireLater(e,.52,-1,0.)
+set e=Gengetsu_Core_Effect(Gengetsu_G2_Trail,GetUnitX(ggx_v),GetUnitY(ggx_v),Gengetsu_G2_SplashScale,0,1.)
+call Gengetsu_Core_Position(e,GetUnitX(ggx_v),GetUnitY(ggx_v),GetUnitFlyHeight(ggx_v)+10.)
+call SetSpecialEffectFacing(e,a*bj_RADTODEG)
+call SetSpecialEffectVertexColour(e,232,196,110,205)
+call Gengetsu_Core_ExpireLater(e,.48,-1,0.)
 call Gengetsu_Core_JokiHit(u,ggx_v,Gengetsu_G2_DamageFactor)
 if Gengetsu_Core_Alive(ggx_v)and not (ReverseActiveId(GetHandleId(ggx_v))and not ReverseBlocked(ggx_v))then
 call Gengetsu_G2_Stun(ggx_v)
@@ -351434,19 +353799,19 @@ call LANG_A('GeQ1',1,2,"• Gengetsu charges a water bullet. Right-click sets th
 call LANG_A('GeQ1',1,3,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.875*|r|c0077FFFFI"+"NT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeQ1',1,4,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +1*|r|c0077FFFFINT|r"+"|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeQ1',2,0,"Mizudeppo no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
-call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 12345*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.50.6250.750.8"+"751*|r|c0077FFFFINT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeQ1',3,0,"• Gengetsu charges a water bullet. Right-click sets the direction and fires it.|n• If interrupted or chakra runs out, the shot is fired automatically.|cFF00A5FF|nDamage: 1\\2\\3\\4\\5*|r|c0077FFFFINT|r|cFF00A5FF|nSplash: 30% damage to other enemies|nEmpower from 1.2 sec. every 0.5 sec.: +0.5\\0."+"625\\0.75\\0.875\\1*|r|c0077FFFFINT|r|cFF00A5FF, +125 range, +25 AoE|nEmpower cost: 4% Max MP|nRange: 1500|nAoE: 75 (max. 250)|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeW1',0,0,"Mizufusen no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,1,"Mizufusen no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,2,"Mizufusen no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,3,"Mizufusen no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
 call LANG_A('GeW1',0,4,"Mizufusen no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
-call LANG_A('GeW1',1,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,1,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,2,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,3,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
-call LANG_A('GeW1',1,4,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,1,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,2,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,3,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+5*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',1,4,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeW1',2,0,"Mizufusen no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
-call LANG_A('GeW1',3,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 23456*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
+call LANG_A('GeW1',3,0,"• Gengetsu creates water bubbles and crashes them into the target area, damaging enemies (once per cast) and slowing them.|cFF00A5FF|nDamage: 100+2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 1500|nAoE: 500, bubble hit radius: 150|nBubbles: 20|nSlow: 25% for 1.5 sec.|nCooldown: 20 sec.|r")
 call LANG_A('GeE1',0,0,"Kuchiyose: Ohamaguri, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
 call LANG_A('GeE1',0,1,"Kuchiyose: Ohamaguri, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('GeE1',0,2,"Kuchiyose: Ohamaguri, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
@@ -351458,19 +353823,19 @@ call LANG_A('GeE1',1,2,"• Gengetsu summons a giant clam that covers the area w
 call LANG_A('GeE1',1,3,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 35% of Gengetsu Max HP|nDuration: 12 sec.|nCooldown: 35 sec.|r")
 call LANG_A('GeE1',1,4,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 40% of Gengetsu Max HP|nDuration: 14 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeE1',2,0,"Kuchiyose: Ohamaguri, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('GeE1',3,0,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 2025303540% of Gengetsu Max HP|nDuration: 68101214 sec.|nCooldown: 5045403530 sec.|r")
+call LANG_A('GeE1',3,0,"• Gengetsu summons a giant clam that covers the area with mist and hides allied heroes.|n• After 2 sec. a mirage of Gengetsu appears in the mist as a decoy: it wanders in the mist, imitates attacks and techniques without dealing damage, and can be attacked.|cFF00A5FF|nRange: 1000|nAoE: 1200|nMir"+"age health: 20\\25\\30\\35\\40% of Gengetsu Max HP|nDuration: 6\\8\\10\\12\\14 sec.|nCooldown: 50\\45\\40\\35\\30 sec.|r")
 call LANG_A('GeR1',0,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,1,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,2,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,3,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('GeR1',0,4,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('GeR1',1,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4*|r|c0077FFFFINT|r|cFF00A5FF (total: 6*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,1,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 7*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,2,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5*|r|c0077FFFFINT|r|cFF00A5FF (total: 8*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 9*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
-call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 6*|r|c0077FFFFINT|r|cFF00A5FF (total: 10*|r|c0077FF"+"FFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4*|r|c0077FFFFINT|r|cFF00A5FF (total: 6*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,1,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 7*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,2,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5*|r|c0077FFFFINT|r|cFF00A5FF (total: 8*|r|c0077FFF"+"FINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,3,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 3.5*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 5.5*|r|c0077FFFFINT|r|cFF00A5FF (total: 9*|r|c007"+"7FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',1,4,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 6*|r|c0077FFFFINT|r|cFF00A5FF (total: 10*|r|c0077FF"+"FFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeR1',2,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 22.533.54*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 44.555.56*|r|c0077FFFFINT|r|cFF00A5FF (tota"+"l: 678910*|r|c0077FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 500|nDuration: 3 sec.|nCooldown: 30 sec.|r")
+call LANG_A('GeR1',3,0,"• Gengetsu creates a water dragon and directs it to the target area.|n• When it dives, the dragon forms a whirlpool that pulls enemies in and damages them.|cFF00A5FF|nInitial damage: 2\\2.5\\3\\3.5\\4*|r|c0077FFFFINT|r|cFF00A5FF|nPeriodic damage (over 3 sec.): 4\\4.5\\5\\5.5\\6*|r|c0077FFFFINT|r"+"|cFF00A5FF (total: 6\\7\\8\\9\\10*|r|c0077FFFFINT|r|cFF00A5FF)|nRange: 1500|nAoE: 600|nDuration: 3 sec.|nCooldown: 30 sec.|r")
 call LANG_A('GeT1',1,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 1200|nE"+"xplosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
 call LANG_A('GeT1',2,0,"Joki Boy, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('GeT1',3,0,"• Gengetsu creates a water double that independently hunts enemies and attacks them with an oil blade.|n• While Joki Boy is summoned, |cffffcc00T|r and |cffffcc00G|r are replaced by Daibakuha and Oil Blade Strike.|cFF00A5FF|nDamage per hit: 1.5*|r|c0077FFFFINT|r|cFF00A5FF|nSearch radius: 1200|nE"+"xplosions: 2|nDuration: 60 sec.|nCooldown: 60 sec. after it disappears|nFrom level 35, on lethal damage Gengetsu freezes at 50% Max HP and becomes invulnerable; after 1.5 sec. Joki Boy explodes, and after another 1.5 sec. the hero dies if the round is not over|r")
@@ -351479,13 +353844,13 @@ call LANG_A('GeG1',0,1,"Mizudeppo Rendan, [|cffffcc00Level 2|r] (|cffffcc00G|r)"
 call LANG_A('GeG1',0,2,"Mizudeppo Rendan, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('GeG1',0,3,"Mizudeppo Rendan, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('GeG1',0,4,"Mizudeppo Rendan, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('GeG1',1,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
-call LANG_A('GeG1',1,1,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
-call LANG_A('GeG1',1,2,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
-call LANG_A('GeG1',1,3,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.35*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
-call LANG_A('GeG1',1,4,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.2*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,1,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.25*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,2,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.3*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,3,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.35*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',1,4,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
 call LANG_A('GeG1',2,0,"Mizudeppo Rendan, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
-call LANG_A('GeG1',3,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 0.2/0.25/0.3/0.35/0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
+call LANG_A('GeG1',3,0,"• Gengetsu unleashes a hail of water bullets from the fingers of both hands.|cFF00A5FF|nDamage per bullet: 25+0.2/0.25/0.3/0.35/0.4*|r|c0077FFFFINT|r|cFF00A5FF|nRange: 2000|nBullets: 20|nDuration: 2 sec.|nLevel: equals R level|nAvailable: from level 12|nCooldown: 30 sec.|r")
 call LANG_A('GeF1',1,0,"• Gengetsu hides in mist. After leaving it, invisibility lasts for 2 sec.|n• Returning to the mist during that time cancels the countdown. Attacking or using another technique reveals Gengetsu.|cFF00A5FF|nAoE: 450|nDuration: up to 8 sec.|nAvailable: from level 6|nCooldown: 30 sec.|r")
 call LANG_A('GeF1',3,0,"• Gengetsu hides in mist. After leaving it, invisibility lasts for 2 sec.|n• Returning to the mist during that time cancels the countdown. Attacking or using another technique reveals Gengetsu.|cFF00A5FF|nAoE: 450|nDuration: up to 8 sec.|nAvailable: from level 6|nCooldown: 30 sec.|r")
 call LANG_A('GeD1',1,0,"• Gengetsu turns into a moving puddle, becoming invulnerable and untargetable.|n• When his body reforms, nearby enemies are knocked back and slowed. Using it again restores his normal form.|cFF00A5FF|nDamage reduction: 20% (passive)|nGengetsu's melee autoattack damage: 70% at distance 150 or les"+"s|nAoE: 400|nDuration: 3 sec.|nSlow: 25% for 1.5 sec.|nFrom level 25, on lethal damage leaves a slowing oil puddle for 3.5 sec.|nAvailable: from level 6|nCooldown: 30 sec. after exiting|r")
@@ -351501,6 +353866,148 @@ call LANG_A('GeM3',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no
 call LANG_A('GeM4',0,0,"Suiton: Suiryumaki no Jutsu, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('GeM4',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
 call LANG_A('GeM5',1,0,"|cFF00A5FFAn illusion of Gengetsu technique. It deals no damage and does not affect enemies.|r")
+call LANG_A('CrQ1',0,0,"Desert Spada, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',0,1,"Desert Spada, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',0,2,"Desert Spada, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',0,3,"Desert Spada, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',0,4,"Desert Spada, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',1,0,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 2*|r|c0077FFFFINT|r|cFF00A5FF + 50|nRange: 1400|nWidth: 300|nMana cost: 100|n"+"Cooldown: 15 sec.|r")
+call LANG_A('CrQ1',1,1,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 100|nRange: 1400|nWidth: 300|nMana cost: 120|"+"nCooldown: 15 sec.|r")
+call LANG_A('CrQ1',1,2,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 150|nRange: 1400|nWidth: 300|nMana cost: 140|"+"nCooldown: 15 sec.|r")
+call LANG_A('CrQ1',1,3,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 200|nRange: 1400|nWidth: 300|nMana cost: 160|"+"nCooldown: 15 sec.|r")
+call LANG_A('CrQ1',1,4,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 250|nRange: 1400|nWidth: 300|nMana cost: 180|"+"nCooldown: 15 sec.|r")
+call LANG_A('CrQ1',2,0,"Desert Spada, [|cffffcc00Level %d|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ1',3,0,"Crocodile turns his right hand into a sand blade and strikes the ground: the blade races forward, ripping the earth and cutting all enemies in a line.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 2\\3\\4\\5\\6*|r|c0077FFFFINT|r|cFF00A5FF + 50\\100\\150\\200\\250|nRange: 14"+"00|nWidth: 300|nMana cost: 100\\120\\140\\160\\180|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',0,0,"Desert La Espada, [|cffffcc00Level 1|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ2',0,1,"Desert La Espada, [|cffffcc00Level 2|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ2',0,2,"Desert La Espada, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ2',0,3,"Desert La Espada, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ2',0,4,"Desert La Espada, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
+call LANG_A('CrQ2',1,0,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 50|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, ar"+"ea 380|nRange: 1700|nWidth: 540|nMana cost: 100|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,1,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 100|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 120|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,2,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 150|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 140|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,3,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 200|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 160|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,4,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF + 250|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 180|nCooldown: 15 sec.|r")
+call LANG_A('CrW1',0,0,"Barchan, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',0,1,"Barchan, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',0,2,"Barchan, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',0,3,"Barchan, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',0,4,"Barchan, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',1,0,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 90|nCooldown: 20 sec.|r")
+call LANG_A('CrW1',1,1,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 110|nCooldown: 20 sec.|r")
+call LANG_A('CrW1',1,2,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 130|nCooldown: 20 sec.|r")
+call LANG_A('CrW1',1,3,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 150|nCooldown: 20 sec.|r")
+call LANG_A('CrW1',1,4,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 170|nCooldown: 20 sec.|r")
+call LANG_A('CrW1',2,0,"Barchan, [|cffffcc00Level %d|r] (|cffffcc00W|r)")
+call LANG_A('CrW1',3,0,"Crocodile's arm grows into a crescent sand blade and sweeps in an arc, cutting all enemies in front of him.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3\\4\\5\\6\\7*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 420, arc 240°|nMana cost: 90\\110\\130\\150\\170|nCooldown: 20 sec.|r")
+call LANG_A('CrW2',0,0,"Desert Grande Espada, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
+call LANG_A('CrW2',0,1,"Desert Grande Espada, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
+call LANG_A('CrW2',0,2,"Desert Grande Espada, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
+call LANG_A('CrW2',0,3,"Desert Grande Espada, [|cffffcc00Level 4|r] (|cffffcc00W|r)")
+call LANG_A('CrW2',0,4,"Desert Grande Espada, [|cffffcc00Level 5|r] (|cffffcc00W|r)")
+call LANG_A('CrW2',1,0,"|cffffcc66Empower G.|r |cffffcc66Targeted.|r Crocodile dissolves into sand, reaches the chosen enemy and brings a gigantic sand sword down on them.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage to target: 4*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nEnemies under the blade n"+"earby: 60% damage|nRange: 900|nMana cost: 90|nCooldown: 20 sec.|r")
+call LANG_A('CrW2',1,1,"|cffffcc66Empower G.|r |cffffcc66Targeted.|r Crocodile dissolves into sand, reaches the chosen enemy and brings a gigantic sand sword down on them.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage to target: 5*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nEnemies under the blade n"+"earby: 60% damage|nRange: 900|nMana cost: 110|nCooldown: 20 sec.|r")
+call LANG_A('CrW2',1,2,"|cffffcc66Empower G.|r |cffffcc66Targeted.|r Crocodile dissolves into sand, reaches the chosen enemy and brings a gigantic sand sword down on them.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage to target: 6*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nEnemies under the blade n"+"earby: 60% damage|nRange: 900|nMana cost: 130|nCooldown: 20 sec.|r")
+call LANG_A('CrW2',1,3,"|cffffcc66Empower G.|r |cffffcc66Targeted.|r Crocodile dissolves into sand, reaches the chosen enemy and brings a gigantic sand sword down on them.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage to target: 7*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nEnemies under the blade n"+"earby: 60% damage|nRange: 900|nMana cost: 150|nCooldown: 20 sec.|r")
+call LANG_A('CrW2',1,4,"|cffffcc66Empower G.|r |cffffcc66Targeted.|r Crocodile dissolves into sand, reaches the chosen enemy and brings a gigantic sand sword down on them.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage to target: 8*|r|c0077FFFFINT|r|cFF00A5FF|nStun: 1 sec.|nEnemies under the blade n"+"earby: 60% damage|nRange: 900|nMana cost: 170|nCooldown: 20 sec.|r")
+call LANG_A('CrE1',0,0,"Desert Girasole, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('CrE1',0,1,"Desert Girasole, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('CrE1',0,2,"Desert Girasole, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('CrE1',0,3,"Desert Girasole, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('CrE1',0,4,"Desert Girasole, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+endfunction
+function LANG_Data91 takes nothing returns nothing
+call LANG_A('CrE1',1,0,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last o"+"ne is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 200|nCooldown: 30 sec.|r")
+call LANG_A('CrE1',1,1,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last o"+"ne is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 225|nCooldown: 30 sec.|r")
+call LANG_A('CrE1',1,2,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last o"+"ne is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 250|nCooldown: 30 sec.|r")
+call LANG_A('CrE1',1,3,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last "+"one is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 275|nCooldown: 30 sec.|r")
+call LANG_A('CrE1',1,4,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 12*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last "+"one is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 300|nCooldown: 30 sec.|r")
+call LANG_A('CrE1',2,0,"Desert Girasole, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
+call LANG_A('CrE1',3,0,"Crocodile drives his blade into the ground and a quicksand funnel opens under enemies: they are dragged to the center and finally buried alive.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 4\\6\\8\\10\\12*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal par"+"ts, the last one is the burial|nDuration: 3 sec.|nArea: 460|nRange: 1200|nMana cost: 200\\225\\250\\275\\300|nCooldown: 30 sec.|r")
+call LANG_A('CrE2',0,0,"Desert Grando Girasole, [|cffffcc00Level 1|r] (|cffffcc00E|r)")
+call LANG_A('CrE2',0,1,"Desert Grando Girasole, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
+call LANG_A('CrE2',0,2,"Desert Grando Girasole, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
+call LANG_A('CrE2',0,3,"Desert Grando Girasole, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
+call LANG_A('CrE2',0,4,"Desert Grando Girasole, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
+call LANG_A('CrE2',1,0,"|cffffcc66Empower G.|r The funnel is wider and pulls much harder: escaping it on foot is almost impossible.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last one is the burial|nDuration: 3.5 sec."+"|nArea: 700|nRange: 1200|nMana cost: 200|nCooldown: 30 sec.|r")
+call LANG_A('CrE2',1,1,"|cffffcc66Empower G.|r The funnel is wider and pulls much harder: escaping it on foot is almost impossible.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last one is the burial|nDuration: 3.5 sec."+"|nArea: 700|nRange: 1200|nMana cost: 225|nCooldown: 30 sec.|r")
+call LANG_A('CrE2',1,2,"|cffffcc66Empower G.|r The funnel is wider and pulls much harder: escaping it on foot is almost impossible.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last one is the burial|nDuration: 3.5 sec."+"|nArea: 700|nRange: 1200|nMana cost: 250|nCooldown: 30 sec.|r")
+call LANG_A('CrE2',1,3,"|cffffcc66Empower G.|r The funnel is wider and pulls much harder: escaping it on foot is almost impossible.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last one is the burial|nDuration: 3.5 sec"+".|nArea: 700|nRange: 1200|nMana cost: 275|nCooldown: 30 sec.|r")
+call LANG_A('CrE2',1,4,"|cffffcc66Empower G.|r The funnel is wider and pulls much harder: escaping it on foot is almost impossible.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 12*|r|c0077FFFFINT|r|cFF00A5FF|nHits: every 0.4 sec. in equal parts, the last one is the burial|nDuration: 3.5 sec"+".|nArea: 700|nRange: 1200|nMana cost: 300|nCooldown: 30 sec.|r")
+call LANG_A('CrR1',0,0,"Sables, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',0,1,"Sables, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',0,2,"Sables, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',0,3,"Sables, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',0,4,"Sables, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',1,0,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 4*|r|c0077FFFFINT|r|cFF00A5FF|nHits: s"+"hockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrR1',1,1,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 6*|r|c0077FFFFINT|r|cFF00A5FF|nHits: s"+"hockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 180|nCooldown: 25 sec.|r")
+call LANG_A('CrR1',1,2,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 8*|r|c0077FFFFINT|r|cFF00A5FF|nHits: s"+"hockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 210|nCooldown: 25 sec.|r")
+call LANG_A('CrR1',1,3,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 10*|r|c0077FFFFINT|r|cFF00A5FF|nHits: "+"shockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 240|nCooldown: 25 sec.|r")
+call LANG_A('CrR1',1,4,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 12*|r|c0077FFFFINT|r|cFF00A5FF|nHits: "+"shockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 270|nCooldown: 25 sec.|r")
+call LANG_A('CrR1',2,0,"Sables, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
+call LANG_A('CrR1',3,0,"Crocodile spins a sand vortex on his palm and releases it. On hitting an enemy, the tornado strikes with a shockwave and grows, but can no longer be controlled: it wanders on its own.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nTotal damage: 4\\6\\8\\10\\12*|r|c0077FFFFINT|r|cFF0"+"0A5FF|nHits: shockwave 20%, then 10% every 0.35 sec. inside the tornado|nArea: wave 380, tornado 330|nRange: 1050|nMana cost: 150\\180\\210\\240\\270|nCooldown: 25 sec.|r")
+call LANG_A('CrR2',0,0,"Sables Pesado, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
+call LANG_A('CrR2',0,1,"Sables Pesado, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
+call LANG_A('CrR2',0,2,"Sables Pesado, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
+call LANG_A('CrR2',0,3,"Sables Pesado, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
+call LANG_A('CrR2',0,4,"Sables Pesado, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
+call LANG_A('CrR2',1,0,"|cffffcc66Empower G.|r A compressed heavy vortex crackling with discharges flies to the chosen point, explodes and rises as a gigantic tornado: it weakly pulls toward the center and tears harder and harder.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nExplosion immediately: 8*|r|c"+"0077FFFFINT|r|cFF00A5FF|nInside the tornado: every 0.35 sec. increasingly painful, up to 6*|r|c0077FFFFINT|r|cFF00A5FF in total|nArea: explosion 620, tornado 560|nRange: 1300|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrR2',1,1,"|cffffcc66Empower G.|r A compressed heavy vortex crackling with discharges flies to the chosen point, explodes and rises as a gigantic tornado: it weakly pulls toward the center and tears harder and harder.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nExplosion immediately: 8*|r|c"+"0077FFFFINT|r|cFF00A5FF|nInside the tornado: every 0.35 sec. increasingly painful, up to 6*|r|c0077FFFFINT|r|cFF00A5FF in total|nArea: explosion 620, tornado 560|nRange: 1300|nMana cost: 180|nCooldown: 25 sec.|r")
+call LANG_A('CrR2',1,2,"|cffffcc66Empower G.|r A compressed heavy vortex crackling with discharges flies to the chosen point, explodes and rises as a gigantic tornado: it weakly pulls toward the center and tears harder and harder.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nExplosion immediately: 8*|r|c"+"0077FFFFINT|r|cFF00A5FF|nInside the tornado: every 0.35 sec. increasingly painful, up to 6*|r|c0077FFFFINT|r|cFF00A5FF in total|nArea: explosion 620, tornado 560|nRange: 1300|nMana cost: 210|nCooldown: 25 sec.|r")
+call LANG_A('CrR2',1,3,"|cffffcc66Empower G.|r A compressed heavy vortex crackling with discharges flies to the chosen point, explodes and rises as a gigantic tornado: it weakly pulls toward the center and tears harder and harder.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nExplosion immediately: 8*|r|c"+"0077FFFFINT|r|cFF00A5FF|nInside the tornado: every 0.35 sec. increasingly painful, up to 6*|r|c0077FFFFINT|r|cFF00A5FF in total|nArea: explosion 620, tornado 560|nRange: 1300|nMana cost: 240|nCooldown: 25 sec.|r")
+call LANG_A('CrR2',1,4,"|cffffcc66Empower G.|r A compressed heavy vortex crackling with discharges flies to the chosen point, explodes and rises as a gigantic tornado: it weakly pulls toward the center and tears harder and harder.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nExplosion immediately: 8*|r|c"+"0077FFFFINT|r|cFF00A5FF|nInside the tornado: every 0.35 sec. increasingly painful, up to 6*|r|c0077FFFFINT|r|cFF00A5FF in total|nArea: explosion 620, tornado 560|nRange: 1300|nMana cost: 270|nCooldown: 25 sec.|r")
+call LANG_A('CrT1',1,0,"Crocodile touches the ground with his right hand and drains moisture from a huge area: a wave of desiccation runs in all directions, then the dried earth ruptures.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage on rupture: 12*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 975|nMana cost:"+" 300|nCooldown: 40 sec.|r")
+call LANG_A('CrT1',2,0,"Ground Secco, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
+call LANG_A('CrT1',3,0,"Crocodile touches the ground with his right hand and drains moisture from a huge area: a wave of desiccation runs in all directions, then the dried earth ruptures.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage on rupture: 12*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 975|nMana cost:"+" 300|nCooldown: 40 sec.|r")
+call LANG_A('CrT2',1,0,"|cffffcc66Empower G.|r Everything around loses moisture: earth, people and rocks. The land turns into a dead wasteland, sand tears upward in blades and finally collapses.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nWhile it lasts: 1% of target max HP every 0.3 sec., no more than "+"10%|nCollapse: 12*|r|c0077FFFFINT|r|cFF00A5FF|nArea: 1375|nMana cost: 300|nCooldown: 40 sec.|r")
+call LANG_A('CrF1',0,0,"Desert Encierro, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',0,1,"Desert Encierro, [|cffffcc00Level 2|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',0,2,"Desert Encierro, [|cffffcc00Level 3|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',0,3,"Desert Encierro, [|cffffcc00Level 4|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',0,4,"Desert Encierro, [|cffffcc00Level 5|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',1,0,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 2.5% of target max HP|nMana drain: 2.5% of target max mana|nDash: 500|nHold: 1.3 sec.|nMana cost: 100|nCooldown: 15 sec.|r")
+call LANG_A('CrF1',1,1,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 5% of target max HP|nMana drain: 5% of target max mana|nDash: 550|nHold: 1.3 sec.|nMana cost: 110|nCooldown: 15 sec.|r")
+call LANG_A('CrF1',1,2,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 7.5% of target max HP|nMana drain: 7.5% of target max mana|nDash: 600|nHold: 1.3 sec.|nMana cost: 120|nCooldown: 15 sec.|r")
+call LANG_A('CrF1',1,3,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 10% of target max HP|nMana drain: 10% of target max mana|nDash: 650|nHold: 1.3 sec.|nMana cost: 130|nCooldown: 15 sec.|r")
+call LANG_A('CrF1',1,4,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 12.5% of target max HP|nMana drain: 12.5% of target max mana|nDash: 700|nHold: 1.3 sec.|nMana cost: 140|nCooldown: 15 sec.|r")
+call LANG_A('CrF1',2,0,"Desert Encierro, [|cffffcc00Level %d|r] (|cffffcc00F|r)")
+call LANG_A('CrF1',3,0,"Dash forward: Crocodile grabs the first enemy in his path with his right hand and drains the moisture from their body, leaving the target desiccated. While he holds the enemy, both are immobile.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|n• Level: equals R level.|n• Available: from lev"+"el 10.|cFF00A5FF|nHP drain: 2.5\\5\\7.5\\10\\12.5% of target max HP|nMana drain: 2.5\\5\\7.5\\10\\12.5% of target max mana|nDash: 500\\550\\600\\650\\700|nHold: 1.3 sec.|nMana cost: 100\\110\\120\\130\\140|nCooldown: 15 sec.|r")
+call LANG_A('CrF2',0,0,"Desert Encierro: Poison Hook, [|cffffcc00Level 1|r] (|cffffcc00F|r)")
+call LANG_A('CrF2',0,1,"Desert Encierro: Poison Hook, [|cffffcc00Level 2|r] (|cffffcc00F|r)")
+call LANG_A('CrF2',0,2,"Desert Encierro: Poison Hook, [|cffffcc00Level 3|r] (|cffffcc00F|r)")
+call LANG_A('CrF2',0,3,"Desert Encierro: Poison Hook, [|cffffcc00Level 4|r] (|cffffcc00F|r)")
+call LANG_A('CrF2',0,4,"Desert Encierro: Poison Hook, [|cffffcc00Level 5|r] (|cffffcc00F|r)")
+call LANG_A('CrF2',1,0,"|cffffcc66Empower G.|r The same grab, but at the end Crocodile pierces the enemy with a poison hook.|n• Poison is removed by dispel.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nHP drain: 2.5% of target max HP|nMana drain: 2.5% of target max mana|nPoison: 10 sec., first 5 sec. 1"+"*|r|c0077FFFFINT|r|cFF00A5FF per sec.|nDash: 500|nHold: 1.3 sec.|nMana cost: 100|nCooldown: 15 sec.|r")
+call LANG_A('CrF2',1,1,"|cffffcc66Empower G.|r The same grab, but at the end Crocodile pierces the enemy with a poison hook.|n• Poison is removed by dispel.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nHP drain: 5% of target max HP|nMana drain: 5% of target max mana|nPoison: 10 sec., first 5 sec. 1*|r|"+"c0077FFFFINT|r|cFF00A5FF per sec.|nDash: 550|nHold: 1.3 sec.|nMana cost: 110|nCooldown: 15 sec.|r")
+call LANG_A('CrF2',1,2,"|cffffcc66Empower G.|r The same grab, but at the end Crocodile pierces the enemy with a poison hook.|n• Poison is removed by dispel.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nHP drain: 7.5% of target max HP|nMana drain: 7.5% of target max mana|nPoison: 10 sec., first 5 sec. 1"+"*|r|c0077FFFFINT|r|cFF00A5FF per sec.|nDash: 600|nHold: 1.3 sec.|nMana cost: 120|nCooldown: 15 sec.|r")
+call LANG_A('CrF2',1,3,"|cffffcc66Empower G.|r The same grab, but at the end Crocodile pierces the enemy with a poison hook.|n• Poison is removed by dispel.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nHP drain: 10% of target max HP|nMana drain: 10% of target max mana|nPoison: 10 sec., first 5 sec. 1*|"+"r|c0077FFFFINT|r|cFF00A5FF per sec.|nDash: 650|nHold: 1.3 sec.|nMana cost: 130|nCooldown: 15 sec.|r")
+call LANG_A('CrF2',1,4,"|cffffcc66Empower G.|r The same grab, but at the end Crocodile pierces the enemy with a poison hook.|n• Poison is removed by dispel.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nHP drain: 12.5% of target max HP|nMana drain: 12.5% of target max mana|nPoison: 10 sec., first 5 sec."+" 1*|r|c0077FFFFINT|r|cFF00A5FF per sec.|nDash: 700|nHold: 1.3 sec.|nMana cost: 140|nCooldown: 15 sec.|r")
+call LANG_A('CrD1',0,0,"Sand Flight, [|cffffcc00Level 1|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',0,1,"Sand Flight, [|cffffcc00Level 2|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',0,2,"Sand Flight, [|cffffcc00Level 3|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',0,3,"Sand Flight, [|cffffcc00Level 4|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',0,4,"Sand Flight, [|cffffcc00Level 5|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',1,0,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 2 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD1',1,1,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 2.5 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD1',1,2,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 3 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD1',1,3,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 3.5 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD1',1,4,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 4 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD1',2,0,"Sand Flight, [|cffffcc00Level %d|r] (|cffffcc00D|r)")
+call LANG_A('CrD1',3,0,"Crocodile turns into sand: he cannot be targeted or harmed and flies through units faster than the speed limit.|n• D again: land early.|n• Combat skills can be used in flight but interrupt it.|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nSpeed: +150 and another +2*|r|c00"+"77FFFFINT|r|cFF00A5FF beyond the limit|nDuration: 2\\2.5\\3\\3.5\\4 sec.|nMana cost: 150|nCooldown: 25 sec.|r")
+call LANG_A('CrD2',1,0,"Gather from sand and end the flight.")
+call LANG_A('CrG1',0,0,"Empower, [|cffffcc00Level 1|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',0,1,"Empower, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',0,2,"Empower, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',0,3,"Empower, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',0,4,"Empower, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',1,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 7 sec.|r")
+call LANG_A('CrG1',1,1,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 6 sec.|r")
+call LANG_A('CrG1',1,2,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 5 sec.|r")
+call LANG_A('CrG1',1,3,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 4 sec.|r")
+call LANG_A('CrG1',1,4,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 3 sec.|r")
+call LANG_A('CrG1',2,0,"Empower, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
+call LANG_A('CrG1',3,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 7\\6\\5\\4\\3 sec.|r")
+call LANG_A('CrP1',1,0,"Each of Crocodile's skills slows enemies hit by 10%, up to 5 stacks (Sand Coating).")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
 call LANG_It('I001',1,"Crown of Nobility")
@@ -351550,8 +354057,6 @@ call LANG_It('I00D',1,"True Vongola Sun Ring")
 call LANG_It('I00D',2,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP recovery efficiency by 15%. |n|nAbility: \"Extreme Recovery\" - Instantly restores the target 20% of their Max HP. Using -itemsc, you can target allies.|n|nRange: 200|nCD: 30 sec.")
 call LANG_It('I00D',3,"Increases |c00FF5555STR|r by 35, HP Regen by 35 and HP recovery efficiency by 15%. |n|nAbility: \"Extreme Recovery\" - Instantly restores the target 20% of their Max HP. Using -itemsc, you can target allies.|n|nRange: 200|nCD: 30 sec.")
 call LANG_It('I00E',0,"Upgrade Item")
-endfunction
-function LANG_Data91 takes nothing returns nothing
 call LANG_It('I00E',1,"Upgrade Item")
 call LANG_It('I00E',2,"Upgrade Item")
 call LANG_It('I00E',3,"Upgrade Item")
@@ -351562,6 +354067,8 @@ call LANG_It('I00F',3,"Increase |c0077FFFFINT|r by 10 and |c00FF5555STR|r by 5."
 call LANG_It('I00G',0,"Vongola Mist Ring, Rank C")
 call LANG_It('I00G',1,"Vongola Mist Ring, Rank C")
 call LANG_It('I00G',2,"Increase |c0077FFFFINT|r by 15 and |c00FF5555STR|r by 10.")
+endfunction
+function LANG_Data92 takes nothing returns nothing
 call LANG_It('I00G',3,"Increase |c0077FFFFINT|r by 15 and |c00FF5555STR|r by 10.")
 call LANG_It('I00H',0,"Vongola Mist Ring, Rank B")
 call LANG_It('I00H',1,"Vongola Mist Ring, Rank B")
@@ -351702,8 +354209,6 @@ call LANG_It('I01E',3,"Increase |c00FFFF66AllStat|r by 30, attack by 50.|n|nActi
 call LANG_It('I01F',0,"Boots of Speed")
 call LANG_It('I01F',1,"Boots of Speed")
 call LANG_It('I01F',2,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
-endfunction
-function LANG_Data92 takes nothing returns nothing
 call LANG_It('I01F',3,"Speed up the movement of the hero by 100 and |c00FFFF66AllStat|r by 17.")
 call LANG_It('I01G',0,"Boots of Speed (Recipe)")
 call LANG_It('I01G',1,"Boots of Speed (Recipe)")
@@ -351714,6 +354219,8 @@ call LANG_It('I01H',1,"Sword, Rank D")
 call LANG_It('I01H',2,"Increases attack power by 20 and |c00FFFF66AllStat|r by 6.")
 call LANG_It('I01H',3,"Increases attack power by 20 and |c00FFFF66AllStat|r by 6.")
 call LANG_It('I01I',0,"Sword, Rank B")
+endfunction
+function LANG_Data93 takes nothing returns nothing
 call LANG_It('I01I',1,"Sword, Rank B")
 call LANG_It('I01I',2,"Increases attack power by 60 and |c00FFFF66AllStat|r by 18, Passive: Mortal Strike - 15% chance to deal 1.75x damage")
 call LANG_It('I01I',3,"Increases attack power by 60 and |c00FFFF66AllStat|r by 18, Passive: Mortal Strike - 15% chance to deal 1.75x damage")
@@ -351854,8 +354361,6 @@ call LANG_It('I02G',3,"Increases attack by 25, AS by 19%, 20% chance when receiv
 call LANG_It('I02H',0,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',1,"Hell Ring: \"Soul Eater\", Rank A")
 call LANG_It('I02H',2,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
-endfunction
-function LANG_Data93 takes nothing returns nothing
 call LANG_It('I02H',3,"Increases attack by 30, AS by 24%, 25% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.")
 call LANG_It('I02I',0,"Sealed Hell Ring: \"Soul Eater\"")
 call LANG_It('I02I',1,"Sealed Hell Ring: \"Soul Eater\"")
@@ -351866,6 +354371,8 @@ call LANG_It('I02J',1,"Hell Ring: \"Soul Eater\"")
 call LANG_It('I02J',2,"Increases attack by 40, AS by 45%, 35% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.|n|nActive: \"Demonic Power\" - by activating the ring, the hero increases |c00FFFF66AllStat|r by 60, AS by 45% and DEF by 15, but spends 1% Max"+" HP\\sec.|nCooldown: 1 sec.")
 call LANG_It('I02J',3,"Increases attack by 40, AS by 45%, 35% chance when receiving physical damage to block and appear behind the enemy. The ability counts as blocks, not misses.|n|nActive: \"Demonic Power\" - by activating the ring, the hero increases |c00FFFF66AllStat|r by 60, AS by 45% and DEF by 15, but spends 1% Max"+" HP\\sec.|nCooldown: 1 sec.")
 call LANG_It('I02K',0,"Hell Ring: \"Soul Eater\"")
+endfunction
+function LANG_Data94 takes nothing returns nothing
 call LANG_It('I02K',1,"Hell Ring: \"Soul Eater\"")
 call LANG_It('I02K',2,"Increases attack by 40, AS by 90%, 35% chance when receiving physical damage to block and appear behind the enemy.|n|nActive: \"Demonic Strength\" - by activating the ring, the hero boosts his |c00FFFF66AllStat|r by 60, AS by 45% and DEF by 15, but spends 1% Max HP\\sec. In this case, the ring canno"+"t be broken or stolen.|nCooldown: 1 sec.")
 call LANG_It('I02K',3,"Increases attack by 40, AS by 90%, 35% chance when receiving physical damage to block and appear behind the enemy.|n|nActive: \"Demonic Strength\" - by activating the ring, the hero boosts his |c00FFFF66AllStat|r by 60, AS by 45% and DEF by 15, but spends 1% Max HP\\sec. In this case, the ring canno"+"t be broken or stolen.|nCooldown: 1 sec.")
@@ -352006,8 +354513,6 @@ call LANG_It('I03H',1,"Vongola Gloves Level 2")
 call LANG_It('I03H',2,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03H',3,"Hero's AS increased by 75%, |c00FFFF66AllStat|r by 6.")
 call LANG_It('I03I',0,"Vongola Gloves Level 3")
-endfunction
-function LANG_Data94 takes nothing returns nothing
 call LANG_It('I03I',1,"Vongola Gloves Level 3")
 call LANG_It('I03I',2,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I03I',3,"Hero's AS increased by 105%, |c00FFFF66AllStat|r by 12.")
@@ -352018,6 +354523,8 @@ call LANG_It('I03J',3,"Hero's AS increased by 135%, |c00FFFF66AllStat|r by 18.")
 call LANG_It('I03K',0,"Vongola Gloves Level 5")
 call LANG_It('I03K',1,"Vongola Gloves Level 5")
 call LANG_It('I03K',2,"Hero's AS increased by 175%, |c00FFFF66AllStat|r by 24.")
+endfunction
+function LANG_Data95 takes nothing returns nothing
 call LANG_It('I03K',3,"Hero's AS increased by 175%, |c00FFFF66AllStat|r by 24.")
 call LANG_It('I03L',0,"Vongola Gloves Ver. X")
 call LANG_It('I03L',1,"Vongola Gloves Ver. X")
@@ -352158,8 +354665,6 @@ call LANG_It('I04B',1,"Hell Ring: \"666\", Rank B")
 call LANG_It('I04B',2,"Increases damage dealt by 40, reduces DEF of enemies within 500 by 9, |c00FFFF66AllStat|r by 9.")
 call LANG_It('I04B',3,"Increases damage dealt by 40, reduces DEF of enemies within 500 by 9, |c00FFFF66AllStat|r by 9.")
 call LANG_It('I04C',0,"Hell Ring: \"666\", Rank A")
-endfunction
-function LANG_Data95 takes nothing returns nothing
 call LANG_It('I04C',1,"Hell Ring: \"666\", Rank A")
 call LANG_It('I04C',2,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
 call LANG_It('I04C',3,"Increases damage dealt by 50, reduces DEF of enemies within 500 by 12, |c00FFFF66AllStat|r by 12.")
@@ -352170,6 +354675,8 @@ call LANG_It('I04D',3,"Increases damage dealt by 60, reduces DEF of enemies with
 call LANG_It('I04E',0,"Hell Ring: \"666\"")
 call LANG_It('I04E',1,"Hell Ring: \"666\"")
 call LANG_It('I04E',2,"Increases damage dealt by 60, |c00FFFF66AllStat|r by 24, reduces DEF of enemies within 1100 radius by 15.|n|nPassive: \"Cursed Hit\" - 35% not to miss and stun for 0.06 sec.|n|nActive: \"Curse Overwhelm\" - Increases the chance of activating \"Cursed Hit\" to 100% for the next 4 sec.|n|nCD: 25 secon"+"ds after the end.")
+endfunction
+function LANG_Data96 takes nothing returns nothing
 call LANG_It('I04E',3,"Increases damage dealt by 60, |c00FFFF66AllStat|r by 24, reduces DEF of enemies within 1100 radius by 15.|n|nPassive: \"Cursed Hit\" - 35% not to miss and stun for 0.06 sec.|n|nActive: \"Curse Overwhelm\" - Increases the chance of activating \"Cursed Hit\" to 100% for the next 4 sec.|n|nCD: 25 secon"+"ds after the end.")
 call LANG_It('I04F',0,"Excalibur")
 call LANG_It('I04F',1,"Excalibur")
@@ -352310,8 +354817,6 @@ call LANG_It('I05C',3,"Increase |c00FF5555STR|r by 10 HP regen: 10% of |c0077FFF
 call LANG_It('I05D',0,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',1,"Sun Mare Ring, Rank C")
 call LANG_It('I05D',2,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
-endfunction
-function LANG_Data96 takes nothing returns nothing
 call LANG_It('I05D',3,"Increase |c00FF5555STR|r by 15 HP regen: 11% of |c0077FFFFINT|r.")
 call LANG_It('I05E',0,"Sun Mare Ring, Rank B")
 call LANG_It('I05E',1,"Sun Mare Ring, Rank B")
@@ -352322,6 +354827,8 @@ call LANG_It('I05F',1,"Sun Mare Ring, Rank A")
 call LANG_It('I05F',2,"Increase |c00FF5555STR|r by 25 HP regen: 13% of |c0077FFFFINT|r.")
 call LANG_It('I05F',3,"Increase |c00FF5555STR|r by 25 HP regen: 13% of |c0077FFFFINT|r.")
 call LANG_It('I05G',0,"Fake Sun Mare Ring")
+endfunction
+function LANG_Data97 takes nothing returns nothing
 call LANG_It('I05G',1,"Fake Sun Mare Ring")
 call LANG_It('I05G',2,"Increase |c00FF5555STR|r by 30 HP regen: 14% of |c0077FFFFINT|r.")
 call LANG_It('I05G',3,"Increase |c00FF5555STR|r by 30 HP regen: 14% of |c0077FFFFINT|r.")
@@ -352462,8 +354969,6 @@ call LANG_It('I06G',1,"Saiyan Boots")
 call LANG_It('I06G',2,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06G',3,"Increase |c00FF5555STR|r by 10, |c003CFF3CAGI|r by 20")
 call LANG_It('I06H',0,"Saiyan Armor")
-endfunction
-function LANG_Data97 takes nothing returns nothing
 call LANG_It('I06H',1,"Saiyan Armor")
 call LANG_It('I06H',2,"Increase DEF by 10")
 call LANG_It('I06H',3,"Increase DEF by 10")
@@ -352474,6 +354979,8 @@ call LANG_It('I06I',3,"Increase |c00FF5555STR|r by 10, attack by 50")
 call LANG_It('I06J',0,"Quincy Set")
 call LANG_It('I06J',1,"Quincy Set")
 call LANG_It('I06J',2,"Increases |c00FFFF66AllStat|r by 35, Regen HP by 15 and movement speed by 30%, mana burn of enemies within a radius of 500. 1% in sec.|n|nActive Ability: \"The Balance\" - see Recipe|n|nDuration: 7 sec.|nCDR: 30 sec.")
+endfunction
+function LANG_Data98 takes nothing returns nothing
 call LANG_It('I06J',3,"Increases |c00FFFF66AllStat|r by 35, Regen HP by 15 and movement speed by 30%, mana burn of enemies within a radius of 500. 1% in sec.|n|nActive Ability: \"The Balance\" - see Recipe|n|nDuration: 7 sec.|nCDR: 30 sec.")
 call LANG_It('I06K',0,"Quincy Glove")
 call LANG_It('I06K',1,"Quincy Glove")
@@ -352614,8 +355121,6 @@ call LANG_It('IBSR',2,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80
 call LANG_It('IBSR',3,"Increases |c00FFFF66AllStat|r by 25, HP by 500, DMG by 80, reduces control effects by 20%, 25% chance to deal 2x damage when attacking.|n|nActive: \"Omnislash\" - Hits the enemy 7 times at high speed.|n|nDepending on the main stat, each successful Omnislash hit also imposes a certain effect:|n|c00FF"+"5555STR|r - Deals 1*|c00FF5555STR|r as magic damage.|n|c003CFF3CAGI|r - Restores 3% of Max HP +25 HP to the owner.|n|c0077FFFFINT|r - Takes 1% of Max MP +50 MP from the target and transfers them to the owner. Also, the hero's damage to shields and resistances is registered as 25% more.|nRange: 600|n"+"CD: 20 sec.|nRequires: Tempered Sword, Ribbon, Recipe.|n|r")
 call LANG_It('IAoF',0,"Heart of Fafnir")
 call LANG_It('IAoF',1,"Heart of Fafnir")
-endfunction
-function LANG_Data98 takes nothing returns nothing
 call LANG_It('IAoF',2,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
 call LANG_It('IAoF',3,"Increase |c003CFF3CAGI|r and |c00FF5555STR|r by 25, |c0077FFFFINT|r by 20, HP by 500.|n|nPassive: Reduces physical damage to the owner by 60+(5 per round) damage, and also reduces critical damage by 1x (the multiplier cannot become less than 1x).")
 call LANG_It('IAFR',0,"Heart of Fafnir (Recipe)")
@@ -352626,6 +355131,8 @@ call LANG_It('ISPB',0,"Sports Bow")
 call LANG_It('ISPB',1,"Sports Bow")
 call LANG_It('ISPB',2,"Increases HP by 300. Increases attack range by 50+30% of current attack range. Range bonus does not stack with other items.")
 call LANG_It('ISPB',3,"Increases HP by 300. Increases attack range by 50+30% of current attack range. Range bonus does not stack with other items.")
+endfunction
+function LANG_Data99 takes nothing returns nothing
 call LANG_It('IPRB',0,"Priestess Bow")
 call LANG_It('IPRB',1,"Priestess Bow")
 call LANG_It('IPRB',2,"|c00FFFF66AllStat|r increase by 25, HP by 300, DMG by 60, AS by 20%, Attack range increase by 50+30% of current attack range.|nRange bonus does not stack with other items.|n|nActive: \"Blessed Shot\" - for 7 seconds, each attack attracts or pushes the enemy by 70 units. The effect selection is chang"+"ed by pressing the item on the owner or double-clicking, by default it attracts.|nCD: 20 sec.")
@@ -352766,8 +355273,6 @@ call LANG_U('H01L',3,"\"Kurotsuchi Mayuri\" - Captain of the 12th Squad, head of
 call LANG_U('H01M',3,"Dante is a legendary demon hunter. The son of the demon Sparda and the human woman Eva.|n|nRole: Caster, Carry, Durable|n|n")
 call LANG_U('H01N',3,"Dante is the main protagonist of the Devil May Cry series. The son of the demon Sparda and the earthly woman Eve. He has an older twin brother Virgil. Dante is none other than a demon hunter; he is chasing those who killed his mother and enslaved his brother.")
 call LANG_U('H01R',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
-endfunction
-function LANG_Data99 takes nothing returns nothing
 call LANG_U('H01S',0,"Dante")
 call LANG_U('H01S',2,"Dante")
 call LANG_U('H01S',3,"Jiraiya is a hermit from Mount Myoboku, taught by Minato and Naruto, is a member of the \"Legendary Trinity of Konoha\".")
@@ -352778,6 +355283,8 @@ call LANG_U('H02C',2,"Accelerator")
 call LANG_U('H02C',3,"Accelerator is Academy City's strongest esper, his main ability is vector redirection.")
 call LANG_U('H02D',3,"Haku - Zabuza's partner, possesses the element of ice.|n|nRole: Caster, Carry, Assassin, Escape, Nuker, Initiator|n|n")
 call LANG_U('H02F',3,"Kirito is the strongest player in the popular, deadly online game \"Sword Art online\".|n|nRole: Durable, Caster, Carry, Swordsman|n|n")
+endfunction
+function LANG_Data100 takes nothing returns nothing
 call LANG_U('H02G',3,"The dark magician who seized power in the \"Tower of Heaven\" kept many wizards captive for 7 years and forced them to build this tower, in the hope of resurrecting Zeref.|n|nRole: Caster, Escape|n|n")
 call LANG_U('H12G',3,"The dark magician who seized power in the \"Tower of Heaven\" kept many wizards captive for 7 years and forced them to build this tower, in the hope of resurrecting Zeref.|n|nRole: Caster, Escape|n|n")
 call LANG_U('H02H',3,"Son Goku is a pure-blooded low-class Saiyan who was sent to destroy the Earth as a child. However, after gaining amnesia and forgetting his original name, Kakarotto, he rose to protect it.|n|nRole: Caster, Durable, Disabler, Initiator|n|n")
@@ -352918,8 +355425,6 @@ call LANG_U('H06U',3,"Lucy is Fairy Tail's spirit caster.|n|nRole: Caster, Suppo
 call LANG_U('H06V',3,"Gray is an Ice Creation Mage of the Fairy Tail Guild.|n|nRole: Caster, Disabler|n|n")
 call LANG_U('H06W',3,"Shana is a supporter of the fire mist, whose task is to protect the world from collapse.|n|nRole: Caster, Carry, Disabler, Exhauster, Swordsman|n|n")
 call LANG_U('H06X',3,"Sakura is the heiress of Tsunade's power.|n|nRole: Support, Durable, Caster|n|n")
-endfunction
-function LANG_Data100 takes nothing returns nothing
 call LANG_U('H06Y',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H06Z',3,"Scathach is a Cuchulain's mentor and master of Gae Bolg.|n|nRole: Caster, Assassin|n|n")
 call LANG_U('H16Z',3,"Scathach - Cu Chulainn's mentor, wields Gae Bolg masterfully.|n|nRole: Caster, Assassin|n|n")
@@ -352930,6 +355435,8 @@ call LANG_U('H074',3,"Orihime is Ichigo's friend.|n|nRole: Support|n|n")
 call LANG_U('H075',3,"King Hassan - 1 assassins.|n|nRole: Caster, Durable, Assassin, Swordsman|n|n")
 call LANG_U('H076',3,"Jeanne D'Arc is a holy maiden of Orleans summoned to the Great Holy Grail War.|n|nRole: Support, Durable, Disabler|n|n")
 call LANG_U('H077',3,"Enkidu is the fantasy of the gods.|n|nRole: Caster, Disabler, Durable, Semi-Support|n|n")
+endfunction
+function LANG_Data101 takes nothing returns nothing
 call LANG_U('H078',3,"Kirei Kotomine is a Master Assassin in the 4th Grail War.|n|nRole: Assassin, Exhauster, Caster, Escape|n|n")
 call LANG_U('H10L',3,"Rob Lucci - current CP0 agent, former CP9 agent, ate the \"Neko Neko no Mi\" Devil Fruit.|n|nRole: Caster, Carry, Exhauster|n|n")
 call LANG_U('H112',3,"Deidara is a member of Akatsuki who uses explosive clay in battle to create various techniques.|n|nRole: Caster, Escape|n|n")
@@ -353040,6 +355547,7 @@ call LANG_U('HFrG',0,"Frieren's Stone Golem")
 call LANG_U('HFrG',2,"Frieren's Stone Golem")
 call LANG_U('HFrG',3,"A stone golem summoned by the Stone Magic of Frieren. Lives for 20 sec., moves and hits slowly but hard.|n|n")
 call LANG_U('HGen',3,"Gengetsu Hozuki is the 2nd Mizukage, a master of water techniques, mist and illusions.|n(With thanks to Koptyai for the hero.) Role: Caster, Nuker, Disabler, Initiator, Support, Escape|n")
+call LANG_U('HCro',3,"Sir Crocodile is a former Warlord and head of Baroque Works. The Suna Suna no Mi turned his body into sand, and the touch of his right hand drains moisture from everything living. (With thanks to Zanka and Beluga for the hero.)|n|nRole: Caster, Nuker, Disabler, Exhauster, Initiator, Escape|n")
 call LANG_B('BRRV',0,"Rain Aura")
 call LANG_B('BRRV',1,"Aura of rain.")
 call LANG_B('BMUR',0,"Wood Dragon")
@@ -353070,8 +355578,6 @@ call LANG_B('B00X',1,"Pouring Rain")
 call LANG_B('B00Y',0,"Thunder Shield")
 call LANG_B('B00Y',1,"Thunder Shield")
 call LANG_B('B00Z',0,"Clear Sky")
-endfunction
-function LANG_Data101 takes nothing returns nothing
 call LANG_B('B00Z',1,"Clear Sky")
 call LANG_B('B010',1,"This warrior is slow.")
 call LANG_B('B011',1,"This warrior is protected from damage.")
@@ -353081,6 +355587,8 @@ call LANG_B('B017',1,"Poison (taking 1 damage)")
 call LANG_B('B019',0,"Poison (taking 2 damage)")
 call LANG_B('B019',1,"Poison (taking 2 damage)")
 call LANG_B('B01E',1,"This warrior is slowed down by the flames of rain.")
+endfunction
+function LANG_Data102 takes nothing returns nothing
 call LANG_B('B01G',1,"This warrior is protected from damage.")
 call LANG_B('B01K',0,"Aura of Darkness")
 call LANG_B('B01K',1,"Attack power reduced.")
@@ -353222,8 +355730,6 @@ call LANG_B('BSGS',1,"This warrior is slowed down. AS/MS: -70%")
 call LANG_B('BKKQ',1,"This warrior is slowed and also takes 15% more damage. AS/MS: -20%")
 call LANG_B('BKKE',1,"This warrior is accelerated and also takes 25% less damage. AS/MS: +25%")
 call LANG_B('BKkR',1,"This warrior deals 30% less damage.")
-endfunction
-function LANG_Data102 takes nothing returns nothing
 call LANG_B('BKk2',1,"This warrior takes 40% less damage and deals 20% more damage.")
 call LANG_B('BW02',1,"In the body of this hero are fragments of Gin's Zanpakutō. Number of shards = the level of this buff.")
 call LANG_B('BW03',1,"Wendy has enhanced her abilities and stats.")
@@ -353233,6 +355739,8 @@ call LANG_B('Bgf2',1,"Slow 90%.")
 call LANG_B('Bgf3',1,"Silence.")
 call LANG_B('Bsl1',1,"This warrior is slowed.")
 call LANG_B('Bsl6',1,"This warrior is slowed.")
+endfunction
+function LANG_Data103 takes nothing returns nothing
 call LANG_B('Bsl7',1,"This warrior is slowed.")
 call LANG_B('Bsl8',1,"This warrior is slowed.")
 call LANG_B('Bsl9',1,"This warrior is slowed.")
@@ -353331,6 +355839,9 @@ call LANG_B('SkGr',1,"Increased movement speed from grazing enemy projectiles.")
 call LANG_B('GeB1',0,"Slow")
 call LANG_B('GeB1',1,"Movement speed reduced by 25%.")
 call LANG_B('GeB2',1,"Movement speed reduced by 50%.")
+call LANG_B('BCrV',0,"Poison")
+call LANG_B('BCrV',1,"This unit is poisoned by Crocodile's hook: the poison deals damage for the first 5 sec. Removed by dispel.")
+call LANG_B('BCrP',1,"Each of Crocodile's skills slows enemies hit by 10%, up to 5 stacks.")
 call LANG_F("BONUS_ATTACK_SPEED"," - Each point increases attack speed|n - Each point increases movement speed by 0.7")
 call LANG_F("BONUS_MANAREGEN"," - Each point increases mana regeneration|n - Each point increases magic resistance by 0.05%")
 call LANG_F("COLON_LUMBER","Victory points.")
@@ -358598,6 +361109,53 @@ call SaveReal(BOT_DB,'GeG1',1,1100.)
 call SaveInteger(BOT_DB,'HGen',40,'GeT1')
 call SaveInteger(BOT_DB,'HGen',41,'GeR1')
 call SaveBoolean(BOT_DB,'HGen',51,false)
+// Reserve HCro Sir Crocodile
+call SaveStr(BOT_DB,'HCro',30,"Sir Crocodile")
+call SaveInteger(BOT_DB,'HCro',0,'CrQ1')
+call SaveInteger(BOT_DB,'CrQ1',0,2)
+call SaveReal(BOT_DB,'CrQ1',1,1100.)
+call SaveInteger(BOT_DB,'HCro',1,'CrW1')
+call SaveInteger(BOT_DB,'CrW1',0,2)
+call SaveReal(BOT_DB,'CrW1',1,420.)
+call SaveInteger(BOT_DB,'HCro',2,'CrE1')
+call SaveInteger(BOT_DB,'CrE1',0,2)
+call SaveReal(BOT_DB,'CrE1',1,1000.)
+call SaveInteger(BOT_DB,'HCro',3,'CrR1')
+call SaveInteger(BOT_DB,'CrR1',0,2)
+call SaveReal(BOT_DB,'CrR1',1,1100.)
+call SaveInteger(BOT_DB,'HCro',4,'CrT1')
+call SaveInteger(BOT_DB,'CrT1',0,0)
+call SaveReal(BOT_DB,'CrT1',1,750.)
+call SaveInteger(BOT_DB,'HCro',5,'CrD1')
+call SaveInteger(BOT_DB,'CrD1',0,0)
+call SaveReal(BOT_DB,'CrD1',1,750.)
+call SaveInteger(BOT_DB,'HCro',6,'CrF1')
+call SaveInteger(BOT_DB,'CrF1',0,2)
+call SaveReal(BOT_DB,'CrF1',1,600.)
+call SaveInteger(BOT_DB,'HCro',7,'CrG1')
+call SaveInteger(BOT_DB,'CrG1',0,0)
+call SaveReal(BOT_DB,'CrG1',1,750.)
+call SaveInteger(BOT_DB,'HCro',8,'CrQ2')
+call SaveInteger(BOT_DB,'CrQ2',0,2)
+call SaveReal(BOT_DB,'CrQ2',1,1400.)
+call SaveInteger(BOT_DB,'HCro',9,'CrW2')
+call SaveInteger(BOT_DB,'CrW2',0,1)
+call SaveReal(BOT_DB,'CrW2',1,900.)
+call SaveInteger(BOT_DB,'HCro',10,'CrE2')
+call SaveInteger(BOT_DB,'CrE2',0,2)
+call SaveReal(BOT_DB,'CrE2',1,1100.)
+call SaveInteger(BOT_DB,'HCro',11,'CrR2')
+call SaveInteger(BOT_DB,'CrR2',0,2)
+call SaveReal(BOT_DB,'CrR2',1,1200.)
+call SaveInteger(BOT_DB,'HCro',12,'CrT2')
+call SaveInteger(BOT_DB,'CrT2',0,0)
+call SaveReal(BOT_DB,'CrT2',1,1200.)
+call SaveInteger(BOT_DB,'HCro',13,'CrF2')
+call SaveInteger(BOT_DB,'CrF2',0,2)
+call SaveReal(BOT_DB,'CrF2',1,600.)
+call SaveInteger(BOT_DB,'HCro',40,'CrT1')
+call SaveInteger(BOT_DB,'HCro',41,'CrR1')
+call SaveBoolean(BOT_DB,'HCro',51,false)
 // Variations H00J
 call SaveInteger(BOT_DB,'H00J',8,'A09M')
 call SaveInteger(BOT_DB,'H00J',9,'A01O')
@@ -361922,6 +364480,7 @@ call SaveBoolean(BOT_DB,'HDMa',51,true)
 call SaveBoolean(BOT_DB,'HHom',51,true)
 call SaveBoolean(BOT_DB,'HFri',51,true)
 call SaveBoolean(BOT_DB,'HGen',51,true)
+call SaveBoolean(BOT_DB,'HCro',51,true)
 //BOT_META_END
 //BOT_RESERVE_END
 endfunction
@@ -363898,7 +366457,7 @@ function BOT_InDuel takes unit u returns boolean
 return u!=null and (IsUnitInGroup(u,gf) or Bof_Zone(GetUnitX(u),GetUnitY(u))==gg_rct_Arena)
 endfunction
 function BOT_Move takes unit u,real x,real y returns boolean
-local rect bmZone=null
+local rect bmZone=Bof_Zone(GetUnitX(u),GetUnitY(u))
 local real bmX=Bof_X(bmZone,x)
 local real bmY=Bof_Y(bmZone,y)
 local real ubwCx=0
@@ -367012,7 +369571,7 @@ set u=null
 set leader=null
 return
 endif
-if LoadInteger(BOT_DB,bi,301)>BOT_Clock and LoadInteger(BOT_DB,bi,304)==round and not BOT_ShouldRetreat(bi) and (e==null or BOT_Distance(u,e)>1400.) then
+if LoadInteger(BOT_DB,bi,301)>BOT_Clock and LoadInteger(BOT_DB,bi,304)==round and not BOT_ShouldRetreat(bi) and (e==null or BOT_Distance(u,e)>1400.) and Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),LoadReal(BOT_DB,bi,302),LoadReal(BOT_DB,bi,303),0.) then
 set dx=LoadReal(BOT_DB,bi,302)-GetUnitX(u)
 set dy=LoadReal(BOT_DB,bi,303)-GetUnitY(u)
 if dx*dx+dy*dy>90000. and BOT_Move(u,LoadReal(BOT_DB,bi,302),LoadReal(BOT_DB,bi,303)) then

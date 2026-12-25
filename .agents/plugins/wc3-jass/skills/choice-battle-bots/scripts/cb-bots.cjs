@@ -444,6 +444,27 @@ function cmdAdd(hid, flags) {
   console.log('Next: run cb-bots.cjs audit and cb-audit.cjs (pjass +shadow +filter).');
 }
 
+function cmdAudit() {
+  const jText = readFile(MAP_PATH);
+  const abilMap = parseIniSections(readFile(ABIL_PATH));
+  const ctx = parseBotContext(jText);
+  const issues = [];
+  for (const [, hid] of ctx.pool) {
+    const slots = ctx.heroSlots.get(hid);
+    if (!slots || slots.size === 0) {
+      issues.push({ hero: hid, kind: 'NO_SLOTS', msg: 'Hero in BOT_Pool has no BOT_DB slots' });
+      continue;
+    }
+    for (const [slot, aid] of slots.entries()) {
+      if (!abilMap.has(aid)) {
+        issues.push({ hero: hid, slot, aid, kind: 'MISSING_ABIL', msg: 'Ability not found in table/ability.ini' });
+      }
+    }
+  }
+  console.log(JSON.stringify({ poolCount: ctx.pool.size, issuesCount: issues.length, issues }, null, 2));
+  process.exit(issues.length ? 1 : 0);
+}
+
 const args = process.argv.slice(2);
 const cmd = args[0];
 const rest = args.slice(1);
