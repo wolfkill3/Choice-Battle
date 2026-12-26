@@ -68439,6 +68439,98 @@ local integer bestScore=-1
 local unit caster=Hero[playerIndex]
 local string icon=""
 local boolean iconMatch=false
+if id==0 and slot>=0 and caster!=null then
+if GetUnitTypeId(caster)=='HFri' then
+if slot==8 then
+if LoadInteger(HH,GetHandleId(caster),StringHash("FrQ1t"))==0 then
+set id=Frieren_Q_CurrentForm(caster)
+else
+set id='FrQ1'+IMaxBJ(0,IMinBJ(4,LoadInteger(HH,GetHandleId(caster),StringHash("FrQ1_stage"))))
+endif
+elseif slot==9 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) then
+set id='FrWT'
+else
+set id='FrW1'
+endif
+elseif slot==10 then
+if LoadInteger(HH,GetHandleId(caster),StringHash("FrCatTok_"+I2S('FrE2')))!=0 and GetUnitAbilityLevel(caster,'FrE2')>0 then
+set id='FrE2'
+else
+set id='FrE1'
+endif
+elseif slot==11 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) then
+set id='FrRT'
+else
+set id='FrR1'
+endif
+elseif slot==7 then
+if GetUnitAbilityLevel(caster,'FrTD')>0 then
+set id='FrTD'
+elseif GetUnitAbilityLevel(caster,'FrTB')>0 then
+set id='FrTB'
+else
+set id='FrTA'
+endif
+elseif slot==5 then
+if GetUnitAbilityLevel(caster,'FrF2')>0 then
+set id='FrF2'
+else
+set id='FrF1'
+endif
+elseif slot==6 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("FrTmode")) and LoadBoolean(HH,GetHandleId(caster),StringHash("FrG2on")) and GetUnitAbilityLevel(caster,'FrG2')>0 then
+set id='FrG2'
+else
+set id='FrG1'
+endif
+elseif slot==4 then
+set id=Frieren_D_CurrentForm(caster)
+endif
+elseif GetUnitTypeId(caster)=='HCro' then
+if slot==8 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrQ2'
+else
+set id='CrQ1'
+endif
+elseif slot==9 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrW2'
+else
+set id='CrW1'
+endif
+elseif slot==10 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrE2'
+else
+set id='CrE1'
+endif
+elseif slot==11 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrR2'
+else
+set id='CrR1'
+endif
+elseif slot==7 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrT2'
+else
+set id='CrT1'
+endif
+elseif slot==4 then
+if HaveSavedHandle(HH,GetHandleId(caster),StringHash("CrocD")) then
+set id='CrD2'
+else
+set id='CrD1'
+endif
+endif
+endif
+if id!=0 and GetUnitAbilityLevel(caster,id)<=0 then
+set id=0
+endif
+endif
 if slot>=0 then
 set icon=GetFrameTexture(CBS_SlotFr[6+slot],1)
 if icon!=null and icon!="" then
