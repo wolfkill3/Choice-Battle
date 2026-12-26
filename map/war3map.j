@@ -5059,7 +5059,7 @@ local real homuraRangeBase=HomuraBaseAttackRange(u)
 if GetUnitTypeId(u)=='HHom' or GetUnitTypeId(u)=='HHDv' then
 call SetUnitAcquireRange(u,homuraRangeBase+150.+B2I(UnitHasBow(u))*(homuraRangeBase*0.3+50.))
 else
-call SetUnitAcquireRange(u, GetUnitAcquireRange(u)+B2I(UnitHasBow(u))*(homuraRangeBase*0.3+50))
+call SetUnitAcquireRange(u, GetUnitBaseRealFieldById(GetUnitTypeId(u),UNIT_RF_ACQUISITION_RANGE)+B2I(UnitHasBow(u))*(homuraRangeBase*0.3+50.))
 endif
 call SetUnitAttackRangeByIndex(u, 0, homuraRangeBase+B2I(UnitHasBow(u))*(homuraRangeBase*0.3+50))
 call PauseTimer(t)
@@ -27285,6 +27285,9 @@ function WaveRedirectInternal takes handle waveFront,unit waveNewSource,real wav
         set waveAimY=waveTargetY-GetUnitY(waveUnit)
     else
         set waveModel=LoadEffectHandle(HH,waveFrontId,StringHash("WaveEffect"))
+        if waveModel==null then
+            return false
+        endif
         set waveAimX=waveTargetX-GetSpecialEffectX(waveModel)
         set waveAimY=waveTargetY-GetSpecialEffectY(waveModel)
     endif
@@ -49227,8 +49230,8 @@ set p=null
 set it=null
 endfunction
 function Trig_DropItem_Actions takes nothing returns nothing
-local timer t=CreateTimer()
-local integer id=GetHandleId(t)
+local timer t=null
+local integer id=0
 local unit u=GetTriggerUnit()
 local item it=GetManipulatedItem()
 local player p=OwnerOf(u)
@@ -49246,6 +49249,8 @@ if GetUnitAbilityLevel(u,'KI1C')>0 or GetUnitAbilityLevel(u,'KI1E')>0 then
 endif
 // call BJDebugMsg(I2S(count))
 if ItemP(it)==p and udg_test==false and (udg_B==false or DU2==false) then
+    set t=CreateTimer()
+    set id=GetHandleId(t)
     call SaveUnitHandle(HH,id,0,u)
     call SaveItemHandle(HH,id,1,it)
     call TSE_TimerStart(t,0.02,false,function Trig_DropItem_Actions2)
@@ -60266,6 +60271,7 @@ endif
 set udg_Swap[j]=true
 set udg_Swap[i]=true
 set udg_SwapId[j]=i
+set udg_SwapId[i]=j
 endif
 set p=null
 endfunction
@@ -60355,7 +60361,7 @@ local item array t1
 local item array t2
 local unit u1
 local unit u2
-if GetEventPlayerChatString()=="-ok"and udg_B==false and udg_Swap[i]==true and udg_Swap[udg_SwapId[i]]==true and JudgeSlot[i-1]==0 and JudgeSlot[udg_SwapId[i]-1]==0 then
+if GetEventPlayerChatString()=="-ok"and udg_B==false and udg_Swap[i]==true and udg_SwapId[i]>0 and udg_Swap[udg_SwapId[i]]==true and JudgeSlot[i-1]==0 and JudgeSlot[udg_SwapId[i]-1]==0 then
 loop
 set t1[j]=UnitRemoveItemFromSlot(udg_Hero[i],j)
 set t2[j]=UnitRemoveItemFromSlot(udg_Hero[udg_SwapId[i]],j)
@@ -60388,8 +60394,8 @@ set udg_Hero[i]=u2
 set udg_Hero[udg_SwapId[i]]=u1
 set udg_Swap[udg_SwapId[i]]=false
 set udg_Swap[i]=false
-call W3MMD_Lite_Set_Integer(PlayerV(udg_SwapId[i]-1),"Picked_hero",HeroSkin(udg_Hero[i]))
-call W3MMD_Lite_Set_Integer(PlayerV(i-1),"Picked_hero",HeroSkin(udg_Hero[udg_SwapId[i]]))
+call W3MMD_Lite_Set_Integer(PlayerV(i-1),"Picked_hero",HeroSkin(udg_Hero[i]))
+call W3MMD_Lite_Set_Integer(PlayerV(udg_SwapId[i]-1),"Picked_hero",HeroSkin(udg_Hero[udg_SwapId[i]]))
 call SetUnitPosition(u1,GetRectCenterX(gg_rct_Rect1),GetRectCenterY(gg_rct_Rect1))
 if GetUnitTypeId(udg_Hero[i])=='H06G' or GetUnitTypeId(udg_Hero[udg_SwapId[i]])=='H06G' then
 call SetPlayerAbilityAvailable(PlayerV(udg_SwapId[i]-1),'A1DT',false)
@@ -60426,9 +60432,15 @@ if GetUnitTypeId(Hero[udg_SwapId[i]-1])=='H02L' then
 endif
 call CastRFH2(i-1)
 call CastRFH2(udg_SwapId[i]-1)
-elseif GetEventPlayerChatString()=="-no"and udg_B==false then
+set udg_SwapId[udg_SwapId[i]]=0
+set udg_SwapId[i]=0
+elseif GetEventPlayerChatString()=="-no"and udg_B==false and udg_Swap[i]==true then
+if udg_SwapId[i]>0 then
 set udg_Swap[udg_SwapId[i]]=false
+set udg_SwapId[udg_SwapId[i]]=0
+endif
 set udg_Swap[i]=false
+set udg_SwapId[i]=0
 endif
 call UpdateMultiboard()
 set p=null
@@ -64822,6 +64834,13 @@ set ip=ip+1
 endloop
 call SetPlayerAlliance(ps,pj,ALLIANCE_SHARED_CONTROL,false)
 call SetPlayerAlliance(ps,pj,ALLIANCE_SHARED_ADVANCED_CONTROL,false)
+call JT_Ally(pj,Player(21-j),false)
+call SetPlayerAlliance(pj,Player(21-j),ALLIANCE_PASSIVE,true)
+call SetPlayerAlliance(Player(21-j),pj,ALLIANCE_PASSIVE,false)
+call SetPlayerAlliance(pj,Player(21-j),ALLIANCE_SHARED_VISION,false)
+call SetPlayerAlliance(Player(21-j),pj,ALLIANCE_SHARED_VISION,true)
+call SetPlayerAlliance(Player(21-j),pj,ALLIANCE_SHARED_CONTROL,false)
+call SetPlayerAlliance(Player(21-j),pj,ALLIANCE_SHARED_ADVANCED_CONTROL,false)
 call SetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(ps,PLAYER_STATE_RESOURCE_GOLD)+GetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD))
 call SetPlayerState(pj,PLAYER_STATE_RESOURCE_GOLD,JudgeGold0[j])
 call SetPlayerName(ps,JudgeName[js])
@@ -64831,8 +64850,14 @@ endif
 // обзор судьи — снова «вся карта по командам», с начала круга кнопки
 if j==10 then
 call SetFrameText(SpectacleTeamSelectText,"Current team: All")
+if GetLocalPlayer()==pj then
+call ShowFrame(SpectacleTeamSelect,true)
+endif
 else
 call SetFrameText(SpectacleTeamSelect1Text,"Current team: All")
+if GetLocalPlayer()==pj then
+call ShowFrame(SpectacleTeamSelect1,true)
+endif
 endif
 call DisplayChatMessageEx(null,CHAT_RECIPIENT_UNKNOWN,10,true,Color[j]+GetPlayerName(pj)+"|r"+Lng(" вернулся в судьи, место свободно: "," is a judge again, free place: ")+Color[js]+JudgeName[js]+"|r (-take "+I2S(js+1)+")")
 if GetLocalPlayer()==pj then
@@ -73496,6 +73521,7 @@ call SetUnitState(fi[2],UNIT_STATE_LIFE,GetUnitState(fi[2],UNIT_STATE_MAX_LIFE))
 call SetUnitState(fi[1],UNIT_STATE_MANA,GetUnitState(fi[1],UNIT_STATE_MAX_MANA))
 call SetUnitState(fi[2],UNIT_STATE_MANA,GetUnitState(fi[2],UNIT_STATE_MAX_MANA))
 else
+call GroupClear(gf)
 call DisableTrigger(duels)
 call DisableTrigger(gg_trg_MoveToArena2)
 call DisableTrigger(gg_trg_MoveToBase2)
@@ -367743,7 +367769,7 @@ if escapeDistance>250. and escapeDistance<=750. and not IsTerrainPathable(beX,be
         set escapeItem=UnitItemInSlot(beUnit,slot)
         if GetItemTypeId(escapeItem)=='I042' and GetItemRemainingCooldown(escapeItem)<=0. then
             set escapeAbility=GetItemAbilityById(escapeItem,'A0HJ')
-            if escapeAbility!=null and GetAbilityRemainingCooldown(escapeAbility)<=0. then
+            if escapeAbility!=null and IsAbilityEnabled(escapeAbility) and GetAbilityRemainingCooldown(escapeAbility)<=0. and GetUnitState(beUnit,UNIT_STATE_MANA)>=GetAbilityBaseIntegerLevelFieldById('A0HJ',ABILITY_ILF_MANA_COST,0) then
                 set beOK=BOT_QueueItemPoint(beUnit,escapeItem,beX,beY)
             endif
         endif
@@ -369906,6 +369932,10 @@ set u=null
 return
 endif
 set hp=GetWidgetLife(u)/GetUnitMaxLife(u)
+if BOT_Mode[bi]>0 and BOT_Until[bi]>BOT_Clock and (BOT_InDuel(u) or BOT_InUBW(u)) and not Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),BOT_X[bi],BOT_Y[bi],0.) then
+    set BOT_Until[bi]=0
+    set BOT_Mode[bi]=0
+endif
 if BOT_Until[bi]>BOT_Clock then
 set leader=Hero[BOT_Leader[bi]]
 if BOT_Mode[bi]==3 then
@@ -369948,10 +369978,6 @@ if ((BOT_Type[bi]=='H074' or BOT_Type[bi]=='H051' or BOT_Type[bi]=='H04C' or BOT
 set u=null
 set e=null
 return
-endif
-if BOT_Mode[bi]>0 and BOT_Until[bi]>BOT_Clock and (BOT_InDuel(u) or BOT_InUBW(u)) and not Bof_InZone(Bof_Zone(GetUnitX(u),GetUnitY(u)),BOT_X[bi],BOT_Y[bi],0.) then
-    set BOT_Until[bi]=0
-    set BOT_Mode[bi]=0
 endif
 if not engageFavorable and not BOT_InDuel(u) and (positionRole!=3 or hp<.5) and (BOT_Until[bi]<=BOT_Clock or BOT_Mode[bi]==0) and BOT_StayNearSupport(u,e) then
 set u=null
