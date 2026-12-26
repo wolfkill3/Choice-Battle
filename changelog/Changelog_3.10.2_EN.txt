@@ -1,0 +1,68 @@
+@here
+3.10.2
+- Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
+- Fixed potential crashes when removing invisibility, cleaning up indicators, and handling long quest strings.
+- Bots: 1x1-5x5 format, fight and fight point evaluation, aggressive initiators and Gajeel, smarter bots for every hero with ability metadata for the main and reserve pools, purchases and items, departed slot takeover with -bot N / -nobot N and automatic takeover in FFA, plus a bot button in the test hero window, fixed Gajeel and Haku bot ability use.
+- -afk: the bot plays for you with a 15 ms delay, and using the command again or the settings button returns control.
+- Tightened quickcast cursor auto-target snapping radius.
+
+**Heroes**
+**Aizen Sōsuke**
+**R**
+- Fixed self-cast channeling.
+
+**Artoria Pendragon**
+**T**
+- Fixed pause and invulnerability cleanup on round end or death during cast.
+
+**Frieren**
+**D / D2**
+- Form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
+
+**Haku**
+**F**
+- Fixed existing mirror vanishing early when jumping into it.
+
+**Hashirama Senju**
+**Q / F**
+- Fixed ability channeling.
+
+**Homura Akemi**
+- Fixed form/ability transitions, Devil Step, and green armor baking into base armor on form switch.
+
+**Inori Yuzuriha**
+**T**
+- Fixed ability channeling.
+
+**Iori Yagami**
+**R**
+- Fixed ability channeling.
+
+**Sakura Haruno**
+**Q**
+- Fixed ability channeling.
+- Heal and mana channels now stop when the target dies.
+
+**Sakuya Izayoi**
+**D**
+- Fragile Time: max HP penalty changed from `-(5 + Hero Level)%` to `-1%` per level above 5 (`0%` at lvl 5, max `-30%`).
+**F**
+- Fixed ability unlock.
+
+**Yoruichi Shihōin**
+**T**
+- Fixed bug where transforming and dashes failed to trigger (including after duels).
+
+**Items**
+**Death Scythe**
+- Travel range increased: `1500 → 1650`.
+
+**Excalibur**
+- Fixed a bug where armor shred/restore (`-3`/`-4`/`-1` DEF) baked the target's bonus armor into base armor (inflating defense), and fixed armor restoration after pause/death.
+- Active: invulnerability or a miss on the first target no longer zeroes damage to other enemies in 500 AoE.
+
+**Hakka no Togame**
+- Active damage changed: `150` → **`10%` max HP** magic damage (`600` AoE, `1` sec. stun).
+
+**Perfect Amulet**
+- Added to Ultimate Items 4 shop.

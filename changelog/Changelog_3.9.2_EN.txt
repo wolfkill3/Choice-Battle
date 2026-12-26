@@ -1,0 +1,19 @@
+@here
+3.9.2
+- Fixed a multiplayer desync at the end of Time Stop caused by freezing native basic-attack projectiles; basic-attack damage against frozen targets is still accumulated and applied when Time Stop ends.
+- Fixed visual effect cleanup when Time Stop ends.
+
+**Heroes**
+**Hit**
+- Fixed ability order in the tavern preview.
+
+**Homura Akemi**
+- Reduced the size and density of the Q bazooka rocket smoke trail.
+- Fixed Devil form visual effects and basic attacks interacting with Time Stop.
+- Refined and unified base form ability tooltips (D, F, G, and Devil transformation).
+
+**Master Roshi**
+- Fixed ability order in the tavern preview.
+
+**Might Guy**
+- Gate aura and pillar visual effects now properly freeze during Time Stop.
