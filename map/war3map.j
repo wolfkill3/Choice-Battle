@@ -358586,7 +358586,7 @@ call SaveInteger(BOT_DB,'A0A7',0,0)
 call SaveReal(BOT_DB,'A0A7',1,900.)
 call SaveInteger(BOT_DB,'H01A',5,'A0A2')
 call SaveInteger(BOT_DB,'A0A2',0,0)
-call SaveReal(BOT_DB,'A0A2',1,0.)
+call SaveReal(BOT_DB,'A0A2',1,900.)
 call SaveInteger(BOT_DB,'H01A',6,'MkCX')
 call SaveInteger(BOT_DB,'MkCX',0,4)
 call SaveReal(BOT_DB,'MkCX',1,750.)
@@ -359166,7 +359166,7 @@ call SaveInteger(BOT_DB,'A0JB',0,0)
 call SaveReal(BOT_DB,'A0JB',1,750.)
 call SaveInteger(BOT_DB,'H02K',1,'A0JA')
 call SaveInteger(BOT_DB,'A0JA',0,0)
-call SaveReal(BOT_DB,'A0JA',1,0.)
+call SaveReal(BOT_DB,'A0JA',1,800.)
 call SaveInteger(BOT_DB,'H02K',2,'A0J9')
 call SaveInteger(BOT_DB,'A0J9',0,1)
 call SaveReal(BOT_DB,'A0J9',1,1000.)
@@ -359323,7 +359323,7 @@ call SaveInteger(BOT_DB,'A15C',0,0)
 call SaveReal(BOT_DB,'A15C',1,750.)
 call SaveInteger(BOT_DB,'H02V',2,'A0L4')
 call SaveInteger(BOT_DB,'A0L4',0,0)
-call SaveReal(BOT_DB,'A0L4',1,0.)
+call SaveReal(BOT_DB,'A0L4',1,800.)
 call SaveInteger(BOT_DB,'H02V',3,'A0L2')
 call SaveInteger(BOT_DB,'A0L2',0,2)
 call SaveReal(BOT_DB,'A0L2',1,1000.)
@@ -359332,12 +359332,12 @@ call SaveInteger(BOT_DB,'A0L0',0,2)
 call SaveReal(BOT_DB,'A0L0',1,1100.)
 call SaveInteger(BOT_DB,'H02V',5,'A29T')
 call SaveInteger(BOT_DB,'A29T',0,1)
-call SaveReal(BOT_DB,'A29T',1,0.)
+call SaveReal(BOT_DB,'A29T',1,700.)
 call SaveInteger(BOT_DB,'H02V',6,'A13J')
 call SaveInteger(BOT_DB,'A13J',0,1)
 call SaveReal(BOT_DB,'A13J',1,1000.)
 call SaveInteger(BOT_DB,'H02V',7,'A42C')
-call SaveInteger(BOT_DB,'A42C',0,0)
+call SaveInteger(BOT_DB,'A42C',0,3)
 call SaveReal(BOT_DB,'A42C',1,0.)
 call SaveInteger(BOT_DB,'H02V',40,'A0L0')
 call SaveInteger(BOT_DB,'H02V',41,'A0L2')
@@ -359533,8 +359533,8 @@ call SaveInteger(BOT_DB,'H03N',4,'A0PI')
 call SaveInteger(BOT_DB,'A0PI',0,2)
 call SaveReal(BOT_DB,'A0PI',1,1100.)
 call SaveInteger(BOT_DB,'H03N',5,'AP03')
-call SaveInteger(BOT_DB,'AP03',0,0)
-call SaveReal(BOT_DB,'AP03',1,0.)
+call SaveInteger(BOT_DB,'AP03',0,2)
+call SaveReal(BOT_DB,'AP03',1,500.)
 call SaveInteger(BOT_DB,'H03N',6,'VerG')
 call SaveInteger(BOT_DB,'VerG',0,1)
 call SaveReal(BOT_DB,'VerG',1,900.)
@@ -360684,7 +360684,7 @@ call SaveInteger(BOT_DB,'Ao6W',0,2)
 call SaveReal(BOT_DB,'Ao6W',1,1400.)
 call SaveInteger(BOT_DB,'Ho0O',5,'Ao69')
 call SaveInteger(BOT_DB,'Ao69',0,1)
-call SaveReal(BOT_DB,'Ao69',1,0.)
+call SaveReal(BOT_DB,'Ao69',1,1000.)
 call SaveInteger(BOT_DB,'Ho0O',40,'Ao6W')
 call SaveInteger(BOT_DB,'Ho0O',41,'Ao67')
 call SaveBoolean(BOT_DB,'Ho0O',51,false)
@@ -360973,7 +360973,7 @@ call SaveInteger(BOT_DB,'SaQ1',0,2)
 call SaveReal(BOT_DB,'SaQ1',1,1100.)
 call SaveInteger(BOT_DB,'HSab',1,'SaW1')
 call SaveInteger(BOT_DB,'SaW1',0,0)
-call SaveReal(BOT_DB,'SaW1',1,0.)
+call SaveReal(BOT_DB,'SaW1',1,400.)
 call SaveInteger(BOT_DB,'HSab',2,'SaE1')
 call SaveInteger(BOT_DB,'SaE1',0,0)
 call SaveReal(BOT_DB,'SaE1',1,750.)
@@ -361230,7 +361230,7 @@ call SaveInteger(BOT_DB,'RmE1',0,2)
 call SaveReal(BOT_DB,'RmE1',1,1000.)
 call SaveInteger(BOT_DB,'HRem',3,'RmR1')
 call SaveInteger(BOT_DB,'RmR1',0,0)
-call SaveReal(BOT_DB,'RmR1',1,0.)
+call SaveReal(BOT_DB,'RmR1',1,1400.)
 call SaveInteger(BOT_DB,'HRem',4,'RmT1')
 call SaveInteger(BOT_DB,'RmT1',0,1)
 call SaveReal(BOT_DB,'RmT1',1,450.)
@@ -361259,7 +361259,7 @@ call SaveInteger(BOT_DB,'FlE1',0,2)
 call SaveReal(BOT_DB,'FlE1',1,1000.)
 call SaveInteger(BOT_DB,'HFla',3,'FlR1')
 call SaveInteger(BOT_DB,'FlR1',0,0)
-call SaveReal(BOT_DB,'FlR1',1,0.)
+call SaveReal(BOT_DB,'FlR1',1,700.)
 call SaveInteger(BOT_DB,'HFla',4,'FlD1')
 call SaveInteger(BOT_DB,'FlD1',0,2)
 call SaveReal(BOT_DB,'FlD1',1,1200.)
@@ -361425,10 +361425,10 @@ call SaveInteger(BOT_DB,'SkT1',0,0)
 call SaveReal(BOT_DB,'SkT1',1,750.)
 call SaveInteger(BOT_DB,'HSak',5,'SkD1')
 call SaveInteger(BOT_DB,'SkD1',0,4)
-call SaveReal(BOT_DB,'SkD1',1,0.)
+call SaveReal(BOT_DB,'SkD1',1,800.)
 call SaveInteger(BOT_DB,'HSak',6,'SkF1')
 call SaveInteger(BOT_DB,'SkF1',0,4)
-call SaveReal(BOT_DB,'SkF1',1,0.)
+call SaveReal(BOT_DB,'SkF1',1,1000.)
 call SaveInteger(BOT_DB,'HSak',7,'SkG1')
 call SaveInteger(BOT_DB,'SkG1',0,2)
 call SaveReal(BOT_DB,'SkG1',1,1100.)
@@ -365477,7 +365477,7 @@ if BOT_Type[bi]=='H02F' and ab=='A0H8' then
 call BOT_KiritoVariation(u,e)
 endif
 set lv=GetUnitAbilityLevel(u,ab)
-if lv>0 and (ab!='A270' or LoadInteger(HH,GetHandleId(u),Sinon_Ammo)>0) and (ab!='A2ZD' or LoadInteger(HH,GetHandleId(u),Sinon_Ammo)>=2) and IsUnitAbilityVisible(u,ab) and not BOT_ComboMember(u,ab) and not (ab=='A1M2' and GetUnitTypeId(u)!='H013') and not (ab=='A07Q' and GetUnitAbilityLevel(u,'B01A')>0) and ab!='A0RW' and not (BOT_Type[bi]=='H00J' and ab=='A09M') then
+if lv>0 and (ab!='A270' or LoadInteger(HH,GetHandleId(u),Sinon_Ammo)>0) and (ab!='A2ZD' or LoadInteger(HH,GetHandleId(u),Sinon_Ammo)>=2) and IsUnitAbilityVisible(u,ab) and not BOT_ComboMember(u,ab) and not (ab=='A1M2' and GetUnitTypeId(u)!='H013') and not (ab=='A07Q' and GetUnitAbilityLevel(u,'B01A')>0) and ab!='A0RW' and not (BOT_Type[bi]=='H00J' and ab=='A09M') and ab!='KHG1' and ab!='KHG2' and ab!='KHG3' and ab!='CrG1' then
 set a=GetUnitAbility(u,ab)
 if a!=null and IsAbilityEnabled(a) and IsAbilityOrderEnabled(a) and GetAbilityRemainingCooldown(a)<=0. then
 set manaCost=I2R(GetAbilityBaseIntegerLevelFieldById(ab,ABILITY_ILF_MANA_COST,lv-1))
@@ -366867,6 +366867,13 @@ local real bmUY=GetUnitY(u)
 local integer bmOrder=GetUnitCurrentOrder(u)
 local real meteorX=0
 local real meteorY=0
+local integer bmMoveOrder=0
+local real bmDist=0
+local integer bmStuck=0
+set bmMoveOrder=OrderId("move")
+if GetUnitAbilityLevel(u,'JlF1')>0 then
+set bmMoveOrder=OrderId("smart")
+endif
 if ScrChanActive(u) then
 set bmZone=null
 return false
@@ -366889,21 +366896,30 @@ if BOT_MeteorAt(bmPlayer,bmX,bmY) then
     set bmX=Bof_X(bmZone,meteorX+1500.*Cos(bmAngle))
     set bmY=Bof_Y(bmZone,meteorY+1500.*Sin(bmAngle))
 endif
+set bmDist=SR(bmUX,bmUY,bmX,bmY)
+if bmMoveOrder==OrderId("smart") and bmDist>60. and bmDist<750. then
+set bmAngle=Atan2(bmY-bmUY,bmX-bmUX)
+set bmX=Bof_X(bmZone,bmUX+750.*Cos(bmAngle))
+set bmY=Bof_Y(bmZone,bmUY+750.*Sin(bmAngle))
+set bmDist=SR(bmUX,bmUY,bmX,bmY)
+endif
 set bmRequestedX=bmX
 set bmRequestedY=bmY
 set bmDX=bmX-BOT_MoveX[bmPlayer]
 set bmDY=bmY-BOT_MoveY[bmPlayer]
-if BOT_MoveUnitId[bmPlayer]==bmUnitId and bmOrder==OrderId("move") and bmDX*bmDX+bmDY*bmDY<9216. then
+if BOT_MoveUnitId[bmPlayer]==bmUnitId and bmOrder==bmMoveOrder and bmDX*bmDX+bmDY*bmDY<9216. then
     if BOT_Clock-BOT_MoveClock[bmPlayer]<4 then
         set bmZone=null
         return true
     endif
-    if SR(bmUX,bmUY,LoadReal(BOT_DB,bmPlayer,252),LoadReal(BOT_DB,bmPlayer,253))<32. and SR(bmUX,bmUY,bmX,bmY)>160. then
-        // A move order can stay active even when the unit is blocked at spawn.
-        set bmAngle=Atan2(bmY-bmUY,bmX-bmUX)+I2R(2*ModuloInteger(bmPlayer+BOT_Clock/4,2)-1)*bj_PI/3.
-        set bmX=Bof_X(bmZone,bmUX+330.*Cos(bmAngle))
-        set bmY=Bof_Y(bmZone,bmUY+330.*Sin(bmAngle))
+    if SR(bmUX,bmUY,LoadReal(BOT_DB,bmPlayer,252),LoadReal(BOT_DB,bmPlayer,253))<48. and bmDist>120. then
+        set bmStuck=LoadInteger(BOT_DB,bmPlayer,390)+1
+        call SaveInteger(BOT_DB,bmPlayer,390,bmStuck)
+        set bmAngle=Atan2(bmY-bmUY,bmX-bmUX)+I2R(ModuloInteger(bmStuck+bmPlayer,5)-2)*bj_PI/4.
+        set bmX=Bof_X(bmZone,bmUX+(650.+100.*I2R(ModuloInteger(bmStuck,4)))*Cos(bmAngle))
+        set bmY=Bof_Y(bmZone,bmUY+(650.+100.*I2R(ModuloInteger(bmStuck,4)))*Sin(bmAngle))
     else
+        call SaveInteger(BOT_DB,bmPlayer,390,0)
         set BOT_MoveClock[bmPlayer]=BOT_Clock
         call SaveReal(BOT_DB,bmPlayer,252,bmUX)
         call SaveReal(BOT_DB,bmPlayer,253,bmUY)
@@ -366932,7 +366948,7 @@ if bmStep==0 then
 set x=bmX
 set y=bmY
 endif
-if bmFound and SR(bmUX,bmUY,x,y)>60. and BOT_QueuePoint(u,OrderId("move"),x,y) then
+if bmFound and SR(bmUX,bmUY,x,y)>60. and BOT_QueuePoint(u,bmMoveOrder,x,y) then
 set bmIssued=true
 set BOT_MoveUnitId[bmPlayer]=bmUnitId
 set BOT_MoveClock[bmPlayer]=BOT_Clock
@@ -368577,6 +368593,56 @@ local integer bfId=0
 local integer bfGate=0
 local real bfMP=GetUnitState(bfUnit,UNIT_STATE_MANA)/RMaxBJ(1.,GetUnitState(bfUnit,UNIT_STATE_MAX_MANA))
 local boolean bfOK=false
+local integer bfG=0
+local integer bfMode=0
+local integer bfWant=0
+local real bfDist=99999.
+local real bfEnemyHp=1.
+if BOT_Type[bfPlayer]=='H00X' then
+if bfEnemy!=null and not BOT_BlockedTarget(bfUnit,bfEnemy) then
+set bfDist=BOT_Distance(bfUnit,bfEnemy)
+set bfEnemyHp=GetWidgetLife(bfEnemy)/RMaxBJ(1.,GetUnitMaxLife(bfEnemy))
+if GetUnitAbilityLevel(bfUnit,'KHG1')>0 then
+set bfMode=1
+set bfG='KHG1'
+elseif GetUnitAbilityLevel(bfUnit,'KHG2')>0 then
+set bfMode=2
+set bfG='KHG2'
+elseif GetUnitAbilityLevel(bfUnit,'KHG3')>0 then
+set bfMode=3
+set bfG='KHG3'
+endif
+if bfDist<450. then
+set bfWant=3
+elseif bfEnemyHp<.35 or bfDist<850. then
+set bfWant=2
+else
+set bfWant=1
+endif
+if bfG!=0 and bfMode!=bfWant and bfDist<=1250. and LoadInteger(BOT_DB,bfPlayer,391)<=BOT_Clock and BOT_Ready(bfUnit,bfG) then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,bfG))
+if bfOK then
+call SaveInteger(BOT_DB,bfPlayer,391,BOT_Clock+4)
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
+if BOT_Type[bfPlayer]=='HCro' then
+if bfEnemy!=null and not BOT_BlockedTarget(bfUnit,bfEnemy) and not LoadBoolean(HH,GetHandleId(bfUnit),StringHash("CrocG")) then
+set bfDist=BOT_Distance(bfUnit,bfEnemy)
+if bfDist<=1250. and BOT_Ready(bfUnit,'CrG1') and (BOT_Ready(bfUnit,'CrQ1') or BOT_Ready(bfUnit,'CrW1') or BOT_Ready(bfUnit,'CrE1') or BOT_Ready(bfUnit,'CrR1') or BOT_Ready(bfUnit,'CrT1')) then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'CrG1'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
 if BOT_Type[bfPlayer]=='HGai' then
 set bfGate=Guy_Gate(bfUnit)
 if bfEnemy!=null and BOT_Distance(bfUnit,bfEnemy)<=1350. and BOT_Ready(bfUnit,'GyE1') then
@@ -370596,9 +370662,21 @@ set BOT_Afk[slot]=false
 set BOT_AfkBuy[slot]=false
 set BOT_Casting[slot]=false
 set BOT_OrderPending[slot]=false
+set BOT_Wait[slot]=0
 set BOT_Attack[slot]=null
 set BOT_Mode[slot]=0
 set BOT_Until[slot]=0
+set BOT_MoveUnitId[slot]=0
+if BOT_OrderTimer[slot]!=null then
+call FlushChildHashtable(h,GetHandleId(BOT_OrderTimer[slot]))
+call PauseTimer(BOT_OrderTimer[slot])
+endif
+call RemoveSavedInteger(BOT_DB,slot,262)
+call RemoveSavedInteger(BOT_DB,slot,263)
+call RemoveSavedInteger(BOT_DB,slot,264)
+call RemoveSavedInteger(BOT_DB,slot,265)
+call RemoveSavedInteger(BOT_DB,slot,150)
+call RemoveSavedInteger(BOT_DB,slot,151)
 if SlotJudge[slot]==0 and JudgeSlot[slot]==0 then
 call BOT_RefreshName(slot,false)
 endif
