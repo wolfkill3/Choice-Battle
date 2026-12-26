@@ -66745,6 +66745,12 @@ set cbId='CrD2'
 else
 set cbId='CrD1'
 endif
+elseif (cbDefFree and CBS_Bind[11]==0 and cbCode==70) or cbBound==5 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrF2'
+else
+set cbId='CrF1'
+endif
 endif
 if cbId!=0 and GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
 return cbId
@@ -68524,6 +68530,12 @@ if HaveSavedHandle(HH,GetHandleId(caster),StringHash("CrocD")) then
 set id='CrD2'
 else
 set id='CrD1'
+endif
+elseif slot==5 then
+if LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+set id='CrF2'
+else
+set id='CrF1'
 endif
 endif
 endif
@@ -293177,7 +293189,7 @@ if GetUnitAbilityLevel(u,'CrG1')>0 and GetUnitAbilityLevel(u,'CrG1')!=dfg then
 call SetUnitAbilityLevel(u,'CrG1',dfg)
 endif
 loop
-exitwhen k>4
+exitwhen k>5
 set a=Croc_Slot(k)
 if GetUnitAbilityLevel(u,a)>0 then
 if GetUnitAbilityLevel(u,a+1)==0 then
@@ -293202,7 +293214,7 @@ local integer from=0
 local integer to=0
 local real cd=0.
 loop
-exitwhen k>4
+exitwhen k>5
 set from=Croc_Slot(k)
 set to=from+1
 if GetUnitAbilityLevel(u,from)>0 and GetUnitAbilityLevel(u,to)>0 then
@@ -293243,7 +293255,7 @@ if u!=null and not LoadBoolean(HH,GetHandleId(u),StringHash("CrocSpawn")) then
 call SaveBoolean(HH,GetHandleId(u),StringHash("CrocSpawn"),true)
 set p=GetOwningPlayer(u)
 loop
-exitwhen k>4
+exitwhen k>5
 set a=Croc_Slot(k)
 call SetPlayerAbilityAvailable(p,a,true)
 call SetPlayerAbilityAvailable(p,a+1,false)
@@ -294623,6 +294635,14 @@ endif
 call Croc_Fx("Crocodile\\cr_hit.mdl",GetUnitX(target),GetUnitY(target),0.,GetUnitFlyHeight(target),.6)
 if UnitIsAlive(target) then
 call Croc_Coat(caster,target)
+endif
+if big and LoadBoolean(HH,GetHandleId(caster),StringHash("CrocG")) then
+call SaveBoolean(HH,GetHandleId(caster),StringHash("CrocG"),false)
+call Croc_Swap(caster,false)
+if HaveSavedHandle(HH,GetHandleId(caster),StringHash("CrocGfx")) then
+call DestroyEffect(LoadEffectHandle(HH,GetHandleId(caster),StringHash("CrocGfx")))
+call RemoveSavedHandle(HH,GetHandleId(caster),StringHash("CrocGfx"))
+endif
 endif
 call Croc_Grab(target,true)
 call SetUnitTimeScale(caster,1.)
