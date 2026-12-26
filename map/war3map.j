@@ -66603,9 +66603,99 @@ if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==
         return cbId
     endif
 endif
-if GetUnitTypeId(Hero[cbP])=='HFri' and ((cbBound<0 and cbCode==81) or cbBound==8) and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1t"))==0 then
+if GetUnitTypeId(Hero[cbP])=='HFri' then
+set cbId=0
+if (cbBound<0 and cbCode==81) or cbBound==8 then
+if LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1t"))==0 then
 set cbId=Frieren_Q_CurrentForm(Hero[cbP])
-if GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
+else
+set cbId='FrQ1'
+endif
+elseif (cbBound<0 and cbCode==87) or cbBound==9 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) then
+set cbId='FrWT'
+else
+set cbId='FrW1'
+endif
+elseif (cbBound<0 and cbCode==69) or cbBound==10 then
+if LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrCatTok_"+I2S('FrE2')))!=0 and GetUnitAbilityLevel(Hero[cbP],'FrE2')>0 then
+set cbId='FrE2'
+else
+set cbId='FrE1'
+endif
+elseif (cbBound<0 and cbCode==82) or cbBound==11 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) then
+set cbId='FrRT'
+else
+set cbId='FrR1'
+endif
+elseif (cbBound<0 and cbCode==84) or cbBound==7 then
+if GetUnitAbilityLevel(Hero[cbP],'FrTD')>0 then
+set cbId='FrTD'
+elseif GetUnitAbilityLevel(Hero[cbP],'FrTB')>0 then
+set cbId='FrTB'
+else
+set cbId='FrTA'
+endif
+elseif (cbBound<0 and cbCode==70) or cbBound==5 then
+if GetUnitAbilityLevel(Hero[cbP],'FrF2')>0 then
+set cbId='FrF2'
+else
+set cbId='FrF1'
+endif
+elseif (cbBound<0 and cbCode==71) or cbBound==6 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) and LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrG2on")) and GetUnitAbilityLevel(Hero[cbP],'FrG2')>0 then
+set cbId='FrG2'
+else
+set cbId='FrG1'
+endif
+elseif (cbBound<0 and cbCode==68) or cbBound==4 then
+set cbId=Frieren_D_CurrentForm(Hero[cbP])
+endif
+if cbId!=0 and GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
+return cbId
+endif
+endif
+if GetUnitTypeId(Hero[cbP])=='HCro' then
+set cbId=0
+if (cbBound<0 and cbCode==81) or cbBound==8 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrQ2'
+else
+set cbId='CrQ1'
+endif
+elseif (cbBound<0 and cbCode==87) or cbBound==9 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrW2'
+else
+set cbId='CrW1'
+endif
+elseif (cbBound<0 and cbCode==69) or cbBound==10 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrE2'
+else
+set cbId='CrE1'
+endif
+elseif (cbBound<0 and cbCode==82) or cbBound==11 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrR2'
+else
+set cbId='CrR1'
+endif
+elseif (cbBound<0 and cbCode==84) or cbBound==7 then
+if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
+set cbId='CrT2'
+else
+set cbId='CrT1'
+endif
+elseif (cbBound<0 and cbCode==68) or cbBound==4 then
+if HaveSavedHandle(HH,GetHandleId(Hero[cbP]),StringHash("CrocD")) then
+set cbId='CrD2'
+else
+set cbId='CrD1'
+endif
+endif
+if cbId!=0 and GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
 return cbId
 endif
 endif
@@ -69447,6 +69537,13 @@ set CBS_QcLmbWas=cbLmb
 return
 endif
 if not CBS_QC and not CBS_SC then
+if not CBS_AA then
+set CBS_QcAb=0
+set CBS_QcIt=0
+set CBS_QcLmbPend=false
+set CBS_QcLmbWas=cbLmb
+return
+endif
 if cbE>=0 then
 set CBS_QcAb=CBS_AbByKey(CBS_KeyCode[cbE])
 set CBS_QcIt=0
@@ -69491,7 +69588,9 @@ if CBS_QcIt==0 and CBS_QcKey>=0 and CBS_AbByKeyT(CBS_KeyCode[CBS_QcKey],true)!=0
 set CBS_QcAb=CBS_AbByKeyT(CBS_KeyCode[CBS_QcKey],true)
 endif
 call CBS_QcSend(CBS_QcAb)
+if not IsCursorInTargetMode() or CBS_QcAb<0 then
 set CBS_QcAb=0
+endif
 set CBS_QcLmbWas=cbLmb
 return
 endif
@@ -70907,7 +71006,7 @@ if cbAa=="" then
 set cbAa=CBS_Tok(cbD,4)
 endif
 if cbAa=="0" then
-return null
+set cbPickRadius=32.
 endif
 set cbR=cbPickRadius*cbPickRadius
 // Select from synchronized world coordinates, with a wider tolerance for Recall.
@@ -70926,6 +71025,12 @@ set cbValidTarget=IsUnitType(cbT,UNIT_TYPE_HERO) and not IsUnitIllusion(cbT) and
 if cbId=='HmF1' or cbId=='HdF1' then
     set cbValidTarget=cbValidTarget and cbT!=cbU and (cbId=='HdF1' or IsUnitInRange(cbU,cbT,1200.))
 endif
+elseif cbId=='CrW2' then
+set cbValidTarget=IsUnitEnemy(cbT,OwnerOf(cbU)) and not IsUnitInvulnerable(cbT) and GetUnitAbilityLevel(cbT,'Aloc')==0 and not IsUnitType(cbT,UNIT_TYPE_STRUCTURE) and not IsUnitType(cbT,UNIT_TYPE_MECHANICAL)
+elseif cbId=='FrB1' or cbId=='FrC1' then
+set cbValidTarget=IsUnitEnemy(cbT,OwnerOf(cbU)) and GetUnitAbilityLevel(cbT,'Aloc')==0 and not IsUnitType(cbT,UNIT_TYPE_STRUCTURE) and not IsUnitType(cbT,UNIT_TYPE_MECHANICAL)
+elseif cbId=='FrW1' then
+set cbValidTarget=not IsUnitEnemy(cbT,OwnerOf(cbU)) and GetUnitAbilityLevel(cbT,'Aloc')==0 and not IsUnitType(cbT,UNIT_TYPE_STRUCTURE) and not IsUnitType(cbT,UNIT_TYPE_MECHANICAL)
 endif
 if cbValidTarget and IsUnitType(cbT,UNIT_TYPE_DEAD)==false and (cbId!='DMG1' or (not IsUnitType(cbT,UNIT_TYPE_MECHANICAL) and (not IsUnitEnemy(cbT,OwnerOf(cbU)) or not IsUnitInvulnerable(cbT)))) and (not cbEnemyOnly or (IsUnitEnemy(cbT,OwnerOf(cbU)) and not IsUnitInvulnerable(cbT) and GetUnitAbilityLevel(cbT,'Aloc')==0 and not IsUnitType(cbT,UNIT_TYPE_STRUCTURE) and (cbId!='A0CT' or not IsUnitType(cbT,UNIT_TYPE_MECHANICAL)))) and (GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cbT)-cbY)<=cbR then
 set cbR=(GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cbT)-cbY)
@@ -71086,6 +71191,9 @@ set cbU=null
 return true
 endif
 if cbO!=0 and ((cbT!=null and CBS_QcUnitOnly(cbU,cbS) and IssueTargetOrderById(cbU,cbO,cbT)) or IssuePointOrderById(cbU,cbO,cbX,cbY)) then
+if GetLocalPlayer()==OwnerOf(cbU) then
+call ForceUICancel()
+endif
 set cbU=null
 return true
 endif
@@ -71133,7 +71241,11 @@ set cbA=GetUnitAbility(cbU,cbId)
 // уровень 0 — способность не применить, а поля уровня -1 читают мусор (крит при спаме, 15 окт)
 if cbA!=null and (GetUnitAbilityLevel(cbU,cbId)<1 or not IsUnitAbilityVisible(cbU,cbId)) then
 set cbA=null
-call CBS_QcStages(cbP,cbId,cbX,cbY,null)
+if CBS_Tok(cbD,3)!="1" then
+set cbT=CBS_QcCursorUnit(cbD,cbU,0)
+endif
+call CBS_QcStages(cbP,cbId,cbX,cbY,cbT)
+set cbT=null
 set cbU=null
 return
 endif
@@ -71174,8 +71286,8 @@ if cbId=='HmF1' or cbId=='HdF1' or cbId=='HmF2' then
             endif
         elseif CBS_Tok(cbD,3)!="1" then
             set cbT=CBS_QcCursorUnit(cbD,cbU,cbId)
-            if cbT!=null then
-                call IssueTargetOrderById(cbU,cbO,cbT)
+            if cbT!=null and IssueTargetOrderById(cbU,cbO,cbT) and GetLocalPlayer()==OwnerOf(cbU) then
+                call ForceUICancel()
             endif
         endif
     endif
@@ -71193,8 +71305,8 @@ endif
 else
 set cbT=CBS_QcCursorUnit(cbD,cbU,cbId)
 endif
-if cbT!=null then
-call IssueTargetOrderById(cbU,cbO,cbT)
+if cbT!=null and IssueTargetOrderById(cbU,cbO,cbT) and GetLocalPlayer()==OwnerOf(cbU) then
+call ForceUICancel()
 endif
 endif
 set cbT=null
@@ -71250,8 +71362,8 @@ set cbT=cbU
 else
 set cbT=CBS_QcCursorUnit(cbD,cbU,cbId)
 endif
-if cbO!=0 and cbT!=null then
-call IssueTargetOrderById(cbU,cbO,cbT)
+if cbO!=0 and cbT!=null and IssueTargetOrderById(cbU,cbO,cbT) and GetLocalPlayer()==OwnerOf(cbU) then
+call ForceUICancel()
 endif
 set cbU=null
 set cbA=null
@@ -71261,8 +71373,8 @@ endif
 if cbId=='A08W' or cbId=='A0CT' or cbId=='A0GP' then
 if cbO!=0 and CBS_Tok(cbD,3)!="1" then
 set cbT=CBS_QcCursorUnit(cbD,cbU,cbId)
-if cbT!=null then
-call IssueTargetOrderById(cbU,cbO,cbT)
+if cbT!=null and IssueTargetOrderById(cbU,cbO,cbT) and GetLocalPlayer()==OwnerOf(cbU) then
+call ForceUICancel()
 endif
 endif
 set cbU=null
@@ -71280,7 +71392,7 @@ return
 endif
 endif
 // курсор на юните — автоподхват юнита только для чисто таргетных способностей (cbTt==1)
-set cbT=CBS_QcCursorUnit(cbD,cbU,0)
+set cbT=CBS_QcCursorUnit(cbD,cbU,cbId)
 if cbT!=null and CBS_Tok(cbD,3)!="1" and CBS_QcUnitOnly(cbU,cbId) and IssueTargetOrderById(cbU,cbO,cbT) then
 if GetLocalPlayer()==OwnerOf(cbU) then
 call ForceUICancel()
@@ -71313,7 +71425,11 @@ set cbB=cbT
 endif
 endloop
 endif
-if cbB==null or IssueTargetOrderById(cbU,cbO,cbB)==false then
+if cbB!=null and IssueTargetOrderById(cbU,cbO,cbB) then
+if GetLocalPlayer()==OwnerOf(cbU) then
+call ForceUICancel()
+endif
+else
 call IssueImmediateOrderById(cbU,cbO)
 endif
 endif
