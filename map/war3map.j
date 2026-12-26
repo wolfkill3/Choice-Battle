@@ -66609,7 +66609,7 @@ if (cbBound<0 and cbCode==81) or cbBound==8 then
 if LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1t"))==0 then
 set cbId=Frieren_Q_CurrentForm(Hero[cbP])
 else
-set cbId='FrQ1'
+set cbId='FrQ1'+IMaxBJ(0,IMinBJ(4,LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1_stage"))))
 endif
 elseif (cbBound<0 and cbCode==87) or cbBound==9 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) then
@@ -309240,6 +309240,7 @@ call StartAbilityCooldown(a,20.)
 call SetAbilityRemainingCooldown(a,20.)
 endif
 call SaveInteger(HH,GetHandleId(u),StringHash("FrQ1t"),0)
+call SaveInteger(HH,GetHandleId(u),StringHash("FrQ1_stage"),0)
 set a=null
 set p=null
 endfunction
@@ -309301,6 +309302,7 @@ call Frieren_Q1_Finish(caster)
 else
 call SetPlayerAbilityAvailable(GetOwningPlayer(caster),aid,false)
 call SetPlayerAbilityAvailable(GetOwningPlayer(caster),aid+1,true)
+call SaveInteger(HH,GetHandleId(caster),StringHash("FrQ1_stage"),cnt)
 // 1.5 с перезарядки перед каждым следующим применением серии
 call StartAbilityCooldown(GetUnitAbility(caster,aid+1),1.5)
 call SetAbilityRemainingCooldown(GetUnitAbility(caster,aid+1),1.5)
