@@ -3793,9 +3793,15 @@ endfunction
 // 29 окт: смена типа цели способности на герое — через эту функцию: значение запоминается по хэндлу способности,
 // квик-каст берёт его оттуда (поля способности на герое не читаются — это роняло игру у стадийных Channel)
 function CBS_SetTT takes ability a,integer lv,integer tt returns nothing
+local unit u=null
 call SetAbilityIntegerLevelField(a,ABILITY_ILF_TARGET_TYPE,lv,tt)
 if a!=null then
 call SaveInteger(HH,StringHash("QcTT"),GetHandleId(a),tt)
+set u=GetAbilityOwner(a)
+if u!=null then
+call SaveInteger(HH,GetHandleId(u),StringHash("QcTT_"+I2S(GetAbilityTypeId(a))),tt)
+endif
+set u=null
 endif
 endfunction
 // ===== Остановка времени: учёт таймеров способностей (29 окт: поднят сюда из модуля TSE, чтобы общие помощники ниже —
@@ -28825,7 +28831,7 @@ call TSE_TimerStart(t,time,false,function UnitAddAbilityTimed4)
 set t=null
 endfunction
 function Trig_Quests_Actions takes nothing returns nothing
-call LANG_QuestBJ(bj_QUESTTYPE_REQ_DISCOVERED,"Information","|cFFFFC850Оригинальный Автор|r: |cFFFF0000Vadik29|r\n|cFFFFC850Текущий Автор|r: |cCCCC0000PinkieNecro/DBFag|r\n|cFFFFC850Связь с автором|r: \nDiscord: DB-fag#8183\nhttps://vk.com/opchoice \n\n|cFFFFC850Помощь в создании карты|r: \"Wolkern\",\"MarkSpartak\",\"Hirako321\",\"Amir\",\"Андреич\",\"Infernal\",\"Winter\", \"Diano256\",\"NeikyL\", \"Uchiha.sasuke01\",\"Motorka3\",\"Kurohitsugi\",\"OJIEHb\",\"terin000\",\"kakaroto228\",\"bkmz\",\"madaras0\",\"null\",\"Famouzy\",\"No_Dust\",\"Doubleutf01\",\"Dessar383\",\"Chevalier\",\"AnimeRandom\",\"10th_Crusade\",\"Starheart\",\"Black_XeSHTeG\",\"Beluga\",\"Zanka\", а так же все остальные, кто играет и отправляет мне в личку информацию.\nБольшое вам спасибо!","|cFFFFC850Original Author|r: |cFFFF0000Vadik29|r\n|cFFFFC850Current Author|r: |cCCCC0000PinkieNecro/DBFag|r\n|cFFFFC850Contact Author|r: \nDiscord: DB-fag#8183\nhttps://vk.com/opchoice \n\n|cFFFFC850Help with Map Creation|r: \"Wolkern\",\"MarkSpartak\",\"Hirako321\",\"Amir\",\"Andreich\",\"Infernal\",\"Winter\", \"Diano256\",\"NeikyL\", \"Uchiha.sasuke01\",\"Motorka3\",\"Kurohitsugi\",\"OJIEHb\",\"terin000\",\"kakaroto228\",\"bkmz\",\"madaras0\",\"null\",\"Famouzy\",\"No_Dust\",\"Doubleutf01\",\"Dessar383\",\"Chevalier\",\"AnimeRandom\",\"10th_Crusade\",\"Starheart\",\"Black_XeSHTeG\",\"Beluga\",\"Zanka\", as well as everyone else who plays and sends me information in PM.\nThank you very much!","war3mapImported\\BTNdevil_may_cry3.blp")
+call LANG_QuestBJ(bj_QUESTTYPE_REQ_DISCOVERED,"Information","|cFFFFC850Оригинальный Автор|r: |cFFFF0000Vadik29|r\n|cFFFFC850Текущий Автор|r: |cCCCC0000PinkieNecro/DBFag|r\n|cFFFFC850Связь с автором|r: \nDiscord: DB-fag#8183\nhttps://vk.com/opchoice \n\n|cFFFFC850Помощь в создании карты|r: \"Wolkern\",\"MarkSpartak\",\"Hirako321\",\"Amir\",\"Андреич\",\"Infernal\",\"Winter\", \"Diano256\",\"NeikyL\", "+"\"Uchiha.sasuke01\",\"Motorka3\",\"Kurohitsugi\",\"OJIEHb\",\"terin000\",\"kakaroto228\",\"bkmz\",\"madaras0\",\"null\",\"Famouzy\",\"No_Dust\",\"Doubleutf01\",\"Dessar383\",\"Chevalier\",\"AnimeRandom\",\"10th_Crusade\",\"Starheart\",\"Black_XeSHTeG\",\"Beluga\",\"Zanka\", а так же все остальные, кто играет и отправляет мне в личку информацию.\nБольшое вам спасибо!","|cFFFFC850Original Author|r: |cFFFF0000Vadik29|r\n|cFFFFC850Current Author|r: |cCCCC0000PinkieNecro/DBFag|r\n|cFFFFC850Contact Author|r: \nDiscord: DB-fag#8183\nhttps://vk.com/opchoice \n\n|cFFFFC850Help with Map Creation|r: \"Wolkern\",\"MarkSpartak\",\"Hirako321\",\"Amir\",\"Andreich\",\"Infernal\",\"Winter\", \"Diano256\",\"NeikyL\", "+"\"Uchiha.sasuke01\",\"Motorka3\",\"Kurohitsugi\",\"OJIEHb\",\"terin000\",\"kakaroto228\",\"bkmz\",\"madaras0\",\"null\",\"Famouzy\",\"No_Dust\",\"Doubleutf01\",\"Dessar383\",\"Chevalier\",\"AnimeRandom\",\"10th_Crusade\",\"Starheart\",\"Black_XeSHTeG\",\"Beluga\",\"Zanka\", as well as everyone else who plays and sends me information in PM.\nThank you very much!","war3mapImported\\BTNdevil_may_cry3.blp")
 
 //call CreateQuestBJ(bj_QUESTTYPE_REQ_DISCOVERED,"Игровые термины","|cFFFFC850Подробное описание статусов и игровых терминов|r\n\n"+"• |cFFFFC850Недосягаемость|r - статус при котором юнита/героя невозможно выделить таргетными способностями.\n\n"+"• |cFFFFC850Страх|r - тип контроля запрещающий игроку управлять юнитом, сам юнит - разбегается от источника страха. Страх снимается нанесением урона или по окончанию действия.","war3mapImported\\BTNdevil_may_cry3.blp")
 
@@ -53694,7 +53700,7 @@ exitwhen x>=12
                 set i=0
                 loop
                 exitwhen i>9
-                if (IsPlayerAlly(GetLocalPlayer(),PlayerV(x)) or udg_B==false) and UnitItemInSlot(Hero[x],i)!=null then
+                if UnitItemInSlot(Hero[x],i)!=null and (IsPlayerAlly(GetLocalPlayer(),PlayerV(x)) or udg_B==false) then
                     call SetFrameTexture( GetFrameByName("StatsHeroInventoryIcon",x*10+i), GetItemStringField(UnitItemInSlot(Hero[x],i),ITEM_SF_ICON), 0, true )
                     call SetFrameTexture( GetFrameByName("StatsHeroInventoryIcon",x*10+i), GetItemStringField(UnitItemInSlot(Hero[x],i),ITEM_SF_ICON), 1, true )
                     call SetFrameTexture( GetFrameByName("StatsHeroInventoryIcon",x*10+i), GetItemStringField(UnitItemInSlot(Hero[x],i),ITEM_SF_ICON), 2, true )
@@ -53712,7 +53718,7 @@ exitwhen x>=12
             call SetFrameText(GetFrameByName("StatsHeroWin",x),I2S(GetPlayerState(PlayerV(x),PLAYER_STATE_RESOURCE_LUMBER)))
             if IsPlayerAlly(GetLocalPlayer(),PlayerV(x)) or GameEnd then
                 call SetFrameText(GetFrameByName("StatsGold",x),I2S(GetPlayerState(PlayerV(x),PLAYER_STATE_RESOURCE_GOLD)))
-                if StringLength(I2S(R2I(LoadReal(HH, PH(PlayerV(x)), TD_INDICATOR))))<6 then
+                if StringLength(I2S(GetPlayerState(PlayerV(x),PLAYER_STATE_RESOURCE_GOLD)))<6 then
                     call SetFrameFont( GetFrameByName("StatsGold",x), "Fonts\\FRIZQT__.TTF", .01, 0 )
                 else 
                     call SetFrameFont( GetFrameByName("StatsGold",x), "Fonts\\FRIZQT__.TTF", .009, 0 )
@@ -53860,7 +53866,7 @@ endloop
 set x=0
 if Goku!=null then
     if (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and GetUnitSelected(GetLocalPlayer())==Goku then
-        if IsAbilityVisible(GetUnitAbility(Goku,'GKQ1')) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then 
+        if IsUnitAbilityVisible(Goku,'GKQ1') and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then 
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 8 ),true)
             if LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 8 )),BUTTONHOVER)==false then
                 call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 8 ),false)
@@ -53915,7 +53921,7 @@ if Goku!=null then
         else
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 8 ),false)
         endif
-        if ((IsAbilityVisible(GetUnitAbility(Goku,'GKW1')) and (GetUnitAbilityLevel(Goku,'GkH6')>0 or GetUnitAbilityLevel(Goku,'GkH0')>0)) or (IsAbilityVisible(GetUnitAbility(Goku,'GKW5'))and (GetUnitAbilityLevel(Goku,'GkH7')>0 or GetUnitAbilityLevel(Goku,'GkH8')>0))) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
+        if ((IsUnitAbilityVisible(Goku,'GKW1') and (GetUnitAbilityLevel(Goku,'GkH6')>0 or GetUnitAbilityLevel(Goku,'GkH0')>0)) or (IsUnitAbilityVisible(Goku,'GKW5') and (GetUnitAbilityLevel(Goku,'GkH7')>0 or GetUnitAbilityLevel(Goku,'GkH8')>0))) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 9 ),true)
             if LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 9 )),BUTTONHOVER)==false then
                 call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 9 ),false)
@@ -53967,7 +53973,7 @@ if Goku!=null then
         else
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 9 ),false)
         endif
-        if (IsAbilityVisible(GetUnitAbility(Goku,'GKE2')) or IsAbilityVisible(GetUnitAbility(Goku,'GKE3')) or IsAbilityVisible(GetUnitAbility(Goku,'GKE4')) or IsAbilityVisible(GetUnitAbility(Goku,'GKE5')) or IsAbilityVisible(GetUnitAbility(Goku,'GKE6'))) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
+        if (IsUnitAbilityVisible(Goku,'GKE2') or IsUnitAbilityVisible(Goku,'GKE3') or IsUnitAbilityVisible(Goku,'GKE4') or IsUnitAbilityVisible(Goku,'GKE5') or IsUnitAbilityVisible(Goku,'GKE6')) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 10 ),true)
             if LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 10 )),BUTTONHOVER)==false then
                 call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 10 ),false)
@@ -54018,7 +54024,7 @@ if Goku!=null then
         else
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 10 ),false)
         endif
-        if IsAbilityVisible(GetUnitAbility(Goku,'GKT1')) and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
+        if IsUnitAbilityVisible(Goku,'GKT1') and (GetLocalPlayer()==OwnerOf(Goku) or GetPlayerAlliance(OwnerOf(Goku),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 7 ),true)
             if LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 7 )),BUTTONHOVER)==false then
                 call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 7 ),false)
@@ -54050,7 +54056,7 @@ endif
 // Кирито: вариация T (Ctrl+T) — Starburst Stream / The Eclipse. Только кадры у локального игрока.
 set krsel=GetUnitSelected(GetLocalPlayer())
 if (GetUnitTypeId(krsel)=='H02F' or GetUnitTypeId(krsel)=='H05Y') and (GetLocalPlayer()==OwnerOf(krsel) or GetPlayerAlliance(OwnerOf(krsel),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
-    if IsAbilityVisible(GetUnitAbility(krsel,'A0H8')) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
+    if IsUnitAbilityVisible(krsel,'A0H8') and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) then
         call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 7 ),true)
         call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 7 ),LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 7 )),BUTTONHOVER))
         if LoadReal(HH,PH(OwnerOf(krsel)),VariationTHash)==1 then
@@ -54241,7 +54247,7 @@ endif
 set krsel=null
 if Moria!=null then
     if GetUnitSelected(GetLocalPlayer())==Moria and (GetLocalPlayer()==OwnerOf(Moria) or GetPlayerAlliance(OwnerOf(Moria),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) then
-        if IsAbilityVisible(GetUnitAbility(Moria,'MrG1')) and GetUnitTypeId(Moria)=='H00P' and (GetLocalPlayer()==OwnerOf(Moria) or GetPlayerAlliance(OwnerOf(Moria),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) and LoadInteger(HH,PH(OwnerOf(Moria)),'ShSn')>0 then 
+        if IsUnitAbilityVisible(Moria,'MrG1') and GetUnitTypeId(Moria)=='H00P' and (GetLocalPlayer()==OwnerOf(Moria) or GetPlayerAlliance(OwnerOf(Moria),GetLocalPlayer(),ALLIANCE_SHARED_CONTROL)) and (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,11),1)!="ReplaceableTextures\\CommandButtons\\BTNCancel.blp" or (GetFrameTexture(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0),1)=="war3mapImported\\BTNMove.blp" and IsFrameVisible(GetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON,0)))) and LoadInteger(HH,PH(OwnerOf(Moria)),'ShSn')>0 then 
             call ShowFrame(GetFrameByName( "AbilityVarBarIcon", 6 ),true)
             if LoadBoolean(HH,GetHandleId(GetFrameByName( "AbilityVarBarIcon", 6 )),BUTTONHOVER)==false then
                 call ShowFrame(GetFrameByName( "AbilityVarBarTooltip", 6 ),false)
@@ -66582,6 +66588,7 @@ function CBS_AbByKeyT takes integer cbCode,boolean cbT returns integer
 local integer cbP=CBS_Me(PId(GetLocalPlayer()))
 local integer cbI=0
 local integer cbBound=CBS_BoundSlot(cbCode)
+local boolean cbDefFree=cbBound<0
 local integer cbId
 local integer cbSc
 local integer cbB=0
@@ -66590,11 +66597,30 @@ local integer cbPointStage=0
 if cbP>9 or Hero[cbP]==null then
 return 0
 endif
+if cbDefFree then
+set cbI=0
+loop
+exitwhen cbI>5 or not cbDefFree
+if CBS_Bind[cbI]>0 and CBS_KeyCode[CBS_Bind[cbI]-1]==cbCode then
+set cbDefFree=false
+endif
+set cbI=cbI+1
+endloop
+set cbI=30
+loop
+exitwhen cbI>32 or not cbDefFree
+if CBS_Bind[cbI]>0 and CBS_KeyCode[CBS_Bind[cbI]-1]==cbCode then
+set cbDefFree=false
+endif
+set cbI=cbI+1
+endloop
+set cbI=0
+endif
 set cbId=CBS_HomuraRecallButton(Hero[cbP])
-if cbId!=0 and ((cbBound<0 and cbCode==70) or cbBound==5) and GetUnitAbilityLevel(Hero[cbP],cbId)>0 and IsUnitAbilityVisible(Hero[cbP],cbId) then
+if cbId!=0 and ((cbDefFree and CBS_Bind[11]==0 and cbCode==70) or cbBound==5) and GetUnitAbilityLevel(Hero[cbP],cbId)>0 and IsUnitAbilityVisible(Hero[cbP],cbId) then
 return cbId
 endif
-if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==4) then
+if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbDefFree and CBS_Bind[10]==0 and cbCode==68) or cbBound==4) then
     set cbId='HdG1'
     if LoadTimerHandle(HH,GetHandleId(Hero[cbP]),StringHash("HdStep"))!=null then
         set cbId='HdG2'
@@ -66605,31 +66631,31 @@ if GetUnitTypeId(Hero[cbP])=='HHDv' and ((cbBound<0 and cbCode==68) or cbBound==
 endif
 if GetUnitTypeId(Hero[cbP])=='HFri' then
 set cbId=0
-if (cbBound<0 and cbCode==81) or cbBound==8 then
+if (cbDefFree and CBS_Bind[14]==0 and cbCode==81) or cbBound==8 then
 if LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1t"))==0 then
 set cbId=Frieren_Q_CurrentForm(Hero[cbP])
 else
 set cbId='FrQ1'+IMaxBJ(0,IMinBJ(4,LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrQ1_stage"))))
 endif
-elseif (cbBound<0 and cbCode==87) or cbBound==9 then
+elseif (cbDefFree and CBS_Bind[15]==0 and cbCode==87) or cbBound==9 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) then
 set cbId='FrWT'
 else
 set cbId='FrW1'
 endif
-elseif (cbBound<0 and cbCode==69) or cbBound==10 then
+elseif (cbDefFree and CBS_Bind[16]==0 and cbCode==69) or cbBound==10 then
 if LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("FrCatTok_"+I2S('FrE2')))!=0 and GetUnitAbilityLevel(Hero[cbP],'FrE2')>0 then
 set cbId='FrE2'
 else
 set cbId='FrE1'
 endif
-elseif (cbBound<0 and cbCode==82) or cbBound==11 then
+elseif (cbDefFree and CBS_Bind[17]==0 and cbCode==82) or cbBound==11 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) then
 set cbId='FrRT'
 else
 set cbId='FrR1'
 endif
-elseif (cbBound<0 and cbCode==84) or cbBound==7 then
+elseif (cbDefFree and CBS_Bind[13]==0 and cbCode==84) or cbBound==7 then
 if GetUnitAbilityLevel(Hero[cbP],'FrTD')>0 then
 set cbId='FrTD'
 elseif GetUnitAbilityLevel(Hero[cbP],'FrTB')>0 then
@@ -66637,19 +66663,19 @@ set cbId='FrTB'
 else
 set cbId='FrTA'
 endif
-elseif (cbBound<0 and cbCode==70) or cbBound==5 then
+elseif (cbDefFree and CBS_Bind[11]==0 and cbCode==70) or cbBound==5 then
 if GetUnitAbilityLevel(Hero[cbP],'FrF2')>0 then
 set cbId='FrF2'
 else
 set cbId='FrF1'
 endif
-elseif (cbBound<0 and cbCode==71) or cbBound==6 then
+elseif (cbDefFree and CBS_Bind[12]==0 and cbCode==71) or cbBound==6 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrTmode")) and LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("FrG2on")) and GetUnitAbilityLevel(Hero[cbP],'FrG2')>0 then
 set cbId='FrG2'
 else
 set cbId='FrG1'
 endif
-elseif (cbBound<0 and cbCode==68) or cbBound==4 then
+elseif (cbDefFree and CBS_Bind[10]==0 and cbCode==68) or cbBound==4 then
 set cbId=Frieren_D_CurrentForm(Hero[cbP])
 endif
 if cbId!=0 and GetUnitAbilityLevel(Hero[cbP],cbId)>0 then
@@ -66658,37 +66684,37 @@ endif
 endif
 if GetUnitTypeId(Hero[cbP])=='HCro' then
 set cbId=0
-if (cbBound<0 and cbCode==81) or cbBound==8 then
+if (cbDefFree and CBS_Bind[14]==0 and cbCode==81) or cbBound==8 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
 set cbId='CrQ2'
 else
 set cbId='CrQ1'
 endif
-elseif (cbBound<0 and cbCode==87) or cbBound==9 then
+elseif (cbDefFree and CBS_Bind[15]==0 and cbCode==87) or cbBound==9 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
 set cbId='CrW2'
 else
 set cbId='CrW1'
 endif
-elseif (cbBound<0 and cbCode==69) or cbBound==10 then
+elseif (cbDefFree and CBS_Bind[16]==0 and cbCode==69) or cbBound==10 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
 set cbId='CrE2'
 else
 set cbId='CrE1'
 endif
-elseif (cbBound<0 and cbCode==82) or cbBound==11 then
+elseif (cbDefFree and CBS_Bind[17]==0 and cbCode==82) or cbBound==11 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
 set cbId='CrR2'
 else
 set cbId='CrR1'
 endif
-elseif (cbBound<0 and cbCode==84) or cbBound==7 then
+elseif (cbDefFree and CBS_Bind[13]==0 and cbCode==84) or cbBound==7 then
 if LoadBoolean(HH,GetHandleId(Hero[cbP]),StringHash("CrocG")) then
 set cbId='CrT2'
 else
 set cbId='CrT1'
 endif
-elseif (cbBound<0 and cbCode==68) or cbBound==4 then
+elseif (cbDefFree and CBS_Bind[10]==0 and cbCode==68) or cbBound==4 then
 if HaveSavedHandle(HH,GetHandleId(Hero[cbP]),StringHash("CrocD")) then
 set cbId='CrD2'
 else
@@ -66700,13 +66726,13 @@ return cbId
 endif
 endif
 if GetUnitTypeId(Hero[cbP])=='HHit' and LoadInteger(HH,GetHandleId(Hero[cbP]),StringHash("HitFst"))>0 then
-if (cbBound<0 and cbCode==70) or cbBound==5 then
+if (cbDefFree and CBS_Bind[11]==0 and cbCode==70) or cbBound==5 then
 return 'HtFc'
-elseif (cbBound<0 and cbCode==81) or cbBound==8 then
+elseif (cbDefFree and CBS_Bind[14]==0 and cbCode==81) or cbBound==8 then
 return 'HtF2'
-elseif (cbBound<0 and cbCode==87) or cbBound==9 then
+elseif (cbDefFree and CBS_Bind[15]==0 and cbCode==87) or cbBound==9 then
 return 'HtF3'
-elseif (cbBound<0 and cbCode==69) or cbBound==10 then
+elseif (cbDefFree and CBS_Bind[16]==0 and cbCode==69) or cbBound==10 then
 return 'HtF4'
 endif
 endif
@@ -66997,7 +67023,7 @@ elseif id=='A0IQ' then // Vegeta R: Final Explosion
 return VEGETA_FINAL_EXPLOSION_RADIUS
 endif
 if id=='SkT1' then // Sakuya T1: Sakuya's World
-return 1200.
+return 1500.
 endif
 return 0.
 endfunction
@@ -69474,7 +69500,7 @@ local string cbS=";0"
 local string cbA=";0"
 local integer cbPl=CBS_Me(PId(GetLocalPlayer()))
 local integer cbTt=0
-local ability cbAb=null
+local string cbNcl=""
 // курсор на портрете — применить на себя (как клик по портрету при обычном прицеливании): координаты мыши внутри
 // рамки портрета. GetFrameUnderCursor / GetUnitUnderCursor здесь нельзя: у себя они заводят новый handle — рассинхрон
 if CBS_InFr(cbF,cbMx,cbMy) then
@@ -69487,12 +69513,15 @@ if CBS_AA then
 set cbA=";1"
 endif
 if CBS_AA and CBS_QcIt==0 and cbS==";0" and cbPl<=9 and Hero[cbPl]!=null and cbId!=0 then
+set cbNcl=LoadStr(HH,SH_ShnChanO,cbId)
+if cbNcl!=null and cbNcl!="" then
 set cbTt=GetAbilityBaseIntegerLevelFieldById(cbId,ABILITY_ILF_TARGET_TYPE,IMaxBJ(0,GetUnitAbilityLevel(Hero[cbPl],cbId)-1))
-set cbAb=GetUnitAbility(Hero[cbPl],cbId)
-if cbAb!=null and HaveSavedInteger(HH,StringHash("QcTT"),GetHandleId(cbAb)) then
-set cbTt=LoadInteger(HH,StringHash("QcTT"),GetHandleId(cbAb))
+if HaveSavedInteger(HH,GetHandleId(Hero[cbPl]),StringHash("QcTT_"+I2S(cbId))) then
+set cbTt=LoadInteger(HH,GetHandleId(Hero[cbPl]),StringHash("QcTT_"+I2S(cbId)))
 endif
-set cbAb=null
+elseif HaveSavedString(HH,SH_AbOrd,cbId) then
+set cbTt=1
+endif
 endif
 // при активном Aim Assist для чисто таргетной способности не отменяем прицел, пока сервер не подтвердит цель
 if not (CBS_AA and CBS_QcIt==0 and cbS==";0" and cbTt==1) then
@@ -69620,8 +69649,13 @@ if CBS_QcAb==0 then
 return
 endif
 if CBS_QcAb=='HmP0' or CBS_QcAb=='HdQ1' or CBS_QcAb=='HaG1' or CBS_QcAb=='MaTc' or CBS_QcAb=='A0CT' or CBS_QcAb=='HdW1' or CBS_QcAb=='HdE1' or CBS_QcAb=='HmF1' or CBS_QcAb=='HdF1' or CBS_QcAb=='HmF2' or CBS_QcAb=='HdG1' or CBS_QcAb=='HdG2' or CBS_QcAb=='SaR2' then
-if CBS_QC or not IsKeyPressed(CBS_Key[CBS_QcKey]) then
+if CBS_QC then
 call CBS_QcSend(CBS_QcAb)
+set CBS_QcAb=0
+elseif not IsKeyPressed(CBS_Key[CBS_QcKey]) then
+if CBS_QcAb=='HmF2' or CBS_QcAb=='HdG2' or IsCursorInTargetMode() then
+call CBS_QcSend(CBS_QcAb)
+endif
 set CBS_QcAb=0
 endif
 return
@@ -70181,7 +70215,7 @@ endfunction
 // 212 — сброс хоткеев, 220 / 221 — вкладки, 300 / 301 — сохранить / загрузить, 400..417 — ячейка хоткея
 function CBS_Local takes integer cbK returns nothing
 local integer cbI=0
-if cbK>=400 and cbK<418 then
+if cbK>=400 and cbK<421 then
 set ShHotWait=false
 set CBS_RangeKeyWait=false
 if CBS_BindWait==CBS_CellSlot(cbK-400) then
@@ -71006,7 +71040,7 @@ if cbAa=="" then
 set cbAa=CBS_Tok(cbD,4)
 endif
 if cbAa=="0" then
-set cbPickRadius=32.
+set cbPickRadius=50.
 endif
 set cbR=cbPickRadius*cbPickRadius
 // Select from synchronized world coordinates, with a wider tolerance for Recall.
@@ -71076,7 +71110,7 @@ if UnitUseItemTarget(cbU,cbI,cbU) then
 set cbI=null
 endif
 endif
-if cbI!=null then
+if cbI!=null and CBS_Tok(cbD,3)!="1" then
 set cbT=CBS_QcCursorUnit(cbD,cbU,0)
 if cbT!=null and UnitUseItemTarget(cbU,cbI,cbT) then
 set cbI=null
@@ -71241,7 +71275,11 @@ set cbA=GetUnitAbility(cbU,cbId)
 // уровень 0 — способность не применить, а поля уровня -1 читают мусор (крит при спаме, 15 окт)
 if cbA!=null and (GetUnitAbilityLevel(cbU,cbId)<1 or not IsUnitAbilityVisible(cbU,cbId)) then
 set cbA=null
-if CBS_Tok(cbD,3)!="1" then
+if CBS_Tok(cbD,3)=="1" then
+set cbX=GetUnitX(cbU)
+set cbY=GetUnitY(cbU)
+set cbT=cbU
+else
 set cbT=CBS_QcCursorUnit(cbD,cbU,0)
 endif
 call CBS_QcStages(cbP,cbId,cbX,cbY,cbT)
@@ -71412,14 +71450,14 @@ set cbA=null
 set cbT=null
 return
 endif
-if IssuePointOrderById(cbU,cbO,cbX,cbY)==false then // CastAbilityGround / CastAbilityTarget убраны (12 окт): при спаме с задержкой синхронизации применяли выключенную стадию (Нанаи) в обход приказа — крит игры
-if CBS_Tok(cbD,4)!="0" then
+// CastAbilityGround / CastAbilityTarget убраны (12 окт): при спаме с задержкой синхронизации применяли выключенную стадию (Нанаи) в обход приказа — крит игры
+if CBS_Tok(cbD,4)!="0" and CBS_Tok(cbD,3)!="1" and CBS_QcUnitOk(cbU,cbId) then
 call GroupEnumUnitsInRange(CBS_QcG,cbX,cbY,60.,null)
 loop
 set cbT=FirstOfGroup(CBS_QcG)
 exitwhen cbT==null
 call GroupRemoveUnit(CBS_QcG,cbT)
-if cbT!=cbU and IsUnitType(cbT,UNIT_TYPE_DEAD)==false and (GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cbT)-cbY)<cbR then
+if cbT!=cbU and IsUnitType(cbT,UNIT_TYPE_DEAD)==false and GetUnitAbilityLevel(cbT,'Aloc')==0 and (GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cbT)-cbY)<cbR then
 set cbR=(GetUnitX(cbT)-cbX)*(GetUnitX(cbT)-cbX)+(GetUnitY(cbT)-cbY)*(GetUnitY(cbT)-cbY)
 set cbB=cbT
 endif
@@ -71431,7 +71469,6 @@ call ForceUICancel()
 endif
 else
 call IssueImmediateOrderById(cbU,cbO)
-endif
 endif
 endif
 set cbU=null
@@ -154713,7 +154750,7 @@ call SaveInteger(HH,SH_ShnChanT,'FrG2',2)
 call SaveStr(HH,SH_ShnChanO,'FrK1',"shockwave")
 call SaveInteger(HH,SH_ShnChanT,'FrK1',2)
 call SaveStr(HH,SH_ShnChanO,'FrQ1',"shadowstrike")
-call SaveInteger(HH,SH_ShnChanT,'FrQ1',3)
+call SaveInteger(HH,SH_ShnChanT,'FrQ1',2)
 call SaveStr(HH,SH_ShnChanO,'FrQ2',"fingerofdeath")
 call SaveInteger(HH,SH_ShnChanT,'FrQ2',2)
 call SaveStr(HH,SH_ShnChanO,'FrQ3',"volcano")
@@ -154826,7 +154863,7 @@ call SaveInteger(HH,SH_ShnChanT,'GeM4',2)
 call SaveStr(HH,SH_ShnChanO,'GeM5',"acidbomb")
 call SaveInteger(HH,SH_ShnChanT,'GeM5',2)
 call SaveStr(HH,SH_ShnChanO,'GeQ1',"channel")
-call SaveInteger(HH,SH_ShnChanT,'GeQ1',3)
+call SaveInteger(HH,SH_ShnChanT,'GeQ1',2)
 call SaveStr(HH,SH_ShnChanO,'GeR1',"flamestrike")
 call SaveInteger(HH,SH_ShnChanT,'GeR1',2)
 call SaveStr(HH,SH_ShnChanO,'GeT1',"roar")
@@ -155200,7 +155237,7 @@ call SaveStr(HH,SH_ShnChanO,'MiT1',"darkritual")
 call SaveInteger(HH,SH_ShnChanT,'MiT1',2)
 call SaveStr(HH,SH_ShnChanO,'MinF',"acidbomb")
 call SaveStr(HH,SH_ShnChanO,'MinW',"channel")
-call SaveStr(HH,SH_ShnChanO,'MkCX',"berserk")
+call SaveStr(HH,SH_ShnChanO,'MkCX',"howlofterror")
 call SaveStr(HH,SH_ShnChanO,'MrE1',"charm")
 call SaveInteger(HH,SH_ShnChanT,'MrE1',1)
 call SaveStr(HH,SH_ShnChanO,'MrF1',"absorb")
@@ -157521,7 +157558,7 @@ call SaveStr(HH,SH_AbOrd,'MiR1',"controlmagic")
 call SaveStr(HH,SH_AbOrd,'MiT1',"darkritual")
 call SaveStr(HH,SH_AbOrd,'MinF',"acidbomb")
 call SaveStr(HH,SH_AbOrd,'MinW',"channel")
-call SaveStr(HH,SH_AbOrd,'MkCX',"berserk")
+call SaveStr(HH,SH_AbOrd,'MkCX',"howlofterror")
 call SaveStr(HH,SH_AbOrd,'MrE1',"charm")
 call SaveStr(HH,SH_AbOrd,'MrF1',"absorb")
 call SaveStr(HH,SH_AbOrd,'MrF2',"divineshield")
@@ -287269,7 +287306,7 @@ call SaveStr(SG_DB,'HIor',23,"Иори Ягами")
 call SaveStr(SG_DB,'HSak',23,"Сакуя Идзаёй")
 call SaveStr(SG_DB,'HFri',23,"Фрирен")
 call SaveStr(SG_DB,'HGen',23,"Гэнгэцу Хозуки Ходзуки")
-call SaveStr(SG_DB,'HCro',23,"Сэр Крокодайл Крокодайл")
+call SaveStr(SG_DB,'HCro',23,"Сэр Крокодайл")
 endfunction
 
 function SG_DataInit takes nothing returns nothing
@@ -293117,6 +293154,9 @@ local unit u=LoadUnitHandle(HH,0,StringHash("CrocReset"))
 local integer cid=0
 if u!=null and GetUnitTypeId(u)=='HCro' then
 set cid=GetHandleId(u)
+if HaveSavedHandle(HH,cid,StringHash("CrocD")) then
+call ExecuteFunc("Croc_D_RoundEnd")
+endif
 if LoadBoolean(HH,cid,StringHash("CrocG")) then
 call SaveBoolean(HH,cid,StringHash("CrocG"),false)
 call Croc_Swap(u,false)
@@ -293301,7 +293341,7 @@ set next=0.
 endif
 if next<=0. then
 set next=1.
-call SlowUnit(LoadUnitHandle(HH,id,1),target,.1*st,0.,1.6,2.,false)
+call Croc_CoatSlow(LoadUnitHandle(HH,id,1),target,st)
 endif
 call SaveInteger(HH,id,3,st)
 call SaveReal(HH,id,4,time)
@@ -293565,9 +293605,9 @@ call SaveEffectHandle(HH,id,21,AddSpecialEffectTarget("Crocodile\\cr_arm.mdl",ca
 if big then
 call Croc_Anim(caster,10,1.0)
 call SaveReal(HH,id,8,1700.)
-// (2..6 x INT + 50..250) + 1 x INT, в точке взрыва ещё 2 x INT
+// (2..6 x INT + 50..250) + 1 x INT, в точке взрыва ещё 1 x INT
 call SaveReal(HH,id,15,(2+lvl)*GetHeroInt(caster,true)+50.*lvl)
-call SaveReal(HH,id,16,2.*GetHeroInt(caster,true))
+call SaveReal(HH,id,16,1.*GetHeroInt(caster,true))
 call sound_play("Sound\\Crocodile\\v_espada.mp3",-1)
 else
 call Croc_Anim(caster,10,1.35)
@@ -293853,7 +293893,7 @@ local real next=LoadReal(HH,id,8)-.03
 local real x0=0.
 local real y0=0.
 call SaveReal(HH,id,5,time)
-if (phase<2 and Croc_Stop(id,caster)) or udg_B!=LoadBoolean(HH,id,13) then
+if (phase==0 and Croc_Stop(id,caster)) or udg_B!=LoadBoolean(HH,id,13) then
 call Croc_Free1(id,caster)
 call Croc_Off(id,20)
 call Croc_Off(id,21)
@@ -294028,12 +294068,16 @@ if time>=.25 then
 call Croc_Free1(id,caster)
 endif
 set step=RMinBJ(60.,LoadReal(HH,id,17))
+if Croc_Free(PolX(x,step,f),PolY(y,step,f)) then
 set x=PolX(x,step,f)
 set y=PolY(y,step,f)
 call SaveReal(HH,id,17,LoadReal(HH,id,17)-step)
+else
+call SaveReal(HH,id,17,0.)
+endif
 call SetSpecialEffectX(LoadEffectHandle(HH,id,21),x)
 call SetSpecialEffectY(LoadEffectHandle(HH,id,21),y)
-if LoadReal(HH,id,17)<=1. or Croc_AnyEnemy(caster,x,y,130.) or Croc_Free(x,y)==false then
+if LoadReal(HH,id,17)<=1. or Croc_AnyEnemy(caster,x,y,130.) then
 call SaveInteger(HH,id,7,3)
 call SaveReal(HH,id,5,0.)
 set next=.35
@@ -294458,7 +294502,10 @@ set caster=null
 set t=null
 return
 endif
-call Croc_Hit(caster,target,0.,0.)
+call Croc_Fx("Crocodile\\cr_hit.mdl",GetUnitX(target),GetUnitY(target),0.,GetUnitFlyHeight(target),.6)
+if UnitIsAlive(target) then
+call Croc_Coat(caster,target)
+endif
 call Croc_Grab(target,true)
 call SetUnitTimeScale(caster,1.)
 call SetUnitFacingInstant(caster,f-46.)
@@ -294587,6 +294634,13 @@ call Croc_Fx("Crocodile\\cr_dissolve.mdl",GetUnitX(caster),GetUnitY(caster),GetU
 call Croc_End(id,t)
 endif
 set t=null
+endfunction
+function Croc_D_RoundEnd takes nothing returns nothing
+local unit u=LoadUnitHandle(HH,0,StringHash("CrocReset"))
+if u!=null and GetUnitTypeId(u)=='HCro' then
+call Croc_D_End(u,true)
+endif
+set u=null
 endfunction
 function Croc_D_Order takes nothing returns nothing
 // куда летит: точка под курсором или юнит
@@ -309382,17 +309436,22 @@ endfunction
 function Frieren_E1_Hit takes unit u,group gr,real x,real y,real r,real dmg returns nothing
 // урон и оглушение один раз по каждому противнику (группа gr хранит уже задетых)
 local player p=GetOwningPlayer(u)
-call GroupEnumUnitsInRange(G,x,y,r,Base)
+local group g=CreateGroup()
+local unit e=null
+call GroupEnumUnitsInRange(g,x,y,r,Base)
 loop
-set E=FirstOfGroup(G)
-exitwhen E==null
-if Condition_Base(p,E) and IsUnitInGroup(E,gr)==false then
-call GroupAddUnit(gr,E)
-call myCustomDamage(u,E,dmg,false,false,null,null,null)
-call SetControlToUnit(E,E,1.5,"stun")
+set e=FirstOfGroup(g)
+exitwhen e==null
+call GroupRemoveUnit(g,e)
+if Condition_Base(p,e) and IsUnitInGroup(e,gr)==false then
+call GroupAddUnit(gr,e)
+call myCustomDamage(u,e,dmg,false,false,null,null,null)
+call SetControlToUnit(e,e,1.5,"stun")
 endif
-call GroupRemoveUnit(G,E)
 endloop
+call DestroyGroup(g)
+set g=null
+set e=null
 set p=null
 endfunction
 
@@ -309400,16 +309459,21 @@ endfunction
 function Frieren_E1_Zap takes unit u,real x,real y,real r,real dmg returns nothing
 // удар в точку зоны: урон и микро-оглушение (как R Луизы); визуал — эффект «щупалец молнии» на всю зону
 local player p=GetOwningPlayer(u)
-call GroupEnumUnitsInRange(G,x,y,r,Base)
+local group g=CreateGroup()
+local unit e=null
+call GroupEnumUnitsInRange(g,x,y,r,Base)
 loop
-set E=FirstOfGroup(G)
-exitwhen E==null
-if Condition_Base(p,E) then
-call myCustomDamage(u,E,dmg,false,false,null,null,null)
-call SetControlToUnit(E,E,0.15,"stun")
+set e=FirstOfGroup(g)
+exitwhen e==null
+call GroupRemoveUnit(g,e)
+if Condition_Base(p,e) then
+call myCustomDamage(u,e,dmg,false,false,null,null,null)
+call SetControlToUnit(e,e,0.15,"stun")
 endif
-call GroupRemoveUnit(G,E)
 endloop
+call DestroyGroup(g)
+set g=null
+set e=null
 set p=null
 endfunction
 
@@ -325815,16 +325879,31 @@ endfunction
 
 function Sak_EndTimeStop takes unit skU returns nothing
     local integer skUid=0
+    local timer skCt=null
+    local effect skCe=null
+    local effect skCe2=null
     if skU==null then
         return
     endif
     call TSE_StopSrc(skU)
     call Sak_ClearTsDome(skU)
     set skUid=GetHandleId(skU)
-    if LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))!=null then
-        call Sak_KillEff(LoadEffectHandle(HH,skUid,StringHash("SakCloneEff")))
+    set skCe=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+    if skCe!=null then
+        call Sak_KillEff(skCe)
         call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
     endif
+    set skCt=LoadTimerHandle(HH,skUid,StringHash("SakCloneTmr"))
+    if skCt!=null then
+        set skCe2=LoadEffectHandle(HH,GetHandleId(skCt),2)
+        if skCe2!=null and skCe2!=skCe then
+            call Sak_KillEff(skCe2)
+        endif
+        call RemoveSavedHandle(HH,GetHandleId(skCt),2)
+    endif
+    set skCe=null
+    set skCe2=null
+    set skCt=null
     call SaveBoolean(HH,skUid,StringHash("SakTsOn"),false)
     call SaveReal(HH,skUid,StringHash("SakTsLeft"),0.)
     call SaveReal(HH,skUid,StringHash("SakTsNoRegenUntil"),TimerGetElapsed(ShnClock)+2.0)
@@ -325849,23 +325928,24 @@ function Sak_CloneTick takes nothing returns nothing
     local real skCf=0.
     local integer skCa=0
     local effect skClone=null
+    local effect skClone2=null
     if skU==null or GetUnitTypeId(skU)==0 or LoadTimerHandle(HH,GetHandleId(skU),StringHash("SakCloneTmr"))!=skT then
         set skClone=LoadEffectHandle(HH,skTid,2)
         if skClone!=null then
             call Sak_KillEff(skClone)
-            set skClone=null
         endif
         if skU!=null then
             set skUid=GetHandleId(skU)
             if LoadTimerHandle(HH,skUid,StringHash("SakCloneTmr"))==skT then
-                set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-                if skClone!=null then
-                    call Sak_KillEff(skClone)
-                    set skClone=null
-                    call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+                set skClone2=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+                if skClone2!=null and skClone2!=skClone then
+                    call Sak_KillEff(skClone2)
                 endif
+                call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
             endif
         endif
+        set skClone=null
+        set skClone2=null
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
         call DestroyTimer(skT)
@@ -325874,19 +325954,19 @@ function Sak_CloneTick takes nothing returns nothing
         return
     endif
     set skUid=GetHandleId(skU)
-    if not UnitIsAlive(skU) or not udg_B then
+    if not UnitIsAlive(skU) or not udg_B or Sh_InZone(skU) then
         set skClone=LoadEffectHandle(HH,skTid,2)
         if skClone!=null then
             call Sak_KillEff(skClone)
-            set skClone=null
             call RemoveSavedHandle(HH,skTid,2)
         endif
-        set skClone=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
-        if skClone!=null then
-            call Sak_KillEff(skClone)
-            set skClone=null
-            call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+        set skClone2=LoadEffectHandle(HH,skUid,StringHash("SakCloneEff"))
+        if skClone2!=null and skClone2!=skClone then
+            call Sak_KillEff(skClone2)
         endif
+        call RemoveSavedHandle(HH,skUid,StringHash("SakCloneEff"))
+        set skClone=null
+        set skClone2=null
         call SaveInteger(HH,skUid,StringHash("SakHistCnt"),0)
         call SaveInteger(HH,skUid,StringHash("SakHistIdx"),0)
         call SaveInteger(HH,skUid,StringHash("SakCloneAnim"),-1)
@@ -326354,7 +326434,7 @@ function Sak_FastTick takes nothing returns nothing
             set skBuf=HandleListGetBuffByIndex(skHl,skI)
             if skBuf!=null then
                 set skBt=GetBuffTypeId(skBuf)
-                if skBt!='BfHs' and skBt!='SkGr' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01 then
+                if (skBt=='Bsl3' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01) or skBt=='Bslo' or skBt=='Bcri' then
                     call RemoveBuff(skBuf)
                 endif
             endif
@@ -348383,13 +348463,13 @@ call LANG_A('SaR2',0,1,"Akaneiro no Dotou, [|cffffcc00Level 2|r] (|cffffcc00R|r)
 call LANG_A('SaR2',0,2,"Akaneiro no Dotou, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
 call LANG_A('SaR2',0,3,"Akaneiro no Dotou, [|cffffcc00Level 4|r] (|cffffcc00R|r)")
 call LANG_A('SaR2',0,4,"Akaneiro no Dotou, [|cffffcc00Level 5|r] (|cffffcc00R|r)")
-call LANG_A('SaR2',1,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,1,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,2,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,3,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
-call LANG_A('SaR2',1,4,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,1,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,2,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,3,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 7.5*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRan"+"ge: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',1,4,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F Aoe: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per sword|nRange"+": 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
 call LANG_A('SaR2',2,0,"Akaneiro no Dotou, [|cffffcc00Level %d|r] (|cffffcc00R|r)")
-call LANG_A('SaR2',3,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F AoE: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6/6.5/7/7.5/8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per "+"sword|nRange: 1200 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
+call LANG_A('SaR2',3,0,"Sabrac releases a huge number of swords along the line|n• Applies 1 stack for the entire duration of the effect.|n• In Zone F AoE: +1.5 per sword. Range: +25 per sword|cFF00A5FF|nDamage: 6/6.5/7/7.5/8*|r|c00FF5555STR|r|cFF00A5FF+25 per sword (in total every 0.1 sec 20 times)|nAoE: 300 + 1.5 per "+"sword|nRange: 1500 + 25 per sword|nDuration: 2 sec|nCooldown: 25")
 call LANG_A('SaT1',0,0,"Rinne, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
 call LANG_A('SaT1',1,0,"T:|nSabrak creates a clone with 100% damage dealt and received, and he goes into invisibility.|nWhen the original uses abilities, or at a distance of more than 2500 from the original, the invisibility is reset and the clone disappears.|nThe use of the clone's abilities is taken into the cooldown of "+"the original's abilities.|n• Clone life 15 seconds;|n• The death of a clone (T2 is also used in the killer) or the use of T2 stops the ability.|nT2:|nSabrak strikes from behind.|n|cFF00A5FF|nDamage: 5*|r|c00FF5555STR|r|nIn zone F|cFF00A5FF|nDamage: 6*|r|c00FF5555STR|r|cFF00A5FF|nStun: 2 sec|nCoo"+"ldown: 40")
 call LANG_A('SaT1',2,0,"Rinne, [|cffffcc00Level 1|r] (|cffffcc00T|r)")
@@ -354049,11 +354129,11 @@ call LANG_A('CrQ2',0,1,"Desert La Espada, [|cffffcc00Level 2|r] (|cffffcc00Q|r)"
 call LANG_A('CrQ2',0,2,"Desert La Espada, [|cffffcc00Level 3|r] (|cffffcc00Q|r)")
 call LANG_A('CrQ2',0,3,"Desert La Espada, [|cffffcc00Level 4|r] (|cffffcc00Q|r)")
 call LANG_A('CrQ2',0,4,"Desert La Espada, [|cffffcc00Level 5|r] (|cffffcc00Q|r)")
-call LANG_A('CrQ2',1,0,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 50|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, ar"+"ea 380|nRange: 1700|nWidth: 540|nMana cost: 100|nCooldown: 15 sec.|r")
-call LANG_A('CrQ2',1,1,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 100|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 120|nCooldown: 15 sec.|r")
-call LANG_A('CrQ2',1,2,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 150|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 140|nCooldown: 15 sec.|r")
-call LANG_A('CrQ2',1,3,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 200|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 160|nCooldown: 15 sec.|r")
-call LANG_A('CrQ2',1,4,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF + 250|nExplosion at the end: another 2*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 180|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,0,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 3*|r|c0077FFFFINT|r|cFF00A5FF + 50|nExplosion at the end: another 1*|r|c0077FFFFINT|r|cFF00A5FF, ar"+"ea 380|nRange: 1700|nWidth: 540|nMana cost: 100|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,1,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 4*|r|c0077FFFFINT|r|cFF00A5FF + 100|nExplosion at the end: another 1*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 120|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,2,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 5*|r|c0077FFFFINT|r|cFF00A5FF + 150|nExplosion at the end: another 1*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 140|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,3,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 6*|r|c0077FFFFINT|r|cFF00A5FF + 200|nExplosion at the end: another 1*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 160|nCooldown: 15 sec.|r")
+call LANG_A('CrQ2',1,4,"|cffffcc66Empower G.|r Four huge sand blades rip the ground in a wide strip and collapse in an explosion at the end of the path.|n• Hit: -10% speed, up to 5 stacks (Sand Coating).|cFF00A5FF|nDamage: 7*|r|c0077FFFFINT|r|cFF00A5FF + 250|nExplosion at the end: another 1*|r|c0077FFFFINT|r|cFF00A5FF, a"+"rea 380|nRange: 1700|nWidth: 540|nMana cost: 180|nCooldown: 15 sec.|r")
 call LANG_A('CrW1',0,0,"Barchan, [|cffffcc00Level 1|r] (|cffffcc00W|r)")
 call LANG_A('CrW1',0,1,"Barchan, [|cffffcc00Level 2|r] (|cffffcc00W|r)")
 call LANG_A('CrW1',0,2,"Barchan, [|cffffcc00Level 3|r] (|cffffcc00W|r)")
@@ -354166,13 +354246,13 @@ call LANG_A('CrG1',0,1,"Empower, [|cffffcc00Level 2|r] (|cffffcc00G|r)")
 call LANG_A('CrG1',0,2,"Empower, [|cffffcc00Level 3|r] (|cffffcc00G|r)")
 call LANG_A('CrG1',0,3,"Empower, [|cffffcc00Level 4|r] (|cffffcc00G|r)")
 call LANG_A('CrG1',0,4,"Empower, [|cffffcc00Level 5|r] (|cffffcc00G|r)")
-call LANG_A('CrG1',1,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 7 sec.|r")
-call LANG_A('CrG1',1,1,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 6 sec.|r")
-call LANG_A('CrG1',1,2,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 5 sec.|r")
-call LANG_A('CrG1',1,3,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 4 sec.|r")
-call LANG_A('CrG1',1,4,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 3 sec.|r")
+call LANG_A('CrG1',1,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 10 sec.|r")
+call LANG_A('CrG1',1,1,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 9 sec.|r")
+call LANG_A('CrG1',1,2,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 8 sec.|r")
+call LANG_A('CrG1',1,3,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 7 sec.|r")
+call LANG_A('CrG1',1,4,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 6 sec.|r")
 call LANG_A('CrG1',2,0,"Empower, [|cffffcc00Level %d|r] (|cffffcc00G|r)")
-call LANG_A('CrG1',3,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 7\\6\\5\\4\\3 sec.|r")
+call LANG_A('CrG1',3,0,"Sand swirls around Crocodile's arm: the next Q, W, E, R, T or F skill is used in its empowered form. Enough for exactly one skill.|n• Q: Desert La Espada|n• W: Desert Grande Espada (targeted)|n• E: Desert Grando Girasole|n• R: Sables Pesado|n• T: Ground Death|n• F: poison hook at the end"+" of the grab|n• Level: equals R level.|n• Available: from level 12.|cFF00A5FF|nMana cost: 40|nCooldown: 10\\9\\8\\7\\6 sec.|r")
 call LANG_A('CrP1',1,0,"Each of Crocodile's skills slows enemies hit by 10%, up to 5 stacks (Sand Coating).")
 call LANG_It('I000',0,"Gauntlets of Power")
 call LANG_It('I000',1,"Gauntlets of Power")
@@ -355885,7 +355965,7 @@ call LANG_B('BW01',1,"Increases: Magic Resist")
 call LANG_B('YoG2',1,"Raises the wearer's AGI and changes their Q ability.")
 call LANG_B('BHSF',1,"Incoming damage block")
 call LANG_B('BRR0',1,"Warrior slowed by 60% and all damage reduced by 80%.")
-call LANG_B('BME6',1,"Warrior slowed by 80%")
+call LANG_B('BME6',1,"Warrior slowed by 80% and all damage reduced by 75%")
 call LANG_B('BHSP',1,"Warrior slowed by 40% and regen reduced by 20%")
 call LANG_B('BHSW',1,"Damage taken reduced by 30%")
 call LANG_B('BDSE',1,"This warrior is slow. AS/MS: -30%")
@@ -366289,6 +366369,7 @@ local integer bgIndex=0
 local integer bgPart
 local integer bgNeed
 local integer bgScroll=0
+local integer bgRecPart=0
 local integer bgSlot
 local integer bgFree=0
 local integer bgGold
@@ -366314,7 +366395,7 @@ set bgFree=bgFree+1
 endif
 set bgIndex=bgIndex+1
 endloop
-if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgGoal) and (bgFree>0 or BOT_MakeRoom(bgPlayer)) then
+if GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgGoal) and (Condition_RecipeString(bgGoal) or bgFree>0 or BOT_MakeRoom(bgPlayer)) then
 set bgDone=Sh_Purchase(bgOwner,bgPlayer,bgGoal)
 endif
 else
@@ -366363,7 +366444,9 @@ loop
 set bgPart=Sh_RecComp(bgRecipe,bgIndex)
 exitwhen bgPart==0 or bgDone
 if bgPart!='I00E' and BOT_ItemCount(bgUnit,bgPart)<Sh_RecCnt(bgRecipe,bgIndex) then
-if Chest[bgPlayer]!=null and BOT_ItemCount(Chest[bgPlayer],bgPart)>0 then
+if Condition_RecipeString(bgPart) then
+set bgRecPart=bgPart
+elseif Chest[bgPlayer]!=null and BOT_ItemCount(Chest[bgPlayer],bgPart)>0 then
 set bgDone=BOT_Fetch(bgPlayer,bgPart)
 elseif BOT_ItemCount(bgUnit,bgPart)>0 then
 // Repeated leaf components (e.g. two Medals) must still be purchased twice.
@@ -366385,6 +366468,10 @@ endif
 endif
 set bgIndex=bgIndex+1
 endloop
+if not bgDone and bgRecPart!=0 and GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgRecPart) then
+// All non-recipe components are already in inventory; recipe rune does not require a free slot.
+set bgDone=Sh_Purchase(bgOwner,bgPlayer,bgRecPart)
+endif
 endif
 endif
 set bgUnit=null
@@ -368779,12 +368866,11 @@ if BOT_RallyToFight(slot,zone,role) then
     set botUnit=null
     return
 endif
-// Empty fight point is not a goal by itself: search the enemy by public ping.
-// The ping itself lives only 12 ticks, so remember the point and keep going there.
-if not BOT_FightStarted(slot,botUnit,null) and not BOT_ShouldRetreat(slot) and not (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0) then
+// Empty fight point is not a goal by itself: search the enemy by public ping (even after fight started, if no enemy is visible).
+if not BOT_ShouldRetreat(slot) and not (BOT_Until[slot]>BOT_Clock and BOT_Mode[slot]>0) then
 loop
     exitwhen ping>=10
-    if BOT_PublicPingUntil[ping]>BOT_Clock and IsPlayerEnemy(PlayerV(ping),OwnerOf(botUnit)) and Hero[ping]!=null and UnitIsAlive(Hero[ping]) and not IsUnitInvulnerable(Hero[ping]) and not Sh_InZone(Hero[ping]) and Bof_InZone(zone,BOT_PublicPingX[ping],BOT_PublicPingY[ping],0.) and (not IsUnitInGroup(botUnit,gf) or IsUnitInGroup(Hero[ping],gf)) and not (LoadInteger(BOT_DB,slot,313)>BOT_Clock and SR(BOT_PublicPingX[ping],BOT_PublicPingY[ping],LoadReal(BOT_DB,slot,311),LoadReal(BOT_DB,slot,312))<500.) then
+    if BOT_PublicPingUntil[ping]>BOT_Clock and IsPlayerEnemy(PlayerV(ping),OwnerOf(botUnit)) and Hero[ping]!=null and UnitIsAlive(Hero[ping]) and not IsUnitInvulnerable(Hero[ping]) and not Sh_InZone(Hero[ping]) and Bof_InZone(zone,BOT_PublicPingX[ping],BOT_PublicPingY[ping],0.) and (not IsUnitInGroup(botUnit,gf) or IsUnitInGroup(Hero[ping],gf)) and not (LoadInteger(BOT_DB,slot,313)>BOT_Clock and SR(BOT_PublicPingX[ping],BOT_PublicPingY[ping],LoadReal(BOT_DB,slot,311),LoadReal(BOT_DB,slot,312))<400.) then
         set distance=SR(GetUnitX(botUnit),GetUnitY(botUnit),BOT_PublicPingX[ping],BOT_PublicPingY[ping])
         set searchScore=distance
         set allySlot=0
@@ -368804,10 +368890,27 @@ loop
     endif
     set ping=ping+1
 endloop
+if searchPing<0 then
+    // Fallback to last recorded public ping of any alive enemy in this zone (even after ping visual fades)
+    set ping=0
+    loop
+        exitwhen ping>=10
+        if BOT_PublicPingUntil[ping]>0 and IsPlayerEnemy(PlayerV(ping),OwnerOf(botUnit)) and Hero[ping]!=null and UnitIsAlive(Hero[ping]) and not IsUnitInvulnerable(Hero[ping]) and not Sh_InZone(Hero[ping]) and Bof_InZone(zone,BOT_PublicPingX[ping],BOT_PublicPingY[ping],0.) and (not IsUnitInGroup(botUnit,gf) or IsUnitInGroup(Hero[ping],gf)) and not (LoadInteger(BOT_DB,slot,313)>BOT_Clock and SR(BOT_PublicPingX[ping],BOT_PublicPingY[ping],LoadReal(BOT_DB,slot,311),LoadReal(BOT_DB,slot,312))<400.) then
+            set distance=SR(GetUnitX(botUnit),GetUnitY(botUnit),BOT_PublicPingX[ping],BOT_PublicPingY[ping])
+            if distance<bestSearch then
+                set bestSearch=distance
+                set searchPing=ping
+                set searchX=BOT_PublicPingX[ping]
+                set searchY=BOT_PublicPingY[ping]
+            endif
+        endif
+        set ping=ping+1
+    endloop
+endif
 if searchPing>=0 then
     call SaveReal(BOT_DB,slot,307,searchX)
     call SaveReal(BOT_DB,slot,308,searchY)
-    call SaveInteger(BOT_DB,slot,309,BOT_Clock+72)
+    call SaveInteger(BOT_DB,slot,309,BOT_Clock+120)
     call SaveInteger(BOT_DB,slot,310,round)
     call SaveInteger(BOT_DB,slot,305,0)
     call SaveInteger(BOT_DB,slot,102,0)
@@ -368818,24 +368921,24 @@ elseif LoadInteger(BOT_DB,slot,309)>BOT_Clock and LoadInteger(BOT_DB,slot,310)==
 endif
 if searchPing>=0 then
     set distance=SR(GetUnitX(botUnit),GetUnitY(botUnit),searchX,searchY)
-    if distance>standoff+180. then
+    if distance>standoff+120. then
         if BOT_Move(botUnit,searchX+(GetUnitX(botUnit)-searchX)/distance*standoff,searchY+(GetUnitY(botUnit)-searchY)/distance*standoff) then
             set zone=null
             set botUnit=null
             return
         endif
     else
-        // Arrived and still no target: patrol around the ping point instead of re-chasing it.
+        // Arrived and still no target: actively sweep around the ping point instead of chilling at center.
         call SaveInteger(BOT_DB,slot,309,0)
         call SaveReal(BOT_DB,slot,311,searchX)
         call SaveReal(BOT_DB,slot,312,searchY)
-        call SaveInteger(BOT_DB,slot,313,BOT_Clock+48)
+        call SaveInteger(BOT_DB,slot,313,BOT_Clock+16)
         call SaveReal(BOT_DB,slot,100,searchX)
         call SaveReal(BOT_DB,slot,101,searchY)
         call SaveInteger(BOT_DB,slot,102,0)
         if LoadInteger(BOT_DB,slot,305)<=BOT_Clock then
-            call SaveInteger(BOT_DB,slot,305,BOT_Clock+GetRandomInt(28,44))
-            call SaveInteger(BOT_DB,slot,306,LoadInteger(BOT_DB,slot,305)+GetRandomInt(20,36))
+            call SaveInteger(BOT_DB,slot,305,BOT_Clock+GetRandomInt(20,32))
+            call SaveInteger(BOT_DB,slot,306,LoadInteger(BOT_DB,slot,305)+GetRandomInt(16,28))
         endif
     endif
 endif
@@ -368859,18 +368962,18 @@ if LoadInteger(BOT_DB,slot,305)>BOT_Clock then
     set x=RMaxBJ(GetRectMinX(zone)+250.,RMinBJ(GetRectMaxX(zone)-250.,x))
     set y=RMaxBJ(GetRectMinY(zone)+250.,RMinBJ(GetRectMaxY(zone)-250.,y))
 elseif role==3 then
-    set x=centerX+GetRandomReal(-.24,.24)*width
-    set y=centerY+GetRandomReal(-.24,.24)*height
+    set x=GetRectMinX(zone)+width*GetRandomReal(.18,.82)
+    set y=GetRectMinY(zone)+height*GetRandomReal(.18,.82)
 else
-    set x=GetRectMinX(zone)+width*GetRandomReal(.16,.84)
-    set y=GetRectMinY(zone)+height*GetRandomReal(.16,.84)
+    set x=GetRectMinX(zone)+width*GetRandomReal(.14,.86)
+    set y=GetRectMinY(zone)+height*GetRandomReal(.14,.86)
 endif
 set attempts=attempts+1
-exitwhen attempts>=5 or (SR(GetUnitX(botUnit),GetUnitY(botUnit),x,y)>500. and not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY))
+exitwhen attempts>=5 or (SR(GetUnitX(botUnit),GetUnitY(botUnit),x,y)>650. and not IsTerrainPathable(x,y,PATHING_TYPE_WALKABILITY))
 endloop
 call SaveReal(BOT_DB,slot,108,x)
 call SaveReal(BOT_DB,slot,109,y)
-call SaveInteger(BOT_DB,slot,104,BOT_Clock+GetRandomInt(16,28))
+call SaveInteger(BOT_DB,slot,104,BOT_Clock+GetRandomInt(10,18))
 endif
 if not BOT_Move(botUnit,x,y) then
     call SaveInteger(BOT_DB,slot,104,0)
