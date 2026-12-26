@@ -360272,10 +360272,10 @@ call SaveInteger(BOT_DB,'H067',3,'A1B5')
 call SaveInteger(BOT_DB,'A1B5',0,0)
 call SaveReal(BOT_DB,'A1B5',1,750.)
 call SaveInteger(BOT_DB,'H067',4,'A1B6')
-call SaveInteger(BOT_DB,'A1B6',0,0)
+call SaveInteger(BOT_DB,'A1B6',0,3)
 call SaveReal(BOT_DB,'A1B6',1,1100.)
-call SaveInteger(BOT_DB,'H067',40,'A1B6')
-call SaveInteger(BOT_DB,'H067',41,'A1B5')
+call SaveInteger(BOT_DB,'H067',40,'A1B5')
+call SaveInteger(BOT_DB,'H067',41,'A1B0')
 call SaveBoolean(BOT_DB,'H067',51,false)
 // Reserve H06F Alter Jeanne D'Arc
 call SaveStr(BOT_DB,'H06F',30,"Alter Jeanne D'Arc")
@@ -364873,7 +364873,7 @@ call SaveReal(BOT_DB,'ore8',72,35.0)
 call SaveInteger(BOT_DB,'ore9',70,0)
 call SaveReal(BOT_DB,'ore9',71,0.0)
 call SaveReal(BOT_DB,'ore9',72,25.0)
-call SaveBoolean(BOT_DB,'H01L',51,true)
+call SaveBoolean(BOT_DB,'H01L',51,false)
 call SaveBoolean(BOT_DB,'H033',51,true)
 call SaveBoolean(BOT_DB,'H03B',51,true)
 call SaveBoolean(BOT_DB,'H03P',51,true)
@@ -368598,6 +368598,15 @@ endif
 if bxOK then
 set BOT_Wait[bxPlayer]=BOT_Clock+2
 endif
+if not bxOK and BOT_Type[bxPlayer]=='H01L' and bxEnemy!=null and GetUnitAbilityLevel(bxUnit,'MaTc')>0 and LoadInteger(BOT_DB,bxPlayer,393)<=BOT_Clock and BOT_Ready(bxUnit,'MaTc') then
+set bxOK=BOT_QueuePoint(bxUnit,BOT_Order(bxUnit,'MaTc'),GetUnitX(bxEnemy),GetUnitY(bxEnemy))
+if bxOK then
+call SaveInteger(BOT_DB,bxPlayer,393,BOT_Clock+3)
+endif
+endif
+if not bxOK and BOT_Type[bxPlayer]=='H067' and bxEnemy!=null and bxDistance<=1100. and LoadBoolean(h,GetHandleId(bxUnit),SH_hramb) and BOT_Ready(bxUnit,'A1B6') then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'A1B6'))
+endif
 if not bxOK and BOT_Type[bxPlayer]=='HRem' and BOT_Ready(bxUnit,'RmR1') then
 set bxAbility=LoadInteger(HH,GetHandleId(bxUnit),SH_RemSpearStage)
 if bxAbility>=4 then
@@ -368699,6 +368708,30 @@ endif
 endif
 set bfUnit=null
 return bfOK
+endif
+if BOT_Type[bfPlayer]=='H01L' then
+if bfEnemy!=null and not BOT_BlockedTarget(bfUnit,bfEnemy) and BOT_Ready(bfUnit,'A0CX') then
+set bfDist=BOT_Distance(bfUnit,bfEnemy)
+if bfDist<=1350. then
+set bfEnemyHp=GetWidgetLife(bfEnemy)/RMaxBJ(1.,GetUnitMaxLife(bfEnemy))
+set bfMode=LoadInteger(HH,GetHandleId(bfUnit),StringHash("MayuriRMode"))
+if bfEnemyHp<.45 then
+set bfWant=3
+elseif GetUnitState(bfEnemy,UNIT_STATE_MAX_MANA)>=900. and GetUnitState(bfEnemy,UNIT_STATE_MANA)>=350. then
+set bfWant=1
+elseif bfDist<650. then
+set bfWant=2
+else
+set bfWant=0
+endif
+if bfWant!=bfMode then
+call SaveInteger(HH,GetHandleId(bfUnit),StringHash("MayuriRMode"),bfWant)
+call SetAbilityStringField(GetUnitAbility(bfUnit,'A0CX'),ABILITY_SF_ICON_NORMAL,Mayuri_RIcon(bfWant))
+endif
+endif
+endif
+set bfUnit=null
+return false
 endif
 if BOT_Type[bfPlayer]=='H016' then
 if BOT_Ready(bfUnit,'A00V') then

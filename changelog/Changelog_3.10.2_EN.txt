@@ -1,15 +1,15 @@
 @here
 3.10.2
-- Fixed abilities and timers breaking after duels, as well as recipe delivery on purchase.
-- Fixed potential crashes when removing invisibility, cleaning up indicators, and handling long quest strings.
-- Fixed potential multiplayer desyncs in the stats/inventory panel, quickcasts, and language switching.
-- Improved judge takeover: returning to judge (`-untake`) now restores the team vision selector button and resets alliances with the other judge.
-- Fixed hero swap (`-swap` / `-no` / `-ok`) state issues and hotkey binding for extra inventory slots (7–9).
-- Fixed attack/acquire range stacking across rounds and failing to reset when selling bows.
+- Fixed abilities breaking after duels and recipe delivery on purchase.
+- Fixed potential crashes when removing invisibility and in long matches.
+- Fixed potential multiplayer desyncs (stats panel, quickcasts, language switching).
+- Improved judge takeover: returning to judge (`-untake`) now restores the team vision button and resets alliances properly.
+- Fixed hero swap (`-swap` / `-no` / `-ok`) issues and hotkey binding for extra inventory slots (7–9).
+- Fixed attack and acquire range in new rounds and after selling bows.
 - Sealed two spots near the arena rocks where heroes without blink could get stuck.
-- Bots: 1x1–5x5 format, fight evaluation with wider fight-point spread across the entire arena (bots no longer clump in the center), aggressive initiators and Gajeel, smarter bots for every hero with purchases and items, departed slot takeover with `-bot N` / `-nobot N` and automatic takeover in FFA, plus a bot button in the test hero window. Expanded the full `-bots` roster to 56 heroes: added Black Star, Genkishi, Jiraiya, Katsura Kotarou, Kurotsuchi Mayuri, Kuuko, Pain, Tamamo no Mae, Viper, Scathach, Sir Crocodile, Hibari Kyoya, Sawada Tsunayoshi (with `R` beam steering), Yamamoto Takeshi (with `F` stance swapping), Remilia Scarlet (with full `R` chant & spear cast), Flandre Scarlet (with `R` song, `D` clone charges, and `G2`), and Jeanne D'Arc (with `F` Command Seals). Bots now actively hunt enemies using pings, finish crafting recipes with a full inventory (including Yata Mirror), no longer go blind after duels, and cancel stale orders when pulled into a duel or Shirou's arena.
-- `-afk`: the bot plays for you with a 15 ms delay, fixed casting all available abilities (including Scathach), and using the command again or the settings button returns control.
-- Aim Assist & quickcasts/smartcasts: with Aim Assist off, normal clicks use native Warcraft III targeting, while quickcasts/smartcasts still hit unit-target spells on direct cursor hover without snapping. With Aim Assist on, pure unit-target targeting is no longer auto-canceled on a miss; Smartcast on special abilities can now be canceled with right-click/Esc.
+- Bots: 1x1–5x5 modes, fights spread across the whole arena instead of clumping at center, smart item builds and recipe crafting with a full inventory (including Yata Mirror), slot takeover (`-bot N` / `-nobot N`), auto-takeover in FFA, and a bot button in the test hero window. Expanded the `-bots` roster to 56 heroes (added Black Star, Genkishi, Jiraiya, Katsura Kotarou, Kurotsuchi Mayuri, Kuuko, Pain, Tamamo no Mae, Viper, Scathach, Sir Crocodile, Hibari Kyoya, Sawada Tsunayoshi, Yamamoto Takeshi, Remilia Scarlet, Flandre Scarlet, and Jeanne D'Arc).
+- `-afk`: the bot plays for you and uses all available abilities; using the command again or the settings button returns control.
+- Aim Assist & quickcasts: with Aim Assist off, normal clicks work as standard; with Aim Assist on, targeting is no longer auto-canceled on a miss, and Smartcast on special abilities can be canceled with right-click/Esc.
 
 **Heroes**
 **Aizen Sōsuke**
@@ -58,7 +58,7 @@
 - Fixed ability channeling.
 
 **Homura Akemi**
-- Fixed form/ability transitions, Devil Step, and green armor baking into base armor on form switch.
+- Fixed form switching, Devil Step, and a bug where extra armor accumulated on form switch.
 
 **Inori Yuzuriha**
 **T**
@@ -102,11 +102,11 @@
 - Travel range increased: `1500 → 1650`.
 
 **Excalibur**
-- Fixed a bug where armor shred/restore (`-3`/`-4`/`-1` DEF) baked the target's bonus armor into base armor (inflating defense), and fixed armor restoration after pause/death.
-- Active: invulnerability or a miss on the first target no longer zeroes damage to other enemies in 500 AoE.
+- Fixed a bug where armor reduction and restoration accumulated extra permanent armor, and fixed armor restoration after pause or death.
+- Active: invulnerability or a miss on the first target no longer cancels damage to other enemies within 500 range.
 
 **Hakka no Togame**
-- Active damage changed: `150` → **`10%` max HP** magic damage (`600` AoE, `1` sec. stun).
+- Active damage changed: `150` → **`10%` max HP** magic damage (`600` radius, `1` sec. stun).
 
 **Perfect Amulet**
 - Added to Ultimate Items 4 shop.
