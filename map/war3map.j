@@ -126,7 +126,7 @@ integer array BOT_PublicPingUntil
 real array BOT_PublicPingX
 real array BOT_PublicPingY
 integer array BOT_Type
-constant integer BOT_PoolCount=39
+constant integer BOT_PoolCount=56
 constant integer HERO_ROSTER_LAST=149
 integer array BOT_Pool
 integer array BOT_Buy
@@ -357968,6 +357968,23 @@ call SaveReal(BOT_DB,'A0FT',1,950.)
 call SaveInteger(BOT_DB,'A0FV',0,1)
 call SaveReal(BOT_DB,'A0FV',1,1200.)
 set BOT_Pool[38]='H05D'
+set BOT_Pool[39]='H01F'
+set BOT_Pool[40]='H02Y'
+set BOT_Pool[41]='H01J'
+set BOT_Pool[42]='H03P'
+set BOT_Pool[43]='H01L'
+set BOT_Pool[44]='H03B'
+set BOT_Pool[45]='H03S'
+set BOT_Pool[46]='H067'
+set BOT_Pool[47]='H00N'
+set BOT_Pool[48]='H06Y'
+set BOT_Pool[49]='HCro'
+set BOT_Pool[50]='H00X'
+set BOT_Pool[51]='H00C'
+set BOT_Pool[52]='H016'
+set BOT_Pool[53]='HRem'
+set BOT_Pool[54]='HFla'
+set BOT_Pool[55]='H076'
 call SaveStr(BOT_DB,'H05D',30,"Haruno Sakura")
 call SaveInteger(BOT_DB,'H05D',0,'A13X')
 call SaveInteger(BOT_DB,'A13X',0,2)
@@ -358564,8 +358581,23 @@ call SaveReal(BOT_DB,'A08K',1,750.)
 call SaveInteger(BOT_DB,'H016',4,'A08J')
 call SaveInteger(BOT_DB,'A08J',0,3)
 call SaveReal(BOT_DB,'A08J',1,0.)
-call SaveInteger(BOT_DB,'H016',40,'A08J')
-call SaveInteger(BOT_DB,'H016',41,'A08K')
+call SaveInteger(BOT_DB,'H016',5,'A08D')
+call SaveInteger(BOT_DB,'A08D',0,1)
+call SaveReal(BOT_DB,'A08D',1,900.)
+call SaveInteger(BOT_DB,'H016',6,'A08E')
+call SaveInteger(BOT_DB,'A08E',0,1)
+call SaveReal(BOT_DB,'A08E',1,1500.)
+call SaveInteger(BOT_DB,'H016',7,'A08G')
+call SaveInteger(BOT_DB,'A08G',0,0)
+call SaveReal(BOT_DB,'A08G',1,750.)
+call SaveInteger(BOT_DB,'H016',8,'A08H')
+call SaveInteger(BOT_DB,'A08H',0,2)
+call SaveReal(BOT_DB,'A08H',1,1400.)
+call SaveInteger(BOT_DB,'H016',9,'A00V')
+call SaveInteger(BOT_DB,'A00V',0,3)
+call SaveReal(BOT_DB,'A00V',1,0.)
+call SaveInteger(BOT_DB,'H016',40,'A08O')
+call SaveInteger(BOT_DB,'H016',41,'A08M')
 call SaveBoolean(BOT_DB,'H016',51,false)
 // Reserve H01A Rokudo Mukuro
 call SaveStr(BOT_DB,'H01A',30,"Rokudo Mukuro")
@@ -358691,7 +358723,7 @@ call SaveInteger(BOT_DB,'H00X',0,'A161')
 call SaveInteger(BOT_DB,'A161',0,0)
 call SaveReal(BOT_DB,'A161',1,750.)
 call SaveInteger(BOT_DB,'H00X',1,'A06D')
-call SaveInteger(BOT_DB,'A06D',0,0)
+call SaveInteger(BOT_DB,'A06D',0,1)
 call SaveReal(BOT_DB,'A06D',1,850.)
 call SaveInteger(BOT_DB,'H00X',2,'A0II')
 call SaveInteger(BOT_DB,'A0II',0,1)
@@ -358883,7 +358915,7 @@ call SaveInteger(BOT_DB,'H00N',3,'A09V')
 call SaveInteger(BOT_DB,'A09V',0,1)
 call SaveReal(BOT_DB,'A09V',1,1250.)
 call SaveInteger(BOT_DB,'H00N',4,'A09S')
-call SaveInteger(BOT_DB,'A09S',0,0)
+call SaveInteger(BOT_DB,'A09S',0,1)
 call SaveReal(BOT_DB,'A09S',1,600.)
 call SaveInteger(BOT_DB,'H00N',5,'A166')
 call SaveInteger(BOT_DB,'A166',0,0)
@@ -358979,7 +359011,7 @@ call SaveInteger(BOT_DB,'H01L',2,'A0CT')
 call SaveInteger(BOT_DB,'A0CT',0,1)
 call SaveReal(BOT_DB,'A0CT',1,500.)
 call SaveInteger(BOT_DB,'H01L',3,'A0CS')
-call SaveInteger(BOT_DB,'A0CS',0,1)
+call SaveInteger(BOT_DB,'A0CS',0,3)
 call SaveReal(BOT_DB,'A0CS',1,700.)
 call SaveInteger(BOT_DB,'H01L',4,'A0CR')
 call SaveInteger(BOT_DB,'A0CR',0,1)
@@ -359602,8 +359634,8 @@ call SaveInteger(BOT_DB,'H03S',4,'A0QP')
 call SaveInteger(BOT_DB,'A0QP',0,0)
 call SaveReal(BOT_DB,'A0QP',1,750.)
 call SaveInteger(BOT_DB,'H03S',5,'A0XJ')
-call SaveInteger(BOT_DB,'A0XJ',0,0)
-call SaveReal(BOT_DB,'A0XJ',1,750.)
+call SaveInteger(BOT_DB,'A0XJ',0,3)
+call SaveReal(BOT_DB,'A0XJ',1,0.)
 call SaveInteger(BOT_DB,'H03S',40,'A0QP')
 call SaveInteger(BOT_DB,'H03S',41,'A0QO')
 call SaveBoolean(BOT_DB,'H03S',51,false)
@@ -360240,7 +360272,7 @@ call SaveInteger(BOT_DB,'H067',3,'A1B5')
 call SaveInteger(BOT_DB,'A1B5',0,0)
 call SaveReal(BOT_DB,'A1B5',1,750.)
 call SaveInteger(BOT_DB,'H067',4,'A1B6')
-call SaveInteger(BOT_DB,'A1B6',0,2)
+call SaveInteger(BOT_DB,'A1B6',0,0)
 call SaveReal(BOT_DB,'A1B6',1,1100.)
 call SaveInteger(BOT_DB,'H067',40,'A1B6')
 call SaveInteger(BOT_DB,'H067',41,'A1B5')
@@ -361229,7 +361261,7 @@ call SaveInteger(BOT_DB,'HRem',2,'RmE1')
 call SaveInteger(BOT_DB,'RmE1',0,2)
 call SaveReal(BOT_DB,'RmE1',1,1000.)
 call SaveInteger(BOT_DB,'HRem',3,'RmR1')
-call SaveInteger(BOT_DB,'RmR1',0,0)
+call SaveInteger(BOT_DB,'RmR1',0,3)
 call SaveReal(BOT_DB,'RmR1',1,1400.)
 call SaveInteger(BOT_DB,'HRem',4,'RmT1')
 call SaveInteger(BOT_DB,'RmT1',0,1)
@@ -361258,13 +361290,13 @@ call SaveInteger(BOT_DB,'HFla',2,'FlE1')
 call SaveInteger(BOT_DB,'FlE1',0,2)
 call SaveReal(BOT_DB,'FlE1',1,1000.)
 call SaveInteger(BOT_DB,'HFla',3,'FlR1')
-call SaveInteger(BOT_DB,'FlR1',0,0)
+call SaveInteger(BOT_DB,'FlR1',0,3)
 call SaveReal(BOT_DB,'FlR1',1,700.)
 call SaveInteger(BOT_DB,'HFla',4,'FlD1')
 call SaveInteger(BOT_DB,'FlD1',0,2)
 call SaveReal(BOT_DB,'FlD1',1,1200.)
 call SaveInteger(BOT_DB,'HFla',5,'FlT1')
-call SaveInteger(BOT_DB,'FlT1',0,2)
+call SaveInteger(BOT_DB,'FlT1',0,3)
 call SaveReal(BOT_DB,'FlT1',1,800.)
 call SaveInteger(BOT_DB,'HFla',6,'FlF1')
 call SaveInteger(BOT_DB,'FlF1',0,0)
@@ -361272,8 +361304,11 @@ call SaveReal(BOT_DB,'FlF1',1,1100.)
 call SaveInteger(BOT_DB,'HFla',7,'FlG1')
 call SaveInteger(BOT_DB,'FlG1',0,2)
 call SaveReal(BOT_DB,'FlG1',1,1400.)
+call SaveInteger(BOT_DB,'HFla',8,'FlG2')
+call SaveInteger(BOT_DB,'FlG2',0,1)
+call SaveReal(BOT_DB,'FlG2',1,800.)
 call SaveInteger(BOT_DB,'HFla',40,'FlD1')
-call SaveInteger(BOT_DB,'HFla',41,'FlR1')
+call SaveInteger(BOT_DB,'HFla',41,'FlF1')
 call SaveBoolean(BOT_DB,'HFla',51,false)
 // Reserve HEsc Escanor
 call SaveStr(BOT_DB,'HEsc',30,"Escanor")
@@ -364861,7 +364896,7 @@ call SaveBoolean(BOT_DB,'HDMa',51,true)
 call SaveBoolean(BOT_DB,'HHom',51,true)
 call SaveBoolean(BOT_DB,'HFri',51,true)
 call SaveBoolean(BOT_DB,'HGen',51,true)
-call SaveBoolean(BOT_DB,'HCro',51,true)
+call SaveBoolean(BOT_DB,'HCro',51,false)
 //BOT_META_END
 //BOT_RESERVE_END
 endfunction
@@ -368563,6 +368598,28 @@ endif
 if bxOK then
 set BOT_Wait[bxPlayer]=BOT_Clock+2
 endif
+if not bxOK and BOT_Type[bxPlayer]=='HRem' and BOT_Ready(bxUnit,'RmR1') then
+set bxAbility=LoadInteger(HH,GetHandleId(bxUnit),SH_RemSpearStage)
+if bxAbility>=4 then
+if bxEnemy!=null and not BOT_BlockedTarget(bxUnit,bxEnemy) and bxDistance<=1800. then
+set bxOK=BOT_QueueTarget(bxUnit,BOT_Order(bxUnit,'RmR1'),bxEnemy)
+endif
+elseif bxAbility>0 or (bxEnemy!=null and bxDistance<=1800.) then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'RmR1'))
+endif
+endif
+if not bxOK and BOT_Type[bxPlayer]=='HFla' then
+if bxEnemy!=null and not BOT_BlockedTarget(bxUnit,bxEnemy) and bxDistance<=800. and BOT_Ready(bxUnit,'FlG2') then
+set bxOK=BOT_QueueTarget(bxUnit,BOT_Order(bxUnit,'FlG2'),bxEnemy)
+elseif BOT_Ready(bxUnit,'FlR1') and (LoadInteger(HH,GetHandleId(bxUnit),SH_FlaRStage)>0 or (bxEnemy!=null and bxDistance<=1800.)) then
+set bxOK=BOT_QueueImmediate(bxUnit,BOT_Order(bxUnit,'FlR1'))
+elseif bxEnemy!=null and bxDistance<=800. and LoadInteger(HH,GetHandleId(bxUnit),SH_FlaCharges)>0 and LoadInteger(BOT_DB,bxPlayer,392)<=BOT_Clock and BOT_Ready(bxUnit,'FlT1') then
+set bxOK=BOT_QueuePoint(bxUnit,BOT_Order(bxUnit,'FlT1'),GetUnitX(bxEnemy),GetUnitY(bxEnemy))
+if bxOK then
+call SaveInteger(BOT_DB,bxPlayer,392,BOT_Clock+10)
+endif
+endif
+endif
 set bxUnit=null
 set shuAlly=null
 set shuPick=null
@@ -368633,8 +368690,30 @@ endif
 if BOT_Type[bfPlayer]=='HCro' then
 if bfEnemy!=null and not BOT_BlockedTarget(bfUnit,bfEnemy) and not LoadBoolean(HH,GetHandleId(bfUnit),StringHash("CrocG")) then
 set bfDist=BOT_Distance(bfUnit,bfEnemy)
-if bfDist<=1250. and BOT_Ready(bfUnit,'CrG1') and (BOT_Ready(bfUnit,'CrQ1') or BOT_Ready(bfUnit,'CrW1') or BOT_Ready(bfUnit,'CrE1') or BOT_Ready(bfUnit,'CrR1') or BOT_Ready(bfUnit,'CrT1')) then
+if bfDist<=1250. and BOT_Ready(bfUnit,'CrG1') and (BOT_Ready(bfUnit,'CrQ1') or BOT_Ready(bfUnit,'CrW1') or BOT_Ready(bfUnit,'CrE1') or BOT_Ready(bfUnit,'CrR1') or BOT_Ready(bfUnit,'CrT1') or BOT_Ready(bfUnit,'CrF1')) then
 set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'CrG1'))
+if bfOK then
+set BOT_Wait[bfPlayer]=BOT_Clock+2
+endif
+endif
+endif
+set bfUnit=null
+return bfOK
+endif
+if BOT_Type[bfPlayer]=='H016' then
+if BOT_Ready(bfUnit,'A00V') then
+set bfG=0
+if GetUnitAbilityLevel(bfUnit,'A08D')>0 then
+set bfG='A08D'
+elseif GetUnitAbilityLevel(bfUnit,'A08E')>0 then
+set bfG='A08E'
+elseif GetUnitAbilityLevel(bfUnit,'A08G')>0 then
+set bfG='A08G'
+elseif GetUnitAbilityLevel(bfUnit,'A08H')>0 then
+set bfG='A08H'
+endif
+if bfG==0 or GetAbilityRemainingCooldown(GetUnitAbility(bfUnit,bfG))>0.5 then
+set bfOK=BOT_QueueImmediate(bfUnit,BOT_Order(bfUnit,'A00V'))
 if bfOK then
 set BOT_Wait[bfPlayer]=BOT_Clock+2
 endif
@@ -369281,14 +369360,14 @@ return bogResult
 endfunction
 function BOT_Support takes integer bi returns boolean
 local unit caster=Hero[bi]
-local unit ally
+local unit ally=null
 local unit cross=null
-local unit allyHero
-local unit shielded
-local unit target
-local rect zone
+local unit allyHero=null
+local unit shielded=null
+local unit target=null
+local rect zone=null
 local integer slot=0
-local real distance
+local real distance=0.
 local real closest=4500.
 local integer ty=BOT_Type[bi]
 local integer spell=0
@@ -369415,6 +369494,106 @@ elseif ty=='H05D' then
                 call BOT_Move(caster,GetUnitX(ally),GetUnitY(ally))
                 set result=true
             endif
+        endif
+    endif
+elseif ty=='H076' then
+    set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+    if BOT_Ready(caster,'A1HR') then
+        set closest=.50
+        set slot=0
+        loop
+            exitwhen slot>=10
+            set allyHero=Hero[slot]
+            if allyHero!=null and allyHero!=caster and UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) and not IsUnitHidden(allyHero) and not Sh_InZone(allyHero) and Bof_InZone(zone,GetUnitX(allyHero),GetUnitY(allyHero),0.) and BOT_Distance(caster,allyHero)<=900. then
+                set distance=GetWidgetLife(allyHero)/RMaxBJ(1.,GetUnitMaxLife(allyHero))
+                if distance<closest then
+                    set closest=distance
+                    set ally=allyHero
+                endif
+            endif
+            set slot=slot+1
+        endloop
+        if ally!=null then
+            set spell='A1HR'
+            set mode=1
+        endif
+    endif
+    if spell==0 and BOT_Ready(caster,'A1HS') then
+        set closest=.35
+        set slot=0
+        loop
+            exitwhen slot>=10
+            set allyHero=Hero[slot]
+            if allyHero!=null and allyHero!=caster and UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) and not IsUnitHidden(allyHero) and not Sh_InZone(allyHero) and Bof_InZone(zone,GetUnitX(allyHero),GetUnitY(allyHero),0.) and BOT_Distance(caster,allyHero)>500. and BOT_Distance(caster,allyHero)<=2000. then
+                set distance=GetWidgetLife(allyHero)/RMaxBJ(1.,GetUnitMaxLife(allyHero))
+                if distance<closest then
+                    set closest=distance
+                    set ally=allyHero
+                endif
+            endif
+            set slot=slot+1
+        endloop
+        if ally!=null then
+            set spell='A1HS'
+            set mode=1
+        endif
+    endif
+    if spell==0 and BOT_Ready(caster,'A1HQ') and BOT_Target(bi)!=null then
+        set closest=900.
+        set slot=0
+        loop
+            exitwhen slot>=10
+            set allyHero=Hero[slot]
+            if allyHero!=null and allyHero!=caster and UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) and not IsUnitHidden(allyHero) and not Sh_InZone(allyHero) and Bof_InZone(zone,GetUnitX(allyHero),GetUnitY(allyHero),0.) and GetWidgetLife(allyHero)/RMaxBJ(1.,GetUnitMaxLife(allyHero))>.45 then
+                set distance=BOT_Distance(caster,allyHero)
+                if distance<closest then
+                    set closest=distance
+                    set ally=allyHero
+                endif
+            endif
+            set slot=slot+1
+        endloop
+        if ally!=null then
+            set spell='A1HQ'
+            set mode=1
+        endif
+    endif
+elseif ty=='H01L' then
+    if BOT_Ready(caster,'A0CS') then
+        set zone=Bof_Zone(GetUnitX(caster),GetUnitY(caster))
+        set closest=.78
+        set slot=0
+        loop
+            exitwhen slot>=10
+            set allyHero=Hero[slot]
+            if allyHero!=null and UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) and not IsUnitHidden(allyHero) and not Sh_InZone(allyHero) and Bof_InZone(zone,GetUnitX(allyHero),GetUnitY(allyHero),0.) and BOT_Distance(caster,allyHero)<=700. then
+                set distance=GetWidgetLife(allyHero)/RMaxBJ(1.,GetUnitMaxLife(allyHero))
+                if distance<closest then
+                    set closest=distance
+                    set ally=allyHero
+                endif
+            endif
+            set slot=slot+1
+        endloop
+        if ally!=null then
+            set spell='A0CS'
+            set mode=1
+        endif
+    endif
+elseif ty=='H03S' then
+    if BOT_Ready(caster,'A0XJ') and GetWidgetLife(caster)/RMaxBJ(1.,GetUnitMaxLife(caster))>.65 then
+        set target=BOT_Target(bi)
+        if target==null or BOT_Distance(caster,target)>900. then
+            set slot=0
+            loop
+                exitwhen slot>=10 or spell!=0
+                set allyHero=Hero[slot]
+                if allyHero!=null and allyHero!=caster and not UnitIsAlive(allyHero) and IsUnitAlly(allyHero,OwnerOf(caster)) then
+                    set spell='A0XJ'
+                    set mode=0
+                endif
+                set slot=slot+1
+            endloop
         endif
     endif
 endif
@@ -370008,6 +370187,17 @@ if BOT_Type[bi]=='H06Y' and ScrChanActive(u) and LoadInteger(HH,GetHandleId(Load
 set e=BOT_Target(bi)
 if e!=null then
 call IssuePointOrderById(u,OrderId("smart"),GetUnitX(e),GetUnitY(e))
+endif
+endif
+if BOT_Type[bi]=='H00C' and ScrChanActive(u) then
+set leader=LoadUnitHandle(HH,GetHandleId(u),TsunaR_Circle)
+if leader!=null and GetWidgetLife(leader)>1.0 then
+set e=BOT_Target(bi)
+if e!=null and BOT_Distance(u,e)<=2900. and GetUnitState(u,UNIT_STATE_MANA)>=GetUnitState(u,UNIT_STATE_MAX_MANA)*0.12 then
+call IssuePointOrder(leader,"move",GetUnitX(e),GetUnitY(e))
+else
+call IssueImmediateOrder(u,"stop")
+endif
 endif
 endif
 set e=null
