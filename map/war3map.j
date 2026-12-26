@@ -308843,6 +308843,9 @@ exitwhen i>2987
 call DestroyEffect(Frieren_Q1_Eff(i,x,y,0,1,0.01,0,0,255,255,255,0))
 set i=i+1
 endloop
+call Frieren_W_PreloadHidden("Frieren\\frieren_q186_zol.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q184_hit.mdl",x,y)
+call Frieren_W_PreloadHidden("Frieren\\frieren_q184_end.mdl",x,y)
 endfunction
 
 // source lines 324298-324312
@@ -308884,6 +308887,8 @@ local real x0
 local real y0
 local real qstep
 local integer k
+local group g=null
+local unit u=null
 set time=time+0.03
 call SaveReal(HH,id,5,time)
 if (LoadBoolean(HH,id,45) and not udg_B) or (Dummy==null and not UnitIsAlive(uo)) then
@@ -309006,18 +309011,20 @@ call SetUnitX(Dummy,x0)
 call SetUnitY(Dummy,y0)
 set scale=scale+0.01
 // урон в той же точке, где стоит эффект; радиус = видимая ширина луча (модель ±43.5 x масштаб)
-call GroupClear(G)
-call GroupEnumUnitsInRange(G,x0,y0,45.0*scale,Base)
+set g=CreateGroup()
+call GroupEnumUnitsInRange(g,x0,y0,45.0*scale,Base)
 loop
-set n0=FirstOfGroup(G)
-exitwhen n0==null
-if IsUnitInGroup(n0,gr)==false and Condition_Base_Random(caster,n0)then
-call GroupAddUnit(gr,n0)
-call DamageU(false,caster,n0,damage)
+set u=FirstOfGroup(g)
+exitwhen u==null
+call GroupRemoveUnit(g,u)
+if IsUnitInGroup(u,gr)==false and Condition_Base_Random(caster,u) then
+call GroupAddUnit(gr,u)
+call DamageU(false,caster,u,damage)
 endif
-call GroupRemoveUnit(G,n0)
 endloop
-call GroupClear(G)
+call DestroyGroup(g)
+set g=null
+set u=null
 exitwhen dist<=0 //дальность исчерпана: второй подшаг не делаем, конец пути в этой же точке
 set k=k+1
 endloop
@@ -336033,6 +336040,9 @@ local real x0=GetUnitX(caster)
 local real y0=GetUnitY(caster)
 local real px
 local real py
+local group g=null
+local unit u=null
+local real beamDmg=0.
 
 // настройки
 local string orderName="carrionscarabs" // order string базовой способности R (у Carrion Scarabs именно так), поменяй под свою базу
@@ -336298,26 +336308,30 @@ endif
         call EffectCreateAndMove90(true,"Others\\WindCirclefaster.mdl",facing,1.5,1.25,1.5,100,100,100,40,0,n0,0,facing)
 
         // урон по площади и пауза с фиолетовым цветом (растут с временем канала)
-        call UnitAddAbility(caster,'GST4')
-        call GroupClear(G)
-        call GroupEnumUnitsInRange(G,px,py,beamRadius,Base)
+        set g=CreateGroup()
+        call GroupEnumUnitsInRange(g,px,py,beamRadius,Base)
         loop
-            set n0=FirstOfGroup(G)
-            exitwhen n0==null
-            if UnitIsAlive(n0) and IsUnitEnemy(n0,GetOwningPlayer(caster))==true and IsUnitType(n0,UNIT_TYPE_STRUCTURE)==false and GetUnitAbilityLevel(n0,'Avul')==0 then
-                if not hitOnce or not LoadBoolean(HH,id,GetHandleId(n0)) then
-                    call SaveBoolean(HH,id,GetHandleId(n0),true)
-                    call DamageU(false,caster,n0,(damage+damage1*charge))
-                    call SetControlToUnit(caster,n0,stunBase+stunPerSec*charge,"stun")
+            set u=FirstOfGroup(g)
+            exitwhen u==null
+            call GroupRemoveUnit(g,u)
+            if UnitIsAlive(u) and IsUnitEnemy(u,GetOwningPlayer(caster))==true and IsUnitType(u,UNIT_TYPE_STRUCTURE)==false and GetUnitAbilityLevel(u,'Avul')==0 then
+                if not hitOnce or not LoadBoolean(HH,id,GetHandleId(u)) then
+                    call SaveBoolean(HH,id,GetHandleId(u),true)
+                    set beamDmg=damage+damage1*charge
+                    if IsUnitPaused(u) and PauseRes and GetUnitAbilityLevel(caster,'GST4')==0 and GetUnitAbilityLevel(caster,'A1WR')==0 then
+                        set beamDmg=beamDmg*2.
+                    endif
+                    call DamageU(false,caster,u,beamDmg)
+                    call SetControlToUnit(caster,u,stunBase+stunPerSec*charge,"stun")
                     if not LoadBoolean(HH,id,StringHash("FixReflect")) then
-                        call Iori_Burn(caster,n0)
+                        call Iori_Burn(caster,u)
                     endif
                 endif
             endif
-            call GroupRemoveUnit(G,n0)
         endloop
-        call GroupClear(G)
-        call UnitRemoveAbility(caster,'GST4')
+        call DestroyGroup(g)
+        set g=null
+        set u=null
         set n0=null
     endif
 endif
