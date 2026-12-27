@@ -366130,9 +366130,29 @@ if bgHero=='H069' then
     loop
         exitwhen bgIndex>=bgSize or bgIndex>=7
         set bgType=String2Id(SubString(bgList,(bgStart+bgIndex)*4,(bgStart+bgIndex)*4+4))
+        if bgType=='I13R' or bgType=='IMDi' or bgType=='I04V' then
+            set bgDefense=bgType
+        endif
         call SaveInteger(BOT_DB,bgPlayer,200+bgIndex,bgType)
         set bgIndex=bgIndex+1
     endloop
+    if bgDefense==0 then
+        if Sh_ItemAllowed('I04V') and GetRandomInt(0,1)==0 then
+            set bgDefense='I04V'
+        elseif Sh_ItemAllowed('I13R') then
+            set bgDefense='I13R'
+        elseif Sh_ItemAllowed('IMDi') then
+            set bgDefense='IMDi'
+        endif
+        if bgDefense!=0 then
+            if bgIndex<7 then
+                call SaveInteger(BOT_DB,bgPlayer,200+bgIndex,bgDefense)
+                set bgIndex=bgIndex+1
+            else
+                call SaveInteger(BOT_DB,bgPlayer,206,bgDefense)
+            endif
+        endif
+    endif
     call SaveInteger(BOT_DB,bgPlayer,220,bgIndex)
     call SaveBoolean(BOT_DB,bgPlayer,221,true)
     return
@@ -366155,6 +366175,17 @@ if bgCounter=='I04V' then
 set bgDefense=bgCounter
 elseif bgCounter=='I00Q' then
 set bgCore=bgCounter
+endif
+if bgDefense==0 then
+if Sh_ItemAllowed('I04V') and GetRandomInt(0,1)==0 then
+set bgDefense='I04V'
+elseif Sh_ItemAllowed('I13R') then
+set bgDefense='I13R'
+elseif Sh_ItemAllowed('IMDi') then
+set bgDefense='IMDi'
+elseif Sh_ItemAllowed('I04V') then
+set bgDefense='I04V'
+endif
 endif
 if LoadBoolean(BOT_DB,BOT_Type[bgPlayer],51) and bgCounter!='I00Q' then
 set bgCore='I06O'
@@ -366271,6 +366302,10 @@ endfunction
 function BOT_Goal takes integer bgPlayer returns integer
 local string bgGuide=""
 local integer bgStart=SG_DefaultStartCount(BOT_Type[bgPlayer])
+local integer bgPos=0
+local integer bgCount=0
+local integer bgItemId=0
+local integer bgSwap=0
 set bgGuide=BOT_Guide(bgPlayer)
 if StringLength(bgGuide)<4 then
 set bgStart=0
@@ -366279,10 +366314,28 @@ if BOT_Buy[bgPlayer]<bgStart then
 return String2Id(SubString(bgGuide,BOT_Buy[bgPlayer]*4,BOT_Buy[bgPlayer]*4+4))
 endif
 call BOT_Plan(bgPlayer)
-if BOT_Buy[bgPlayer]-bgStart>=LoadInteger(BOT_DB,bgPlayer,220) then
+set bgPos=BOT_Buy[bgPlayer]-bgStart
+set bgCount=LoadInteger(BOT_DB,bgPlayer,220)
+if bgPos>=bgCount then
 return 0
 endif
-return LoadInteger(BOT_DB,bgPlayer,200+BOT_Buy[bgPlayer]-bgStart)
+set bgItemId=LoadInteger(BOT_DB,bgPlayer,200+bgPos)
+if bgItemId=='I03A' and Hero[bgPlayer]!=null and GetHeroLevel(Hero[bgPlayer])<6 then
+// Alastor cannot be held before level 6 (deleted & refunded by Trig_UltimateItems); defer it behind the next item.
+set bgSwap=bgPos+1
+loop
+exitwhen bgSwap>=bgCount or LoadInteger(BOT_DB,bgPlayer,200+bgSwap)!='I03A'
+set bgSwap=bgSwap+1
+endloop
+if bgSwap<bgCount then
+call SaveInteger(BOT_DB,bgPlayer,200+bgPos,LoadInteger(BOT_DB,bgPlayer,200+bgSwap))
+call SaveInteger(BOT_DB,bgPlayer,200+bgSwap,'I03A')
+set bgItemId=LoadInteger(BOT_DB,bgPlayer,200+bgPos)
+else
+return 0
+endif
+endif
+return bgItemId
 endfunction
 function BOT_NeedItem takes integer bgPlayer,integer bgType returns boolean
 local integer bgIndex=IMaxBJ(0,BOT_Buy[bgPlayer]-SG_DefaultStartCount(BOT_Type[bgPlayer]))
@@ -366549,7 +366602,7 @@ local integer bgGold
 local item bgItem
 local boolean bgReady=true
 local boolean bgDone=false
-if bgGoal==0 or bgGoal=='I00E' or bgDepth>12 or BOT_ItemCount(bgUnit,bgGoal)>0 or not Sh_ItemAllowed(bgGoal) or BOT_GrailTaken(bgPlayer,bgGoal) then
+if bgGoal==0 or bgGoal=='I00E' or bgDepth>12 or (bgGoal=='I03A' and GetHeroLevel(bgUnit)<6) or BOT_ItemCount(bgUnit,bgGoal)>0 or not Sh_ItemAllowed(bgGoal) or BOT_GrailTaken(bgPlayer,bgGoal) then
 set bgUnit=null
 set bgOwner=null
 return false
