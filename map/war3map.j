@@ -1473,6 +1473,7 @@ boolean CBS_QcLmbWas=false
 boolean CBS_QcLmbPend=false
 group CBS_QcG=null
 group Sak_TmpG=null
+handlelist Sak_TmpHL=null
 group Frieren_TmpG=null
 framehandle CBS_OfMini=null
 framehandle array CBS_MmIco
@@ -8891,8 +8892,7 @@ set tm=null
 endfunction
 // экран слегка затемняется серым (маска на весь экран, 0.3 с); вызывать у всех или в блоке GetLocalPlayer
 // экран слегка затемняется серым (маска на весь экран, появление dur с); вызывать у всех или в блоке GetLocalPlayer
-function TSE_FilterD takes real dur returns nothing
-set TSE_FiltOn=true
+function TSE_FilterApply takes real dur returns nothing
 call SetCineFilterTexture("ReplaceableTextures\\CameraMasks\\White_mask.blp")
 call SetCineFilterBlendMode(BLEND_MODE_BLEND)
 call SetCineFilterTexMapFlags(TEXMAP_FLAG_NONE)
@@ -8906,6 +8906,10 @@ endif
 call SetCineFilterEndColor(110,110,120,90)
 call SetCineFilterDuration(dur)
 call DisplayCineFilter(true)
+endfunction
+function TSE_FilterD takes real dur returns nothing
+set TSE_FiltOn=true
+call TSE_FilterApply(dur)
 endfunction
 function TSE_Filter takes nothing returns nothing
 call TSE_FilterD(0.3)
@@ -8977,10 +8981,10 @@ endfunction
 function TSE_FreezeUnit takes unit u returns nothing
 local integer id=GetHandleId(u)
 local integer i=0
-local integer cnt
-local buff b
-local ability a
-local item it
+local integer cnt=0
+local buff b=null
+local ability a=null
+local item it=null
 if TSE_IsShop(u) then
 return
 endif
@@ -9022,7 +9026,7 @@ endif
 if TSE_Area and u==Hero[PId(OwnerOf(u))] then
 call TSE_PauseTimers(OwnerOf(u))
 if GetLocalPlayer()==OwnerOf(u) then
-call TSE_Filter()
+call TSE_FilterApply(0.3)
 endif
 endif
 //call SetUnitAnimationFrozen(u,true)
@@ -9424,10 +9428,15 @@ set pu=null
 endfunction
 // эффект замирает: при остановке по области — в круге; при общей — кроме тех, что у самого остановившего (в 150 от него)
 function TSE_EffFreeze takes effect e returns nothing
-local real ex=GetSpecialEffectX(e)
-local real ey=GetSpecialEffectY(e)
+local real ex=0.
+local real ey=0.
 local integer tsi=0
 local unit tss=null
+if not TSE_On or e==null then
+return
+endif
+set ex=GetSpecialEffectX(e)
+set ey=GetSpecialEffectY(e)
 if LoadBoolean(HH,GetHandleId(e),StringHash("HitOwnFx")) or LoadBoolean(HH,GetHandleId(e),StringHash("TSEOwnFx")) then
 return
 endif
@@ -9743,8 +9752,14 @@ call TSE_PauseTimers(null)
 call ForGroup(TSE_G,function TSE_ZeroScale)
 call TSE_ZeroScaleAloc()
 // затемнение могла снять чужая маска (DisplayCineFilter(false) в коде способностей) — вернуть без появления
-if TSE_FiltOn and not IsCineFilterDisplayed() then
-call TSE_FilterD(0.)
+if TSE_FiltOn then
+if not IsCineFilterDisplayed() then
+call TSE_FilterApply(0.)
+endif
+elseif TSE_Area and Hero[PId(GetLocalPlayer())]!=null and IsUnitInGroup(Hero[PId(GetLocalPlayer())],TSE_G) then
+if not IsCineFilterDisplayed() then
+call TSE_FilterApply(0.)
+endif
 endif
 endfunction
 function TSE_B2S takes boolean b returns string
@@ -17792,14 +17807,24 @@ function Croc_TavernSet takes integer slot,integer id returns nothing
 call TavSwapShow(slot,id)
 call ShowFrame(GetFrameByName("TavernAbility",slot),true)
 endfunction
-function Croc_TavernShow takes nothing returns nothing
-// generic-превью не раскладывает изучаемую F и автоматическую T: Q W E R T / F G D, вторые формы через TavSwapAdd
+function Croc_TavernShow takes boolean emp returns nothing
+// generic-превью не раскладывает изучаемую F и автоматическую T: Q W E R T / F G D, вторые формы через TavSwapAdd; клик по G переключает все усиленные способности туда и обратно
+call SaveBoolean(HH,StringHash("CrTav"),8,emp)
+if emp then
+call Croc_TavernSet(0,'CrQ2')
+call Croc_TavernSet(1,'CrW2')
+call Croc_TavernSet(2,'CrE2')
+call Croc_TavernSet(3,'CrR2')
+call Croc_TavernSet(4,'CrT2')
+call Croc_TavernSet(5,'CrF2')
+else
 call Croc_TavernSet(0,'CrQ1')
 call Croc_TavernSet(1,'CrW1')
 call Croc_TavernSet(2,'CrE1')
 call Croc_TavernSet(3,'CrR1')
 call Croc_TavernSet(4,'CrT1')
 call Croc_TavernSet(5,'CrF1')
+endif
 call Croc_TavernSet(6,'CrG1')
 call Croc_TavernSet(7,'CrD1')
 call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",0),true)
@@ -17808,8 +17833,13 @@ call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",2),true)
 call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",3),true)
 call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",4),true)
 call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",5),true)
-call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",6),false)
+call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",6),true)
 call ShowFrame(GetFrameByName("TavernAbilityBorderOpenable",7),true)
+endfunction
+function Croc_TavernClick takes integer slot returns nothing
+if slot==6 then
+call Croc_TavernShow(not LoadBoolean(HH,StringHash("CrTav"),8))
+endif
 endfunction
 function Condition_AbilityString3 takes integer id returns boolean
 if HaveSavedInteger(HH,SH_TavSwap,id) then
@@ -35964,6 +35994,12 @@ set p=null
 set but=null
 return
 endif
+if TavernHeroId[PId(p)]>0 and RH_Force[TavernHeroId[PId(p)]]=='HCro' and GetFrameContext(but)==6 and but==GetFrameByName("TavernAbility",6) then
+call Croc_TavernClick(6)
+set p=null
+set but=null
+return
+endif
         loop
         exitwhen i>=40
         
@@ -41594,7 +41630,7 @@ call Frieren_TavernAddon(false)
 call Gengetsu_TavernShow(false)
 elseif RH_Force[GetFrameContext(but)]=='HCro' then
 call Frieren_TavernAddon(false)
-call Croc_TavernShow()
+call Croc_TavernShow(false)
 else
 call Frieren_TavernAddon(false)
 endif
@@ -72163,6 +72199,7 @@ endloop
 // приказ квиккаста — всем
 set CBS_QcG=CreateGroup()
 set Sak_TmpG=CreateGroup()
+set Sak_TmpHL=HandleListCreate()
 set Frieren_TmpG=CreateGroup()
 set cbS=CreateTrigger()
 set cbK=0
@@ -85790,7 +85827,7 @@ call TriggerAddCondition(gg_trg_SunStrike,Condition(function SunStrikeCond))
 call TriggerAddAction(gg_trg_SunStrike,function SunStrikeCast)
 endfunction
 function AkatsukiSetCond takes nothing returns boolean
-return GetSpellAbilityId()!='HmG1' and GetSpellAbilityId()!='HdG1' and GetSpellAbilityId()!='HdG2' and GetSpellAbilityId()!='HmD1' and GetSpellAbilityId()!='HdD1' and GetSpellAbilityId()!='HmV1' and GetSpellAbilityId()!='HmM1' and GetSpellAbilityId()!='HmM2' and GetSpellAbilityId()!='MaTc' and GetSpellAbilityId()!='IsQc' and GetHeroPrimaryAttribute(GetTriggerUnit())==HERO_ATTRIBUTE_INT and  GetSpellAbilityId()!='ASGG' and GetSpellAbilityId()!='A1I3' and GetSpellAbilityId()!='A11G' and GetSpellAbilityId()!='A1G2' and GetSpellAbilityId()!='A1G1' and GetSpellAbilityId()!='A16E' and GetSpellAbilityId()!='A1AA' and GetSpellAbilityId()!='A1AB' and GetSpellAbilityId()!='A11E' and GetSpellAbilityId()!='A11D' and GetSpellAbilityId()!='A11F' and UnitHasItemOfTypeBJ(GetTriggerUnit(),'I040')and GetSpellAbilityId()!='A0N1' and GetSpellAbilityId()!='A0N2' and GetSpellAbilityId()!='A0A2' and GetSpellAbilityId()!='A0EH' and GetSpellAbilityId()!='A0UG' and GetSpellAbilityId()!='AaS0' and GetSpellAbilityId()!='A1I3' and GetSpellAbilityId()!='A0X6'  and GetSpellAbilityId()!='A0B3' and GetSpellAbilityId()!='A0N0' and GetSpellAbilityId()!='A40C' and GetSpellAbilityId()!='A30C' and GetSpellAbilityId()!='MadD' and GetSpellAbilityId()!='TMF0' and GetSpellAbilityId()!='TMF2' and GetSpellAbilityId()!='A06J' and GetSpellAbilityId()!='A0VQ' and GetSpellAbilityId()!='A0HX' and GetSpellAbilityId()!='A2HX' and GetSpellAbilityId()!='A14T' and GetSpellAbilityId()!='A19O' and GetSpellAbilityId()!='MrF2' and GetSpellAbilityId()!='MrG1' and GetSpellAbilityId()!='MrG2' and udg_B==true // and GetSpellAbilityId()!='LawQ' and GetSpellAbilityId()!='LawW'
+return GetSpellAbilityId()!='HmG1' and GetSpellAbilityId()!='HdG1' and GetSpellAbilityId()!='HdG2' and GetSpellAbilityId()!='HmD1' and GetSpellAbilityId()!='HdD1' and GetSpellAbilityId()!='HmV1' and GetSpellAbilityId()!='HmM1' and GetSpellAbilityId()!='HmM2' and GetSpellAbilityId()!='MaTc' and GetSpellAbilityId()!='IsQc' and GetHeroPrimaryAttribute(GetTriggerUnit())==HERO_ATTRIBUTE_INT and  GetSpellAbilityId()!='ASGG' and GetSpellAbilityId()!='A1I3' and GetSpellAbilityId()!='A11G' and GetSpellAbilityId()!='A1G2' and GetSpellAbilityId()!='A1G1' and GetSpellAbilityId()!='A16E' and GetSpellAbilityId()!='A1AA' and GetSpellAbilityId()!='A1AB' and GetSpellAbilityId()!='A11E' and GetSpellAbilityId()!='A11D' and GetSpellAbilityId()!='A11F' and UnitHasItemOfTypeBJ(GetTriggerUnit(),'I040')and GetSpellAbilityId()!='A0N1' and GetSpellAbilityId()!='A0N2' and GetSpellAbilityId()!='A0A2' and GetSpellAbilityId()!='A0EH' and GetSpellAbilityId()!='A0UG' and GetSpellAbilityId()!='AaS0' and GetSpellAbilityId()!='A1I3' and GetSpellAbilityId()!='A0X6'  and GetSpellAbilityId()!='A0B3' and GetSpellAbilityId()!='A0N0' and GetSpellAbilityId()!='A40C' and GetSpellAbilityId()!='A30C' and GetSpellAbilityId()!='MadD' and GetSpellAbilityId()!='TMF0' and GetSpellAbilityId()!='TMF2' and GetSpellAbilityId()!='A06J' and GetSpellAbilityId()!='A0VQ' and GetSpellAbilityId()!='A0HX' and GetSpellAbilityId()!='A2HX' and GetSpellAbilityId()!='A14T' and GetSpellAbilityId()!='A19O' and GetSpellAbilityId()!='MrF2' and GetSpellAbilityId()!='MrG1' and GetSpellAbilityId()!='MrG2' and GetSpellAbilityId()!='CrG1' and udg_B==true // and GetSpellAbilityId()!='LawQ' and GetSpellAbilityId()!='LawW'
 endfunction
 // 28 окт (3.8.2): стаки "Мастерства" (+8 INT на 10 с) — зарядами на Комплекте Акацки; d — изменение числа стаков
 function AkatsukiSetStk takes unit u,integer scope_AkatsukiSetStk_d returns nothing
@@ -325109,7 +325146,7 @@ function Sak_KnifeMarkTick takes nothing returns nothing
     local real skOy=LoadReal(HH,skTid,5)
     local real skOz=LoadReal(HH,skTid,6)
     local integer skCnt=0
-    if skTar==null or skEff==null or GetUnitTypeId(skTar)==0 or not UnitIsAlive(skTar) or skLeft<=0 then
+    if not udg_B or skTar==null or skEff==null or GetUnitTypeId(skTar)==0 or not UnitIsAlive(skTar) or skLeft<=0 then
         if skTar!=null then
             set skCnt=LoadInteger(HH,GetHandleId(skTar),StringHash("SakMarkCnt"))-1
             if skCnt<0 then
@@ -325402,13 +325439,13 @@ function Sak_KnifeTick takes nothing returns nothing
     local unit skU=LoadUnitHandle(HH,skTid,1)
     local unit skK=LoadUnitHandle(HH,skTid,2)
     local real skLife=LoadReal(HH,skTid,3)
-    if skK==null or skU==null or not UnitIsAlive(skU) or skLife<=0. or LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
+    if not udg_B or skK==null or skU==null or not UnitIsAlive(skU) or skLife<=0. or LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
         if skK!=null and not LoadBoolean(HH,GetHandleId(skK),StringHash("SakKnifeDone")) then
             call Sak_RemoveKnife(skU,skK)
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skT=null
         set skU=null
         set skK=null
@@ -325422,7 +325459,7 @@ function Sak_KnifeTick takes nothing returns nothing
         call Sak_PickupKnife(skU,skK)
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
     endif
     set skT=null
     set skU=null
@@ -325480,7 +325517,7 @@ function Sak_SpawnKnife takes unit skU,real skX,real skY returns nothing
     call SetSpecialEffectZ(skEff,0.)
     call TSE_EffFreeze(skEff)
     set skKid=GetHandleId(skK)
-    set skKz=GetAxisZEx(skCx,skCy,0,true,false)+20.
+    set skKz=GetTerrainHeightAt(skCx,skCy)+20.
     set skRing=CreateImage("UI\\ChoiceRangeRing.tga",248.,248.,0.,skCx,skCy,skKz,124.,124.,0.,2)
     if skRing!=null then
         call SetImageAboveWater(skRing,true,false)
@@ -325522,14 +325559,14 @@ function Sak_QTick takes nothing returns nothing
     local real skTsSc=1.
     local real skStep=0.
     local real skTr=0.
-    if skU==null or not UnitIsAlive(skU) then
+    if not udg_B or skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
             set skEff=null
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skT=null
         set skU=null
         return
@@ -325554,8 +325591,8 @@ function Sak_QTick takes nothing returns nothing
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,60.)
     set skTr=LoadReal(HH,skTid,91)+skStep
-    if skTr>=144. then
-        set skTr=skTr-144.
+    if skTr>=280. then
+        set skTr=skTr-280.
         call Sak_WindTrail(skX,skY,60.,skAng*bj_RADTODEG,0.48,2.2,165,0.55)
     endif
     call SaveReal(HH,skTid,91,skTr)
@@ -325584,7 +325621,7 @@ function Sak_QTick takes nothing returns nothing
         call Sak_SpawnKnife(skU,GetUnitX(skHit),GetUnitY(skHit))
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skHit=null
         set skT=null
         set skU=null
@@ -325596,7 +325633,7 @@ function Sak_QTick takes nothing returns nothing
         call Sak_SpawnKnife(skU,skX,skY)
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
     else
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
@@ -325622,14 +325659,14 @@ function Sak_WTick takes nothing returns nothing
     local real skArcZ=45.
     local real skPitch=0.
     local real skTr=0.
-    if skU==null or not UnitIsAlive(skU) then
+    if not udg_B or skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
             set skEff=null
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skT=null
         set skU=null
         return
@@ -325658,8 +325695,8 @@ function Sak_WTick takes nothing returns nothing
     call SetSpecialEffectZ(skEff,skArcZ)
     call SetSpecialEffectOrientationEx(skEff,skAng*bj_RADTODEG,skPitch,0.,3)
     set skTr=LoadReal(HH,skTid,91)+skStep
-    if skTr>=140. then
-        set skTr=skTr-140.
+    if skTr>=260. then
+        set skTr=skTr-260.
         call Sak_WindTrail(skX,skY,skArcZ,skAng*bj_RADTODEG,0.24,2.4,95,0.35)
     endif
     call SaveReal(HH,skTid,91,skTr)
@@ -325669,7 +325706,7 @@ function Sak_WTick takes nothing returns nothing
         call Sak_SpawnKnife(skU,skX,skY)
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
     else
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
@@ -325699,14 +325736,14 @@ function Sak_WRecastTick takes nothing returns nothing
     local real skTsSc=1.
     local real skStep=0.
     local real skTr=0.
-    if skU==null or not UnitIsAlive(skU) then
+    if not udg_B or skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
             set skEff=null
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skT=null
         set skU=null
         return
@@ -325731,8 +325768,8 @@ function Sak_WRecastTick takes nothing returns nothing
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
     set skTr=LoadReal(HH,skTid,91)+skStep
-    if skTr>=150. then
-        set skTr=skTr-150.
+    if skTr>=300. then
+        set skTr=skTr-300.
         call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
     call SaveReal(HH,skTid,91,skTr)
@@ -325767,7 +325804,7 @@ function Sak_WRecastTick takes nothing returns nothing
         set skEff=null
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skHit=null
         set skT=null
         set skU=null
@@ -325778,7 +325815,7 @@ function Sak_WRecastTick takes nothing returns nothing
         set skEff=null
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
     else
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
@@ -325839,7 +325876,7 @@ function Sak_RTick takes nothing returns nothing
     local real skTsSc=1.
     local real skStep=0.
     local real skTr=0.
-    if skU==null or not UnitIsAlive(skU) then
+    if not udg_B or skU==null or not UnitIsAlive(skU) then
         if skEff!=null then
             call Sak_KillEff(skEff)
             set skEff=null
@@ -325850,7 +325887,7 @@ function Sak_RTick takes nothing returns nothing
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
         set skT=null
         set skU=null
         return
@@ -325877,8 +325914,8 @@ function Sak_RTick takes nothing returns nothing
     call SetSpecialEffectPosition(skEff,skX,skY)
     call SetSpecialEffectZ(skEff,55.)
     set skTr=LoadReal(HH,skTid,91)+skStep
-    if skTr>=155. then
-        set skTr=skTr-155.
+    if skTr>=280. then
+        set skTr=skTr-280.
         call Sak_WindTrail(skX,skY,55.,skAng*bj_RADTODEG,0.36,2.3,135,0.45)
     endif
     call SaveReal(HH,skTid,91,skTr)
@@ -325913,7 +325950,7 @@ function Sak_RTick takes nothing returns nothing
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
-        call DestroyTimer(skT)
+        call TSE_DestroyTimer(skT)
     else
         call SaveReal(HH,skTid,3,skX)
         call SaveReal(HH,skTid,4,skY)
@@ -326118,9 +326155,9 @@ function Sak_CloneTick takes nothing returns nothing
     call SaveReal(HH,skUid,2200+skIdx,GetUnitY(skU))
     call SaveReal(HH,skUid,2400+skIdx,GetUnitFacing(skU))
     call SaveInteger(HH,skUid,2600+skIdx,GetUnitCurrentAnimationId(skU))
-    set skIdx=ModuloInteger(skIdx+1,200)
+    set skIdx=ModuloInteger(skIdx+1,100)
     call SaveInteger(HH,skUid,StringHash("SakHistIdx"),skIdx)
-    if skCnt<200 then
+    if skCnt<100 then
         set skCnt=skCnt+1
         call SaveInteger(HH,skUid,StringHash("SakHistCnt"),skCnt)
         set skRead=0
@@ -326220,6 +326257,9 @@ function Sak_RestoreDProj takes unit skDu,integer skPid returns nothing
         endif
         call RemoveSavedHandle(HH,skPid,StringHash("SakDSlowTm"))
         call RemoveSavedReal(HH,skPid,StringHash("SakDBaseTo"))
+        call RemoveSavedReal(HH,skPid,StringHash("SakDPrevX"))
+        call RemoveSavedReal(HH,skPid,StringHash("SakDPrevY"))
+        call RemoveSavedInteger(HH,skPid,StringHash("SakDPrevTk"))
         call SaveBoolean(HH,skPid,StringHash("SakDSlowed"),false)
     endif
     set skTm=null
@@ -326252,32 +326292,15 @@ function Sak_ClearDProjs takes unit skU returns nothing
 endfunction
 
 function Sak_ApplyGrazeBuff takes unit skU,integer skStacks returns nothing
-    local handlelist skHl=null
-    local integer skI=0
-    local integer skCnt=0
     local buff skBuf=null
-    local boolean skFound=false
     if skU==null or skStacks<=0 then
         return
     endif
-    set skHl=HandleListCreate()
-    call HandleListEnumUnitBuffs(skHl,skU,null)
-    set skCnt=HandleListGetBuffCount(skHl)
-    set skI=0
-    loop
-        exitwhen skI>=skCnt
-        set skBuf=HandleListGetBuffByIndex(skHl,skI)
-        if skBuf!=null and GetBuffTypeId(skBuf)=='SkGr' then
-            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.05*I2R(skStacks))
-            call SetBuffRemainingDuration(skBuf,3.0)
-            set skFound=true
-        endif
-        set skBuf=null
-        set skI=skI+1
-    endloop
-    call HandleListDestroy(skHl)
-    set skHl=null
-    if not skFound then
+    set skBuf=GetUnitBuff(skU,'SkGr')
+    if skBuf!=null then
+        call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.05*I2R(skStacks))
+        call SetBuffRemainingDuration(skBuf,3.0)
+    else
         set skBuf=CreateBuff('SkGr')
         if skBuf!=null then
             call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,-0.05*I2R(skStacks))
@@ -326285,9 +326308,118 @@ function Sak_ApplyGrazeBuff takes unit skU,integer skStacks returns nothing
             call SetBuffDispellable(skBuf,false)
             call SetBuffRemainingDuration(skBuf,3.0)
             call UnitAddBuff(skU,skBuf)
-            set skBuf=null
         endif
     endif
+    set skBuf=null
+endfunction
+
+function Sak_ClearAllKnives takes unit skU returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local unit skK=null
+    if skU==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakKnifeQ"))
+    loop
+        exitwhen skCnt<=0
+        set skK=LoadUnitHandle(HH,skUid,3100+skCnt-1)
+        if skK!=null then
+            call Sak_RemoveKnife(skU,skK)
+            set skK=null
+        else
+            call RemoveSavedHandle(HH,skUid,3100+skCnt-1)
+            call SaveInteger(HH,skUid,StringHash("SakKnifeQ"),skCnt-1)
+        endif
+        set skCnt=LoadInteger(HH,skUid,StringHash("SakKnifeQ"))
+    endloop
+    set skK=null
+endfunction
+
+function Sak_ClearGrDummy takes integer skPid returns nothing
+    call RemoveSavedBoolean(HH,skPid,StringHash("SakGrazed"))
+    call RemoveSavedBoolean(HH,skPid,StringHash("SakGrSeen"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrAoE"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrX"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrY"))
+    call RemoveSavedInteger(HH,skPid,StringHash("SakGrCastSeq"))
+    call RemoveSavedInteger(HH,skPid,StringHash("SakGrCastPid"))
+    call RemoveSavedBoolean(HH,skPid,StringHash("SakGrBeam"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrReach"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrOx"))
+    call RemoveSavedReal(HH,skPid,StringHash("SakGrOy"))
+    call RemoveSavedInteger(HH,skPid,StringHash("SakGrSeenTk"))
+endfunction
+
+function Sak_ClearGrTracked takes unit skU returns nothing
+    local integer skUid=0
+    local integer skCnt=0
+    local integer skI=0
+    local unit skDu=null
+    if skU==null then
+        return
+    endif
+    set skUid=GetHandleId(skU)
+    set skCnt=LoadInteger(HH,skUid,StringHash("SakGrTrackCnt"))
+    set skI=0
+    loop
+        exitwhen skI>=skCnt
+        set skDu=LoadUnitHandle(HH,skUid,3400+skI)
+        if skDu!=null then
+            call Sak_ClearGrDummy(GetHandleId(skDu))
+            call RemoveSavedHandle(HH,skUid,3400+skI)
+            set skDu=null
+        endif
+        set skI=skI+1
+    endloop
+    call SaveInteger(HH,skUid,StringHash("SakGrTrackCnt"),0)
+endfunction
+
+function Sak_ApplyDSlow takes unit skE,real skSlow returns nothing
+    local buff skBuf=null
+    local real skVal=0.
+    if skE==null or not UnitIsAlive(skE) or IsUnitInvulnerable(skE) or LoadBoolean(HH,GetHandleId(skE),'dmb+') or GetUnitAbilityLevel(skE,'A151')==1 then
+        return
+    endif
+    set skVal=Mayuri_EPower(skE,skSlow)
+    set skBuf=GetUnitBuff(skE,'SkDS')
+    if skBuf!=null then
+        call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,skVal)
+        call SetBuffRealField(skBuf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,skVal)
+        call SetBuffRemainingDuration(skBuf,0.22)
+    else
+        set skBuf=CreateBuff('SkDS')
+        if skBuf!=null then
+            call SetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1,skVal)
+            call SetBuffRealField(skBuf,ABILITY_RLF_ATTACK_SPEED_FACTOR_SLO2,skVal)
+            call SetBuffOwner(skBuf,skE)
+            call SetBuffDispellable(skBuf,true)
+            call SetBuffRemainingDuration(skBuf,0.22)
+            call UnitAddBuff(skE,skBuf)
+        endif
+    endif
+    if skBuf!=null and TSE_On and IsUnitInGroup(skE,TSE_G) and not IsBuffPaused(skBuf) then
+        call PauseBuff(skBuf,true)
+        call HandleListAddHandle(TSE_Buf,skBuf)
+    endif
+    set skBuf=null
+endfunction
+
+function Sak_HasAliveSakuya takes nothing returns boolean
+    local integer skI=0
+    local unit skH=null
+    loop
+        exitwhen skI>=10
+        set skH=Hero[skI]
+        if skH!=null and GetUnitTypeId(skH)=='HSak' and UnitIsAlive(skH) then
+            set skH=null
+            return true
+        endif
+        set skI=skI+1
+    endloop
+    set skH=null
+    return false
 endfunction
 
 function Sak_TriggerGraze takes unit skU,integer skUid,real skNow returns nothing
@@ -326326,9 +326458,7 @@ function Sak_FastTick takes nothing returns nothing
     local handlelist skHl=null
     local integer skCnt=0
     local integer skI=0
-    local projectile skP=null
     local integer skPid=0
-    local unit skSrc=null
     local integer skGr=0
     local boolean skDOn=false
     local integer skTick=0
@@ -326354,11 +326484,14 @@ function Sak_FastTick takes nothing returns nothing
     local effect skDe=null
     local timer skTm=null
     local real skBaseTo=0.
+    local integer skGrCnt=0
+    local integer skNewGrCnt=0
     local image skRing=null
     local real skZ=0.
     if skU==null or GetUnitTypeId(skU)==0 then
         if skU!=null then
             call Sak_ClearDProjs(skU)
+            call Sak_ClearGrTracked(skU)
             set skRing=LoadImageHandle(HH,GetHandleId(skU),StringHash("SakDRing"))
             if skRing!=null then
                 call DestroyImage(skRing)
@@ -326388,6 +326521,7 @@ function Sak_FastTick takes nothing returns nothing
     set skUid=GetHandleId(skU)
     if not UnitIsAlive(skU) or not udg_B then
         call Sak_ClearDProjs(skU)
+        call Sak_ClearGrTracked(skU)
         set skRing=LoadImageHandle(HH,skUid,StringHash("SakDRing"))
         if skRing!=null then
             call ShowImage(skRing,false)
@@ -326414,114 +326548,110 @@ function Sak_FastTick takes nothing returns nothing
     set skNow=TimerGetElapsed(ShnClock)
     set skTick=LoadInteger(HH,skUid,StringHash("SakFastSeq"))+1
     call SaveInteger(HH,skUid,StringHash("SakFastSeq"),skTick)
-    // Graze: enemy native projectiles (280 AoE) & moving Aloc skill projectiles (+200 over estimated AoE from scale) passing without hitting
-    set skHl=HandleListCreate()
-    call HandleListEnumProjectilesInRange(skHl,skX,skY,280.,null)
-    set skCnt=HandleListGetProjectileCount(skHl)
-    set skI=0
-    loop
-        exitwhen skI>=skCnt
-        set skP=HandleListGetProjectileByIndex(skHl,skI)
-        if skP!=null and IsProjectileAlive(skP) then
-            set skSrc=GetProjectileSource(skP)
-            if skSrc!=null and IsUnitEnemy(skSrc,OwnerOf(skU)) then
-                set skPid=GetHandleId(skP)
-                if not LoadBoolean(HH,skPid,StringHash("SakGrazed")) then
-                    set skCurX=GetProjectileX(skP)
-                    set skCurY=GetProjectileY(skP)
-                    if LoadBoolean(HH,skPid,StringHash("SakGrSeen")) then
-                        set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakGrX"))
-                        set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakGrY"))
-                        set skD2=skDx*skDx+skDy*skDy
-                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
-                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
-                        if skD2>=9.0 and (skDx*(skX-skCurX)+skDy*(skY-skCurY))<=0. and (skNow-LoadReal(HH,skUid,StringHash("SakLastDmgAt")))>0.25 then
-                            call SaveBoolean(HH,skPid,StringHash("SakGrazed"),true)
-                            call Sak_TriggerGraze(skU,skUid,skNow)
-                        endif
+    // Graze: moving Aloc skill projectiles (+200 over estimated AoE from scale) passing without hitting (throttled to 0.06s)
+    if ModuloInteger(skTick,2)==0 then
+        set skGrCnt=LoadInteger(HH,skUid,StringHash("SakGrTrackCnt"))
+        set skHl=Sak_TmpHL
+        call HandleListClear(skHl)
+        call HandleListEnumUnitsInRange(skHl,skX,skY,1600.,null)
+        set skCnt=HandleListGetUnitCount(skHl)
+        set skI=0
+        loop
+            exitwhen skI>=skCnt
+            set skE=HandleListGetUnitByIndex(skHl,skI)
+            if skE!=null and UnitIsAlive(skE) and GetUnitAbilityLevel(skE,'Aloc')>0 and not IsUnitType(skE,UNIT_TYPE_HERO) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) and IsUnitEnemy(skE,OwnerOf(skU)) then
+                set skUt=GetUnitTypeId(skE)
+                if skUt!='SkCl' and skUt!='SkKn' then
+                    set skPid=GetHandleId(skE)
+                    if LoadBoolean(HH,skPid,StringHash("SakGrazed")) then
+                        call SaveInteger(HH,skPid,StringHash("SakGrSeenTk"),skTick)
                     else
-                        call SaveBoolean(HH,skPid,StringHash("SakGrSeen"),true)
-                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
-                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
-                    endif
-                endif
-            endif
-            set skSrc=null
-        endif
-        set skP=null
-        set skI=skI+1
-    endloop
-    call HandleListDestroy(skHl)
-    set skHl=HandleListCreate()
-    call HandleListEnumUnitsInRange(skHl,skX,skY,1600.,null)
-    set skCnt=HandleListGetUnitCount(skHl)
-    set skI=0
-    loop
-        exitwhen skI>=skCnt
-        set skE=HandleListGetUnitByIndex(skHl,skI)
-        if skE!=null and UnitIsAlive(skE) and GetUnitAbilityLevel(skE,'Aloc')>0 and not IsUnitType(skE,UNIT_TYPE_HERO) and not IsUnitType(skE,UNIT_TYPE_STRUCTURE) and IsUnitEnemy(skE,OwnerOf(skU)) then
-            set skUt=GetUnitTypeId(skE)
-            if skUt!='SkCl' and skUt!='SkKn' then
-                set skPid=GetHandleId(skE)
-                if not LoadBoolean(HH,skPid,StringHash("SakGrazed")) then
-                    set skCurX=GetUnitX(skE)
-                    set skCurY=GetUnitY(skE)
-                    if LoadBoolean(HH,skPid,StringHash("SakGrSeen")) then
-                        if LoadBoolean(HH,skPid,StringHash("SakGrBeam")) then
-                            set skTr=SR(LoadReal(HH,skPid,StringHash("SakGrOx")),LoadReal(HH,skPid,StringHash("SakGrOy")),skCurX,skCurY)
-                            set skFrac=RMinBJ(1.0,skTr/RMaxBJ(1.0,LoadReal(HH,skPid,StringHash("SakGrReach"))))
-                            set skGrRad=150.+(LoadReal(HH,skPid,StringHash("SakGrAoE"))-150.)*skFrac+200.
-                        else
-                            set skGrRad=LoadReal(HH,skPid,StringHash("SakGrAoE"))+200.
-                        endif
-                        set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakGrX"))
-                        set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakGrY"))
-                        set skD2=skDx*skDx+skDy*skDy
-                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
-                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
-                        if skD2>=9.0 and SR(skX,skY,skCurX,skCurY)<=skGrRad and (skDx*(skX-skCurX)+skDy*(skY-skCurY))<=0. and (skNow-LoadReal(HH,skUid,StringHash("SakLastDmgAt")))>0.25 then
-                            call SaveBoolean(HH,skPid,StringHash("SakGrazed"),true)
-                            set skCseq=LoadInteger(HH,skPid,StringHash("SakGrCastSeq"))
-                            if skCseq>0 then
-                                set skGkey=90000+LoadInteger(HH,skPid,StringHash("SakGrCastPid"))*1000+ModuloInteger(skCseq,1000)
-                                if not LoadBoolean(HH,skUid,skGkey) then
-                                    call SaveBoolean(HH,skUid,skGkey,true)
+                        set skCurX=GetUnitX(skE)
+                        set skCurY=GetUnitY(skE)
+                        if LoadBoolean(HH,skPid,StringHash("SakGrSeen")) then
+                            if LoadInteger(HH,skPid,StringHash("SakGrSeenTk"))==0 then
+                                call SaveUnitHandle(HH,skUid,3400+skGrCnt,skE)
+                                set skGrCnt=skGrCnt+1
+                            endif
+                            call SaveInteger(HH,skPid,StringHash("SakGrSeenTk"),skTick)
+                            if LoadBoolean(HH,skPid,StringHash("SakGrBeam")) then
+                                set skTr=SR(LoadReal(HH,skPid,StringHash("SakGrOx")),LoadReal(HH,skPid,StringHash("SakGrOy")),skCurX,skCurY)
+                                set skFrac=RMinBJ(1.0,skTr/RMaxBJ(1.0,LoadReal(HH,skPid,StringHash("SakGrReach"))))
+                                set skGrRad=150.+(LoadReal(HH,skPid,StringHash("SakGrAoE"))-150.)*skFrac+200.
+                            else
+                                set skGrRad=LoadReal(HH,skPid,StringHash("SakGrAoE"))+200.
+                            endif
+                            set skDx=skCurX-LoadReal(HH,skPid,StringHash("SakGrX"))
+                            set skDy=skCurY-LoadReal(HH,skPid,StringHash("SakGrY"))
+                            set skD2=skDx*skDx+skDy*skDy
+                            call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                            call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                            if skD2>=9.0 and SR(skX,skY,skCurX,skCurY)<=skGrRad and (skDx*(skX-skCurX)+skDy*(skY-skCurY))<=0. and (skNow-LoadReal(HH,skUid,StringHash("SakLastDmgAt")))>0.25 then
+                                call SaveBoolean(HH,skPid,StringHash("SakGrazed"),true)
+                                set skCseq=LoadInteger(HH,skPid,StringHash("SakGrCastSeq"))
+                                if skCseq>0 then
+                                    set skGkey=90000+LoadInteger(HH,skPid,StringHash("SakGrCastPid"))*1000+ModuloInteger(skCseq,64)
+                                    if not LoadBoolean(HH,skUid,skGkey) then
+                                        call SaveBoolean(HH,skUid,skGkey,true)
+                                        call Sak_TriggerGraze(skU,skUid,skNow)
+                                    endif
+                                else
                                     call Sak_TriggerGraze(skU,skUid,skNow)
                                 endif
-                            else
-                                call Sak_TriggerGraze(skU,skUid,skNow)
                             endif
-                        endif
-                    else
-                        set skPkey=77000+GetPlayerId(OwnerOf(skE))
-                        set skGrRad=0.
-                        if (skNow-LoadReal(HH,skPkey,1))<=3.0 then
-                            set skGrRad=LoadReal(HH,skPkey,0)
-                            call SaveInteger(HH,skPid,StringHash("SakGrCastSeq"),LoadInteger(HH,skPkey,6))
-                            call SaveInteger(HH,skPid,StringHash("SakGrCastPid"),GetPlayerId(OwnerOf(skE)))
-                            if LoadInteger(HH,skPkey,2)==1 and LoadReal(HH,skPkey,3)>0. and skGrRad>150. then
-                                call SaveBoolean(HH,skPid,StringHash("SakGrBeam"),true)
-                                call SaveReal(HH,skPid,StringHash("SakGrReach"),LoadReal(HH,skPkey,3))
-                                call SaveReal(HH,skPid,StringHash("SakGrOx"),LoadReal(HH,skPkey,4))
-                                call SaveReal(HH,skPid,StringHash("SakGrOy"),LoadReal(HH,skPkey,5))
+                        else
+                            set skPkey=77000+GetPlayerId(OwnerOf(skE))
+                            set skGrRad=0.
+                            if (skNow-LoadReal(HH,skPkey,1))<=3.0 then
+                                set skGrRad=LoadReal(HH,skPkey,0)
+                                call SaveInteger(HH,skPid,StringHash("SakGrCastSeq"),LoadInteger(HH,skPkey,6))
+                                call SaveInteger(HH,skPid,StringHash("SakGrCastPid"),GetPlayerId(OwnerOf(skE)))
+                                if LoadInteger(HH,skPkey,2)==1 and LoadReal(HH,skPkey,3)>0. and skGrRad>150. then
+                                    call SaveBoolean(HH,skPid,StringHash("SakGrBeam"),true)
+                                    call SaveReal(HH,skPid,StringHash("SakGrReach"),LoadReal(HH,skPkey,3))
+                                    call SaveReal(HH,skPid,StringHash("SakGrOx"),LoadReal(HH,skPkey,4))
+                                    call SaveReal(HH,skPid,StringHash("SakGrOy"),LoadReal(HH,skPkey,5))
+                                endif
                             endif
+                            if skGrRad<=0. then
+                                set skGrRad=150.
+                            endif
+                            call SaveBoolean(HH,skPid,StringHash("SakGrSeen"),true)
+                            call SaveReal(HH,skPid,StringHash("SakGrAoE"),skGrRad)
+                            call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
+                            call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
+                            call SaveInteger(HH,skPid,StringHash("SakGrSeenTk"),skTick)
+                            call SaveUnitHandle(HH,skUid,3400+skGrCnt,skE)
+                            set skGrCnt=skGrCnt+1
                         endif
-                        if skGrRad<=0. then
-                            set skGrRad=150.
-                        endif
-                        call SaveBoolean(HH,skPid,StringHash("SakGrSeen"),true)
-                        call SaveReal(HH,skPid,StringHash("SakGrAoE"),skGrRad)
-                        call SaveReal(HH,skPid,StringHash("SakGrX"),skCurX)
-                        call SaveReal(HH,skPid,StringHash("SakGrY"),skCurY)
                     endif
                 endif
             endif
-        endif
-        set skE=null
-        set skI=skI+1
-    endloop
-    call HandleListDestroy(skHl)
-    set skHl=null
+            set skE=null
+            set skI=skI+1
+        endloop
+        set skHl=null
+        // Compact tracked Graze dummies and clean HH keys when they die or leave 1600 AoE
+        set skNewGrCnt=0
+        set skI=0
+        loop
+            exitwhen skI>=skGrCnt
+            set skE=LoadUnitHandle(HH,skUid,3400+skI)
+            call RemoveSavedHandle(HH,skUid,3400+skI)
+            if skE!=null then
+                set skPid=GetHandleId(skE)
+                if GetUnitTypeId(skE)!=0 and UnitIsAlive(skE) and LoadInteger(HH,skPid,StringHash("SakGrSeenTk"))==skTick then
+                    call SaveUnitHandle(HH,skUid,3400+skNewGrCnt,skE)
+                    set skNewGrCnt=skNewGrCnt+1
+                else
+                    call Sak_ClearGrDummy(skPid)
+                endif
+            endif
+            set skE=null
+            set skI=skI+1
+        endloop
+        call SaveInteger(HH,skUid,StringHash("SakGrTrackCnt"),skNewGrCnt)
+    endif
     // Private Square (D): active field when not in Time Stop
     set skDOn=LoadBoolean(HH,skUid,StringHash("SakDOn")) and not LoadBoolean(HH,skUid,StringHash("SakTsOn"))
     if skDOn then
@@ -326545,7 +326675,7 @@ function Sak_FastTick takes nothing returns nothing
         endif
         set skDe=null
         set skRing=LoadImageHandle(HH,skUid,StringHash("SakDRing"))
-        set skZ=GetAxisZEx(skX,skY,0,true,false)+25.
+        set skZ=GetTerrainHeightAt(skX,skY)+25.
         if skRing==null then
             set skRing=CreateImage("UI\\ChoiceRangeRing.tga",1651.613,1651.613,0.,skX,skY,skZ,825.806,825.806,0.,2)
             if skRing!=null then
@@ -326562,49 +326692,54 @@ function Sak_FastTick takes nothing returns nothing
             call ShowImage(skRing,IsUnitVisible(skU,GetLocalPlayer()))
         endif
         set skRing=null
-        // Slow immunity for Sakuya
-        set skHl=HandleListCreate()
-        call HandleListEnumUnitBuffs(skHl,skU,null)
-        set skCnt=HandleListGetBuffCount(skHl)
-        set skI=0
-        loop
-            exitwhen skI>=skCnt
-            set skBuf=HandleListGetBuffByIndex(skHl,skI)
-            if skBuf!=null then
-                set skBt=GetBuffTypeId(skBuf)
-                if (skBt=='Bsl3' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01) or skBt=='Bslo' or skBt=='Bcri' then
-                    call RemoveBuff(skBuf)
+        // Slow immunity for Sakuya (throttled to 0.12s)
+        if ModuloInteger(skTick,4)==0 then
+            set skHl=Sak_TmpHL
+            call HandleListClear(skHl)
+            call HandleListEnumUnitBuffs(skHl,skU,null)
+            set skCnt=HandleListGetBuffCount(skHl)
+            set skI=0
+            loop
+                exitwhen skI>=skCnt
+                set skBuf=HandleListGetBuffByIndex(skHl,skI)
+                if skBuf!=null then
+                    set skBt=GetBuffTypeId(skBuf)
+                    if (skBt=='Bsl3' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)>0.01) or skBt=='Bslo' or skBt=='Bcri' or skBt=='SkDS' then
+                        call RemoveBuff(skBuf)
+                    endif
                 endif
-            endif
-            set skBuf=null
-            set skI=skI+1
-        endloop
-        call HandleListDestroy(skHl)
-        set skHl=null
-        // Slow enemies in 800 AoE (-50%, or -25% for time-immune)
-        set skGrp=Sak_TmpG
-        call GroupClear(skGrp)
-        call GroupEnumUnitsInRange(skGrp,skX,skY,800.,null)
-        loop
-            set skE=FirstOfGroup(skGrp)
-            exitwhen skE==null
-            call GroupRemoveUnit(skGrp,skE)
-            if Condition_Base(OwnerOf(skU),skE) and UnitIsAlive(skE) then
-                if GetUnitAbilityLevel(skE,'TSkr')>0 or GetUnitAbilityLevel(skE,'BfTS')>0 or GetUnitTypeId(skE)=='HRem' or LoadBoolean(TSE_HT,-1,GetUnitTypeId(skE)) then
-                    set skSlow=0.25
-                else
-                    set skSlow=0.50
+                set skBuf=null
+                set skI=skI+1
+            endloop
+            set skHl=null
+        endif
+        // Slow enemies in 800 AoE (-50%, or -25% for time-immune) every 0.06s (< 0.08s for Goku Kamehameha)
+        if ModuloInteger(skTick,2)==0 then
+            set skGrp=Sak_TmpG
+            call GroupClear(skGrp)
+            call GroupEnumUnitsInRange(skGrp,skX,skY,800.,null)
+            loop
+                set skE=FirstOfGroup(skGrp)
+                exitwhen skE==null
+                call GroupRemoveUnit(skGrp,skE)
+                if Condition_Base(OwnerOf(skU),skE) and UnitIsAlive(skE) then
+                    if GetUnitAbilityLevel(skE,'TSkr')>0 or GetUnitAbilityLevel(skE,'BfTS')>0 or GetUnitTypeId(skE)=='HRem' or LoadBoolean(TSE_HT,-1,GetUnitTypeId(skE)) then
+                        set skSlow=0.25
+                    else
+                        set skSlow=0.50
+                    endif
+                    call Sak_ApplyDSlow(skE,skSlow)
+                    call SaveReal(HH,GetHandleId(skE),StringHash("SakDHitAt"),skNow)
                 endif
-                call CC_UnitEx(skU,skE,0.,0.15,"slow",false,"","",skSlow,skSlow)
-                call SaveReal(HH,GetHandleId(skE),StringHash("SakDHitAt"),skNow)
-            endif
-        endloop
-        set skGrp=null
-        set skE=null
+            endloop
+            set skGrp=null
+            set skE=null
+        endif
         // Slow enemy custom Aloc skill projectiles in 800 AoE by 50% (safe synced position pullback; no SetProjectileSpeed desync)
         if not TSE_On then
             set skDCnt=LoadInteger(HH,skUid,StringHash("SakDProjCnt"))
-            set skHl=HandleListCreate()
+            set skHl=Sak_TmpHL
+            call HandleListClear(skHl)
             call HandleListEnumUnitsInRange(skHl,skX,skY,800.,null)
             set skCnt=HandleListGetUnitCount(skHl)
             set skI=0
@@ -326657,7 +326792,6 @@ function Sak_FastTick takes nothing returns nothing
                 set skE=null
                 set skI=skI+1
             endloop
-            call HandleListDestroy(skHl)
             set skHl=null
             // Compact tracked list and restore timescale for any dummy that left 800 AoE
             set skNewDCnt=0
@@ -326742,6 +326876,8 @@ function Sak_HeroTick takes nothing returns nothing
                 set skKg=null
                 call RemoveSavedHandle(HH,skUid,StringHash("SakKnifeGrp"))
             endif
+            call Sak_ClearAllKnives(skU)
+            call Sak_ClearTsDome(skU)
         endif
         call FlushChildHashtable(HH,skTid)
         call PauseTimer(skT)
@@ -326817,7 +326953,8 @@ function Sak_HeroTick takes nothing returns nothing
         endif
     endif
     // Fragile Time: protective buffs expire 50% faster (-0.10s per 0.20s)
-    set skHl=HandleListCreate()
+    set skHl=Sak_TmpHL
+    call HandleListClear(skHl)
     call HandleListEnumUnitBuffs(skHl,skU,null)
     set skCnt=HandleListGetBuffCount(skHl)
     set skI=0
@@ -326826,7 +326963,7 @@ function Sak_HeroTick takes nothing returns nothing
         set skBuf=HandleListGetBuffByIndex(skHl,skI)
         if skBuf!=null then
             set skBt=GetBuffTypeId(skBuf)
-            if skBt!='BfHs' and skBt!='SkGr' and skBt!='BfTS' and skBt!='Bsl3' and skBt!='Bwk1' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<=0.01 then
+            if skBt!='BfHs' and skBt!='SkGr' and skBt!='BfTS' and skBt!='Bsl3' and skBt!='SkDS' and skBt!='Bwk1' and GetBuffRealField(skBuf,ABILITY_RLF_MOVEMENT_SPEED_FACTOR_SLO1)<=0.01 then
                 set skRem=GetBuffRemainingDuration(skBuf)
                 if skRem>0.15 and skRem<120.0 then
                     call SetBuffRemainingDuration(skBuf,RMaxBJ(0.05,skRem-0.10))
@@ -326836,7 +326973,6 @@ function Sak_HeroTick takes nothing returns nothing
         set skBuf=null
         set skI=skI+1
     endloop
-    call HandleListDestroy(skHl)
     set skHl=null
     set skNow=TimerGetElapsed(ShnClock)
     if LoadReal(HH,skUid,StringHash("SakWRecastUntil"))>0. and skNow>=LoadReal(HH,skUid,StringHash("SakWRecastUntil")) then
@@ -326856,6 +326992,7 @@ function Sak_HeroTick takes nothing returns nothing
         call Sak_EndWRecast(skU)
         call SaveInteger(HH,skUid,StringHash("SakLastCast"),0)
         call Sak_ClearDProjs(skU)
+        call Sak_ClearAllKnives(skU)
         call Sak_UpdateBoard(skU)
     elseif LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
         set skLeft=LoadReal(HH,skUid,StringHash("SakTsLeft"))-0.20
@@ -326918,7 +327055,7 @@ function Sak_EnsureHero takes unit skU returns nothing
     set skTid=GetHandleId(skT)
     call SaveUnitHandle(HH,skTid,1,skU)
     call SaveTimerHandle(HH,skUid,StringHash("SakCloneTmr"),skT)
-    call TimerStart(skT,0.02,true,function Sak_CloneTick)
+    call TimerStart(skT,0.04,true,function Sak_CloneTick)
     set skT=CreateTimer()
     set skTid=GetHandleId(skT)
     call SaveUnitHandle(HH,skTid,1,skU)
@@ -327251,7 +327388,7 @@ function Sak_TsWalkTick takes nothing returns nothing
     local real skNx=0.
     local real skNy=0.
     local string skOrdS=""
-    if skU!=null and UnitIsAlive(skU) then
+    if skU!=null and UnitIsAlive(skU) and udg_B then
         set skUid=GetHandleId(skU)
         if LoadBoolean(HH,skUid,StringHash("SakTsOn")) then
             set skX=GetUnitX(skU)
@@ -327466,35 +327603,15 @@ function Sak_EraseProjs takes unit skU,real skUx,real skUy,real skRad returns no
     local handlelist skHl=null
     local integer skCnt=0
     local integer skI=0
-    local projectile skP=null
-    local unit skSrc=null
     local unit skE=null
     local unit skBeam=null
     local integer skEid=0
     local integer skUt=0
     local effect skEff=null
     local boolean skIsBeam=false
-    // 1. Native WC3 projectiles
-    set skHl=HandleListCreate()
-    call HandleListEnumProjectilesInRange(skHl,skUx,skUy,skRad,null)
-    set skCnt=HandleListGetProjectileCount(skHl)
-    set skI=0
-    loop
-        exitwhen skI>=skCnt
-        set skP=HandleListGetProjectileByIndex(skHl,skI)
-        if skP!=null and IsProjectileAlive(skP) then
-            set skSrc=GetProjectileSource(skP)
-            if skSrc!=null and IsUnitEnemy(skSrc,OwnerOf(skU)) then
-                call KillProjectile(skP)
-            endif
-            set skSrc=null
-        endif
-        set skP=null
-        set skI=skI+1
-    endloop
-    call HandleListDestroy(skHl)
-    // 2. Enemy moving Aloc skill-projectile dummies
-    set skHl=HandleListCreate()
+    // Enemy moving Aloc skill-projectile dummies (native auto-attack missiles are intentionally untouched)
+    set skHl=Sak_TmpHL
+    call HandleListClear(skHl)
     call HandleListEnumUnitsInRange(skHl,skUx,skUy,skRad,null)
     set skCnt=HandleListGetUnitCount(skHl)
     set skI=0
@@ -327536,7 +327653,6 @@ function Sak_EraseProjs takes unit skU,real skUx,real skUy,real skRad returns no
         set skE=null
         set skI=skI+1
     endloop
-    call HandleListDestroy(skHl)
     set skHl=null
 endfunction
 
@@ -327569,12 +327685,6 @@ function Sak_GTick takes nothing returns nothing
     local real skFx=0.
     local real skFy=0.
     local real skFinal=0.
-    local effect skEff=null
-    local handlelist skHl=null
-    local integer skCnt=0
-    local integer skI=0
-    local projectile skP=null
-    local unit skSrc=null
     if skU==null or not UnitIsAlive(skU) or not udg_B or Bof_RevEnd(skU) then
         call Sak_GFinish(skTid,skT,skU)
         set skT=null
@@ -327844,7 +327954,6 @@ function Sak_CastG takes unit skU,real skTx,real skTy,integer skLv returns nothi
     local integer skAd=0
     local timer skT=null
     local integer skTid=0
-    local effect skEff=null
     if skU==null then
         return
     endif
@@ -327923,8 +328032,9 @@ function Sak_AoEGrazeCheck takes nothing returns nothing
     local integer skEid=0
     local integer skGkey=0
     if skC!=null and udg_B and skA>0. then
-        set skGkey=90000+skCpid*1000+ModuloInteger(skCseq,1000)
-        set skGrp=CreateGroup()
+        set skGkey=90000+skCpid*1000+ModuloInteger(skCseq,64)
+        set skGrp=Sak_TmpG
+        call GroupClear(skGrp)
         call GroupEnumUnitsInRange(skGrp,skCx,skCy,skA+200.,null)
         loop
             set skE=FirstOfGroup(skGrp)
@@ -327938,7 +328048,6 @@ function Sak_AoEGrazeCheck takes nothing returns nothing
                 endif
             endif
         endloop
-        call DestroyGroup(skGrp)
         set skGrp=null
     endif
     call FlushChildHashtable(HH,skTid)
@@ -327982,7 +328091,7 @@ function Sak_RecordEnemyCast takes unit skC,integer skAb returns nothing
     call SaveReal(HH,skPkey,4,GetUnitX(skC))
     call SaveReal(HH,skPkey,5,GetUnitY(skC))
     call SaveInteger(HH,skPkey,6,skCseq)
-    if skA>0. and skFl!=1 then
+    if skA>0. and skFl!=1 and Sak_HasAliveSakuya() then
         set skTar=GetSpellTargetUnit()
         if skTar!=null then
             set skCx=GetUnitX(skTar)
@@ -328318,14 +328427,14 @@ function SakuyaCast takes nothing returns nothing
         if LoadBoolean(HH,skUid,StringHash("SakParadox")) then
             set skI=0
             loop
-                exitwhen skI>=200
+                exitwhen skI>=100
                 call SaveReal(HH,skUid,2000+skI,skX)
                 call SaveReal(HH,skUid,2200+skI,skY)
                 call SaveReal(HH,skUid,2400+skI,skOldF)
                 call SaveInteger(HH,skUid,2600+skI,0)
                 set skI=skI+1
             endloop
-            call SaveInteger(HH,skUid,StringHash("SakHistCnt"),200)
+            call SaveInteger(HH,skUid,StringHash("SakHistCnt"),100)
             call SaveInteger(HH,skUid,StringHash("SakHistIdx"),0)
             call SaveReal(HH,skUid,StringHash("SakCloneX"),skX)
             call SaveReal(HH,skUid,StringHash("SakCloneY"),skY)
@@ -356220,6 +356329,8 @@ call LANG_B('BfAS',1,"This unit is immune to silence.")
 call LANG_B('BfTS',0,"Time Stop Immunity")
 call LANG_B('BfTS',1,"This unit is immune to time stops.")
 call LANG_B('SkGr',1,"Increased movement speed from grazing enemy projectiles.")
+call LANG_B('SkDS',0,"Private Square")
+call LANG_B('SkDS',1,"Movement and attack speed slowed by Sakuya's time field.")
 call LANG_B('GeB1',0,"Slow")
 call LANG_B('GeB1',1,"Movement speed reduced by 25%.")
 call LANG_B('GeB2',1,"Movement speed reduced by 50%.")
