@@ -317388,7 +317388,7 @@ endfunction
 function HitMarkEnd takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local unit e=LoadUnitHandle(h,GetHandleId(t),0)
-if e!=null and LoadReal(HH,GetHandleId(e),HitK("MkT"))<=HitNow()+0.05 then
+if e!=null and (not udg_B or not UnitIsAlive(e) or LoadReal(HH,GetHandleId(e),HitK("MkT"))<=HitNow()+0.05) then
 call HitMarkClear(e)
 endif
 call FlushChildHashtable(h,GetHandleId(t))
@@ -317413,10 +317413,11 @@ endif
 call SaveInteger(HH,eid,HitK("Mk"),scope_HitMarkAdd_n)
 call SaveReal(HH,eid,HitK("MkT"),HitNow()+15.)
 if fx==null then
-set fx=AddSpecialEffectTarget("war3mapimported\\VioletPulse.mdx",e,"overhead")
+set fx=AddSpecialEffectTarget("Hit\\HitQCounter.mdx",e,"overhead")
+call SetSpecialEffectScale(fx,1.15)
 call SaveEffectHandle(HH,eid,HitK("MkFx"),fx)
 endif
-call SetSpecialEffectScale(fx,0.35+0.2*scope_HitMarkAdd_n)
+call SetSpecialEffectAnimationByIndex(fx,scope_HitMarkAdd_n)
 call SaveUnitHandle(h,GetHandleId(t),0,e)
 call TSE_TimerStart(t,15.,false,function HitMarkEnd)
 set fx=null
@@ -317543,9 +317544,10 @@ local unit hqu=LoadUnitHandle(h,hqi,0)
 local unit hqe=LoadUnitHandle(h,hqi,1)
 local integer hqk=LoadInteger(h,hqi,2)+1
 local real hqa=LoadReal(h,hqi,3)
-local real hqd
-local integer hqm
-local boolean hqpush
+local real hqd=0.
+local real hqs=0.
+local integer hqm=0
+local boolean hqpush=false
 call SaveInteger(h,hqi,2,hqk)
 if hqu==null or hqe==null or not UnitIsAlive(hqu) or not UnitIsAlive(hqe) or not udg_B then
 call HitQMiss(hqu,hqa)
@@ -317556,19 +317558,30 @@ set hqe=null
 set hqt=null
 return
 endif
-if hqk<=8 then
-call SetUnitXY_1(hqu,GetUnitX(hqu)-18.*Cos(hqa),GetUnitY(hqu)-18.*Sin(hqa),true)
+if hqk<=4 then
+call SetUnitXY_1(hqu,GetUnitX(hqu)-24.*Cos(hqa),GetUnitY(hqu)-24.*Sin(hqa),true)
 else
 set hqa=Atan2(GetUnitY(hqe)-GetUnitY(hqu),GetUnitX(hqe)-GetUnitX(hqu))
 set hqd=SR(GetUnitX(hqu),GetUnitY(hqu),GetUnitX(hqe),GetUnitY(hqe))
 call SetUnitFacingInstant(hqu,hqa*bj_RADTODEG)
-if hqk==9 then
-call HitAnim(hqu,21,2.,1.6)
+if hqd>1400. then
+call HitQMiss(hqu,hqa)
+call SaveBoolean(h,hqi,6,true)
+call HitQEnd()
+set hqu=null
+set hqe=null
+set hqt=null
+return
 endif
-if hqd>215. and hqk<100 then
-set hqd=RMinBJ(70.+7.5*I2R(hqk/50),hqd-210.)
-call SetUnitXY_1(hqu,GetUnitX(hqu)+(hqd+5)*Cos(hqa),GetUnitY(hqu)+(hqd+5)*Sin(hqa),false)
-else
+if hqk==5 then
+call HitAnim(hqu,21,2.2,0.7)
+endif
+if hqd>215. and hqk<28 then
+set hqs=RMinBJ(85.,RMaxBJ(25.,hqd-100.))
+call SetUnitXY_1(hqu,GetUnitX(hqu)+hqs*Cos(hqa),GetUnitY(hqu)+hqs*Sin(hqa),false)
+set hqd=SR(GetUnitX(hqu),GetUnitY(hqu),GetUnitX(hqe),GetUnitY(hqe))
+endif
+if hqd<=215. or hqk>=28 then
 if hqd>215. then
 call HitApproachBlink(hqu,hqe,hqa)
 endif
@@ -317617,7 +317630,7 @@ function HitQCast takes nothing returns nothing
 local unit hqu=GetTriggerUnit()
 local unit hqe=GetSpellTargetUnit()
 local integer hql=GetUnitAbilityLevel(hqu,'HtQ1')
-local timer hqt
+local timer hqt=null
 local real hqa=Atan2(GetUnitY(hqe)-GetUnitY(hqu),GetUnitX(hqe)-GetUnitX(hqu))
 if not LoadBoolean(HH,GetHandleId(hqu),HitK("QAct")) then
 set hqt=CreateTimer()
@@ -317631,7 +317644,7 @@ call SetUnitFacingInstant(hqu,hqa*bj_RADTODEG)
 call SaveBoolean(h,GetHandleId(hqt),7,IsUnitInvulnerable(hqu))
 call SetUnitInvulnerable(hqu,true)
 call MapPauseUnit(hqu,true)
-call HitAnim(hqu,22,2.,0.19)
+call HitAnim(hqu,22,2.5,0.10)
 call HitVo("HitF4")
 call HitSnd("HitF4-sfx-1")
 call TSE_TimerStart(hqt,0.02,true,function HitQMove)
@@ -318060,6 +318073,20 @@ call HitFacingIce(GetUnitX(hcu),GetUnitY(hcu),1.8,0.65,true)
 endif
 set hcu=null
 endfunction
+function HitEInvulEnd takes nothing returns nothing
+local timer et=GetExpiredTimer()
+local integer ei=GetHandleId(et)
+local unit eu=LoadUnitHandle(h,ei,0)
+if eu!=null and LoadInteger(HH,GetHandleId(eu),HitK("EInvN"))==LoadInteger(h,ei,1) then
+if not LoadBoolean(HH,GetHandleId(eu),HitK("QAct")) and not LoadBoolean(HH,GetHandleId(eu),HitK("TAct")) then
+call SetUnitInvulnerable(eu,false)
+endif
+endif
+call FlushChildHashtable(h,ei)
+call TSE_DestroyTimer(et)
+set eu=null
+set et=null
+endfunction
 function HitEParry takes nothing returns nothing
 local trigger tr=GetTriggeringTrigger()
 local integer tid=GetHandleId(tr)
@@ -318068,9 +318095,12 @@ local integer id=GetHandleId(t)
 local unit u=LoadUnitHandle(h,id,0)
 local unit im=LoadUnitHandle(h,id,1)
 local unit c=GetEventDamageSource()
-local integer l
-local real a
-if GetTriggerEventId()!=EVENT_UNIT_DAMAGED or u==null or LoadBoolean(h,id,3) or c==null or not IsUnitEnemy(c,OwnerOf(u)) then
+local timer it=null
+local integer l=0
+local integer invN=0
+local real a=0.
+local real dur=0.
+if GetTriggerEventId()!=EVENT_UNIT_DAMAGED or u==null or not UnitIsAlive(u) or LoadBoolean(h,id,3) or c==null or not IsUnitEnemy(c,OwnerOf(u)) then
 set tr=null
 set t=null
 set u=null
@@ -318099,16 +318129,40 @@ set im=null
 set c=null
 return
 endif
+if GetUnitAbilityLevel(c,'Aloc')>0 and Hero[PId(OwnerOf(c))]!=null and UnitIsAlive(Hero[PId(OwnerOf(c))]) and SR(GetUnitX(im),GetUnitY(im),GetUnitX(Hero[PId(OwnerOf(c))]),GetUnitY(Hero[PId(OwnerOf(c))]))<=1600. then
+set c=Hero[PId(OwnerOf(c))]
+endif
+if c==null or not UnitIsAlive(c) or GetUnitAbilityLevel(c,'Aloc')>0 then
+set tr=null
+set t=null
+set u=null
+set im=null
+set c=null
+return
+endif
 set l=IMaxBJ(1,GetUnitAbilityLevel(u,'HtE1'))
-// контрудар: атакующий застывает, Хит у него за спиной и бьёт, невидимость снимается
-call HitFreeze(u,c,0.8+HitStopAdd(u))
-call HitIceAt(GetUnitX(c),GetUnitY(c),GetUnitFacing(c)*bj_DEGTORAD,1.15,0.8+HitStopAdd(u),false)
+set dur=1.0+HitStopAdd(u)
+// контрудар: атакующий застывает и оглушается, Хит получает 0.4с неуязвимости, встаёт за спину и бьёт
+if not HitFreeze(u,c,dur) or TSE_PlayerResistant(OwnerOf(c)) then
+call SetControlToUnit(u,c,1.0,"stun")
+endif
+call HitIceAt(GetUnitX(c),GetUnitY(c),GetUnitFacing(c)*bj_DEGTORAD,1.15,dur,false)
 set a=GetUnitFacing(c)*bj_DEGTORAD
 call HitFx("BlackGoku\\BlackBlink1.mdx",GetUnitX(u),GetUnitY(u),0.,0.8,1.)
 call SetUnitPosition(u,GetUnitX(c)-110.*Cos(a),GetUnitY(c)-110.*Sin(a))
 call SetUnitFacingInstant(u,a*bj_RADTODEG)
 call HitInvisOff(u)
 call SaveReal(HH,GetHandleId(u),HitK("EStep"),0.)
+if not IsUnitInvulnerable(u) then
+set invN=LoadInteger(HH,GetHandleId(u),HitK("EInvN"))+1
+call SaveInteger(HH,GetHandleId(u),HitK("EInvN"),invN)
+call SetUnitInvulnerable(u,true)
+set it=CreateTimer()
+call SaveUnitHandle(h,GetHandleId(it),0,u)
+call SaveInteger(h,GetHandleId(it),1,invN)
+call TSE_TimerStart(it,0.4,false,function HitEInvulEnd)
+set it=null
+endif
 call HitAnim(u,55,1.6,0.4)
 call HitFxU("Aizen\\[A]hit-white-guangxiao.mdx",c,"chest",1.,1.)
 call HitFxU("az_hitheavy.mdx",c,"chest",0.8,1.)
@@ -318576,6 +318630,7 @@ endfunction
 function HitFRun takes unit u returns nothing
 local timer t=CreateTimer()
 local integer scope_HitFRun_n=LoadInteger(HH,GetHandleId(u),HitK("FstN"))+1
+local ability ab=null
 if LoadInteger(HH,GetHandleId(u),HitK("Fst"))>0 then
 call HitFStop(u,false)
 call TSE_DestroyTimer(t)
@@ -318584,6 +318639,7 @@ set u=null
 return
 endif
 call SaveInteger(HH,GetHandleId(u),HitK("FstN"),scope_HitFRun_n)
+call SaveReal(HH,GetHandleId(u),HitK("FstAt"),HitNow())
 call HitBlueAura(u,true,"HitFAura")
 call SaveInteger(HH,GetHandleId(u),HitK("Fst"),1)
 call SaveBoolean(HH,GetHandleId(u),HitK("FMoveWas"),IsUnitMovementEnabled(u))
@@ -318591,6 +318647,12 @@ call UnitEnableMovement(u,false,false)
 call SaveBoolean(HH,GetHandleId(u),HitK("FAtkWas"),IsUnitAttackEnabled(u))
 call UnitEnableAttack(u,false,false)
 call HitFSet(u,true)
+set ab=GetUnitAbility(u,'HtFc')
+if ab!=null then
+call StartAbilityCooldown(ab,0.6)
+call SetAbilityRemainingCooldown(ab,0.6)
+set ab=null
+endif
 call HitAnim(u,23,1.,3.)
 call HitSnd("HitF1-sfx-1")
 call HitVo("HitF1")
@@ -318607,7 +318669,7 @@ local integer hfdi=GetHandleId(hfdt)
 local unit hfdu=LoadUnitHandle(h,hfdi,0)
 local integer hfda=LoadInteger(h,hfdi,2)
 if hfdu!=null and GetUnitTypeId(hfdu)=='HHit' and UnitIsAlive(hfdu) and udg_B and not IsUnitPaused(hfdu) and not LoadBoolean(HH,GetHandleId(hfdu),HitK("TAct")) and LoadInteger(HH,GetHandleId(hfdu),HitK("FstN"))==LoadInteger(h,hfdi,1) then
-if (hfda=='HtFc' and LoadInteger(HH,GetHandleId(hfdu),HitK("Fst"))>0) or (hfda=='HtF1' and LoadInteger(HH,GetHandleId(hfdu),HitK("Fst"))==0) then
+if (hfda=='HtFc' and LoadInteger(HH,GetHandleId(hfdu),HitK("Fst"))>0 and HitNow()-LoadReal(HH,GetHandleId(hfdu),HitK("FstAt"))>=0.55) or (hfda=='HtF1' and LoadInteger(HH,GetHandleId(hfdu),HitK("Fst"))==0) then
 call HitFRun(hfdu)
 endif
 endif
@@ -319380,15 +319442,22 @@ call HitProgress(htu,hte,'HtT1')
 endif
 endif
 if inRound and udg_B and DU2 and htf and hte!=null and UnitIsAlive(hte) and htu!=null and UnitIsAlive(htu) then
-call SetControlToUnit(htu,hte,1.5,"stun")
-call Push(hte,50.,LoadReal(h,hti,17),575.)
-if HitMarks(hte)>0 then
-call HitBurst(htu,hte)
+if LoadReal(h,hti,46)>0. and not LoadBoolean(h,hti,15) then
+call SaveInteger(HH,GetHandleId(hte),StringHash("TSEReverseIgnore"),LoadInteger(HH,GetHandleId(hte),StringHash("TSEReverseIgnore"))+1)
+call myCustomDamage(htu,hte,LoadReal(h,hti,46),false,false,null,null,null)
+call SaveInteger(HH,GetHandleId(hte),StringHash("TSEReverseIgnore"),IMaxBJ(0,LoadInteger(HH,GetHandleId(hte),StringHash("TSEReverseIgnore"))-1))
 endif
 set EFF=AddSpecialEffect("Hit\\JirenFinalPurple.mdx",GetUnitX(hte),GetUnitY(hte))
 call SetSpecialEffectOrientation(EFF,LoadReal(h,hti,17)*bj_RADTODEG,0.,0.)
 call SetSpecialEffectScale(EFF,0.72)
 call RemoveEffect(EFF,1.2,false,CreateTimer())
+if UnitIsAlive(hte) then
+call SetControlToUnit(htu,hte,1.5,"stun")
+call Push(hte,50.,LoadReal(h,hti,17),575.)
+if HitMarks(hte)>0 then
+call HitBurst(htu,hte)
+endif
+endif
 endif
 call FlushChildHashtable(h,hti)
 call TSE_DestroyTimer(htt)
@@ -319559,7 +319628,7 @@ call HitTHeldFx(hti,htu,hte,hta+bj_PI)
 call HitTPunchRay(htu,hte,0.45)
 if htj==20 then
 call HitSnd("HitTFinalImpact")
-call HitTApplyDamage(hti,11.*HitAgi(htu))
+call SaveReal(h,hti,46,11.*HitAgi(htu))
 if LoadUnitHandle(h,hti,0)==htu then
 call SaveBoolean(h,hti,5,true)
 call SaveReal(h,hti,17,hta+bj_PI)
@@ -353737,13 +353806,13 @@ call LANG_A('HtE1',0,1,"Tides of Time, [|cffffcc00Level 2|r] (|cffffcc00E|r)")
 call LANG_A('HtE1',0,2,"Tides of Time, [|cffffcc00Level 3|r] (|cffffcc00E|r)")
 call LANG_A('HtE1',0,3,"Tides of Time, [|cffffcc00Level 4|r] (|cffffcc00E|r)")
 call LANG_A('HtE1',0,4,"Tides of Time, [|cffffcc00Level 5|r] (|cffffcc00E|r)")
-call LANG_A('HtE1',1,0,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 75 + 1*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|nCooldown: 16 sec.|r")
-call LANG_A('HtE1',1,1,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 150 + 2*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|nCooldown: 15 sec.|r")
-call LANG_A('HtE1',1,2,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 225 + 3*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|nCooldown: 14 sec.|r")
-call LANG_A('HtE1',1,3,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 300 + 4*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|nCooldown: 13 sec.|r")
-call LANG_A('HtE1',1,4,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 375 + 5*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|nCooldown: 12 sec.|r")
+call LANG_A('HtE1',1,0,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 75 + 1*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. "+"while invisible|nCooldown: 16 sec.|r")
+call LANG_A('HtE1',1,1,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 150 + 2*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec."+" while invisible|nCooldown: 15 sec.|r")
+call LANG_A('HtE1',1,2,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 225 + 3*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec."+" while invisible|nCooldown: 14 sec.|r")
+call LANG_A('HtE1',1,3,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 300 + 4*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec."+" while invisible|nCooldown: 13 sec.|r")
+call LANG_A('HtE1',1,4,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 375 + 5*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec."+" while invisible|nCooldown: 12 sec.|r")
 call LANG_A('HtE1',2,0,"Tides of Time, [|cffffcc00Level %d|r] (|cffffcc00E|r)")
-call LANG_A('HtE1',3,0,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes for 0.8 sec.|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTime skip step: 250 every 0.5 sec. while invisible|"+"nCooldown: 16\\15\\14\\13\\12 sec.|r")
+call LANG_A('HtE1',3,0,"Hit leaves a double and disappears. Striking the double triggers a counterattack.|n|n|cFF00A5FF|nCounter: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF, attacker freezes and is stunned for 1 sec. (Hit is invulnerable for 0.4 sec.)|nAfterimage: 1.2 sec., invisibility: 2 sec.|nTim"+"e skip step: 250 every 0.5 sec. while invisible|nCooldown: 16\\15\\14\\13\\12 sec.|r")
 call LANG_A('HtR1',0,0,"Time Cage, [|cffffcc00Level 1|r] (|cffffcc00R|r)")
 call LANG_A('HtR1',0,1,"Time Cage, [|cffffcc00Level 2|r] (|cffffcc00R|r)")
 call LANG_A('HtR1',0,2,"Time Cage, [|cffffcc00Level 3|r] (|cffffcc00R|r)")
@@ -353790,7 +353859,7 @@ call LANG_A('TSkr',1,0,"This hero is a time manipulator. Other heroes' time stop
 call LANG_A('HtWa',1,0,"The ice runs from Hit to the point along the whole line. Line length: 1400; click direction only.|n|n|cFF00A5FFMana cost: 80\\95\\110\\125\\140|nCooldown: 12 sec.|r")
 call LANG_A('HtWb',1,0,"The ice runs from the point back to Hit along the whole line. Line length: 1400; click direction only.|n|n|cFF00A5FFMana cost: 80\\95\\110\\125\\140|nCooldown: 12 sec.|r")
 call LANG_A('HtWc',1,0,"Two waves of ice run towards each other from both ends of the line and meet in the middle. Every enemy is hit once. Line length: 1400; click direction only.|n|n|cFF00A5FFMana cost: +30% (104\\123\\143\\162\\182)|nCooldown: 15 sec.|r")
-call LANG_A('HtEa',1,0,"The first hit on the afterimage is countered: the attacker freezes, Hit appears behind him and strikes, leaving invisibility.|n|n|cFF00A5FFDamage: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF|nAttacker freeze: 0.8 sec.|r")
+call LANG_A('HtEa',1,0,"The first hit on the afterimage is countered: the attacker freezes, Hit appears behind him and strikes, leaving invisibility.|n|n|cFF00A5FFDamage: 75\\150\\225\\300\\375 + 1\\2\\3\\4\\5*|r|c003CFF3CAGI|r|cFF00A5FF|nAttacker freeze & stun: 1 sec. (Hit invulnerable for 0.4 sec.)|r")
 call LANG_A('HtEb',1,0,"The first hit on the afterimage makes it vanish: Hit stays invisible and walks away.|n|n|cFF00A5FFInvisibility: up to 3 sec. from the cast|r")
 call LANG_A('SnE2',0,0,"Remove Hollow Mask (|cffffcc00E|r)")
 call LANG_A('SnE2',1,0,"Remove the mask and keep its remaining reserve.")
