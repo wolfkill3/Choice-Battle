@@ -3,9 +3,9 @@
 **Дата:** 2026-12-28  
 **Репозиторий:** `Choice-Battle` (`https://github.com/wolfkill3/Choice-Battle.git`), ветка **`3.2`**  
 **Версия карты:** `3.10.3`  
-**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`389 938` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `371 848` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
-**`cb-crash-scan.cjs` (diff):** `issuesCount: 0` (104 функции).  
-**Сборка карт:** после Этапа 2 карта ещё **не пересобиралась** — нужно собрать на рабочем/домашнем ПК и протестировать в игре.  
+**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`390 004` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `371 914` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
+**`cb-crash-scan.cjs` (diff):** `issuesCount: 0` (52 функции).  
+**Сборка карт:** после Этапа 2–3 карта ещё **не пересобиралась** — нужно собрать на рабочем/домашнем ПК и протестировать в игре.  
 **`.mix`-паки:** не менялись.
 
 ---
@@ -27,7 +27,7 @@
 
 ## Что сделано (2026-12-28, ветка `3.2`)
 
-Полностью реализованы **Этап 1** (`4b22e3d3`, `6e38f735`) и **Этап 2** плана [docs/CH_Heal_Plan_3.10.3.md](docs/CH_Heal_Plan_3.10.3.md) — в полном соответствии с архитектурой `CH_Heal` из `Hero_Choice_Heal_Chat` (`H01`/`H02`/`S01`), но без рискованного обнуления нативного регена в `.ini`.
+Полностью реализованы **Этап 1** (`4b22e3d3`, `6e38f735`), **Этап 2** (`a0196395`) и **Этап 3** (единая событийная система маны `CH_Mana`) плана [docs/CH_Heal_Plan_3.10.3.md](docs/CH_Heal_Plan_3.10.3.md) — в полном соответствии с архитектурой `CH_Heal` из `Hero_Choice_Heal_Chat` (`H01`/`H02`/`S01`), но без рискованного обнуления нативного регена в `.ini`.
 
 ### 1. Этап 1 (работа → дом, `4b22e3d3`, `6e38f735`)
 - Багфиксы из аудита: `GetRandomIntMem` (выход из цикла при заполненном диапазоне), `'BfHl'` / `HealAmpHash` (`BF_HealAmpBool` / `BF_HealAmp` в `RecoveryAdjusted`), `CC_UnitEx` (`order = ""`), `GetRandomEnemyUnitFromGroup` (reservoir sampling без утечек), криты (`IsUnitIllusion(c)==false`, порядок `GetRandomInt`, `'A3WR'==0` у Гильгамеша).
@@ -57,6 +57,27 @@
   - `MadokaF3_Periodic`: `UnitRemoveBuffs(caster, false, true)` перенесён до `CH_Heal` (как в `MadokaF4_Periodic`).
   - `MadokaE2_Death`: `IsUnitAlly(E, OwnerOf(E))` → `IsUnitAlly(E, OwnerOf(newCaster))` (хилит союзников, а не всех вокруг).
 
+### 3. Этап 3 — единая событийная система маны `CH_Mana` (дом → работа)
+- **Добавлены `CH_SyncMP` и `CH_Mana(chFrom, chTo, chBase, chFlags)`** (`CH_MP_SPELL`, `CH_MP_ITEM`, `CH_MP_NO_TAG`) по той же архитектуре, что `CH_Heal`: расчёт через `RecoveryAdjusted(chTo, chBase, false)`, обрезка по `chGap`, `HealTextTag(..., "ManaRes")` без оверхила, синхронизация `prevMp`/`prevMaxMp` (ключи `3`/`4` в `CH_HT`).
+- **Обновлён `RecoveryAdjusted(..., false)`**:
+  - использует переданный `refValue` (обратная совместимость с `myCustomMana2(..., 1.)` сохранена);
+  - для `'HIc2'` добавлена проверка Васто Лорде `not LoadBoolean(HH, refId, 9595)` (`* 0.60`);
+  - перенесён дебафф Доппеля Мории для `Hero[pid]` при живом `udg_DM[pid+1]` (`RMinBJ(1., RMaxBJ(0., 0.20 + 0.01*lvl))`);
+  - Сфера Крови (`I043`/`KIL8`) исправлена с `* 1.1` на `* 1.15` (по тултипу) и не складывается с Золотым/Совершенным амулетом (`IGlA`/`KI1I`/`IPlA`/`KI1K`, `* 1.10`);
+  - добавлен `'A25F'` (Гон) рядом с `'A26F'` (Эссенция) для полного блока `0%`.
+- **Все 11 старых `0.01с`-поллеров маны сведены в `CH_AntiHealTick` (`0.05с`)**:
+  - удалены запуски 6 таймеров из `Trig_Multup_Actions` (`BloodSphereMPRegenCast`, `GoldenAmuletMPRegenCast`, `PerfectAmuletMPRegenCast`, `IceBootsRegenCast`, `IceSphereRegenCast`, `MinusManaMoriaCast`), вместо них добавлен `CH_WatchUnit(Hero[x])` при живом Доппеле;
+  - `FrozenMinusManaIchigoCast` и `FrozenMinusManaSS3Cast` сведены к `CH_WatchUnit(u)`;
+  - `FrozenMinusManaCast3` (`'A26F'`, ключ `5`), `FrozenMinusManaCast` (`'A25F'`, ключ `6`, снимает `'A15F'`) и `FrozenManaCast` (`'A15F'`, ключ `7`, `8с` + `CH_Mana(..., 15%)`) переведены на `CH_HT` + `CH_AntiHealTick` (с паузой в таймстопе и очисткой на смерти / конце раунда / `SH_cold2` / `SH_cold3`);
+  - в `FrozenMinusManaCast3` добавлен гард `if not udg_B then return endif` (устраняет 40 лишних таймеров/сек от `Trig_MoveToBase_Actions` на базе);
+  - `CH_AntiHealTick` отслеживает `prevMp`/`prevMaxMp` (масштабирует при смене `MaxMana`, пропускает при `HRHash == 1`), применяет `chMpMult` на прирост и `myCustomMana3` на трату маны; `CH_ScanTick` и `CH_WakeGlobal` учитывают `RecoveryAdjusted(..., false) != 1.` и `myCustomMana3(...) != 1.`.
+- **Добавлен `CH_SyncMP`** после изменений `MaxMana` и точного рефанда (`Bof_xa`, `HomuraRefundMana`, `HomuraChangeForm` вместе с `CH_SyncHP`, `Frieren_T1_Bonus`, пассивка Фрирен `FrFmana`).
+- **Переведены все 52 игровые точки восстановления маны** на `CH_Mana(...)` (все пары `myCustomMana2`, `HomuraFormManaTick`, `FrozenManaCast`, `SakuyaCast` R); `myCustomMana2` сохранён только в UI `TimeAct` (`ResistTxt[19]`) и чате `-he` (`Trig_he_Actions`).
+- **Попутно исправлены баги маны**:
+  - `MadokaF3_Periodic` / `MadokaF4_Periodic`: `HealTextTag(..., "ManaRes")` считал от `MaxLife` вместо `MaxMana`.
+  - `OrochimaruF4Cast3`: `HealTextTag(..., "ManaRes")` считал от `mh` вместо `mm`.
+  - `Trig_Text_Damage_Actions` (`IOS2`/`KI0K`): `HealTextTag` вешался на `c` вместо `u`.
+
 ---
 
 ## Что делать дальше на рабочем ПК
@@ -74,6 +95,9 @@
 - **Криты**: иллюзии не критуют; Гильгамеш не критует под `'A3WR'`.
 - **Хит (`HHit`, из `cec07092`)**: Q без застревания + модель счётчика меток над головой, F2 с КД `0.6с`, мгновенная E со станом `1.0с` + `0.4с` неуязвимости, урон T в конце таймстопа.
 
-### 2. Опционально после тестов (Этап 3)
-- Если система HP пройдёт тесты без багов — можно по желанию перенести на ту же событийную схему **ману** (`CH_Mana` / `CH_ExactMP`) и убрать оставшиеся 6 `0.01с`-поллеров маны (`BloodSphereMPRegenCast`, `GoldenAmuletMPRegenCast`, `PerfectAmuletMPRegenCast`, `IceBootsRegenCast`, `IceSphereRegenCast`, `MinusManaMoriaCast`).
+### 2. Проверить Этап 3 (мана `CH_Mana` и 11 снятых `0.01с`-поллеров)
+- **Усилители/срезы восстановления MP**: Сфера Крови (`+15%`, не стакается с амулетами), Золотой/Совершенный амулет (`+10%`), SS3 (`-15%`), Ичиго (`-40%` до Васто Лорде, `100%` в Васто Лорде), Доппель Мории (`-(80%-1%*lvl)` только на `Hero[pid]`), Эссенция (`A26F`) и Гон (`A25F`, `0%`, паузятся в таймстопе и снимаются в конце раунда).
+- **Снижение расхода MP (`myCustomMana3`)**: Ледяная сфера (`-10%`), Ледяные сапоги пассивно (`-25%`) и активно (`A15F`, `-55%` на `8с`, отменяется под `A25F`).
+- **Смена колец / AlchemySeal (`HRHash`)** и смена `MaxMana` (Хомура, Фрирен, `Bof_xa`): без ложных скачков маны.
+- **Воскрешения и предметы**: Мадока F3/F4, Орочимару F4, `IOS2`/`KI0K` (тег на `u`), Гримуар, Мист-ринг `A18L`, Сакуя R, база (`Trig_MoveToBase_Actions` без создания таймеров).
 - Ченжлоги для `3.10.3` пока не писались — оформить ближе к релизу `3.10.3`.

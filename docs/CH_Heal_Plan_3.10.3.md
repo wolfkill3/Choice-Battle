@@ -2,8 +2,8 @@
 
 ## Статус выполнения
 - **Этап 1:** ✅ выполнен (`4b22e3d3`, `6e38f735`).
-- **Этап 2:** ✅ выполнен (полная миграция оставшихся 134 точек лечения на `CH_Heal`, удаление 4 конфликтующих `0.01с`-поллеров усиления хила, аудит diff и 4 доработки).
-- **Этап 3 (опционально, на будущее):** аналогичная событийная система для **маны** (`CH_Mana` / `CH_ExactMP`, замена оставшихся `0.01с`-поллеров регена маны).
+- **Этап 2:** ✅ выполнен (`a0196395` — полная миграция оставшихся 134 точек лечения на `CH_Heal`, удаление 4 конфликтующих `0.01с`-поллеров усиления хила, аудит diff и 4 доработки).
+- **Этап 3:** ✅ выполнен (событийная система маны `CH_Mana`, объединение всех 11 старых `0.01с`-поллеров маны в `CH_AntiHealTick`, перевод 52 точек восстановления маны и фикс 4 старых багов).
 
 ## Цель
 Уйти от разрозненного `0.01с`-поллинга изменения HP (`if CurrentHP > PreviousHP`) к единой точке лечения `CH_Heal(...)` и одному событийному тикеру `0.05с` (для нативного регена HP и длительностей дебафов), чтобы:
@@ -26,5 +26,9 @@
 - Попутно исправлены баги: `SteelVoidsCast2` (хил за каждого врага по тултипу `A0G0`), `GungnirCast2` (`c,c` → `u,u`), `GoldenAppleCast3` (`E` → `u` и `GetWidgetLife` → `GetWidgetMana` в мане), `SabracFAct` (`myCustomMana2` → `CH_Heal`), `VergilQ_ModifAttack` (единый `CH_Heal` и `B06N` `0.4`), `MadokaF3_Periodic` (`UnitRemoveBuffs` до `CH_Heal`), `MadokaE2_Death` (`OwnerOf(newCaster)` вместо `OwnerOf(E)`).
 - Нативный реген HP/MP движка в `.ini` намеренно **не трогался** (сохранены все Spellbook-предметы, кража Казумы и тултипы).
 
-## Оставлено на будущее (Этап 3, по желанию)
-- Аналогичная событийная система для маны (`CH_Mana` / `CH_ExactMP`) и вывод из `0.01с`-поллинга 6 оставшихся мана-таймеров (`BloodSphereMPRegenCast`, `GoldenAmuletMPRegenCast`, `PerfectAmuletMPRegenCast`, `IceBootsRegenCast`, `IceSphereRegenCast`, `MinusManaMoriaCast`).
+### Этап 3 ✅
+- Добавлены `CH_SyncMP` и `CH_Mana(chFrom, chTo, chBase, chFlags)` (`CH_MP_SPELL`, `CH_MP_ITEM`, `CH_MP_NO_TAG`) с расчётом через `RecoveryAdjusted(..., false)`, обрезкой по `chGap`, `HealTextTag(..., "ManaRes")` и синхронизацией `prevMp`/`prevMaxMp` (`CH_HT` ключи `3`/`4`).
+- Обновлён `RecoveryAdjusted(..., false)`: использует `refValue`, добавлены `not LoadBoolean(HH, refId, 9595)` для `'HIc2'`, Доппель Мории для `Hero[pid]`, `'I043'`/`'KIL8'` `* 1.15` (не стакается с `'IGlA'`/`'KI1I'`/`'IPlA'`/`'KI1K'` `* 1.10`) и `'A25F'` рядом с `'A26F'` (`0%`).
+- Все 11 старых `0.01с`-поллеров маны (`BloodSphereMPRegenCast`, `GoldenAmuletMPRegenCast`, `PerfectAmuletMPRegenCast`, `IceBootsRegenCast`, `IceSphereRegenCast`, `MinusManaMoriaCast`, `FrozenMinusManaIchigoCast`, `FrozenMinusManaSS3Cast`, `FrozenMinusManaCast3`, `FrozenMinusManaCast`, `FrozenManaCast`) переведены на `CH_AntiHealTick` (`0.05с`, ключи `5`/`6`/`7` для `'A26F'`/`'A25F'`/`'A15F'`) с учётом `HRHash`, `prevMaxMp`, паузы в таймстопе и гардом `if not udg_B` в `FrozenMinusManaCast3`.
+- Добавлен `CH_SyncMP` в `Bof_xa`, `HomuraRefundMana`, `HomuraChangeForm` (вместе с `CH_SyncHP`), `Frieren_T1_Bonus` и `FrFmana`.
+- Переведены все 52 игровые точки восстановления маны (оставлены `myCustomMana2` только в UI `TimeAct` и `-he`), попутно исправлены баги `MadokaF3`/`F4` (`MaxLife` → `MaxMana`), `OrochimaruF4Cast3` (`mh` → `mm`) и `Trig_Text_Damage_Actions` (`IOS2`/`KI0K`: `c` → `u`).
