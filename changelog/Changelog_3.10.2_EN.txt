@@ -1,112 +1,62 @@
 @here
 3.10.2
-- Fixed abilities breaking after duels and recipe delivery on purchase.
-- Fixed potential crashes when removing invisibility and in long matches.
-- Fixed potential multiplayer desyncs (stats panel, quickcasts, language switching).
-- Improved judge takeover: returning to judge (`-untake`) now restores the team vision button and resets alliances properly.
-- Fixed hero swap (`-swap` / `-no` / `-ok`) issues and hotkey binding for extra inventory slots (7–9).
-- Fixed attack and acquire range in new rounds and after selling bows.
-- Sealed two spots near the arena rocks where heroes without blink could get stuck.
-- Bots: 1x1–5x5 modes, fights spread across the whole arena instead of clumping at center, smart item builds and recipe crafting with a full inventory (including Yata Mirror), slot takeover (`-bot N` / `-nobot N`), auto-takeover in FFA, and a bot button in the test hero window. Expanded the `-bots` roster to 56 heroes (added Black Star, Genkishi, Jiraiya, Katsura Kotarou, Kurotsuchi Mayuri, Kuuko, Pain, Tamamo no Mae, Viper, Scathach, Sir Crocodile, Hibari Kyoya, Sawada Tsunayoshi, Yamamoto Takeshi, Remilia Scarlet, Flandre Scarlet, and Jeanne D'Arc).
-- `-afk`: the bot plays for you and uses all available abilities; using the command again or the settings button returns control.
-- Aim Assist & quickcasts: with Aim Assist off, normal clicks work as standard; with Aim Assist on, targeting is no longer auto-canceled on a miss, and Smartcast on special abilities can be canceled with right-click/Esc.
+- Fixed post-duel skill breaks, recipes, bow-sell range, `-swap`, extra slot hotkeys (7–9), lingering tavern frames, and minor channeling, range-ring, and effect-cleanup bugs across several heroes.
+- Fixed crashes (invisibility removal, long matches) and desyncs (stats panel, quickcasts, language switch).
+- Judges: `-untake` restores team vision button and resets alliances.
+- Sealed two spots near arena rocks where heroes without blink could get stuck.
+- Items & guides: added class tags (`[Sword]`, `[Ultimate Item]`, `[Caster]`, `[Support]`, `[Mobile]`, etc.); refreshed item guides for all heroes.
+- Bots: 1x1–5x5 modes, arena-wide fights, smarter builds (recipe crafting, 7th defense slot, counters, Alastor fix, Grimoire HP-regen toggle), takeover (`-bot N` / `-nobot N`, FFA), and test-hero button. `-bots` roster: 56 (+17: Black Star, Flandre Scarlet, Genkishi, Hibari Kyoya, Jeanne D'Arc, Jiraiya, Katsura Kotarou, Kurotsuchi Mayuri, Kuuko, Pain, Remilia Scarlet, Sawada Tsunayoshi, Scathach, Sir Crocodile, Tamamo no Mae, Viper, Yamamoto Takeshi).
+- `-afk`: bot plays using all abilities; repeating the command or settings button returns control.
+- Aim Assist & quickcasts: standard clicks with Aim Assist off; no cancel on miss with it on; special Smartcast cancels via RMB/Esc.
 
 **Heroes**
-**Aizen Sōsuke**
-**R**
-- Fixed self-cast channeling.
-
-**Artoria Pendragon**
-**T**
-- Fixed pause and invulnerability cleanup on round end or death during cast.
-
-**Cell**
-**E**
-- Added range rings for all ability variants.
-
 **Crocodile**
-- Added new hero **Sir Crocodile** (including in-game portrait and bot support).
-**W / W2**
-- Increased `W1` range by 3x (`420 → 1260`).
-**F / F2**
-- Empower (`G`) now upgrades `F` again, and the charge is only consumed if `F` actually hits/grabs a target (missing keeps the charge).
-**R**
-- Made the tornado move faster; fixed the projectile vanishing after throw and the empowered tornado spawning inside walls.
-- Fixed quickcasts, range rings, sand flight (`D`) reset, and venom cleanup.
+- Added new hero **Sir Crocodile** (sand caster-disabler: `G` empowers, `R` tornadoes, `D` sand flight, portrait, bots).
 
 **Frieren**
-- Updated the Golem (`G`) model, added an in-game portrait, and replaced default Paladin hero names.
+- Updated Golem (`G`) model, added portrait, removed default Paladin names.
 **Q**
-- Updated `Q1` (Zoltraak) beam visuals.
-- Fixed quickcasts and range rings across all `Q`, `W`, `E`, `R`, `T`, `F`, `G`, `D` variants.
+- Updated `Q1` (Zoltraak) visuals; fixed quickcasts and range rings across all abilities.
 **W / TW**
-- Fixed range mismatch between hotkey and clicking the command button directly; fixed unit-target `W` quickcast with Aim Assist off.
+- Fixed hotkey vs button range mismatch; fixed unit-target `W` quickcast with Aim Assist off.
 **D / D2**
-- Form switch moved to Ctrl+D with shared cooldown; added T / W / TW indicators, Level 20 requirement, and fixed shield detection.
+- Form switch moved to Ctrl+D (shared CD, lvl 20 req., T/W/TW indicators, shield fix).
 **E / E2**
-- Fixed missing `E2` animation and visual effects.
+- Fixed `E2` animation and visual effects.
 **T / T2**
-- Increased `T2` cooldown: `20 → 35` sec. (prevents casting two black holes during a single `T`).
-- Fixed being unable to move during the `T2` black hole and improved mounting the golem.
+- `T2` CD: `20 → 35` sec.; fixed movement lock during black hole and golem mounting.
 
 **Haku**
 **F**
-- Fixed existing mirror vanishing early when jumping into it.
-
-**Hashirama Senju**
-**Q / F**
-- Fixed ability channeling.
+- Existing mirror no longer vanishes early when jumping into it.
 
 **Homura Akemi**
-- Fixed form switching, Devil Step, and a bug where extra armor accumulated on form switch.
-
-**Inori Yuzuriha**
-**T**
-- Fixed ability channeling.
-
-**Iori Yagami**
-**R**
-- Fixed ability channeling.
-
-**Maka Albarn**
-- Removed duplicate `Noise Cancelling` ability entry.
-
-**Rokudo Mukuro**
-- Fixed order conflict on `Cambio Forma Version X` (`G`).
-
-**Sabrac**
-**R2**
-- Updated range tooltip text (`1200 → 1500 + 25` per sword).
-
-**Sakura Haruno**
-**Q**
-- Fixed ability channeling.
-- Heal and mana channels now stop when the target dies.
+- Fixed form switching, Devil Step, and permanent extra armor stacking.
 
 **Sakuya Izayoi**
 **D**
-- Fragile Time: max HP penalty changed from `-(5 + Hero Level)%` to `-1%` per level above 5 (`0%` at lvl 5, max `-30%`).
-- Fixed permanent movement speed loss after toggling `D` off.
+- Max HP penalty: `-1%` per lvl above 5 (`0%` at lvl 5, max `-30%`); Graze grants `+1` sec. Time; fixed permanent MS loss after toggling `D` off and optimized slow field.
 **F**
 - Fixed ability unlock.
 **T / T+F**
-- Fixed clones failing to disappear when a round ended during `T` with `F` active (causing FPS drops and crashes).
-- Updated `T1` range ring to match the actual `1500` radius.
+- Starts each round with `3` sec. Time; fixed Time Stop desync and clones lingering after round end; `T1` ring → `1500`.
 
 **Yoruichi Shihōin**
 **T**
-- Fixed bug where transforming and dashes failed to trigger (including after duels).
+- Fixed transformation and dashes failing to trigger (including after duels).
 
 **Items**
 **Death Scythe**
-- Travel range increased: `1500 → 1650`.
+- Travel range: `1500 → 1650`.
 
 **Excalibur**
-- Fixed a bug where armor reduction and restoration accumulated extra permanent armor, and fixed armor restoration after pause or death.
-- Active: invulnerability or a miss on the first target no longer cancels damage to other enemies within 500 range.
+- Fixed permanent armor stacking and restoration after pause/death; miss/invulnerability on the first target no longer cancels damage to other enemies in 500 AoE.
 
 **Hakka no Togame**
-- Active damage changed: `150` → **`10%` max HP** magic damage (`600` radius, `1` sec. stun).
+- Active damage: `150` → **`10%` max HP** magic damage (`600` AoE, `1` sec. stun).
 
 **Perfect Amulet**
-- Added to Ultimate Items 4 shop.
+- Added to Ultimate Items 4.
+
+**Yamato**
+- Fixed the 4 passive clones lingering during Time Stop.
