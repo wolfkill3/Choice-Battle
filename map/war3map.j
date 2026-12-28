@@ -10682,6 +10682,7 @@ return 0.
 endif
 set chNet=RecoveryAdjusted(chTo,chBase,true)
 if chNet<=0. then
+call CH_SyncHP(chTo)
 return 0.
 endif
 set chActual=RMinBJ(chGap,chNet)
@@ -10871,7 +10872,7 @@ else
 call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
 call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
 endif
-set chKeep=(chN>0 or chOsLvl>0 or chHyLvl>0 or chSoActive) or (chInRound and chMult!=1. and IsUnitType(chU,UNIT_TYPE_HERO))
+set chKeep=(chN>0 or chOsLvl>0 or chHyLvl>0 or chSoActive) or (chInRound and chMult!=1. and (IsUnitType(chU,UNIT_TYPE_HERO) or GetUnitTypeId(chU)=='H00Q'))
 if not chKeep then
 call GroupRemoveUnit(CH_Watch,chU)
 call RemoveSavedReal(CH_HT,chId,0)
@@ -10924,6 +10925,12 @@ if RecoveryAdjusted(chH,1.,true)!=1. then
 call CH_WatchUnit(chH)
 endif
 endif
+set chH=udg_DM[chI+1]
+if chH!=null and GetUnitTypeId(chH)!=0 and UnitIsAlive(chH) and not IsUnitInGroup(chH,CH_Watch) then
+if RecoveryAdjusted(chH,1.,true)!=1. then
+call CH_WatchUnit(chH)
+endif
+endif
 set chI=chI+1
 endloop
 set chH=null
@@ -10941,6 +10948,12 @@ endif
 loop
 exitwhen chI>=10
 set chH=Hero[chI]
+if chH!=null and GetUnitTypeId(chH)!=0 and UnitIsAlive(chH) then
+if HealRes!=0 or RecoveryAdjusted(chH,1.,true)!=1. then
+call CH_WatchUnit(chH)
+endif
+endif
+set chH=udg_DM[chI+1]
 if chH!=null and GetUnitTypeId(chH)!=0 and UnitIsAlive(chH) then
 if HealRes!=0 or RecoveryAdjusted(chH,1.,true)!=1. then
 call CH_WatchUnit(chH)
@@ -16424,9 +16437,8 @@ function CreateModeIndicatorFormYujiD_Periodic takes nothing returns nothing
             endif
             set ml=GetUnitState(caster,UNIT_STATE_MAX_LIFE)
             set mn=GetUnitState(caster,UNIT_STATE_MAX_MANA)
-            call HealTextTag(caster,caster,(GetUnitState(caster,UNIT_STATE_MAX_LIFE)-GetUnitState(caster,UNIT_STATE_LIFE))*myCustomHeal2(caster,1),"HealthRes")
+            call CH_Heal(caster,caster,ml-GetUnitState(caster,UNIT_STATE_LIFE),CH_HEAL_SPELL)
             call HealTextTag(caster,caster,(GetUnitState(caster,UNIT_STATE_MAX_MANA)-GetUnitState(caster,UNIT_STATE_MANA))*myCustomMana2(caster,1),"ManaRes")
-            call SetUnitState(caster,UNIT_STATE_LIFE,ml)
             call SetUnitState(caster,UNIT_STATE_MANA,mn)
         endif
     elseif caster==null or GetUnitAbilityLevel(caster,'YujE')==0 then
@@ -18480,6 +18492,7 @@ call SetUnitMaxLife(u,GetUnitMaxLife(u)+dv)
 if dv>0 then
 call SetWidgetLife(u,GetWidgetLife(u)+dv)
 endif
+call CH_SyncHP(u)
 elseif kind==1 then
 call SetUnitMaxMana(u,GetUnitMaxMana(u)+dv)
 if dv>0 then
@@ -28727,8 +28740,7 @@ local unit u=LoadUnitHandle(h,id,1)
 local real heal=LoadReal(h,id,2)
 local integer i=LoadInteger(h,id,3)
 if i<LoadInteger(h,id,4)then
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 call SaveInteger(h,id,3,i+1)
 else
 call PauseTimer(t)
@@ -46777,8 +46789,7 @@ local real ml=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 local real l=GetWidgetLife(u)
 if UnitIsAlive(u) and GetHeroLevel(u)>5 then
 call UnitRemoveBuffs(u,false,true)
-call HealTextTag(u,u,ml*0.025*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+GetUnitState(u,UNIT_STATE_MAX_LIFE)*.025)
+call CH_Heal(u,u,ml*0.025,CH_HEAL_SPELL)
 if GetUnitTypeId(u)=='H14H' then
 call DestroyEffect(AddSpecialEffect("war3mapImported\\Death Release.mdx",GetUnitX(u),GetUnitY(u)))
 else
@@ -49143,8 +49154,7 @@ function Trig_Killer_Actions takes nothing returns nothing
             call TSE_TimerStart(t,7.5+GetUnitAbilityLevel(u,'A065')*2.5,false,function KageKageAction2)
         endif
         if u!=null and GetUnitTypeId(u)!='H02A' and GetUnitAbilityLevel(u,'CelF')>0 then
-            call HealTextTag(u,u,GetUnitState(c,UNIT_STATE_MAX_LIFE)*(0.07+0.03*GetUnitAbilityLevel(u,'CelF'))*myCustomHeal2(u,1),"HealthRes")
-            call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(c,UNIT_STATE_MAX_LIFE)*(0.07+0.03*GetUnitAbilityLevel(u,'CelF')))
+            call CH_Heal(u,u,GetUnitState(c,UNIT_STATE_MAX_LIFE)*(0.07+0.03*GetUnitAbilityLevel(u,'CelF')),CH_HEAL_SPELL)
             //call SetUnitState(u,UNIT_STATE_MANA,GetWidgetMana(u)+GetUnitState(c,UNIT_STATE_MAX_MANA)*(0.07+0.03*GetUnitAbilityLevel(u,'CelF')))
             call SetHeroAgi(u,GetHeroAgi(u,false)+1,true)
             call SetHeroStr(u,GetHeroStr(u,false)+1,true)
@@ -49984,14 +49994,12 @@ call PauseTimer(t)
 call TSE_DestroyTimer(t)
 endif
 if IsUnitAlive(u) then
-call HealTextTag(u,u,ml*0.0065*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+ml*0.0065)
+call CH_Heal(u,u,ml*0.0065,CH_HEAL_SPELL)
 endif
 loop
 exitwhen i>=10
 if(GetUnitTypeId(Hero[i])=='H05C' or GetUnitTypeId(Hero[i])=='H15C' or GetUnitTypeId(Hero[i])=='H05E' or GetUnitTypeId(Hero[i])=='H06P' or GetUnitTypeId(Hero[i])=='H06P')and IsUnitAlly(Hero[i],OwnerOf(u)) and IsUnitAlive(Hero[i]) then
-call HealTextTag(Hero[i],Hero[i],GetUnitState(Hero[i],UNIT_STATE_MAX_LIFE)*0.0065*myCustomHeal2(Hero[i],1),"HealthRes")
-call SetUnitState(Hero[i],UNIT_STATE_LIFE,GetWidgetLife(Hero[i])+GetUnitState(Hero[i],UNIT_STATE_MAX_LIFE)*0.0065)
+call CH_Heal(Hero[i],Hero[i],GetUnitState(Hero[i],UNIT_STATE_MAX_LIFE)*0.0065,CH_HEAL_SPELL)
 endif
 set i=i+1
 endloop
@@ -50004,8 +50012,7 @@ local unit u=LoadUnitHandle(HH,GetHandleId(t),0)
 local real ml=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 local real l=GetWidgetLife(u)
 if 0.25<l/ml and IsUnitAlive(u) then
-call HealTextTag(u,u,GetHeroAgi(u,true)*0.1*(0.05+(GetUnitAbilityLevel(u,'A0RS')*0.025))*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+GetHeroAgi(u,true)*0.1*(0.05+(GetUnitAbilityLevel(u,'A0RS')*0.025)))
+call CH_Heal(u,u,GetHeroAgi(u,true)*0.1*(0.05+(GetUnitAbilityLevel(u,'A0RS')*0.025)),CH_HEAL_SPELL)
 endif
 set t=null
 set u=null
@@ -50029,8 +50036,7 @@ local unit u=LoadUnitHandle(HH,GetHandleId(t),0)
 local real ml=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 local real l=GetWidgetLife(u)
 if GetHeroLevel(u)>=6 and IsUnitAlive(u) then
-call HealTextTag(u,u,ml*(0.005+(GetUnitAbilityLevel(u,'CelF')*0.005))*0.01*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+ml*(0.005+(GetUnitAbilityLevel(u,'CelF')*0.005))*0.01)
+call CH_Heal(u,u,ml*(0.005+(GetUnitAbilityLevel(u,'CelF')*0.005))*0.01,CH_HEAL_SPELL)
 endif
 set t=null
 set u=null
@@ -50042,8 +50048,7 @@ function MajinVegeta takes nothing returns nothing
     local real l=GetWidgetLife(u)
     if 0.25>l/ml and GetHeroLevel(u)>=6 and IsUnitAlive(u) then
     call SetUnitAbilityLevel(u,'A0IT',GetUnitAbilityLevel(u,'A0IR')+1)
-    call HealTextTag(u,u,ml*(0.0005+0.0001*GetUnitAbilityLevel(u,'A0IR'))*myCustomHeal2(u,1),"HealthRes")
-    call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+ml*(0.0005+0.0001*GetUnitAbilityLevel(u,'A0IR')))
+    call CH_Heal(u,u,ml*(0.0005+0.0001*GetUnitAbilityLevel(u,'A0IR')),CH_HEAL_SPELL)
     else
     call SetUnitAbilityLevel(u,'A0IT',1)
     endif
@@ -53395,6 +53400,7 @@ if GetWidgetLife(u)>0 and IsUnitAlive(udg_DM[PId(OwnerOf(u))+1]) and udg_B==true
     endif
     call SaveReal(h,id,0,GetWidgetMana(u))
 else
+    call SaveInteger(HH,GetHandleId(u),SH_MoriaDoppel,0)
     call TSE_DestroyTimer(t)
     call FlushChildHashtable(h,id)
 endif
@@ -53406,6 +53412,7 @@ local timer t=CreateTimer()
 local integer id=GetHandleId(t)
 call SaveUnitHandle(h,id,1,u)
 call SaveReal(h,id,0,GetWidgetMana(u))
+call SaveInteger(HH,GetHandleId(u),SH_MoriaDoppel,1)
 call TSE_TimerStart(t,0.01,true,function MinusManaMoriaCast2)
 set t=null
 set u=null
@@ -54033,15 +54040,6 @@ call SphereInventorySync(Hero[x])
     if udg_B==false then
         call SetUnitInvulnerable(Hero[x],true)
     endif
-    if GetUnitTypeId(Hero[x])=='H02O' and GetHeroLevel(Hero[x])>5 and LoadInteger(HH,GetHandleId(Hero[x]),SH_BuuPassive)!=1 then
-        call BuuPassiveRegenCast(Hero[x])
-    endif
-    if (UnitHasItemOfTypeBJ(Hero[x],'I00D') or GetUnitAbilityLevel(Hero[x],'KI58')>0) and LoadInteger(HH,GetHandleId(Hero[x]),SH_SunVongola)!=1 then
-        call SunVongolaRegenCast(Hero[x])
-    endif
-    if GetUnitAbilityLevel(Hero[x],'B074')>0 and LoadInteger(HH,GetHandleId(Hero[x]),SH_OrihimeF)!=1 then
-        call OrihimeFCast(Hero[x])
-    endif
     if (UnitHasItemOfTypeBJ(Hero[x],'I043') or GetUnitAbilityLevel(Hero[x],'KIL8')>0) and LoadInteger(HH,GetHandleId(Hero[x]),SH_BloodSphere)!=1 then
         call BloodSphereMPRegenCast(Hero[x])
     endif
@@ -54057,17 +54055,17 @@ call SphereInventorySync(Hero[x])
     if (UnitHasItemOfTypeBJ(Hero[x],'I02S') or GetUnitAbilityLevel(Hero[x],'KIG0')>0) and LoadInteger(HH,GetHandleId(Hero[x]),SH_IceSphere)!=1 then
         call IceSphereRegenCast(Hero[x])
     endif
-    if udg_DM[x+1]!=null and LoadInteger(HH,GetHandleId(udg_DM[x+1]),SH_MoriaDoppel)!=1 then
-        call MoriaDoppelCast(udg_DM[x+1])
-        call MinusManaMoriaCast(Hero[x])
+    if udg_DM[x+1]!=null and IsUnitAlive(udg_DM[x+1]) and udg_B and DU2 then
+        call CH_WatchUnit(udg_DM[x+1])
+        if UnitIsAlive(Hero[x]) and LoadInteger(HH,GetHandleId(Hero[x]),SH_MoriaDoppel)!=1 then
+            call MinusManaMoriaCast(Hero[x])
+        endif
     endif
     if UnitIsAlive(Hero[x]) then
         if GetUnitAbilityLevel(Hero[x],'A18B')>0 then
-            call HealTextTag(Hero[x],Hero[x],0.045*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true))*myCustomHeal2(Hero[x],1),"HealthRes")
-            call SetUnitState(Hero[x],UNIT_STATE_LIFE,GetWidgetLife(Hero[x])+0.045*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true)))
+            call CH_Heal(Hero[x],Hero[x],0.045*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true)),CH_HEAL_SPELL)
         else
-            call HealTextTag(Hero[x],Hero[x],0.015*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true))*myCustomHeal2(Hero[x],1),"HealthRes")
-            call SetUnitState(Hero[x],UNIT_STATE_LIFE,GetWidgetLife(Hero[x])+0.015*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true)))
+            call CH_Heal(Hero[x],Hero[x],0.015*SunRing(Hero[x])*I2R(GetHeroInt(Hero[x],true)),CH_HEAL_SPELL)
         endif
     endif
     if IsUnitPaused(Hero[x])==false and UnitHasItemOfTypeBJ(Hero[x],'I02K')==true and GetWidgetLife(Hero[x])>0.01*GetWidgetMaxLife(Hero[x]) then
@@ -72742,13 +72740,11 @@ call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 endif
 if time>60 then
-call HealTextTag(caster,caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.005*myCustomHeal2(caster,1),"HealthRes")
-call SetUnitState(caster,UNIT_STATE_LIFE,GetUnitState(caster,UNIT_STATE_LIFE)+GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.005)
+call CH_Heal(caster,caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.005,CH_HEAL_SPELL)
 
 if LoadBoolean(HH,GetHandleId(caster),SH_AizenTAct)==true then
 set Clone=LoadUnitHandle(HH,GetHandleId(caster),SH_AizenTU)
-call HealTextTag(Clone,Clone,GetUnitState(Clone,UNIT_STATE_MAX_LIFE)*0.005*myCustomHeal2(Clone,1),"HealthRes")
-call SetUnitState(Clone,UNIT_STATE_LIFE,GetUnitState(Clone,UNIT_STATE_LIFE)+GetUnitState(Clone,UNIT_STATE_MAX_LIFE)*0.005)
+call CH_Heal(Clone,Clone,GetUnitState(Clone,UNIT_STATE_MAX_LIFE)*0.005,CH_HEAL_SPELL)
 endif
 
 endif
@@ -76738,8 +76734,12 @@ function RengokuF_Pass_Act takes unit newCaster,timer newTimer returns nothing
     call UnitRemoveBuffs(newCaster, false, true)
     call SetUnitInvulnerable(newCaster, true)
     call MapPauseUnit(newCaster, true)
-    call HealTextTag(newCaster,newCaster,((GetWidgetMaxLife(newCaster) * 0.20)-GetWidgetLife(newCaster))*myCustomHeal2(newCaster,1),"HealthRes")
-    call SetWidgetLife(newCaster, GetWidgetMaxLife(newCaster)*0.20)
+    if GetWidgetLife(newCaster)<GetWidgetMaxLife(newCaster)*0.20 then
+        call CH_Heal(newCaster,newCaster,GetWidgetMaxLife(newCaster)*0.20-GetWidgetLife(newCaster),CH_HEAL_SPELL)
+    else
+        call SetWidgetLife(newCaster, GetWidgetMaxLife(newCaster)*0.20)
+        call CH_SyncHP(newCaster)
+    endif
     call SaveUnitHandle(h, id, c_CASTER, newCaster)
     call SaveBoolean(HH, id_caster, RengokuF_Pass, true)
     call SaveReal(HH, id_caster, RengokuF_CD, 200) //CD
@@ -76881,8 +76881,7 @@ function MadokaF2_Periodic takes nothing returns nothing
         set E=FirstOfGroup(bjLCG)
         exitwhen E == null
             if IsUnitAlly(E, OwnerOf(caster)) and UnitIsAlive(E) then
-                call HealTextTag(E,E,GetWidgetMaxLife(caster) * 0.001*myCustomHeal2(E,1),"HealthRes")
-                call SetWidgetLife(E, GetWidgetLife(E) + GetWidgetMaxLife(caster) * 0.001)
+                call CH_Heal(E,E,GetWidgetMaxLife(caster) * 0.001,CH_HEAL_SPELL)
             endif
             call GroupRemoveUnit(bjLCG, E)
         endloop
@@ -77012,13 +77011,12 @@ function MadokaF3_Periodic takes nothing returns nothing
                 endif
         call MapPauseUnit(caster, false)
         call SetUnitInvulnerable(caster, false)
+        call UnitRemoveBuffs(caster, false, true)
         call SetUnitState(caster,UNIT_STATE_LIFE,1)
         call SetUnitState(caster,UNIT_STATE_MANA,1)
-        call HealTextTag(caster,caster,GetWidgetMaxLife(caster) * 0.65*myCustomHeal2(caster,1),"HealthRes")
+        call CH_Heal(caster,caster,GetWidgetMaxLife(caster)*0.65-1.,CH_HEAL_SPELL)
         call HealTextTag(caster,caster,GetWidgetMaxLife(caster) * 0.65*myCustomMana2(caster,1),"ManaRes")
-		call SetWidgetLife(caster, GetWidgetMaxLife(caster)*0.65)
 		call SetWidgetMana(caster, GetWidgetMaxMana(caster)*0.65)
-		call UnitRemoveBuffs(caster, false, true)
 		if udg_B then
 			call UnitAddAbility(caster, 'MaF3')
 			call IssueImmediateOrder(caster, "bearform")
@@ -77114,9 +77112,8 @@ function MadokaF4_Periodic takes nothing returns nothing
         call UnitRemoveBuffs(target, false, true)
         call SetUnitState(target,UNIT_STATE_LIFE,1)
         call SetUnitState(target,UNIT_STATE_MANA,1)
-        call HealTextTag(target,target,GetWidgetMaxLife(target) * 0.5*myCustomHeal2(target,1),"HealthRes")
+        call CH_Heal(target,target,GetWidgetMaxLife(target)*0.5-1.,CH_HEAL_SPELL)
         call HealTextTag(target,target,GetWidgetMaxLife(target) * 0.5*myCustomMana2(target,1),"ManaRes")
-        call SetWidgetLife(target, GetWidgetMaxLife(target)*0.5)
         call SetWidgetMana(target, GetWidgetMaxMana(target)*0.5)
         if OwnerOf(target)==GetLocalPlayer()then
                 call SetCameraPosition(GetUnitX(target),GetUnitY(target))
@@ -81310,14 +81307,12 @@ if cond==0 then
             loop
             exitwhen i>=10
             if IsUnitAlly(Hero[i],damagedPlayer)and SR(x,y,GetUnitX(Hero[i]),GetUnitY(Hero[i]))<1700 and Hero[i]!=u then
-                call HealTextTag(u,Hero[i],0.20*nb*myCustomHeal2(Hero[i],1),"HealthRes")
-                call SetUnitState(Hero[i],UNIT_STATE_LIFE,GetWidgetLife(Hero[i])+0.20*nb)
+                call CH_Heal(u,Hero[i],0.20*nb,CH_HEAL_SPELL)
             endif
             set i=i+1
             endloop
             if GetUnitAbilityLevel(c,'A1DH')>0 then
-                call HealTextTag(u,u,0.20*nb*myCustomHeal2(u,1),"HealthRes")
-                call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+0.20*nb)
+                call CH_Heal(u,u,0.20*nb,CH_HEAL_SPELL)
             endif
             set i=0
         endif
@@ -81523,8 +81518,12 @@ if cond==0 then
             //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 
             call SaveReal(HH,uid,SH_DanzoFHP, LoadReal(HH,uid,SH_DanzoFHPNew)  )
-            call HealTextTag(u,u,(LoadReal(HH,uid,SH_DanzoFHPNew)-GetUnitState(u,UNIT_STATE_LIFE))*myCustomHeal2(u,1),"HealthRes")
-            call SetUnitState( u ,UNIT_STATE_LIFE,LoadReal(HH,uid,SH_DanzoFHPNew))
+            if LoadReal(HH,uid,SH_DanzoFHPNew)>GetUnitState(u,UNIT_STATE_LIFE) then
+                call CH_Heal(u,u,LoadReal(HH,uid,SH_DanzoFHPNew)-GetUnitState(u,UNIT_STATE_LIFE),CH_HEAL_SPELL)
+            else
+                call SetUnitState( u ,UNIT_STATE_LIFE,LoadReal(HH,uid,SH_DanzoFHPNew))
+                call CH_SyncHP(u)
+            endif
 
             if GetUnitState(u,UNIT_STATE_MANA)>GetUnitState(u,UNIT_STATE_MAX_MANA)*0.07 then
             call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-GetUnitState(u,UNIT_STATE_MAX_MANA)*0.07)
@@ -81672,8 +81671,7 @@ if cond==0 then
                 set nb=0.
             else
                 call SetUnitState(u,UNIT_STATE_LIFE,1)
-                call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.20*myCustomHeal2(u,1),"HealthRes")
-                call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.20)
+                call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.20-1.,CH_HEAL_SPELL)
                 call UnitApplyTimedLife(CreateUnit(damagedPlayer,'e0LA',x,y,0),'BTLF',3)
                 call UnitApplyTimedLife(CreateUnit(damagedPlayer,'e0L8',x,y,0),'BTLF',3)
                 call UnitApplyTimedLife(CreateUnit(damagedPlayer,'e0L9',x,y,0),'BTLF',3)
@@ -82013,8 +82011,7 @@ endif
                     //call SetEventDamage(0.05)
 				    set nb=GetWidgetMaxLife(u)*0.15*DeathSaveCleanse(u) // 3.8.2: снимает некроз / эссенцию льда, с ними — половина
                     call SetWidgetLife(u, 1)
-                    call HealTextTag(u,u,nb*myCustomHeal2(u,1),"HealthRes")
-				    call SetWidgetLife(u, nb)
+                    call CH_Heal(u,u,nb-1.,CH_HEAL_ITEM)
 				    set bjLCT=CreateTimer()
 				    call SaveUnitHandle(h, GetHandleId(bjLCT), 0, u)
 				    call SaveInteger(h, uid, SH_AnbuSet_CD, 35)
@@ -83255,8 +83252,7 @@ endif
             call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl",u,"origin"))
             call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl",u,"chest"))
             if GetUnitState(u,UNIT_STATE_MANA)>0 then
-                call HealTextTag(c,c,GetUnitState(u,UNIT_STATE_MANA)*.12*myCustomHeal2(c,1),"HealthRes")
-                call SetUnitState(c,UNIT_STATE_LIFE,GetUnitState(c,UNIT_STATE_LIFE)+GetUnitState(u,UNIT_STATE_MANA)*.12)
+                call CH_Heal(c,c,GetUnitState(u,UNIT_STATE_MANA)*.12,CH_HEAL_LEECH)
             endif
             call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-GetUnitState(u,UNIT_STATE_MANA)*0.08)
         endif
@@ -83365,7 +83361,7 @@ endif
         if tdamage<=0 then
             set ragecount=ragecount+1
             call DestroyEffect(AddSpecialEffectTarget("BlackGoku\\byakuya-7.mdl", u ,"origin"))
-            call SetUnitState( u ,UNIT_STATE_LIFE,GetUnitState( u ,UNIT_STATE_LIFE)+GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05)
+            call CH_Heal(u,u,GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05,CH_HEAL_SPELL)
             call SaveInteger(HH,uid,BGRageIHash,  ragecount )
             call SaveReal(HH,uid,BGRageHash,  ragebase  )
             set tdamage=ragebase
@@ -83392,8 +83388,7 @@ endif
 
 
             call DestroyEffect(AddSpecialEffectTarget("BlackGoku\\byakuya-7.mdl", c ,"origin"))
-            call HealTextTag(c,c,  GetUnitState( c ,UNIT_STATE_MAX_LIFE)*0.05*myCustomHeal2(c,1),"HealthRes")
-            call SetUnitState( c ,UNIT_STATE_LIFE,GetUnitState( c ,UNIT_STATE_LIFE)+GetUnitState( c ,UNIT_STATE_MAX_LIFE)*0.05)
+            call CH_Heal(c,c,GetUnitState( c ,UNIT_STATE_MAX_LIFE)*0.05,CH_HEAL_SPELL)
             set ragecount=ragecount+1
             call SaveInteger(HH,cid,BGRageIHash,  ragecount )
             call SaveReal(HH,cid,BGRageHash,  ragebase  )
@@ -83587,8 +83582,7 @@ endif
         call SetUnitTimeScale(hn,1)
     endif
     if GetUnitAbilityLevel(c,'A065')>0 and nb>0 then
-        call HealTextTag(c,c,nb*(0.10+GetUnitAbilityLevel(c,'A065')*0.05)*myCustomHeal2(c,1),"HealthRes")
-        call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+nb*(0.10+GetUnitAbilityLevel(c,'A065')*0.05))
+        call CH_Heal(c,c,nb*(0.10+GetUnitAbilityLevel(c,'A065')*0.05),CH_HEAL_LEECH)
         call UnitApplyTimedLife(CreateUnit(damagedPlayer,'e025',x1,y1,GetRandomReal(0,359)),'BTLF',2)
         if nb>GetHeroInt(c,true)*0.75 then
         set cjlocgn_00000000=CreateTimer() //patriot
@@ -83605,12 +83599,10 @@ endif
         endif
     endif
     if GetUnitAbilityLevel(c,'A1CK')>0 and nb>0 and GetHeroLevel(c)>5 then //Nero Passive
-        call HealTextTag(c,c,nb*0.25*myCustomHeal2(c,1),"HealthRes")
-        call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+nb*0.25)
+        call CH_Heal(c,c,nb*0.25,CH_HEAL_LEECH)
     endif
     if GetUnitAbilityLevel(c,'AlEp')>0 and nb>0 then
-        call HealTextTag(c,c,nb*0.25*myCustomHeal2(c,1),"HealthRes")
-        call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+nb*0.25)
+        call CH_Heal(c,c,nb*0.25,CH_HEAL_LEECH)
     endif
 
     if GetUnitAbilityLevel(c,'B02A')>0 and nb>0 and LoadBoolean(h,cid,pb)==false then
@@ -83884,12 +83876,10 @@ endif
                     call StartSound(soundplay)
                     //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
                 endif
-                call HealTextTag(Hero[idc],Hero[idc],GetHeroStr(Hero[idc],true)*2+SquareRoot((GetWidgetLife(u)-GetWidgetLife(Hero[idc]))*(GetWidgetLife(u)-GetWidgetLife(Hero[idc])))*0.025*GetUnitAbilityLevel(Hero[idc],'A0WF')*myCustomHeal2(Hero[idc],1),"HealthRes")
-                call SetUnitState(Hero[idc],UNIT_STATE_LIFE,GetWidgetLife(Hero[idc])+GetHeroStr(Hero[idc],true)*2+SquareRoot((GetWidgetLife(u)-GetWidgetLife(Hero[idc]))*(GetWidgetLife(u)-GetWidgetLife(Hero[idc])))*0.025*GetUnitAbilityLevel(Hero[idc],'A0WF'))
+                call CH_Heal(Hero[idc],Hero[idc],GetHeroStr(Hero[idc],true)*2+SquareRoot((GetWidgetLife(u)-GetWidgetLife(Hero[idc]))*(GetWidgetLife(u)-GetWidgetLife(Hero[idc])))*0.025*GetUnitAbilityLevel(Hero[idc],'A0WF'),CH_HEAL_SPELL)
             else
                 call myCustomDamage(Hero[idc],u,GetHeroStr(Hero[idc],true)*(2+GetUnitAbilityLevel(Hero[idc],'A0WF')),false,false,null,null,null)
-                call HealTextTag(Hero[idc],Hero[idc],GetHeroStr(Hero[idc],true)*(2+GetUnitAbilityLevel(Hero[idc],'A0WF'))*0.75*myCustomHeal2(Hero[idc],1),"HealthRes")
-                call SetUnitState(Hero[idc],UNIT_STATE_LIFE,GetWidgetLife(Hero[idc])+GetHeroStr(Hero[idc],true)*(2+GetUnitAbilityLevel(Hero[idc],'A0WF'))*0.75)
+                call CH_Heal(Hero[idc],Hero[idc],GetHeroStr(Hero[idc],true)*(2+GetUnitAbilityLevel(Hero[idc],'A0WF'))*0.75,CH_HEAL_SPELL)
             endif
             if GetUnitTypeId(Hero[idc])=='H14H' then
                 call UnitApplyTimedLife(CreateUnit(damagedPlayer,'e1T9',x,y,(a*bj_RADTODEG)),'BTLF',3)
@@ -84434,8 +84424,12 @@ endif
                 call SetUnitInvulnerable(u,true)
                 call ShowUnitTimed(u,false,0.01)
                 call MapPauseUnit(u,true)
-                call HealTextTag(u,u,(GetWidgetMaxLife(u)*0.35*DSC_K-GetWidgetLife(u))*myCustomHeal2(u,1),"HealthRes")
-                call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.35*DSC_K)
+                if GetWidgetMaxLife(u)*0.35*DSC_K>GetWidgetLife(u) then
+                    call CH_Heal(u,u,GetWidgetMaxLife(u)*0.35*DSC_K-GetWidgetLife(u),CH_HEAL_ITEM)
+                else
+                    call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.35*DSC_K)
+                    call CH_SyncHP(u)
+                endif
                 if GetWidgetMana(u)<GetUnitState(u,UNIT_STATE_MAX_MANA)*0.35 then
                     call HealTextTag(u,u,(GetUnitState(u,UNIT_STATE_MAX_MANA)*0.35-GetWidgetMana(u))*myCustomMana2(u,1),"ManaRes")
                     call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.35)
@@ -85723,8 +85717,7 @@ local unit c=LoadUnitHandle(h,id,1)
 local real heal=LoadReal(h,id,2)
 local real i=LoadReal(h,id,3)
 if i<LoadReal(h,id,4)then
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 call SaveReal(h,id,3,i+1)
 else
 call PauseTimer(t)
@@ -85884,8 +85877,7 @@ endif
 if heal>0.25*GetWidgetMaxLife(u) then
     set heal=0.25*GetWidgetMaxLife(u)
 endif
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 set p=null
 set u=null
 endfunction
@@ -86095,9 +86087,8 @@ function SaiyanSetCast takes nothing returns nothing
 local unit u=GetTriggerUnit()
 local integer id=GetSpellAbilityId()
 if id!='A0NL' and id!='A0TN' and id!='A0P2' and id!='A0EH' and id!='A0CZ' and id!='A2CZ' and id!='A015' and id!='A315' and id!='A0SK' and id!='A1SK' and id!='A0YZ' and id!='A13V' and id!='A23V' and GetAbilityStringField(GetUnitAbility(u,id),ABILITY_SF_ICON_NORMAL)!="ReplaceableTextures\\CommandButtons\\BTNCancel1.blp" and not(id=='BoPA' and (u==GetSpellTargetUnit() or GetSpellTargetItem()==GetAbilityOwningItem(GetTriggerAbility()))) then
-call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.04*myCustomHeal2(u,1),"HealthRes")
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.04,CH_HEAL_ITEM)
 call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.025*myCustomMana2(u,1),"ManaRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.04)
 call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+GetUnitState(u,UNIT_STATE_MAX_MANA)*0.025)
 endif
 set u=null
@@ -87002,8 +86993,7 @@ function BuffGrimoireTimerLoop takes nothing returns nothing
     if DU2 and udg_B then
         if GetItemById(LoadUnitHandle(HH,hh,CasterHash), 'I06W') != null then
             if hpl < hpml and IsUnitType(LoadUnitHandle(HH,hh,CasterHash), UNIT_TYPE_DEAD) == false and mpl > (mpml*0.06) then
-                call HealTextTag(LoadUnitHandle(HH,hh,CasterHash),LoadUnitHandle(HH,hh,CasterHash),  ((hpml * 0.02)*0.1)*myCustomHeal2(LoadUnitHandle(HH,hh,CasterHash),1),"HealthRes")
-                call SetUnitState(LoadUnitHandle(HH,hh,CasterHash), UNIT_STATE_LIFE,hpl + ((hpml * 0.02)*0.1))
+                call CH_Heal(LoadUnitHandle(HH,hh,CasterHash),LoadUnitHandle(HH,hh,CasterHash),((hpml * 0.02)*0.1),CH_HEAL_ITEM)
                 call SetUnitState(LoadUnitHandle(HH,hh,CasterHash), UNIT_STATE_MANA,mpl - ((mpml * 0.035)*0.1))
             endif
         elseif GetItemById(LoadUnitHandle(HH,hh,CasterHash), 'I06X') != null then
@@ -87177,8 +87167,7 @@ call UnitRemoveAbility(c, 'A2VJ')
 call UnitRemoveAbility(c, 'AoSV')
 call UnitRemoveAbility(c, 'A1SV')
 // call SaveBoolean(h, GetHandleId(u), StringHash("GinT_Boolean"), false)
-call HealTextTag(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.12*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.12)
+call CH_Heal(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.12,CH_HEAL_SPELL)
 call TSE_TimerStart(t,0.1,true,function SkyMareCast2)
 set t=null
 set u=null
@@ -88044,8 +88033,7 @@ set c=u
 set l=GetUnitState(u,UNIT_STATE_LIFE)
 set ml=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 endif
-call HealTextTag(u,c,ml*.20*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,l+ml*.20)
+call CH_Heal(u,c,ml*.20,CH_HEAL_SPELL)
 call UnitApplyTimedLife(CreateUnit(OwnerOf(c),'e01O',GetUnitX(c),GetUnitY(c),0),'BTLF',1.1)
 set u=null
 set c=null
@@ -88914,8 +88902,7 @@ if LoadBoolean(HH,GetHandleId( u ),SH_BGRageBool)==false and GetUnitTypeId(u) ==
 
 
         call DestroyEffect(AddSpecialEffectTarget("BlackGoku\\byakuya-7.mdl", c ,"origin"))
-        call HealTextTag(c,c,  GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05*myCustomHeal2(c,1),"HealthRes")
-        call SetUnitState( u ,UNIT_STATE_LIFE,GetUnitState( u ,UNIT_STATE_LIFE)+GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05)
+        call CH_Heal(u,u,GetUnitState( u ,UNIT_STATE_MAX_LIFE)*0.05,CH_HEAL_SPELL)
         call SaveInteger(HH,GetHandleId( u ),BGRageIHash,  LoadInteger(HH,GetHandleId( u ),BGRageIHash)+1 )
         call SaveReal(HH,GetHandleId( u ),BGRageHash,  LoadReal(HH,GetHandleId( u ),BGRageBHash)  )
         set tdamage=LoadReal(HH,GetHandleId( u ),BGRageBHash)
@@ -102703,8 +102690,7 @@ local unit c=LoadUnitHandle(h,id,1)
 local real heal=LoadReal(h,id,2)/61
 local integer i=LoadInteger(h,id,3)
 if i<61 then
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 call SaveInteger(h,id,3,i+1)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\NightElf\\FaerieDragonInvis\\FaerieDragon_Invis.mdl",c,"origin"))
 else
@@ -102727,8 +102713,7 @@ call SaveUnitHandle(h,id,1,l__d)
 call SaveEffectHandle(h,id,0,AddSpecialEffectTarget("Abilities\\Spells\\NightElf\\Rejuvenation\\RejuvenationTarget.mdl",l__d,"chest"))
 call SaveReal(h,id,2,GetHeroInt(u,true)*(1+GetUnitAbilityLevel(u,'A0CS'))+100)
 if GetHeroLevel(u)>=35 then
-call HealTextTag(u,l__d,4*GetHeroInt(u,true)*myCustomHeal2(l__d,1),"HealthRes")
-call SetUnitState(l__d,UNIT_STATE_LIFE,GetWidgetLife(l__d)+4*GetHeroInt(u,true))
+call CH_Heal(u,l__d,4*GetHeroInt(u,true),CH_HEAL_SPELL)
 endif
 set soundplay=SndN(1097) // Sound\Music\mp3Music\MayuriW.mp3
 call StartSound(soundplay)
@@ -103362,12 +103347,10 @@ local real lm=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 local real mm=GetUnitState(u,UNIT_STATE_MAX_MANA)
 if IsUnitPaused(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
 if GetUnitState(u,UNIT_STATE_LIFE)<=GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.25 then
-    call HealTextTag(u,u,lm*.002*myCustomHeal2(u,1),"HealthRes")
-    call SetUnitState(u,UNIT_STATE_LIFE,l+lm*.002)
+    call CH_Heal(u,u,lm*.002,CH_HEAL_SPELL)
     call SetUnitVertexColor(u,255,90,90,255)
 else
-    call HealTextTag(u,u,lm*.0015*myCustomHeal2(u,1),"HealthRes")
-    call SetUnitState(u,UNIT_STATE_LIFE,l+lm*.0015)
+    call CH_Heal(u,u,lm*.0015,CH_HEAL_SPELL)
     call SetUnitVertexColor(u,255,255,255,255)
 endif
 call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)-GetUnitState(u,UNIT_STATE_MAX_MANA)*0.0025)
@@ -105437,9 +105420,8 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if Condition_Base(p,E)and IsUnitType(E,UNIT_TYPE_HERO)then
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
 call myCustomDamage(u,E,dmg+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.015,false,false,null,null,null)
-call SetUnitState(u,UNIT_STATE_LIFE,l)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\UDeathBlu.mdl",E,"origin"))
 endif
 call GroupRemoveUnit(G,E)
@@ -105688,8 +105670,7 @@ local unit c=LoadUnitHandle(h,id,1)
 local real heal=LoadReal(h,id,2)/13
 local integer i=LoadInteger(h,id,3)
 if i<13 then
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 call SaveInteger(h,id,3,i+1)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\NightElf\\FaerieDragonInvis\\FaerieDragon_Invis.mdl",c,"origin"))
 else
@@ -108636,8 +108617,7 @@ local real l=GetWidgetLife(u)
 local real ml=GetUnitState(u,UNIT_STATE_MAX_LIFE)
 local real heal=LoadReal(h, GetHandleId(u), SH_KiritoD_BattleHealing)
 if UnitIsAlive(u)then
-        call HealTextTag(u,u,(ml*0.08+heal)*myCustomHeal2(u,1),"HealthRes")
-        call SetUnitState(u,UNIT_STATE_LIFE,l+ml*0.08+heal)
+        call CH_Heal(u,u,(ml*0.08+heal),CH_HEAL_SPELL)
         call SaveReal(h, GetHandleId(u), SH_KiritoD_BattleHealing, 0.0)
 endif
 set t=null
@@ -109850,8 +109830,7 @@ return
 endif
 if IsUnitPaused(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
 call SaveReal(HH,idu,strh,time)
-call HealTextTag(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0025)*hs*0.04*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+(GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0025)*hs*0.04)
+call CH_Heal(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0025)*hs*0.04,CH_HEAL_SPELL)
 endif
 if hs>=3 and hs<=5 then
 set ids='A0HE'
@@ -110415,8 +110394,7 @@ local unit c=LoadUnitHandle(h,id,1)
 local real heal=(LoadReal(h,id,2)*(1+GetUnitAbilityLevel(u,'A1A3')*0.5))/10
 local integer i=LoadInteger(h,id,3)
 if i<10 then
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 call SaveInteger(h,id,3,i+1)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\NightElf\\FaerieDragonInvis\\FaerieDragon_Invis.mdl",c,"origin"))
 else
@@ -114549,9 +114527,8 @@ call TSE_TimerStart(t,0.02,true,function BreakerEnergyWaveCast3)
 else
 call SetControlToUnit(u , u , 0.5 , "doomdebug")
 call SetUnitAnimation(u,"stand")
-call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.05*myCustomHeal2(u,1),"HealthRes")
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.05,CH_HEAL_SPELL)
 call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.05*myCustomMana2(u,1),"ManaRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.05)
 call SetUnitState(u,UNIT_STATE_MANA,GetWidgetMana(u)+GetUnitState(u,UNIT_STATE_MAX_MANA)*0.05)
 call MapPauseUnit(u,false)
 call PauseTimer(t)
@@ -123319,8 +123296,7 @@ local real mm=GetUnitState(u,UNIT_STATE_MANA)
 if GetUnitAbilityLevel(u,'BuF1')>0 and GetUnitAbilityLevel(u,'BNC1')==0 and GetUnitAbilityLevel(u,'BNC2')==0 and m>mm*0.03 and LoadBoolean(HH,GetHandleId(u),SST)==true then
     if IsUnitPaused(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
         if l<lm*0.97 then
-            call HealTextTag(u,u,mm*0.075*0.03*myCustomHeal2(u,1),"HealthRes")
-            call SetUnitState(u,UNIT_STATE_LIFE,l+mm*0.075*0.03)
+            call CH_Heal(u,u,mm*0.075*0.03,CH_HEAL_SPELL)
             call SetUnitState(u,UNIT_STATE_MANA,m-mm*0.05*0.03)
         endif
     endif
@@ -135696,8 +135672,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.03*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.03)
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.03,CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -135864,8 +135839,7 @@ local real lm=GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003
 local real mm=GetUnitState(u,UNIT_STATE_MAX_MANA)
 local player p=OwnerOf(u)
 if GetUnitAbilityLevel(u,'B043')>0 then
-call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+lm)
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003,CH_HEAL_SPELL)
 call DestroyEffect(AddSpecialEffect("war3mapImported\\Fire Bolt.mdl",x+GetRandomReal(-600,600),y+GetRandomReal(-600,600)))
 call DestroyEffect(AddSpecialEffect("war3mapImported\\Fire Bolt.mdl",x+GetRandomReal(-600,600),y+GetRandomReal(-600,600)))
 call GroupEnumUnitsInRange(G,x,y,600,Base)
@@ -139189,7 +139163,6 @@ function VergilQ_ModifAttack takes unit newCaster, unit newTarget, boolean b_clo
 	endif
 	
 	if UnitHasItemOfTypeBJ(newCaster, 'I04F') then 				// Экскалибур
-		call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+CalculatePhysDamage(newTarget, damage*0.2))
 		set heal = heal + CalculatePhysDamage(newTarget, damage*0.2)
 		set bjLCT=CreateTimer()
 			call AddUnitBaseArmour(newTarget,-4.)
@@ -139211,13 +139184,11 @@ function VergilQ_ModifAttack takes unit newCaster, unit newTarget, boolean b_clo
 	endif
 	
 	if GetUnitAbilityLevel(newCaster, 'A26R')>0 then										// Темный Экскалибур Хилл
-		call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+CalculatePhysDamage(newTarget, damage*0.5))
 		set heal = heal + CalculatePhysDamage(newTarget, damage*0.5)
 	endif
 	
 	if GetUnitAbilityLevel(newCaster, 'B06N')>0 then										// Жанна Альтер Хилл
-		call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+CalculatePhysDamage(newTarget, damage*0.4))
-		set heal = heal + CalculatePhysDamage(newTarget, damage*0.2)
+		set heal = heal + CalculatePhysDamage(newTarget, damage*0.4)
 	endif
 	
 	if UnitHasItemOfTypeBJ(newCaster, 'I03O') then 				// Самехада: Чистый Урон
@@ -139261,9 +139232,8 @@ function VergilQ_ModifAttack takes unit newCaster, unit newTarget, boolean b_clo
         call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl", newTarget,"origin"))
         call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl", newTarget,"chest"))
         if GetWidgetMana(newTarget)>0 then
-            call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+GetWidgetMana(newTarget)*0.16)
+            set heal = heal + GetWidgetMana(newTarget)*0.16
         endif
-		set heal = heal + GetWidgetMana(newTarget)*0.16
 		call SetWidgetMana(newTarget, GetWidgetMana(newTarget)-GetWidgetMana(newTarget)*0.08)
 	endif
 	
@@ -139328,7 +139298,7 @@ function VergilQ_ModifAttack takes unit newCaster, unit newTarget, boolean b_clo
 	endif
 	
 	if heal>0.0 then
-		call HealTextTag(newCaster,newCaster,heal*myCustomHeal2(newCaster,1),"HealthRes")
+		call CH_Heal(newCaster,newCaster,heal,CH_HEAL_LEECH)
 	endif
 	
 	if fatal_damage==false then
@@ -139641,8 +139611,7 @@ exitwhen E==null
 if IsUnitAlly(E,p)==false then
 call myCustomDamage(u,E,dmg,false,false,null,null,null)
 else
-call HealTextTag(u,E,dmg*1.5625*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+dmg*1.5625)
+call CH_Heal(u,E,dmg*1.5625,CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -139770,8 +139739,7 @@ local real per=LoadReal(h,id,3)
 local real dmg=LoadReal(h,id,2)/per
 local integer i=LoadInteger(h,id,3)
 if i<per then
-call HealTextTag(u,c,dmg*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+dmg)
+call CH_Heal(u,c,dmg,CH_HEAL_SPELL)
 call SaveInteger(h,id,3,i+1)
 else
 call PauseTimer(t)
@@ -141618,9 +141586,8 @@ if time>11.8 and FFAMode==false then
             call SaveInteger(HH,GetHandleId(Hero[random_i]),SH_VegetaDeath,1)
             call SetUnitState(Hero[random_i],UNIT_STATE_LIFE,1)
             call SetUnitState(Hero[random_i],UNIT_STATE_MANA,1)
-            call HealTextTag(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2*myCustomHeal2(Hero[random_i],1),"HealthRes")
+            call CH_Heal(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2-1.,CH_HEAL_SPELL)
             call HealTextTag(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_MANA)*0.2*myCustomMana2(Hero[random_i],1),"ManaRes")
-            call SetUnitState(Hero[random_i],UNIT_STATE_LIFE,GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2)
             call SetUnitState(Hero[random_i],UNIT_STATE_MANA,GetUnitState(Hero[random_i],UNIT_STATE_MAX_MANA)*0.2)
             call RemoveTransformation(Hero[random_i])
             call SetUnitTargetable(Hero[random_i],true)
@@ -141641,9 +141608,8 @@ if time>11.8 and FFAMode==false then
             call SaveInteger(HH,GetHandleId(Hero[random_i]),SH_VegetaDeath,1)
             call SetUnitState(Hero[random_i],UNIT_STATE_LIFE,1)
             call SetUnitState(Hero[random_i],UNIT_STATE_MANA,1)
-            call HealTextTag(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2*myCustomHeal2(Hero[random_i],1),"HealthRes")
+            call CH_Heal(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2-1.,CH_HEAL_SPELL)
             call HealTextTag(u,Hero[random_i],GetUnitState(Hero[random_i],UNIT_STATE_MAX_MANA)*0.2*myCustomMana2(Hero[random_i],1),"ManaRes")
-            call SetUnitState(Hero[random_i],UNIT_STATE_LIFE,GetUnitState(Hero[random_i],UNIT_STATE_MAX_LIFE)*0.2)
             call SetUnitState(Hero[random_i],UNIT_STATE_MANA,GetUnitState(Hero[random_i],UNIT_STATE_MAX_MANA)*0.2)
             call RemoveTransformation(Hero[random_i])
             call SetUnitTargetable(Hero[random_i],true)
@@ -142738,8 +142704,12 @@ call SetUnitInvulnerable(c,false)
 call ShowUnit(c,false)
 call ShowUnit(c,true)
 call SetUnitXY_1(c,x,y, false)
-call HealTextTag(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.5*myCustomHeal2(c,1),"HealthRes")
+if GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.5>GetWidgetLife(c) then
+call CH_Heal(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.5-GetWidgetLife(c),CH_HEAL_SPELL)
+else
 call SetUnitState(c,UNIT_STATE_LIFE,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.5)
+call CH_SyncHP(c)
+endif
 call IssuePointOrder(c,"move",x+500*Cos(a),y+500*Sin(a))
 call UnitRemoveAbility(c,'A0QL')
 call PauseTimer(t)
@@ -148101,9 +148071,8 @@ function IchigoVaster_Ressurection takes nothing returns nothing
 	if time<7.0 and UnitIsAlive(caster) then
 		call MapPauseUnit(caster, true)
 		call SetUnitInvulnerable(caster, true)
-        call HealTextTag(orihime,caster,GetWidgetMaxLife(caster)*0.0043*myCustomHeal2(caster,1),"HealthRes")
+        call CH_Heal(orihime,caster,GetWidgetMaxLife(caster)*0.0043,CH_HEAL_SPELL)
         call HealTextTag(orihime,caster,GetWidgetMaxMana(caster)*0.0043*myCustomMana2(caster,1),"ManaRes")
-		call SetWidgetLife(caster, GetWidgetLife(caster)+GetWidgetMaxLife(caster)*0.0043)
 		call SetWidgetMana(caster, GetWidgetMana(caster)+GetWidgetMaxMana(caster)*0.0043)
 	else
 		if UnitIsAlive(caster) and udg_B then
@@ -148150,9 +148119,8 @@ function OrehimeT_IchigoVaster takes unit u, unit newCaster returns nothing
         endif
         call SetUnitState(newCaster,UNIT_STATE_LIFE,1)
         call SetUnitState(newCaster,UNIT_STATE_MANA,1)
-        call HealTextTag(u,newCaster,GetWidgetMaxLife(newCaster)*0.1*myCustomHeal2(newCaster,1),"HealthRes")
+        call CH_Heal(u,newCaster,GetWidgetMaxLife(newCaster)*0.1-1.,CH_HEAL_SPELL)
         call HealTextTag(u,newCaster,GetWidgetMaxMana(newCaster)*0.2*myCustomMana2(newCaster,1),"ManaRes")
-        call SetWidgetLife(newCaster, GetWidgetMaxLife(newCaster)*0.1)
         call SetWidgetMana(newCaster, GetWidgetMaxMana(newCaster)*0.2)
     call RemoveTransformation(newCaster)
         if GetUnitTypeId(newCaster)=='HIc2' then
@@ -162554,8 +162522,7 @@ function GonG_Periodic takes nothing returns nothing
             call IssueImmediateOrder(Gon, "bearform")
             call UnitRemoveAbility(Gon,'S008')
             call CheckUnitBonusRange(Gon)
-            call HealTextTag(Gon,Gon,GetUnitState(Gon,UNIT_STATE_MAX_LIFE)*0.15*myCustomHeal2(Gon,1),"HealthRes")
-            call SetUnitState(Gon,UNIT_STATE_LIFE,GetWidgetLife(Gon)+GetUnitState(Gon,UNIT_STATE_MAX_LIFE)*0.15)
+            call CH_Heal(Gon,Gon,GetUnitState(Gon,UNIT_STATE_MAX_LIFE)*0.15,CH_HEAL_SPELL)
             call UnitApplyTimedLife(CreateUnit(p,'e0LA',caster_x, caster_y,0),'BTLF',3)
             call UnitApplyTimedLife(CreateUnit(p,'e0L8',caster_x, caster_y,0),'BTLF',3)
             call UnitApplyTimedLife(CreateUnit(p,'e0L9',caster_x, caster_y,0),'BTLF',3)
@@ -163716,8 +163683,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,heal*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+heal)
+call CH_Heal(u,E,heal,CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -163993,8 +163959,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,heal*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+heal)
+call CH_Heal(u,E,heal,CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -168296,8 +168261,7 @@ endif
 if time<1+GetUnitAbilityLevel(u,'A0YU')then
 call SaveReal(h,id,3,time+0.01)
 if l>GetWidgetLife(u)then
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 call SaveReal(h,id,3,15)
 if GetUnitTypeId(u)=='H04O' then
 call UnitApplyTimedLife(CreateUnit(p,'e01O',x,y,0),'BTLF',1.1)
@@ -168373,16 +168337,14 @@ endif
 if GetUnitAbilityLevel(u,'A1A6')>0 or GetUnitAbilityLevel(u,'A1AD')>0 then// ловкость
 set heal1=(GetUnitState(u,UNIT_STATE_MAX_MANA)-GetUnitState(u,UNIT_STATE_MANA))*0.4
 
-    call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
+    call CH_Heal(u,u,heal,CH_HEAL_SPELL)
     call HealTextTag(u,u,heal1*myCustomMana2(u,1),"ManaRes")
-    call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
     call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+heal1)
 
 if n0!=u and IsUnitAlly( n0  ,p )==true then 
 
-    call HealTextTag(u,n0,heal*0.75*myCustomHeal2(n0,1),"HealthRes")
+    call CH_Heal(u,n0,heal*0.75,CH_HEAL_SPELL)
     call HealTextTag(u,n0,heal1*0.75*myCustomMana2(n0,1),"ManaRes")
-    call SetUnitState(n0,UNIT_STATE_LIFE,GetWidgetLife(n0)+heal*0.75)
     call SetUnitState(n0,UNIT_STATE_MANA,GetUnitState(n0,UNIT_STATE_MANA)+heal1*0.75)
 
 endif
@@ -168391,14 +168353,12 @@ endif
 
 elseif GetUnitAbilityLevel(u,'A1A7')>0 or GetUnitAbilityLevel(u,'A1AF')>0 then//инта
 
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 call UnitAddAbility(u,'A5WT')
 call UnitRemoveAbilityTimed(u,'A5WT',5)
 
 if n0!=u and IsUnitAlly( n0  ,p )==true then 
-call HealTextTag(u,n0,heal*0.75*myCustomHeal2(n0,1),"HealthRes")
-call SetUnitState(n0,UNIT_STATE_LIFE,GetWidgetLife(n0)+heal*0.75)
+call CH_Heal(u,n0,heal*0.75,CH_HEAL_SPELL)
 call UnitAddAbility(n0,'A5WT')
 call UnitRemoveAbilityTimed(n0,'A5WT',5)
 endif
@@ -168407,11 +168367,9 @@ endif
 
 elseif GetUnitAbilityLevel(u,'A1A8')>0 or GetUnitAbilityLevel(u,'A1AE')>0 then//сила
 
-call HealTextTag(u,u,heal*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+heal)
+call CH_Heal(u,u,heal,CH_HEAL_SPELL)
 if n0!=u and IsUnitAlly( n0  ,p )==true then 
-call HealTextTag(u,n0,heal*0.75*myCustomHeal2(n0,1),"HealthRes")
-call SetUnitState(n0,UNIT_STATE_LIFE,GetWidgetLife(n0)+heal*0.75)
+call CH_Heal(u,n0,heal*0.75,CH_HEAL_SPELL)
 endif
 
 //call StartUnitAbilityCooldown(u, 'A0YU', 5)
@@ -177646,8 +177604,7 @@ local group g2
 if time<25 and UnitIsAlive(u) and udg_B then
 if IsUnitPaused(u)==false and GetUnitAbilityLevel(u,'Pet1')==0 then
 call SaveReal(h,id,5,time+0.1)
-call HealTextTag(u,u,lm*0.0025*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,l+lm*0.0025)
+call CH_Heal(u,u,lm*0.0025,CH_HEAL_SPELL)
 call HealTextTag(u,u,mm*0.0025*myCustomMana2(u,1),"ManaRes")
 call SetUnitState(u,UNIT_STATE_MANA,m+mm*0.0025)
 set g2=CopyGroup(g)
@@ -177656,15 +177613,13 @@ set E=FirstOfGroup(g2)
 exitwhen E==null
 if IsUnitAlly(E,p) and IsUnitAlive(E) then
 if GetUnitAbilityLevel(u,'A143')>0 then
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.00125*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.00125)
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.00125,CH_HEAL_SPELL)
 endif
 if GetUnitAbilityLevel(u,'A147')>0 then
 call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_MANA)*0.00125*myCustomMana2(E,1),"ManaRes")
 call SetUnitState(E,UNIT_STATE_MANA,GetWidgetMana(E)+GetUnitState(E,UNIT_STATE_MAX_MANA)*0.00125)
 endif
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.0025*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.0025)
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.0025,CH_HEAL_SPELL)
 call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_MANA)*0.0025*myCustomMana2(E,1),"ManaRes")
 call SetUnitState(E,UNIT_STATE_MANA,GetWidgetMana(E)+GetUnitState(E,UNIT_STATE_MAX_MANA)*0.0025)
 endif
@@ -177730,12 +177685,10 @@ local real mana=GetUnitState(u,UNIT_STATE_MAX_MANA)*(0.00275+0.00025*GetUnitAbil
 local player p=OwnerOf(u)
 if UnitIsAlive(u) and UnitIsAlive(c) and GetUnitCurrentOrder(u)==OrderId("drain")and SR(x,y,x1,y1)<800 and GetWidgetMana(u)>mana then
 if c==u then
-call HealTextTag(u,c,heal*0.75*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal*0.75)
+call CH_Heal(u,c,heal*0.75,CH_HEAL_SPELL)
 else
 call SetUnitFacing(u,a*bj_RADTODEG)
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 endif
 call SetUnitState(u,UNIT_STATE_MANA,GetWidgetMana(u)-mana)
 set n=CreateUnit(p,'e0K9',x,y,GetRandomReal(0,359))
@@ -177772,8 +177725,7 @@ if GetUnitAbilityLevel(u,'A143')==0 and UnitIsAlive(u) and UnitIsAlive(c) then
 call SaveUnitHandle(h,id,0,u)
 call SaveUnitHandle(h,id,1,c)
 call SaveReal(h,id,8,1)
-call HealTextTag(u,c,heal*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+heal)
+call CH_Heal(u,c,heal,CH_HEAL_SPELL)
 if GetUnitTypeId(u)=='H05D' then
 if c==u then
 call SetUnitAnimation(u,"Spell Channel One")
@@ -178463,8 +178415,7 @@ if GetUnitTypeId(u)=='H05E' then
 call SetUnitAnimation(u,"Spell One")
 endif
 call UnitMakeAbilityPermanent(u,true,'A14J')
-call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.2*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.2)
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.2,CH_HEAL_SPELL)
 call MapPauseUnit(u,true)
 
 if GetUnitTypeId(u)=='H15C' then
@@ -180416,8 +180367,7 @@ call SaveUnitHandle(h,id,0,u)
 call SaveReal(h,id,1,0)
 call MapPauseUnit(u,true)
 call SetUnitAnimation(u,"Spell one")
-call HealTextTag(u,u,0.1*GetUnitState(u,UNIT_STATE_MAX_LIFE)*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+0.1*GetUnitState(u,UNIT_STATE_MAX_LIFE))
+call CH_Heal(u,u,0.1*GetUnitState(u,UNIT_STATE_MAX_LIFE),CH_HEAL_SPELL)
 set soundplay=SndN(2466) // Sound\Music\mp3Music\Fujitora3.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
@@ -181362,8 +181312,7 @@ set heal=(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetWidgetLife(E))*0.004
 set dmg=(GetUnitState(E,UNIT_STATE_MAX_MANA)-GetUnitState(E,UNIT_STATE_MANA))*0.002
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,heal*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+heal)
+call CH_Heal(u,E,heal,CH_HEAL_SPELL)
 call HealTextTag(u,E,dmg*myCustomMana2(E,1),"ManaRes")
 call SetUnitState(E,UNIT_STATE_MANA,GetUnitState(E,UNIT_STATE_MANA)+dmg)
 endif
@@ -187026,8 +186975,7 @@ local real hel=0
 if GetUnitTypeId(Hero[ip])==ty and u==Hero[ip] then
 set hel=(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*0.015
 if doffyh[ip]>20 and GetUnitState(u,UNIT_STATE_MAX_LIFE)!=GetWidgetLife(u)and hel>1 and GetHeroLevel(u)>=6 then
-call HealTextTag(u,u,hel*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+hel)
+call CH_Heal(u,u,hel,CH_HEAL_SPELL)
 else
 set doffyh[ip]=doffyh[ip]+0.5
 endif
@@ -187751,9 +187699,8 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,  0.001*GetUnitState(E,UNIT_STATE_MAX_LIFE)*myCustomHeal2(E,1),"HealthRes")
+call CH_Heal(u,E,0.001*GetUnitState(E,UNIT_STATE_MAX_LIFE),CH_HEAL_SPELL)
 call HealTextTag(u,E,  0.001*GetUnitState(E,UNIT_STATE_MAX_MANA)*myCustomMana2(E,1),"ManaRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+0.001*GetUnitState(E,UNIT_STATE_MAX_LIFE))
 call SetUnitState(E,UNIT_STATE_MANA,GetWidgetMana(E)+0.001*GetUnitState(E,UNIT_STATE_MAX_MANA))
 endif
 call GroupRemoveUnit(G,E)
@@ -189147,8 +189094,7 @@ set soundplay=SndN(2597) // Sound\Music\mp3Music\Tamamo Cat Phantasm 2.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 call UnitRemoveAbility(u,'A1AZ')
-call HealTextTag(u,u,0.15*GetUnitState(u,UNIT_STATE_MAX_LIFE)*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+0.15*GetUnitState(u,UNIT_STATE_MAX_LIFE))
+call CH_Heal(u,u,0.15*GetUnitState(u,UNIT_STATE_MAX_LIFE),CH_HEAL_SPELL)
 call UnitApplyTimedLife(CreateUnit(p,'e01O',x2,y2,0),'BTLF',1.1)
 call UnitApplyTimedLife(CreateUnit(p,'e0AX',x2,y2,GetRandomReal(0,359)),'BTLF',1)
 call UnitApplyTimedLife(CreateUnit(p,'e0AW',x2,y2,GetRandomReal(0,359)),'BTLF',0.01)
@@ -194723,8 +194669,7 @@ call SetBuffDispellable(GetUnitBuff( u, 'B06L' ),false)
 call SetBuffDispellable(GetUnitBuff( u, 'B16L' ),false)
 endif
 call SetUnitState(u,UNIT_STATE_LIFE,1)
-call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*(0.25+0.1*lvl)*myCustomHeal2(u,1),"HealthRes")
-call SetUnitLifePercentBJ(u,25+10*lvl)
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*(0.25+0.1*lvl)-1.,CH_HEAL_SPELL)
 call TriggerClearActions(tt)
 call DestroyTrigger(tt)
 call TSE_DestroyTimer(t)
@@ -199875,10 +199820,9 @@ if GetUnitTypeId(E)=='H06G' or GetUnitTypeId(E)=='H06H' or GetUnitTypeId(E)=='H0
     set i=i - 1
     endloop
 endif
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.5*myCustomHeal2(E,1),"HealthRes")
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.5,CH_HEAL_SPELL)
 call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_MANA)*0.5*myCustomMana2(E,1),"ManaRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.5)
-call SetUnitState(E,UNIT_STATE_MANA,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_MANA)*0.5)
+call SetUnitState(E,UNIT_STATE_MANA,GetWidgetMana(E)+GetUnitState(E,UNIT_STATE_MAX_MANA)*0.5)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Resurrect\\ResurrectTarget.mdl",E,"origin"))
 call KillUnit(l__d)
 endif
@@ -199900,9 +199844,8 @@ loop
 exitwhen i == 0
 set i=i - 1
 endloop
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.5*myCustomHeal2(E,1),"HealthRes")
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_MANA)*0.5*myCustomMana2(E,1),"ManaRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.5)
+call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.5,CH_HEAL_SPELL)
+call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.5*myCustomMana2(u,1),"ManaRes")
 call SetUnitState(u,UNIT_STATE_MANA,GetWidgetMana(u)+GetUnitState(u,UNIT_STATE_MAX_MANA)*0.5)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Resurrect\\ResurrectTarget.mdl",u,"origin"))
 call KillUnit(l__d)
@@ -205295,9 +205238,8 @@ call SetHeroInt(Lucy[ip],R2I(GetHeroInt(LUcy[ip],true)*1.15),false)
 call SetUnitMoveSpeed(Lucy[ip],550)
 call SetUnitState(Lucy[ip],UNIT_STATE_LIFE,1)
 call SetUnitState(Lucy[ip],UNIT_STATE_MANA,1)
-call HealTextTag(Lucy[ip],Lucy[ip],GetUnitState(Lucy[ip],UNIT_STATE_MAX_LIFE)*myCustomHeal2(Lucy[ip],1),"HealthRes")
+call CH_Heal(Lucy[ip],Lucy[ip],GetUnitState(Lucy[ip],UNIT_STATE_MAX_LIFE)-1.,CH_HEAL_SPELL)
 call HealTextTag(Lucy[ip],Lucy[ip],GetUnitState(Lucy[ip],UNIT_STATE_MAX_MANA)*myCustomMana2(Lucy[ip],1),"ManaRes")
-call SetUnitState(Lucy[ip],UNIT_STATE_LIFE,GetUnitState(Lucy[ip],UNIT_STATE_MAX_LIFE))
 call SetUnitState(Lucy[ip],UNIT_STATE_MANA,GetUnitState(Lucy[ip],UNIT_STATE_MAX_MANA))
 call StartAbilityCooldown(GetUnitAbility(Lucy[ip],'A1ER'),120)
 else
@@ -205342,9 +205284,8 @@ call ReviveHero(LUcy[ip],x+155*Cos(a),y+155*Sin(a),false)
 call SetUnitControlCount(LUcy[ip], 11,0)
 call SetUnitState(LUcy[ip],UNIT_STATE_LIFE,1)
 call SetUnitState(LUcy[ip],UNIT_STATE_MANA,1)
-call HealTextTag(LUcy[ip],LUcy[ip],GetUnitState(LUcy[ip],UNIT_STATE_MAX_LIFE)*myCustomHeal2(LUcy[ip],1),"HealthRes")
+call CH_Heal(LUcy[ip],LUcy[ip],GetUnitState(LUcy[ip],UNIT_STATE_MAX_LIFE)-1.,CH_HEAL_SPELL)
 call HealTextTag(LUcy[ip],LUcy[ip],GetUnitState(LUcy[ip],UNIT_STATE_MAX_MANA)*0.2*myCustomMana2(LUcy[ip],1),"ManaRes")
-call SetUnitState(LUcy[ip],UNIT_STATE_LIFE,GetUnitState(LUcy[ip],UNIT_STATE_MAX_LIFE))
 call SetUnitState(LUcy[ip],UNIT_STATE_MANA,GetUnitState(LUcy[ip],UNIT_STATE_MAX_MANA)*0.2)
 call StartAbilityCooldown(GetUnitAbility(LUcy[ip],'A1ER'),120)
 set n=CreateUnit(p,'e0ZH',x+155*Cos(a),y+155*Sin(a),a*bj_RADTODEG+180)
@@ -206388,8 +206329,7 @@ function GilgameshModifiedAttack takes unit newCaster, unit newTarget returns bo
             endif
             
             if UnitHasItemOfTypeBJ(newCaster, 'I04F') then 				// Экскалибур
-                call HealTextTag(newCaster,newCaster,damage*0.2*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+damage*0.2*myCustomDamage2(newTarget,1))
+                call CH_Heal(newCaster,newCaster,damage*0.2*myCustomDamage2(newTarget,1),CH_HEAL_LEECH)
                 
                 set tt=CreateTimer()
                     call AddUnitBaseArmour(newTarget,-1.)
@@ -206412,13 +206352,11 @@ function GilgameshModifiedAttack takes unit newCaster, unit newTarget returns bo
             endif
             
             if GetUnitAbilityLevel(newCaster, 'A26R')>0 then										// Темный Экскалибур Хилл
-                call HealTextTag(newCaster,newCaster,damage*0.6*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+damage*0.6*myCustomDamage2(newTarget, 1))
+                call CH_Heal(newCaster,newCaster,damage*0.6*myCustomDamage2(newTarget, 1),CH_HEAL_LEECH)
             endif
             
             if GetUnitAbilityLevel(newCaster, 'B06N')>0 then										// Темный Экскалибур Хилл
-                call HealTextTag(newCaster,newCaster,damage*0.4*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+damage*0.4*myCustomDamage2(newTarget, 1))
+                call CH_Heal(newCaster,newCaster,damage*0.4*myCustomDamage2(newTarget, 1),CH_HEAL_LEECH)
             endif
             
             if UnitHasItemOfTypeBJ(newCaster, 'I03O') then 				// Самехада: Чистый Урон
@@ -206463,8 +206401,7 @@ function GilgameshModifiedAttack takes unit newCaster, unit newTarget returns bo
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl", newTarget,"origin"))
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl", newTarget,"chest"))
                 if GetWidgetMana(newTarget)>0 then
-                    call HealTextTag(newCaster,newCaster,GetWidgetMana(newTarget)*0.036*myCustomHeal2(newCaster,1),"HealthRes")
-                    call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+GetWidgetMana(newTarget)*0.036)
+                    call CH_Heal(newCaster,newCaster,GetWidgetMana(newTarget)*0.036,CH_HEAL_LEECH)
                 endif
                 call SetWidgetMana(newTarget, GetWidgetMana(newTarget)-GetWidgetMana(newTarget)*0.024)
             endif
@@ -209526,9 +209463,8 @@ else
         call SetUnitControlCount(u, 11,0)
         call SetUnitState(u,UNIT_STATE_LIFE,1)
         call SetUnitState(u,UNIT_STATE_MANA,1)
-        call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*myCustomHeal2(u,1),"HealthRes")
+        call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)-1.,CH_HEAL_SPELL)
         call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*myCustomMana2(u,1),"ManaRes")
-        call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_MAX_LIFE))
         call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MAX_MANA))
         if GetLocalPlayer()==p then
             call ClearSelection()
@@ -211061,8 +210997,7 @@ set n=LoadUnitHandle(h,GetHandleId(c),0)
         call SetUnitTargetable(n,true)
         call SetUnitState(n,UNIT_STATE_LIFE,1)
         call SetUnitState(n,UNIT_STATE_MANA,1)
-        call HealTextTag(u,n,GetUnitState(n,UNIT_STATE_MAX_LIFE)*0.4*myCustomHeal2(n,1),"HealthRes")
-        call SetUnitState(n,UNIT_STATE_LIFE,GetUnitState(n,UNIT_STATE_MAX_LIFE)*0.4)
+        call CH_Heal(u,n,GetUnitState(n,UNIT_STATE_MAX_LIFE)*0.4-1.,CH_HEAL_SPELL)
         call HealTextTag(u,n,GetUnitState(n,UNIT_STATE_MAX_MANA)*0.3*myCustomMana2(n,1),"ManaRes")
         call SetUnitState(n,UNIT_STATE_MANA,GetUnitState(n,UNIT_STATE_MAX_MANA)*0.3)
         call RemoveTransformation(n)
@@ -211613,11 +211548,9 @@ loop
 set E=FirstOfGroup(g)
 exitwhen E==null
 if IsUnitAlly(E,p)and IsUnitType(E,UNIT_TYPE_HERO)then
-call HealTextTag(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br+0.0005)+0.2)*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br+0.0005)+0.2)
+call CH_Heal(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br+0.0005)+0.2),CH_HEAL_SPELL)
 if time==7.8 then
-call HealTextTag(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br*40)+0.2)*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br*40)+0.2)
+call CH_Heal(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)*(br*40)+0.2),CH_HEAL_SPELL)
 endif
 endif
 call GroupRemoveUnit(g,E)
@@ -214113,8 +214046,7 @@ if GetSpellAbilityId()=='A1HQ' then
 call UnitAddAbility(c,'A1HP')
 call UnitRemoveAbilityTimed(c,'A1HP',30)
 elseif GetSpellAbilityId()=='A1HR' then
-call HealTextTag(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.3*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.3)
+call CH_Heal(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.3,CH_HEAL_SPELL)
 elseif GetSpellAbilityId()=='A1HS' then
 call SetUnitXY_1(c,GetUnitX(u),GetUnitY(u),true)
 call UnitRemoveBuffs(c,false,true)
@@ -214315,8 +214247,7 @@ if UnitIsAlive(u)then
 set x=GetUnitX(u)
 set y=GetUnitY(u)
 set p=OwnerOf(u)
-call HealTextTag(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.05*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_LIFE)+(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.05)
+call CH_Heal(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.05,CH_HEAL_SPELL)
 call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\HolyAwakening.mdx",u,"origin"))
 call GroupEnumUnitsInRange(G,x,y,500,Base)
 call GroupRemoveUnit(G,u)
@@ -214324,8 +214255,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.05*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetUnitState(E,UNIT_STATE_LIFE)+(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.05)
+call CH_Heal(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.05,CH_HEAL_SPELL)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Other\\Transmute\\GoldBottleMissile.mdl",E,"chest"))
 endif
 call GroupRemoveUnit(G,E)
@@ -214375,8 +214305,7 @@ local real y=GetUnitY(u)
 local real a=GetUnitFacing(u)*bj_DEGTORAD
 local player p=OwnerOf(u)
 call SetUnitAnimation(u,"Spell Two")
-call HealTextTag(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.15*myCustomHeal2(u,1),"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_LIFE)+(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.15)
+call CH_Heal(u,u,(GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetUnitState(u,UNIT_STATE_LIFE))*.15,CH_HEAL_SPELL)
 set n=CreateUnit(p,'e16C',x,y,a*bj_RADTODEG)
 call SetUnitTimeScale(n,1)
 call UnitApplyTimedLife(n,'BTLF',3)
@@ -214385,8 +214314,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.15*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetUnitState(E,UNIT_STATE_LIFE)+(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.15)
+call CH_Heal(u,E,(GetUnitState(E,UNIT_STATE_MAX_LIFE)-GetUnitState(E,UNIT_STATE_LIFE))*.15,CH_HEAL_SPELL)
 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Resurrect\\ResurrectTarget.mdl",E,"origin"))
 endif
 call GroupRemoveUnit(G,E)
@@ -214512,8 +214440,7 @@ exitwhen E==null
 if IsUnitAlly(E,p)==false then
 call myCustomDamage(u,E,dmg,false,false,null,null,null)
 else
-call HealTextTag(u,E,dmg*0.5*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetUnitState(E,UNIT_STATE_LIFE)+dmg*0.5)
+call CH_Heal(u,E,dmg*0.5,CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(g3,E)
 endloop
@@ -214632,8 +214559,7 @@ local unit c=LoadUnitHandle(h,id,1)
 local real per=LoadReal(h,id,3)
 local integer i=LoadInteger(h,id,3)
 if GetUnitAbilityLevel(c,'A1H1')>0 then
-call HealTextTag(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.004*myCustomHeal2(c,1),"HealthRes")
-call SetUnitState(c,UNIT_STATE_LIFE,GetWidgetLife(c)+GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.004)
+call CH_Heal(u,c,GetUnitState(c,UNIT_STATE_MAX_LIFE)*0.004,CH_HEAL_SPELL)
 else
 call SaveInteger(h,id,3,i+1)
 if i>per then
@@ -215985,8 +215911,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)and IsUnitType(E,UNIT_TYPE_HERO)and GetUnitAbilityLevel(E,'Aloc')==0 then
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.25*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.25)
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*0.25,CH_HEAL_SPELL)
 call UnitAddAbility(E,'A1I2')
 call UnitMakeAbilityPermanent(E,true,'A1I2')
 call UnitRemoveAbilityTimed(E,'A1I2',2.)
@@ -222240,8 +222165,7 @@ loop
 set E=FirstOfGroup(G)
 exitwhen E==null
 if IsUnitAlly(E,p)then
-call HealTextTag(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*(0.10+0.02*GetUnitAbilityLevel(u,'Ao7T'))*myCustomHeal2(E,1),"HealthRes")
-call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+GetUnitState(E,UNIT_STATE_MAX_LIFE)*(0.10+0.02*GetUnitAbilityLevel(u,'Ao7T')))
+call CH_Heal(u,E,GetUnitState(E,UNIT_STATE_MAX_LIFE)*(0.10+0.02*GetUnitAbilityLevel(u,'Ao7T')),CH_HEAL_SPELL)
 endif
 call GroupRemoveUnit(G,E)
 endloop
@@ -226197,14 +226121,12 @@ if time > 0 and time2!=0 and GetWidgetLife(u) > 0.405 and udg_B==true and DU2==t
         endif
     endif
     if TransfID==9 then
-        call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003*myCustomHeal2(u,1),"HealthRes")
+        call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003,CH_HEAL_SPELL)
         call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.0015*myCustomMana2(u,1),"ManaRes")
-        call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.003)
         call SetUnitState(u,UNIT_STATE_MANA,GetWidgetMana(u)+GetUnitState(u,UNIT_STATE_MAX_MANA)*0.0015)
     endif
     if TransfID==22 then
-        call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0015*myCustomHeal2(u,1),"HealthRes")
-        call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0015)
+        call CH_Heal(u,u,GetUnitState(u,UNIT_STATE_MAX_LIFE)*0.0015,CH_HEAL_SPELL)
     endif
     if TransfID==23 then
         call HealTextTag(u,u,GetUnitState(u,UNIT_STATE_MAX_MANA)*0.003*myCustomMana2(u,1),"ManaRes")
@@ -228892,8 +228814,7 @@ set bjLCU=FirstOfGroup(g)
 exitwhen bjLCU==null
 if Condition_Base(OwnerOf(LoadUnitHandle(h,id,CasterHash)),bjLCU)==true and IsUnitInvulnerable(bjLCU)==false then
 set dmg_hp=GetWidgetMaxLife(bjLCU)*0.0025
-call HealTextTag(LoadUnitHandle(h,id,CasterHash),LoadUnitHandle(h,id,CasterHash),dmg_hp*myCustomHeal2(LoadUnitHandle(h,id,CasterHash),1),"HealthRes")
-call AddWidgetLife(LoadUnitHandle(h,id,CasterHash),dmg_hp)
+call CH_Heal(LoadUnitHandle(h,id,CasterHash),LoadUnitHandle(h,id,CasterHash),dmg_hp,CH_HEAL_LEECH)
 set bjLCE=AddSpecialEffect("Abilities\\Spells\\Items\\VampiricPotion\\VampPotionCaster.mdl",GetUnitX(bjLCU),GetUnitY(bjLCU))
 call SetSpecialEffectScale(bjLCE,0.7)
 call SetSpecialEffectZ(bjLCE,1)
@@ -229558,8 +229479,7 @@ function RengokuD_Cast takes unit newCaster returns boolean
         if time == 0.0 then
             set local_bool=true
             set local_timer=CreateTimer()
-            call HealTextTag(newCaster,newCaster,GetWidgetMaxLife(newCaster) * 0.06*myCustomHeal2(newCaster,1),"HealthRes")
-            call SetUnitState(newCaster, UNIT_STATE_LIFE, GetWidgetLife(newCaster) + GetWidgetMaxLife(newCaster) * 0.06)
+            call CH_Heal(newCaster,newCaster,GetWidgetMaxLife(newCaster) * 0.06,CH_HEAL_SPELL)
             call SaveUnitHandle(HH, GetHandleId(local_timer), c_CASTER, newCaster)
             call TSE_TimerStart(local_timer, 0.5, true, function RengokuD_Periodic)
             if GetUnitAbilityLevel(newCaster, 'ReD2')>0 then
@@ -233801,8 +233721,9 @@ if time>=dDur-0.01 and not done then
     call UnitRemoveBuffs(u,false,true)
     call SetUnitVertexColor(u, 255, 255, 255, 255)
     call SetUnitTimeScale(u, 1)
-    call HealTextTag(u,u,GetWidgetMaxLife(u)*0.15*myCustomHeal2(u,1),"HealthRes")
-    call SetWidgetLife(u, LoadReal(HH,id,SH_HP)+GetWidgetMaxLife(u)*0.15)
+    call SetWidgetLife(u, LoadReal(HH,id,SH_HP))
+    call CH_SyncHP(u)
+    call CH_Heal(u,u,GetWidgetMaxLife(u)*0.15,CH_HEAL_SPELL)
 endif
 if done and time>dDur+0.01 then
     // очищение после окончания — не дольше 0.1 с (раньше — пока висел бафф B05G)
@@ -240238,9 +240159,8 @@ function YujiT_Morf_Periodic takes nothing returns nothing
         // реген и надписи — раз в 5 тиков (0.1 c) пятикратной порцией: было 100 HealTextTag в секунду (просадки FPS)
         call SaveInteger(h, id, 'YTrg', LoadInteger(h, id, 'YTrg') + 1)
         if ModuloInteger(LoadInteger(h, id, 'YTrg'), 5) == 0 then
-            call HealTextTag(caster,caster,GetWidgetMaxLife(caster)*0.01 *0.1*myCustomHeal2(caster,1),"HealthRes")
+            call CH_Heal(caster,caster,GetWidgetMaxLife(caster)*0.01*0.1,CH_HEAL_SPELL)
             call HealTextTag(caster,caster,GetWidgetMaxMana(caster)*0.04 *0.1*myCustomMana2(caster,1),"ManaRes")
-            call SetWidgetLife(caster, GetWidgetLife(caster) + GetWidgetMaxLife(caster)*0.01 *0.1)
             call SetWidgetMana(caster , GetWidgetMana(caster) + GetWidgetMaxMana(caster)*0.04 *0.1)
         endif
         call SetUnitX(LoadUnitHandle(h, id, 1), GetUnitX(caster))
@@ -242477,9 +242397,8 @@ function MinatoR_Periodic takes nothing returns nothing
                 call SaveInteger(h, id, EffectPeriodHash, LoadInteger(h, id, EffectPeriodHash) - 1)
             endif
         endif
-        call HealTextTag(LoadUnitHandle(h, id, CasterHash),LoadUnitHandle(h, id, CasterHash),LoadReal(h, id, SH_HP_Regen)*myCustomHeal2(LoadUnitHandle(h, id, CasterHash),1),"HealthRes")
+        call CH_Heal(LoadUnitHandle(h, id, CasterHash),LoadUnitHandle(h, id, CasterHash),LoadReal(h, id, SH_HP_Regen),CH_HEAL_SPELL)
         call HealTextTag(LoadUnitHandle(h, id, CasterHash),LoadUnitHandle(h, id, CasterHash),LoadReal(h, id, SH_MP_Regen)*myCustomMana2(LoadUnitHandle(h, id, CasterHash),1),"ManaRes")
-        call SetWidgetLife(LoadUnitHandle(h, id, CasterHash), GetWidgetLife(LoadUnitHandle(h, id, CasterHash)) + LoadReal(h, id, SH_HP_Regen))
         call SetWidgetMana(LoadUnitHandle(h, id, CasterHash) , GetWidgetMana(LoadUnitHandle(h, id, CasterHash)) + LoadReal(h, id, SH_MP_Regen))
     else
         call UnitRemoveAbility(LoadUnitHandle(h, id, CasterHash), 'MiD2')
@@ -243262,8 +243181,7 @@ function MadokaQ1_Periodic takes nothing returns nothing
                         call SetUnitFlyHeight(n, 150, 0)
                         call MyRemoveUnit(n , 3)
                     elseif IsUnitInGroup(E, LoadGroupHandle(h, id, SH_Group2)) == false and E != caster and bool_heal then
-                        call HealTextTag(caster,E,  0.7*Calculate_MadokaWHeal(caster , E)*myCustomHeal2(E,1),"HealthRes")
-                        call SetWidgetLife(E, GetWidgetLife(E) + Calculate_MadokaWHeal(caster , E) * 0.7)
+                        call CH_Heal(caster,E,0.7*Calculate_MadokaWHeal(caster , E),CH_HEAL_SPELL)
                         call GroupAddUnit(LoadGroupHandle(h, id, SH_Group2), E)
                     endif
                     call GroupRemoveUnit(bjLCG, E)
@@ -243404,8 +243322,7 @@ function MadokaQ2_SinglePeriodic takes nothing returns nothing
                         call SetUnitFlyHeight(n, 150, 0)
                         call MyRemoveUnit(n , 3)
                     elseif IsUnitInGroup(E, LoadGroupHandle(h, id, SH_Group2)) == false and E != caster and bool_heal then
-                        call HealTextTag(caster,E,  0.3*Calculate_MadokaWHeal(caster , E)*myCustomHeal2(E,1),"HealthRes")
-                        call SetWidgetLife(E, GetWidgetLife(E) + Calculate_MadokaWHeal(caster , E) * 0.3)
+                        call CH_Heal(caster,E,0.3*Calculate_MadokaWHeal(caster , E),CH_HEAL_SPELL)
                         call GroupAddUnit(LoadGroupHandle(h, id, SH_Group2), E)
                     endif
                     call GroupRemoveUnit(bjLCG, E)
@@ -243749,8 +243666,7 @@ function MadokaQ3_Periodic takes nothing returns nothing
                         call SetUnitFlyHeight(n, 150, 0)
                         call MyRemoveUnit(n , 3)
                     elseif E != caster and bool_heal then
-                        call HealTextTag(caster,E,  0.7*Calculate_MadokaWHeal(caster , E)*myCustomHeal2(E,1),"HealthRes")
-                        call SetWidgetLife(E, GetWidgetLife(E) + Calculate_MadokaWHeal(caster , E) * 0.7)
+                        call CH_Heal(caster,E,0.7*Calculate_MadokaWHeal(caster , E),CH_HEAL_SPELL)
                     endif
                     call GroupRemoveUnit(bjLCG, E)
                 endloop
@@ -243835,8 +243751,7 @@ function MadokaW_Periodic takes nothing returns nothing
     local real full_heal=LoadReal(h, id, SH_Heal)
     local unit target=LoadUnitHandle(h, id, TargetHash)
     if time < 10 and IsUnitAlive(target)==true then
-        call HealTextTag(LoadUnitHandle(h, id, CasterHash),target,  full_heal * 0.01*myCustomHeal2(target,1),"HealthRes")
-        call SetWidgetLife(target, GetWidgetLife(target) + full_heal * 0.01)
+        call CH_Heal(LoadUnitHandle(h, id, CasterHash),target,full_heal * 0.01,CH_HEAL_SPELL)
         call SaveReal(h, id, TIME_HASH, time + 0.1)
         call SaveBoolean(h, GetHandleId(target), SH_MadokaW, true)
     else
@@ -243857,8 +243772,7 @@ function MadokaW_Cast takes unit newCaster,unit newTarget,timer newTimer returns
     local real target_x=GetUnitX(newTarget)
     local real target_y=GetUnitY(newTarget)
     local real full_heal=Calculate_MadokaWHeal(newCaster , newTarget)
-    call HealTextTag(newCaster,newTarget,  full_heal * 0.3*myCustomHeal2(newTarget,1),"HealthRes")
-    call SetWidgetLife(newTarget, GetWidgetLife(newTarget) + full_heal * 0.3)
+    call CH_Heal(newCaster,newTarget,full_heal * 0.3,CH_HEAL_SPELL)
     set full_heal=full_heal * 0.7
     call SaveReal(h, id, SH_Heal, full_heal)
     if newCaster == newTarget then
@@ -244186,8 +244100,7 @@ function MadokaT1_Periodic takes nothing returns nothing
                 if Condition_Base(OwnerOf(caster) , E) then
                     call myCustomDamage(caster , E , damage , false , false , null , null , null)
                 elseif IsUnitAlly(E, OwnerOf(caster)) and LoadBoolean(h, id, SH_Heal) then
-                    call HealTextTag(caster,E,  damage*0.40*myCustomHeal2(E,1),"HealthRes")
-                    call SetWidgetLife(E, GetWidgetLife(E)+damage*0.40)
+                    call CH_Heal(caster,E,damage*0.40,CH_HEAL_SPELL)
                 endif
             call GroupRemoveUnit(bjLCG, E)
             endloop
@@ -244525,8 +244438,8 @@ function MadokaE2_Death takes unit newCaster returns nothing
     loop
     set E=FirstOfGroup(bjLCG)
     exitwhen E == null
-        if IsUnitAlly(E, OwnerOf(E)) and UnitIsAlive(E) and E != newCaster then
-            call SetWidgetLife(E, GetWidgetLife(E) + GetWidgetMaxLife(newCaster) * 0.1)
+        if IsUnitAlly(E, OwnerOf(newCaster)) and UnitIsAlive(E) and E != newCaster then
+            call CH_Heal(newCaster, E, GetWidgetMaxLife(newCaster) * 0.1, CH_HEAL_SPELL)
         endif
     call GroupRemoveUnit(bjLCG, E)
     endloop
@@ -250054,11 +249967,9 @@ local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 local unit caster=LoadUnitHandle(HH,id,1)
 if LoadBoolean(HH,GetHandleId(caster),SH_HashReg)==true then
-call HealTextTag(caster,caster,  GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.008*myCustomHeal2(caster,1),"HealthRes")
-call SetUnitState(caster,UNIT_STATE_LIFE,GetUnitState(caster,UNIT_STATE_LIFE)+GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.008)
+call CH_Heal(caster,caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.008,CH_HEAL_SPELL)
 else
-call HealTextTag(caster,caster,  GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.003*myCustomHeal2(caster,1),"HealthRes")
-call SetUnitState(caster,UNIT_STATE_LIFE,GetUnitState(caster,UNIT_STATE_LIFE)+GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.003)
+call CH_Heal(caster,caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)*.003,CH_HEAL_SPELL)
 endif
 if GetUnitTypeId(caster)!='HHSN' and GetUnitTypeId(caster)!='HHSG' then
 call PauseTimer(t)
@@ -250544,8 +250455,12 @@ set soundplay=SndN(3607) // Sound\Music\mp3Music\DanzoF1.mp3
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
 call SaveReal(HH,GetHandleId(caster),SH_DanzoFHPNew,GetUnitState(caster,UNIT_STATE_LIFE))
-call HealTextTag(caster,caster,(LoadReal(HH,GetHandleId(caster),SH_DanzoFHP)-GetUnitState(caster,UNIT_STATE_LIFE))*myCustomHeal2(caster,1),"HealthRes")
+if LoadReal(HH,GetHandleId(caster),SH_DanzoFHP)>GetUnitState(caster,UNIT_STATE_LIFE) then
+call CH_Heal(caster,caster,LoadReal(HH,GetHandleId(caster),SH_DanzoFHP)-GetUnitState(caster,UNIT_STATE_LIFE),CH_HEAL_SPELL)
+else
 call SetUnitState(caster,UNIT_STATE_LIFE,LoadReal(HH,GetHandleId(caster),SH_DanzoFHP))
+call CH_SyncHP(caster)
+endif
 endif
 set DanzoIzanagiDuration=DanzoIzanagiDuration-0.02
 call SaveReal(HH,GetHandleId(caster),SH_DanzoF,DanzoIzanagiDuration)
@@ -257458,8 +257373,7 @@ set time1=time1+0.02
 if time1==1 then
 set time1=0
 if SR(GetUnitX(casterOriginal),GetUnitY(casterOriginal),GetUnitX(Dummy),GetUnitY(Dummy))<1500 then
-call HealTextTag(casterOriginal,casterOriginal,0.4*GetHeroInt(casterOriginal,true)*myCustomMana2(casterOriginal,1),"HealthRes")
-call SetUnitState(casterOriginal,UNIT_STATE_LIFE,GetUnitState(casterOriginal,UNIT_STATE_LIFE)+0.4*GetHeroInt(casterOriginal,true))
+call CH_Heal(casterOriginal,casterOriginal,0.4*GetHeroInt(casterOriginal,true),CH_HEAL_SPELL)
 //call HealText(0.5*GetHeroInt(casterOriginal,true),casterOriginal)
 call HealTextTag(casterOriginal,casterOriginal,0.4*GetHeroAgi(casterOriginal,true)*myCustomMana2(casterOriginal,1),"ManaRes")
 call SetUnitState(casterOriginal,UNIT_STATE_MANA,GetUnitState(casterOriginal,UNIT_STATE_MANA)+0.4*GetHeroAgi(casterOriginal,true))
@@ -257467,8 +257381,7 @@ call SetUnitState(casterOriginal,UNIT_STATE_MANA,GetUnitState(casterOriginal,UNI
 endif
 if SabracClone!=null then
 if SR(GetUnitX(SabracClone),GetUnitY(SabracClone),GetUnitX(Dummy),GetUnitY(Dummy))<1500 then
-call HealTextTag(SabracClone,SabracClone,0.4*GetHeroInt(SabracClone,true)*myCustomMana2(SabracClone,1),"HealthRes")
-call SetUnitState(SabracClone,UNIT_STATE_LIFE,GetUnitState(SabracClone,UNIT_STATE_LIFE)+0.4*GetHeroInt(SabracClone,true))
+call CH_Heal(SabracClone,SabracClone,0.4*GetHeroInt(SabracClone,true),CH_HEAL_SPELL)
 //call HealText(0.5*GetHeroInt(SabracClone,true),SabracClone)
 call HealTextTag(SabracClone,SabracClone,0.4*GetHeroAgi(SabracClone,true)*myCustomMana2(SabracClone,1),"ManaRes")
 call SetUnitState(SabracClone,UNIT_STATE_MANA,GetUnitState(SabracClone,UNIT_STATE_MANA)+0.4*GetHeroAgi(SabracClone,true))
@@ -266981,8 +266894,7 @@ function IchigoShikaiF_Periodic takes nothing returns nothing
                         call SetWidgetMana(caster, GetWidgetMana(caster)-GetWidgetMaxMana(caster)*0.02 *0.05)
                 endif
         if time>1 then
-            call HealTextTag(caster,caster,(GetWidgetMaxLife(caster)*0.020)*0.05*myCustomHeal2(caster,1),"HealthRes")
-            call SetWidgetLife(caster, GetWidgetLife(caster)+(GetWidgetMaxLife(caster)*0.020)*0.05)
+            call CH_Heal(caster,caster,(GetWidgetMaxLife(caster)*0.020)*0.05,CH_HEAL_SPELL)
             call SetUnitScale(LoadUnitHandle(h, id, 7), 1.4+time/10, 1.4+time/10, 1.4+time/10)
         endif
                 if time==5.0 then
@@ -269403,8 +269315,7 @@ function IchigoVasterE_Periodic takes nothing returns nothing
 		
 		call SetUnitInvulnerable(u,true)
 		if LoadInteger(h, id, 1)>=3 then
-            call HealTextTag(u,u,GetWidgetMaxLife(u)*0.01*0.68*myCustomHeal2(u,1),"HealthRes")
-			call SetWidgetLife(u, GetWidgetLife(u)+GetWidgetMaxLife(u)*0.01*0.68)
+            call CH_Heal(u,u,GetWidgetMaxLife(u)*0.01*0.68,CH_HEAL_SPELL)
 			call SaveInteger(h, id, 1, 0)
 		else
 			call SaveInteger(h, id, 1, LoadInteger(h, id, 1)+1)
@@ -270126,8 +270037,7 @@ function Karna_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
             endif
             
             if UnitHasItemOfTypeBJ(newCaster, 'I04F') then 				// Экскалибур
-                call HealTextTag(newCaster,newCaster,damage*0.2*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.2))
+                call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.2),CH_HEAL_LEECH)
                 set bjLCT=CreateTimer()
                     call AddUnitBaseArmour(newTarget,-4.)
                     call SaveUnitHandle(h,GetHandleId(bjLCT), 0, newTarget)
@@ -270149,13 +270059,11 @@ function Karna_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
             endif
             
             if GetUnitAbilityLevel(newCaster, 'A26R')>0 then										// Темный Экскалибур Хилл
-                call HealTextTag(newCaster,newCaster,damage*0.5*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.5*heal_factor))
+                call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.5*heal_factor),CH_HEAL_LEECH)
             endif
             
             if GetUnitAbilityLevel(newCaster, 'B06N')>0 then										// Жанна Альтер Хилл
-                call HealTextTag(newCaster,newCaster,damage*0.3*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-                call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.3*heal_factor))
+                call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.3*heal_factor),CH_HEAL_LEECH)
             endif
             
             if UnitHasItemOfTypeBJ(newCaster, 'I03O') then 				// Самехада: Чистый Урон
@@ -270205,8 +270113,7 @@ function Karna_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl", newTarget,"origin"))
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl", newTarget,"chest"))
                 if GetWidgetMana(newTarget)>0 then
-                    call HealTextTag(newCaster,newCaster,GetWidgetMana(newTarget)*0.16*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-                    call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+GetWidgetMana(newTarget)*0.16*heal_factor)
+                    call CH_Heal(newCaster,newCaster,GetWidgetMana(newTarget)*0.16*heal_factor,CH_HEAL_LEECH)
                 endif
                 call SetWidgetMana(newTarget, GetWidgetMana(newTarget)-GetWidgetMana(newTarget)*0.08*modif_factor)
             endif
@@ -270472,8 +270379,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
 		endif
 		
 		if UnitHasItemOfTypeBJ(newCaster, 'I04F') then 				// Экскалибур
-            call HealTextTag(newCaster,newCaster,damage*0.2*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-			call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.2))
+            call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.2),CH_HEAL_LEECH)
 			set bjLCT=CreateTimer()
 				call AddUnitBaseArmour(newTarget,-4.)
 				call SaveUnitHandle(h,GetHandleId(bjLCT), 0, newTarget)
@@ -270495,13 +270401,11 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
 		endif
 		
 		if GetUnitAbilityLevel(newCaster, 'A26R')>0 then										// Темный Экскалибур Хилл
-            call HealTextTag(newCaster,newCaster,damage*0.5*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-			call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.5*heal_factor))
+            call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.5*heal_factor),CH_HEAL_LEECH)
 		endif
 		
 		if GetUnitAbilityLevel(newCaster, 'B06N')>0 then										// Жанна Альтер Хилл
-            call HealTextTag(newCaster,newCaster,damage*0.3*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-			call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+myCustomDamage2(newTarget, damage*0.3*heal_factor))
+            call CH_Heal(newCaster,newCaster,myCustomDamage2(newTarget, damage*0.3*heal_factor),CH_HEAL_LEECH)
 		endif
 		
 		if UnitHasItemOfTypeBJ(newCaster, 'I03O') then 				// Самехада: Чистый Урон
@@ -270550,8 +270454,7 @@ function Sinon_ModifAttack takes unit newCaster, unit newTarget, real attack_fac
 			call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Feedback\\ArcaneTowerAttack.mdl", newTarget,"origin"))
 			call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl", newTarget,"chest"))
 			if GetWidgetMana(newTarget)>0 then
-                call HealTextTag(newCaster,newCaster,(GetWidgetMana(newTarget)*0.16*modif_factor)*heal_factor*myCustomHeal2(newCaster,1),"HealthRes")
-				call SetWidgetLife(newCaster, GetWidgetLife(newCaster)+(GetWidgetMana(newTarget)*0.16*modif_factor)*heal_factor)
+                call CH_Heal(newCaster,newCaster,(GetWidgetMana(newTarget)*0.16*modif_factor)*heal_factor,CH_HEAL_LEECH)
 			endif
 			call SetWidgetMana(newTarget, GetWidgetMana(newTarget)-GetWidgetMana(newTarget)*0.08*modif_factor)
 		endif
@@ -276880,9 +276783,8 @@ endfunction
         if time >= 1.1 and time < 6.1 then
             call SetSpecialEffectX(LoadEffect("Effect") , x2)
             call SetSpecialEffectY(LoadEffect("Effect") , y2)
-            call HealTextTag(LoadUnitHandle(HH,MUIHandle(),CasterHash),LoadUnit("Target"),(  mhp * (0.02+(0.005*GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash),'WE03') ) ) * 0.01 )*myCustomHeal2(LoadUnit("Target"),1),"HealthRes")
+            call CH_Heal(LoadUnitHandle(HH,MUIHandle(),CasterHash),LoadUnit("Target"),mhp * (0.02+(0.005*GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash),'WE03') ) ) * 0.01,CH_HEAL_SPELL)
             call HealTextTag(LoadUnitHandle(HH,MUIHandle(),CasterHash),LoadUnit("Target"),(  mmp * (0.02+(0.005*GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash),'WE03') ) ) * 0.01 )*myCustomMana2(LoadUnit("Target"),1),"ManaRes")
-            call SetUnitState(LoadUnit("Target"), UNIT_STATE_LIFE, chp + (  mhp * (0.02+(0.005*GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash),'WE03') ) ) * 0.01 ))
             call SetUnitState(LoadUnit("Target"), UNIT_STATE_MANA, cmp2 + (  mmp * (0.02+(0.005*GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash),'WE03') ) ) * 0.01 ))
             if GetWidgetLife(LoadUnit("Target"))>=mhp*0.75 then
                 call UnitRemoveBuffs(LoadUnit("Target"),false,true)
@@ -277233,12 +277135,10 @@ endfunction
                             call GroupAddUnit(LoadGroup("group"), SysUnit)
                         elseif IsUnitAlly(SysUnit,OwnerOf(LoadUnitHandle(HH,MUIHandle(),CasterHash))) then
                             if GetUnitAbilityLevel(LoadUnitHandle(HH,MUIHandle(),CasterHash), 'WB03') > 0 then
-                                call HealTextTag(LoadUnitHandle(HH,MUIHandle(),CasterHash),SysUnit,  0.50*(dmg + 1.5*GetHeroInt(LoadUnitHandle(HH,MUIHandle(),CasterHash),true))*myCustomHeal2(SysUnit,1),"HealthRes")
-                                call SetUnitState(SysUnit,UNIT_STATE_LIFE,GetUnitState(SysUnit, UNIT_STATE_LIFE)+0.50*(dmg + 1.5*GetHeroInt(LoadUnitHandle(HH,MUIHandle(),CasterHash),true)))
+                                call CH_Heal(LoadUnitHandle(HH,MUIHandle(),CasterHash),SysUnit,0.50*(dmg + 1.5*GetHeroInt(LoadUnitHandle(HH,MUIHandle(),CasterHash),true)),CH_HEAL_SPELL)
                                 //call myCustomDamage(LoadUnitHandle(HH,MUIHandle(),CasterHash), SysUnit, dmg + 1.5*GetHeroInt(LoadUnitHandle(HH,MUIHandle(),CasterHash),true), false, false, null, null, null)
                             else
-                                call HealTextTag(LoadUnitHandle(HH,MUIHandle(),CasterHash),SysUnit,  0.50*dmg*myCustomHeal2(SysUnit,1),"HealthRes")
-                                call SetUnitState(SysUnit,UNIT_STATE_LIFE,GetUnitState(SysUnit, UNIT_STATE_LIFE)+0.50*dmg)
+                                call CH_Heal(LoadUnitHandle(HH,MUIHandle(),CasterHash),SysUnit,0.50*dmg,CH_HEAL_SPELL)
                                 //call myCustomDamage(LoadUnitHandle(HH,MUIHandle(),CasterHash), SysUnit, dmg, false, false, null, null, null)
                             endif
                             call GroupAddUnit(LoadGroup("group"), SysUnit)
@@ -280963,8 +280863,7 @@ if time2>=0 then
 set time2=-1
 
 // хил 0.25*INT/тик = 0.5*INT/сек
-call HealTextTag(caster,caster,0.3*heal*myCustomHeal2(caster,1),"HealthRes")
-call SetUnitState(caster,UNIT_STATE_LIFE, GetUnitState(caster,UNIT_STATE_LIFE)+0.3*heal)
+call CH_Heal(caster,caster,0.3*heal,CH_HEAL_SPELL)
 
 endif
 
@@ -284791,12 +284690,12 @@ else
 if UnitIsAlive(caster) then
 if uid=='H00E' and hp>100 then
 set hp=hp-20
+call SetWidgetLife(caster,hp)
+call CH_SyncHP(caster)
 endif
 if GetHeroLevel(caster)>12 then
-set hp=hp+GetHeroStr(caster,true)*0.25
-call HealTextTag(caster,caster,GetHeroStr(caster,true)*0.25*myCustomHeal2(caster,1),"HealthRes")
+call CH_Heal(caster,caster,GetHeroStr(caster,true)*0.25,CH_HEAL_SPELL)
 endif
-call SetWidgetLife(caster,hp)
 endif
 endif
 set caster=null
@@ -311746,6 +311645,7 @@ if on then
 call SetWidgetLife(u,GetWidgetLife(u)+1000.)
 call SetUnitState(u,UNIT_STATE_MANA,GetUnitState(u,UNIT_STATE_MANA)+1500.)
 endif
+call CH_SyncHP(u)
 call SetUnitAttackCooldownByIndex(u,0,GetUnitAttackCooldownByIndex(u,0)-0.3*k)
 // скорость: меняем только базовую, чтобы сапоги и баффы не завышали её навсегда
 set ms=GetUnitBaseMoveSpeed(u)+50.*k
@@ -312744,9 +312644,8 @@ function OrochimaruF4Cast3 takes nothing returns nothing
     call UnitApplyTimedLife(n,'BTLF',0.75)
     call SetUnitState(udg_Hero[ip+1],UNIT_STATE_LIFE,1)
     call SetUnitState(udg_Hero[ip+1],UNIT_STATE_MANA,1)
-    call HealTextTag(udg_Hero[ip+1],udg_Hero[ip+1],mh*0.4*myCustomHeal2(udg_Hero[ip+1],1),"HealthRes")
+    call CH_Heal(udg_Hero[ip+1],udg_Hero[ip+1],mh*0.4-1.,CH_HEAL_SPELL)
     call HealTextTag(udg_Hero[ip+1],udg_Hero[ip+1],mh*0.4*myCustomMana2(udg_Hero[ip+1],1),"ManaRes")
-    call SetUnitState(udg_Hero[ip+1],UNIT_STATE_LIFE,mh*0.4)
     call SetUnitState(udg_Hero[ip+1],UNIT_STATE_MANA,mm*0.4)
     call SetUnitScaleTimed(u,1.5,0.01,1)
     call SetUnitScaleTimed(udg_Hero[ip+1],0.01,1.07,1)
@@ -323186,6 +323085,7 @@ set hp=GetUnitState(caster,UNIT_STATE_MAX_LIFE)*0.2
 call SaveReal(HH,id,14,hp)
 call SetUnitMaxLife(caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)+hp)
 call SetWidgetLife(caster,GetWidgetLife(caster)+hp)
+call CH_SyncHP(caster)
 endif
 if gate==8 then
 // 8 врат: модель MightGuy8th — красные волосы и кожа (1 нояб); прежнюю ауру снять до смены модели
@@ -328689,7 +328589,7 @@ function SakuyaCast takes nothing returns nothing
         call Sak_Fx("Izayoi\\blue-blink.mdx",skCx,skCy,55.,0.,1.00)
         call Sak_Fx("BlackGoku\\WindCirclefaster.mdx",skCx,skCy,25.,0.,0.75)
         set skPct=0.05+0.05*I2R(skLv)
-        call SetWidgetLife(skU,RMinBJ(GetUnitMaxLife(skU),GetWidgetLife(skU)+GetUnitMaxLife(skU)*skPct))
+        call CH_Heal(skU,skU,GetUnitMaxLife(skU)*skPct,CH_HEAL_SPELL)
         call SetWidgetMana(skU,RMinBJ(GetUnitMaxMana(skU),GetWidgetMana(skU)+GetUnitMaxMana(skU)*skPct))
         if SR(skCx,skCy,skX,skY)>5. then
             set skAng=Atan2(skY-skCy,skX-skCx)
