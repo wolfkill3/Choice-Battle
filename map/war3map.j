@@ -1029,6 +1029,17 @@ constant integer MissBuffHash         = StringHash("MissBuff")
 constant integer PlusDmgHash          = StringHash("PlusDmg")
 constant integer DmgRedHash           = StringHash("DmgRed")
 constant integer HealAmpHash          = StringHash("HealAmp")
+constant integer CH_HEAL_SPELL        = 1
+constant integer CH_HEAL_LEECH        = 2
+constant integer CH_HEAL_ITEM         = 3
+constant integer CH_HEAL_RETURN       = 4
+constant integer CH_HEAL_NO_TAG       = 16
+constant real    CH_TICK_DT           = 0.05
+hashtable CH_HT                       = InitHashtable()
+group     CH_Watch                    = CreateGroup()
+group     CH_Work                     = CreateGroup()
+timer     CH_Timer                    = CreateTimer()
+boolean   CH_Running                  = false
 constant integer SabracSwordsHash     = StringHash("SabracSwords")
 constant integer BGRageHash           = StringHash("BGRage")
 constant integer BGRageIHash          = StringHash("BGRageI")
@@ -5973,6 +5984,17 @@ local real dmg=LoadReal(HH,HLid,0)
 call SaveReal(HH,HLid,0,dmg*(1.-RMinBJ(.95,LoadReal(HH,bid,DmgRedHash))))
 set buf=null
 endfunction
+function BF_HealAmpBool takes nothing returns boolean
+return GetBuffTypeId(GetFilterBuff())=='BfHl'
+endfunction
+function BF_HealAmp takes nothing returns nothing
+local buff buf=HandleListGetEnumBuff()
+local integer HLid=GetHandleId(bufh)
+local integer bid=GetHandleId(buf)
+local real dmg=LoadReal(HH,HLid,0)
+call SaveReal(HH,HLid,0,dmg*(1.+LoadReal(HH,bid,HealAmpHash)))
+set buf=null
+endfunction
 
 // кэш предметов юнита для системы урона: DMG_IHT[handle юнита][0]=true (проиндексирован), [тип предмета]=true
 function DmgItemsRefreshSkip takes unit diw, item dis returns nothing
@@ -6801,6 +6823,14 @@ function RecoveryAdjusted takes unit refTarget,real refValue,boolean refHP retur
     endif
     if GetUnitAbilityLevel(refTarget,'DMT3') > 0 then // Дезмастер T: -30% врагам в зоне
         set refAmount = refAmount * 0.7
+    endif
+    if GetUnitAbilityLevel(refTarget,'BfHl') > 0 and refAmount > 0 then
+        call SaveReal(HH,GetHandleId(bufh),0,refAmount)
+        call HandleListEnumUnitBuffs(bufh,refTarget,Condition(function BF_HealAmpBool))
+        call HandleListForEach(bufh,function BF_HealAmp)
+        set refAmount=LoadReal(HH,GetHandleId(bufh),0)
+        call FlushChildHashtable(HH,GetHandleId(bufh))
+        call HandleListClear(bufh)
     endif
     if GetUnitAbilityLevel(refTarget,'BNC1') > 0 or GetUnitAbilityLevel(refTarget,'BNC2') > 0 then // эссенс
         set refAmount=0
@@ -8126,7 +8156,7 @@ endfunction
         local integer data  = 0
         local integer value = 0
         local real speed        = 0.
-        local string order
+        local string order      = ""
         local string baseModel = ""
         //local string c_type = type
         local real remainTime = .0
@@ -10591,6 +10621,290 @@ call PL_Add("AltronBanner.mdx")
 endfunction
 function UnitIsAlive takes unit u returns boolean
 return IsUnitType(u,UNIT_TYPE_DEAD)==false and GetUnitTypeId(u)!=0 and GetWidgetLife(u)>0
+endfunction
+function CH_SyncHP takes unit chU returns nothing
+if chU!=null and GetUnitTypeId(chU)!=0 then
+call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetLife(chU))
+endif
+endfunction
+function CH_RecalcMinusHeal takes unit chU returns nothing
+local integer chId=0
+local integer chN=0
+local integer chK=0
+local real chMult=1.
+local boolean chHas=false
+if chU==null or GetUnitTypeId(chU)==0 then
+return
+endif
+set chId=GetHandleId(chU)
+set chN=LoadInteger(CH_HT,chId,10)
+loop
+exitwhen chK>=chN
+set chMult=chMult*RMaxBJ(0.,1.-LoadReal(CH_HT,chId,200+chK))
+set chHas=true
+set chK=chK+1
+endloop
+if GetUnitAbilityLevel(chU,'IOb3')>0 then
+set chMult=chMult*0.75
+set chHas=true
+endif
+if chHas then
+call SaveReal(HH,chId,MinusHealHash,chMult)
+else
+call SaveReal(HH,chId,MinusHealHash,0.)
+endif
+endfunction
+function CH_Heal takes unit chFrom,unit chTo,real chBase,integer chFlags returns real
+local integer chId=0
+local real chBefore=0.
+local real chMax=0.
+local real chGap=0.
+local real chNet=0.
+local real chActual=0.
+local real chSteal=0.
+local unit chSrc=null
+local unit chHyOwn=null
+local integer chKind=0
+if chBase<=0. or chTo==null or GetUnitTypeId(chTo)==0 or not UnitIsAlive(chTo) then
+return 0.
+endif
+set chId=GetHandleId(chTo)
+set chBefore=GetWidgetLife(chTo)
+set chMax=GetUnitState(chTo,UNIT_STATE_MAX_LIFE)
+set chGap=chMax-chBefore
+if chGap<=0. then
+return 0.
+endif
+set chNet=RecoveryAdjusted(chTo,chBase,true)
+if chNet<=0. then
+return 0.
+endif
+set chActual=RMinBJ(chGap,chNet)
+set chKind=ModuloInteger(chFlags,CH_HEAL_NO_TAG)
+if chFlags<CH_HEAL_NO_TAG then
+set chSrc=chFrom
+if chSrc==null then
+set chSrc=chTo
+endif
+call HealTextTag(chSrc,chTo,chActual,"HealthRes")
+set chSrc=null
+endif
+call SetWidgetLife(chTo,chBefore+chActual)
+call CH_SyncHP(chTo)
+if GetUnitAbilityLevel(chTo,'IHYs')>=3 and chKind!=CH_HEAL_RETURN then
+set chSteal=(RMinBJ(chGap,chNet*4.)-chActual)*0.5
+set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
+if chSteal>0. and chHyOwn!=null and chHyOwn!=chTo and UnitIsAlive(chHyOwn) then
+call CH_Heal(chHyOwn,chHyOwn,chSteal,CH_HEAL_RETURN)
+endif
+set chHyOwn=null
+endif
+return chActual
+endfunction
+function CH_AntiHealTick takes nothing returns nothing
+local unit chU=null
+local unit chHyOwn=null
+local integer chId=0
+local integer chN=0
+local integer chK=0
+local integer chLast=0
+local integer chOsLvl=0
+local integer chHyLvl=0
+local real chTime=0.
+local real chCur=0.
+local real chPrev=0.
+local real chGain=0.
+local real chAfter=0.
+local real chMh=0.
+local real chHyBlock=0.
+local boolean chInRound=udg_B and DU2
+local boolean chAlive=false
+local boolean chFrozen=false
+local boolean chDirtyMh=false
+local boolean chSoActive=false
+local boolean chKeep=false
+call GroupClear(CH_Work)
+call GroupAddGroup(CH_Watch,CH_Work)
+loop
+set chU=FirstOfGroup(CH_Work)
+exitwhen chU==null
+call GroupRemoveUnit(CH_Work,chU)
+if GetUnitTypeId(chU)==0 then
+call GroupRemoveUnit(CH_Watch,chU)
+else
+set chId=GetHandleId(chU)
+set chAlive=UnitIsAlive(chU)
+set chFrozen=IsUnitInGroup(chU,TSE_G)
+set chDirtyMh=false
+set chN=LoadInteger(CH_HT,chId,10)
+if chN>0 then
+if not chInRound or not chAlive then
+set chK=0
+loop
+exitwhen chK>=chN
+call RemoveSavedReal(CH_HT,chId,100+chK)
+call RemoveSavedReal(CH_HT,chId,200+chK)
+set chK=chK+1
+endloop
+call SaveInteger(CH_HT,chId,10,0)
+call SaveInteger(HH,chId,SH_cold,0)
+set chN=0
+set chDirtyMh=true
+elseif not chFrozen then
+set chK=0
+loop
+exitwhen chK>=chN
+set chTime=LoadReal(CH_HT,chId,100+chK)-CH_TICK_DT
+if chTime<=0. then
+set chLast=chN-1
+if chK<chLast then
+call SaveReal(CH_HT,chId,100+chK,LoadReal(CH_HT,chId,100+chLast))
+call SaveReal(CH_HT,chId,200+chK,LoadReal(CH_HT,chId,200+chLast))
+endif
+call RemoveSavedReal(CH_HT,chId,100+chLast)
+call RemoveSavedReal(CH_HT,chId,200+chLast)
+set chN=chLast
+set chDirtyMh=true
+else
+call SaveReal(CH_HT,chId,100+chK,chTime)
+set chK=chK+1
+endif
+endloop
+if chDirtyMh then
+call SaveInteger(CH_HT,chId,10,chN)
+if chN==0 then
+call SaveInteger(HH,chId,SH_cold,0)
+endif
+endif
+endif
+endif
+set chOsLvl=GetUnitAbilityLevel(chU,'IOb3')
+if chOsLvl>0 or HaveSavedReal(HH,chId,ONIZUKASET_CONDITION) then
+set chTime=LoadReal(HH,chId,ONIZUKASET_CONDITION)
+if not chFrozen and not IsUnitPaused(chU) and GetUnitAbilityLevel(chU,'Pet1')==0 then
+set chTime=chTime-CH_TICK_DT
+call SaveReal(HH,chId,ONIZUKASET_CONDITION,chTime)
+endif
+if chOsLvl<=0 or chTime<=0. or not chInRound then
+call SafeRemoveUnitAbility(chU,'IOb3')
+call SafeRemoveUnitAbility(chU,'IO3b')
+call RemoveSavedReal(HH,chId,ONIZUKASET_CONDITION)
+set chOsLvl=0
+set chDirtyMh=true
+endif
+endif
+if chDirtyMh then
+call CH_RecalcMinusHeal(chU)
+endif
+set chHyLvl=GetUnitAbilityLevel(chU,'IHYs')
+if chHyLvl>0 or HaveSavedReal(HH,chId,HYUKIRIN_CONDITION) then
+set chTime=LoadReal(HH,chId,HYUKIRIN_CONDITION)
+if not chFrozen and not IsUnitPaused(chU) and GetUnitAbilityLevel(chU,'Pet1')==0 then
+set chTime=chTime-CH_TICK_DT
+call SaveReal(HH,chId,HYUKIRIN_CONDITION,chTime)
+endif
+if chHyLvl<=0 or chTime<=0. or not chInRound or not chAlive then
+call SafeRemoveUnitAbility(chU,'IHYs')
+call SafeRemoveUnitAbility(chU,'IHYb')
+call SafeRemoveUnitAbility(chU,'IHYp')
+call RemoveSavedReal(HH,chId,HYUKIRIN_CONDITION)
+call RemoveSavedHandle(CH_HT,chId,2)
+set chHyLvl=0
+endif
+endif
+set chSoActive=GetUnitAbilityLevel(chU,'IOb5')>0 or HaveSavedReal(HH,chId,SODENOSHIRAYUKI_CONDITION)
+if chSoActive then
+set chTime=LoadReal(HH,chId,SODENOSHIRAYUKI_CONDITION)
+if not chFrozen and not IsUnitPaused(chU) and GetUnitAbilityLevel(chU,'Pet1')==0 then
+set chTime=chTime-CH_TICK_DT
+call SaveReal(HH,chId,SODENOSHIRAYUKI_CONDITION,chTime)
+endif
+if chTime<=0. or not chInRound then
+call SafeRemoveUnitAbility(chU,'IOb5')
+call SafeRemoveUnitAbility(chU,'IO5b')
+call RemoveSavedReal(HH,chId,SODENOSHIRAYUKI_CONDITION)
+set chSoActive=false
+endif
+endif
+if chInRound and chAlive and (HealRes<0 or chN>0 or chOsLvl>0 or chHyLvl>0) then
+set chCur=GetWidgetLife(chU)
+set chPrev=LoadReal(CH_HT,chId,0)
+if chCur>chPrev then
+set chGain=chCur-chPrev
+set chAfter=chGain
+if HealRes<0 then
+set chAfter=chAfter*RMaxBJ(0.,1.+HealRes*0.01)
+endif
+set chMh=LoadReal(HH,chId,MinusHealHash)
+if chMh>0. and chMh<1. then
+set chAfter=chAfter*chMh
+endif
+set chHyBlock=0.
+if chHyLvl>0 then
+set chHyBlock=chAfter*RMinBJ(1.,I2R(chHyLvl)*0.25)
+set chAfter=chAfter-chHyBlock
+endif
+if chAfter<chGain then
+set chCur=chPrev+chAfter
+call SetWidgetLife(chU,chCur)
+endif
+if chHyLvl>=3 and chHyBlock>0. then
+set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
+if chHyOwn!=null and chHyOwn!=chU and UnitIsAlive(chHyOwn) then
+call CH_Heal(chHyOwn,chHyOwn,chHyBlock*0.5,CH_HEAL_RETURN)
+endif
+set chHyOwn=null
+endif
+endif
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+elseif not chAlive then
+call SaveReal(CH_HT,chId,0,GetWidgetMaxLife(chU))
+else
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+endif
+set chKeep=(chN>0 or chOsLvl>0 or chHyLvl>0 or chSoActive) or (chInRound and HealRes!=0 and IsUnitType(chU,UNIT_TYPE_HERO))
+if not chKeep then
+call GroupRemoveUnit(CH_Watch,chU)
+call RemoveSavedReal(CH_HT,chId,0)
+endif
+endif
+endloop
+if FirstOfGroup(CH_Watch)==null then
+call PauseTimer(CH_Timer)
+set CH_Running=false
+endif
+set chU=null
+set chHyOwn=null
+endfunction
+function CH_WatchUnit takes unit chU returns nothing
+if chU==null or GetUnitTypeId(chU)==0 then
+return
+endif
+if not IsUnitInGroup(chU,CH_Watch) then
+call GroupAddUnit(CH_Watch,chU)
+if UnitIsAlive(chU) then
+call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetLife(chU))
+else
+call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetMaxLife(chU))
+endif
+endif
+if not CH_Running then
+set CH_Running=true
+call TimerStart(CH_Timer,CH_TICK_DT,true,function CH_AntiHealTick)
+endif
+endfunction
+function CH_WakeGlobal takes nothing returns nothing
+local integer chI=0
+if HealRes==0 or not udg_B or not DU2 then
+return
+endif
+loop
+exitwhen chI>=10
+if Hero[chI]!=null and GetUnitTypeId(Hero[chI])!=0 then
+call CH_WatchUnit(Hero[chI])
+endif
+set chI=chI+1
+endloop
 endfunction
 function Push_without_facing2 takes nothing returns nothing
 local integer id=GetHandleId(GetExpiredTimer())
@@ -17977,13 +18291,7 @@ endfunction
 // Система bof «лечение» (триггер ZM): у нас — со срезами лечения карты (myCustomHeal2) и учётом
 // в статистике (HealTextTag), как лечат герои 3.2
 function Bof_Heal takes unit src,unit tgt,real amt returns nothing
-local real bhA
-if tgt==null or amt<=0. then
-return
-endif
-set bhA=amt*myCustomHeal2(tgt,1)
-call HealTextTag(src,tgt,bhA,"HealthRes")
-call SetUnitState(tgt,UNIT_STATE_LIFE,GetWidgetLife(tgt)+bhA)
+call CH_Heal(src,tgt,amt,CH_HEAL_SPELL)
 endfunction
 function Bof_DzSetUnitModel takes unit u,string m returns nothing
 call SetUnitModel(u,m)
@@ -18598,14 +18906,13 @@ endfunction
 // + запас. Запас не больше 25% обычного максимума (владелец 28 сен). 15 c без урона — запас утекает.
 function Rem_VampHeal takes unit u,real amt returns nothing
 local integer uid=GetHandleId(u)
-local real a=amt*myCustomHeal2(u,1)
+local real a=RecoveryAdjusted(u,amt,true)
 local real miss=GetUnitState(u,UNIT_STATE_MAX_LIFE)-GetWidgetLife(u)
-local integer cap
+local integer cap=0
 if a<=0. then
 return
 endif
-call HealTextTag(u,u,a,"HealthRes")
-call SetUnitState(u,UNIT_STATE_LIFE,GetWidgetLife(u)+a)
+call CH_Heal(u,u,amt,CH_HEAL_LEECH)
 if a>miss and LoadBoolean(HH,uid,SH_RemFight) and not LoadBoolean(HH,uid,SH_RemLeak) then
 set cap=R2I((GetUnitState(u,UNIT_STATE_MAX_LIFE)-I2R(LoadInteger(bof_HT,uid,SH_bofBonus)))*.25)
 call SaveInteger(HH,uid,SH_RemTmpLife,IMinBJ(cap,LoadInteger(HH,uid,SH_RemTmpLife)+R2I(a-miss)))
@@ -27672,155 +27979,27 @@ function Essence takes unit u,unit c,real per returns nothing
     endif
 endfunction
 
-//==   Reducing the effectiveness of healing
-function ReduceHeal2 takes nothing returns nothing
-    local integer id=GetHandleId(GetExpiredTimer())
-    local real time=LoadReal(h,id,3)
-    local real dmg=0
-    local unit target=LoadUnitHandle(h,id,4)
-    if time>0 and GetWidgetLife(target)>0 and udg_B==true and DU2==true then
-                call SaveReal(h,id,3,time-0.01)
-                if GetWidgetLife(target)>LoadReal(h,id,0) then
-                        set dmg=GetWidgetLife(target)-LoadReal(h,id,0)
-                        call SetWidgetLife(target, GetWidgetLife(target)-dmg*LoadReal(h,id,5))
-                endif
-                call SaveReal(h,id,0,GetWidgetLife(target))
-    else
-                call SaveInteger(HH,GetHandleId(LoadUnitHandle(h,id,4)),SH_cold,0)
-                call SaveReal(HH,GetHandleId(target),MinusHealHash,LoadReal(HH,GetHandleId(target),MinusHealHash)/(1-LoadReal(h,id,5)))
-                call FlushChildHashtable(h,id)
-                call TSE_DestroyTimer(GetExpiredTimer())
-    endif
-        set target=null
-endfunction
+//==   Reducing the effectiveness of healing (unified 0.05s CH_AntiHealTick)
 function ReduceHeal takes unit u,unit c, real effectiveness, real per returns nothing
-    local integer id=0
-    set sysTimer=CreateTimer()
-    set id=GetHandleId(sysTimer)
-    call SaveUnitHandle(h,id,1,u)
-    call SaveUnitHandle(h,id,4,c)
-    call SaveReal(h,id,5,effectiveness)
-    call SaveReal(h,id,0,GetWidgetLife(c))
-    call SaveReal(h,id,3,per)
-    if LoadReal(HH,GetHandleId(c),MinusHealHash)==0 then
-        call SaveReal(HH,GetHandleId(c),MinusHealHash,1)
+    local integer cid=0
+    local integer cnt=0
+    if c==null or GetUnitTypeId(c)==0 or per<=0. then
+        return
     endif
-    call SaveReal(HH,GetHandleId(c),MinusHealHash,LoadReal(HH,GetHandleId(c),MinusHealHash)*(1-effectiveness))
-    call TSE_TimerStart(sysTimer,0.01,true,function ReduceHeal2)
-    set sysTimer=null
-endfunction
-
-function GlobalReduceHeal2 takes nothing returns nothing
-    local integer id=0
-        local integer i=0
-        local real dmg=0.0
-        if HealRes!=0 then
-                if udg_B and DU2==true then
-                
-                        loop
-                        exitwhen i>=10
-                        
-                                set id=PH(OwnerOf(Hero[i]))
-                                
-                                if UnitIsAlive(Hero[i]) and Hero[i]!=null then
-                                
-                                        if GetWidgetLife(Hero[i])>LoadReal(HH,id,GLOBAL_RH_HP) then
-                                        
-                                                set dmg=GetWidgetLife(Hero[i])-LoadReal(HH, id, GLOBAL_RH_HP)
-                                                call SetWidgetLife(Hero[i], GetWidgetLife(Hero[i])-dmg*(-1*HealRes*0.01))
-                                                
-                                        endif
-                                        
-                                        call SaveReal(HH,id,GLOBAL_RH_HP,GetWidgetLife(Hero[i]))
-                                        
-                                elseif Hero[i]!=null then
-                                
-                                        call SaveReal(HH, id, GLOBAL_RH_HP, GetWidgetMaxLife(Hero[i]))
-                                        
-                                endif
-                                
-                        set i=i+1
-                        endloop
-                        
-                else
-                        call PauseTimer(GetExpiredTimer())
-                        call TSE_DestroyTimer(GetExpiredTimer())
-                endif
-        endif
+    set cid=GetHandleId(c)
+    set cnt=LoadInteger(CH_HT,cid,10)
+    call SaveReal(CH_HT,cid,100+cnt,per)
+    call SaveReal(CH_HT,cid,200+cnt,effectiveness)
+    call SaveInteger(CH_HT,cid,10,cnt+1)
+    call CH_RecalcMinusHeal(c)
+    call CH_WatchUnit(c)
 endfunction
 
 function GlobalReduceHeal takes nothing returns nothing
-    local integer id=0
-        local integer i=0
-        loop
-        exitwhen i>=10
-                set id=PH(PlayerV(i))
-                call SaveReal(HH, id, GLOBAL_RH_HP, 10000)
-        set i=i+1
-        endloop
-        set sysTimer=CreateTimer()
-        set id=GetHandleId(sysTimer)
-    call TSE_TimerStart(sysTimer,0.01,true,function GlobalReduceHeal2)
-    set sysTimer=null
-endfunction
-
-function HY_ReduceHeal_Periodic takes nothing returns nothing
-        local timer hyT=GetExpiredTimer()
-        local integer id=GetHandleId(hyT)
-        local unit target=LoadUnitHandle(h, id, 1)
-        local unit caster=null
-        local integer lvl=0
-        local real time=0.0
-        local real antiheal=0.0
-        local real curHp=0.0
-        local real prevHp=0.0
-        if target!=null then
-                set lvl=GetUnitAbilityLevel(target, 'IHYs')
-                set time=LoadReal(HH, GetHandleId(target), HYUKIRIN_CONDITION)
-                if IsUnitPaused(target)==false and GetUnitAbilityLevel(target,'Pet1')==0 then
-                        set time=time-0.01
-                        call SaveReal(HH, GetHandleId(target), HYUKIRIN_CONDITION, time)
-                endif
-        endif
-        
-        if target!=null and lvl>0 and time>0 and udg_B and DU2==true and UnitIsAlive(target) then
-                set curHp=GetWidgetLife(target)
-                set prevHp=LoadReal(h,id,2)
-                if curHp>prevHp then
-                        set antiheal=(curHp-prevHp) * (I2R(lvl)*0.25)
-                        set curHp=curHp-antiheal
-                        call SetWidgetLife(target, curHp)
-                endif
-                call SaveReal(h, id, 2, curHp)
-                if lvl==3 and antiheal>0. then
-                        set caster=LoadUnitHandle(h,id,0)
-                        if caster!=null and UnitIsAlive(caster) then
-                                call SetWidgetLife(caster, GetWidgetLife(caster)+antiheal*0.5)
-                                call HealTextTag(caster,caster,antiheal*0.5*myCustomHeal2(caster,1),"HealthRes")
-                        endif
-                        set caster=null
-                endif
-        else
-                if target!=null then
-                        call UnitRemoveAbility(target, 'IHYs')
-                        call UnitRemoveAbility(target, 'IHYb')
-                        call UnitRemoveAbility(target, 'IHYp')
-                        call RemoveSavedReal(HH, GetHandleId(target), HYUKIRIN_CONDITION)
-                        if LoadTimerHandle(HH, GetHandleId(target), StringHash("HYTmr"))==hyT then
-                                call RemoveSavedHandle(HH, GetHandleId(target), StringHash("HYTmr"))
-                        endif
-                endif
-                call FlushChildHashtable(h, id)
-                call PauseTimer(hyT)
-                call TSE_DestroyTimer(hyT)
-        endif
-        set target=null
-        set hyT=null
+    call CH_WakeGlobal()
 endfunction
 
 function HourglassYukirin_ReduceHeal takes unit newCaster, unit newTarget returns nothing
-        local timer newTimer=null
-        local integer id    = 0
         local integer get_stack = 0
         local integer lvl       = 0
         local unit dn=null // свой временный юнит вместо общего n (функция вызывается из обработчика урона)
@@ -27837,21 +28016,10 @@ function HourglassYukirin_ReduceHeal takes unit newCaster, unit newTarget return
         
                 if get_stack==0 then
                         call DestroyEffect(AddSpecialEffectTarget("moon_texiao_yanxindaji_01b.mdl", newTarget, "chest"))
-                        set newTimer=CreateTimer()
-                        set id=GetHandleId(newTimer)
                         call UnitAddAbility(newTarget, 'IHYs')
                         call UnitMakeAbilityPermanent(newTarget, true, 'IHYs')
-                        call SaveUnitHandle(h, id, 0, newCaster)
-                        call SaveUnitHandle(h, id, 1, newTarget)
-                        call SaveReal      (h, id, 2, GetWidgetLife(newTarget))
-                        call SaveTimerHandle(HH, GetHandleId(newTarget), StringHash("HYTmr"), newTimer)
-                        call TSE_TimerStart(newTimer, 0.01, true, function HY_ReduceHeal_Periodic)
-                else
-                        set newTimer=LoadTimerHandle(HH, GetHandleId(newTarget), StringHash("HYTmr"))
-                        if newTimer!=null then
-                                call SaveUnitHandle(h, GetHandleId(newTimer), 0, newCaster)
-                        endif
                 endif
+                call SaveUnitHandle(CH_HT, GetHandleId(newTarget), 2, newCaster)
                 
                 if get_stack==2 then            // Эффект 3 стаков
                         set dn=CreateUnit(OwnerOf(newCaster), 'dM75', GetUnitX(newTarget), GetUnitY(newTarget), GetRandomInt(0, 360))
@@ -27863,7 +28031,6 @@ function HourglassYukirin_ReduceHeal takes unit newCaster, unit newTarget return
         endif
         
         if lvl<=0 then
-                set newTimer=null
                 set dn=null
                 return
         endif
@@ -27871,108 +28038,39 @@ function HourglassYukirin_ReduceHeal takes unit newCaster, unit newTarget return
                 set lvl=3
         endif
         if lvl!=get_stack then
-                call UnitRemoveAbility(newTarget, 'IHYb')
+                call SafeRemoveUnitAbility(newTarget, 'IHYb')
         endif
         
         call SaveReal(HH, GetHandleId(newTarget), HYUKIRIN_CONDITION, 5.0)
         call SetUnitAbilityLevel(newTarget,'IHYs', lvl)
+        call CH_WatchUnit(newTarget)
         
-        set newTimer=null
         set dn=null
 endfunction
 
-
-function OS_ReduceHeal_Periodic takes nothing returns nothing
-        local integer id=GetHandleId(GetExpiredTimer())
-        local unit target=LoadUnitHandle(h, id, 1)
-        local integer lvl=GetUnitAbilityLevel(target, 'IOb3')
-        local real time=LoadReal(HH, GetHandleId(target), ONIZUKASET_CONDITION)
-        local real antiheal=0.0
-        
-        if IsUnitPaused(target)==false and GetUnitAbilityLevel(target,'Pet1')==0 then
-                call SaveReal(HH, GetHandleId(target), ONIZUKASET_CONDITION, time-0.01)
-        endif
-        
-        if lvl>0 and time>0 and DU2==true then
-                if GetWidgetLife(target)>LoadReal(h,id,2) then
-                        set antiheal=(GetWidgetLife(target)-LoadReal(h,id,2)) * (I2R(lvl)*0.25)
-                        call SetWidgetLife(target, GetWidgetLife(target)-antiheal)
-                endif
-                call SaveReal(h, id, 2, GetWidgetLife(target))
-        else
-                call SaveReal(HH,GetHandleId(target),MinusHealHash,LoadReal(HH,GetHandleId(target),MinusHealHash)/0.75)
-                call UnitRemoveAbility(target, 'IOb3')
-                call UnitRemoveAbility(target, 'IO3b')
-                call RemoveSavedReal(HH, GetHandleId(target), ONIZUKASET_CONDITION)
-                call FlushChildHashtable(h, id)
-                call PauseTimer(GetExpiredTimer())
-                call TSE_DestroyTimer(GetExpiredTimer())
-        endif
-        set target=null
-endfunction
-
 function OnizukaSet_ReduceHeal takes unit newCaster, unit newTarget returns nothing
-        local timer newTimer=null
-        local integer id    = 0
-        
+        if newTarget==null or GetUnitTypeId(newTarget)==0 then
+                return
+        endif
         if GetUnitAbilityLevel(newTarget, 'IOb3')==0 then
-                //call DestroyEffect(AddSpecialEffectTarget("moon_texiao_yanxindaji_01b.mdl", newTarget, "chest"))
-                set newTimer=CreateTimer()
-                set id=GetHandleId(newTimer)
                 call UnitAddAbility(newTarget, 'IOb3')
                 call UnitMakeAbilityPermanent(newTarget, true, 'IOb3')
-                call SaveUnitHandle(h, id, 0, newCaster)
-                call SaveUnitHandle(h, id, 1, newTarget)
-                call SaveReal      (h, id, 2, GetWidgetLife(newTarget))
-                call SaveReal(HH,GetHandleId(newTarget),MinusHealHash,LoadReal(HH,GetHandleId(newTarget),MinusHealHash)*0.75)
-                call TSE_TimerStart(newTimer, 0.01, true, function OS_ReduceHeal_Periodic)
+                call CH_RecalcMinusHeal(newTarget)
         endif
-        
-        call SaveReal(HH, GetHandleId(newTarget), ONIZUKASET_CONDITION, 5)
-        
-        set newTimer=null
-endfunction
-
-function SodeNoReduceCR2 takes nothing returns nothing
-        local integer id=GetHandleId(GetExpiredTimer())
-        local unit target=LoadUnitHandle(h, id, 1)
-        local integer lvl=GetUnitAbilityLevel(target, 'IOb5')
-        local real time=LoadReal(HH, GetHandleId(target), SODENOSHIRAYUKI_CONDITION)
-        local real antiheal=0.0
-        
-        if IsUnitPaused(target)==false and GetUnitAbilityLevel(target,'Pet1')==0 then
-                call SaveReal(HH, GetHandleId(target), SODENOSHIRAYUKI_CONDITION, time-0.01)
-        endif
-        
-        if time<0 or udg_B==false or DU2==false then
-                call UnitRemoveAbility(target, 'IOb5')
-                call UnitRemoveAbility(target, 'IO5b')
-                call RemoveSavedReal(HH, GetHandleId(target), SODENOSHIRAYUKI_CONDITION)
-                call FlushChildHashtable(h, id)
-                call PauseTimer(GetExpiredTimer())
-                call TSE_DestroyTimer(GetExpiredTimer())
-        endif
-        set target=null
+        call SaveReal(HH, GetHandleId(newTarget), ONIZUKASET_CONDITION, 5.0)
+        call CH_WatchUnit(newTarget)
 endfunction
 
 function SodeNoReduceCR takes unit newCaster, unit newTarget returns nothing
-        local timer newTimer=null
-        local integer id    = 0
-        
+        if newTarget==null or GetUnitTypeId(newTarget)==0 then
+                return
+        endif
         if GetUnitAbilityLevel(newTarget, 'IOb5')==0 then
-                //call DestroyEffect(AddSpecialEffectTarget("moon_texiao_yanxindaji_01b.mdl", newTarget, "chest"))
-                set newTimer=CreateTimer()
-                set id=GetHandleId(newTimer)
                 call UnitAddAbility(newTarget, 'IOb5')
                 call UnitMakeAbilityPermanent(newTarget, true, 'IOb5')
-                call SaveUnitHandle(h, id, 0, newCaster)
-                call SaveUnitHandle(h, id, 1, newTarget)
-                call TSE_TimerStart(newTimer, 0.01, true, function SodeNoReduceCR2)
         endif
-        
-        call SaveReal(HH, GetHandleId(newTarget), SODENOSHIRAYUKI_CONDITION, 5)
-        
-        set newTimer=null
+        call SaveReal(HH, GetHandleId(newTarget), SODENOSHIRAYUKI_CONDITION, 5.0)
+        call CH_WatchUnit(newTarget)
 endfunction
 
 function PoisonDamage2 takes nothing returns nothing
@@ -28785,24 +28883,26 @@ set g2=null
 return n10
 endfunction
 function GetRandomEnemyUnitFromGroup takes group g,player p returns unit
-local integer i=GetRandomInt(1,CountUnitsInGroup(g))
-local integer r=1
-local group g2
-set g2=CopyGroup(g)
+local integer cnt=0
+local unit u=null
+local unit res=null
+local group g2=CopyGroup(g)
 loop
-set E1=FirstOfGroup(g2)
-exitwhen E==null
-if r==i and IsUnitEnemy(E1,p) and IsUnitType(E1,UNIT_TYPE_DEAD)==false then
-set n10=E1
-elseif r==i and IsUnitEnemy(E1,p)==false then
-set i=GetRandomInt(1,CountUnitsInGroup(g))
-set r=1
+set u=FirstOfGroup(g2)
+exitwhen u==null
+call GroupRemoveUnit(g2,u)
+if IsUnitEnemy(u,p) and IsUnitType(u,UNIT_TYPE_DEAD)==false then
+set cnt=cnt+1
+if GetRandomInt(1,cnt)==1 then
+set res=u
 endif
-set r=r+1
-call GroupRemoveUnit(g2,E1)
+endif
 endloop
-call DestroyGroupTimed(g2,3)
+call DestroyGroup(g2)
 set g2=null
+set u=null
+set n10=res
+set res=null
 return n10
 endfunction
 function TextTagFull2 takes string l__s,real x,real y,integer r,integer g,integer b,integer l__v,player p,real size returns nothing
@@ -55684,7 +55784,7 @@ function ClearRandomIntMem takes nothing returns nothing
 set RandMemSize=0
 endfunction
 function GetRandomIntMem takes integer lowBound,integer highBound returns integer
-local integer r
+local integer r=0
 local integer simple=0
 if highBound<=lowBound or(highBound-lowBound)>RandMemMax then
 return highBound
@@ -55699,8 +55799,8 @@ elseif r==highBound and simple>lowBound then
 set r=simple-1
 elseif r>lowBound and r<simple then
 set r=r-1
-elseif r<=lowBound then
-set r=lowBound
+else
+set r=simple
 exitwhen true
 endif
 endloop
@@ -73354,6 +73454,7 @@ function ResistReductionFunction2 takes nothing returns nothing
         set passedTime=passedTime+1
         if HealRes>-90 then
             set HealRes=HealRes-5
+            call CH_WakeGlobal()
         endif
         if SpeedRes>-90 then
             set SpeedRes=SpeedRes-10
@@ -73374,6 +73475,7 @@ function ResistReductionFunction takes nothing returns nothing
     set passedTime=passedTime+1
     endif
     set HealRes=HealRes-5
+    call CH_WakeGlobal()
     set SpeedRes=SpeedRes-10
     loop
     exitwhen i>12
@@ -80797,7 +80899,7 @@ if CurrentEventAttack then
         //call Esc_Attack_Act()
     endif
     //Escanor1end
-    if nb>0 and (LoadReal(HH,cid,SH_yamato)==1 or GetRandomInt(0,100)<15) and (LoadBoolean(DMG_IHT,cid,'I02V') or GetUnitAbilityLevel(c,'KIG4')>0) and IsUnitType(c, UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
+    if nb>0 and IsUnitType(c, UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and GetUnitAbilityLevel(c,'A3WR')==0 and (LoadBoolean(DMG_IHT,cid,'I02V') or GetUnitAbilityLevel(c,'KIG4')>0) and (LoadReal(HH,cid,SH_yamato)==1 or GetRandomInt(0,100)<15) then
         call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",u,"chest"))
         call SaveReal(HH,cid,SH_yamato,0)
         set critcoef=critcoef+2
@@ -80853,41 +80955,43 @@ if CurrentEventAttack then
             call SetUnitY(c,y+100*Sin(a2))
         endif
     endif
-    if GetRandomInt(0,100)<15 and (LoadBoolean(DMG_IHT,cid,'I01J') or GetUnitAbilityLevel(c,'KI06')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+0.5
-    endif
-    if GetRandomInt(0,100)<15 and (LoadBoolean(DMG_IHT,cid,'I01I') or GetUnitAbilityLevel(c,'KI08')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+0.75
-    endif
-    if GetRandomInt(0,100)<15 and (LoadBoolean(DMG_IHT,cid,'I01K') or GetUnitAbilityLevel(c,'KI10')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<15 and (LoadBoolean(DMG_IHT,cid,'I01L') or GetUnitAbilityLevel(c,'KI12')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<20 and (LoadBoolean(DMG_IHT,cid,'I01O') or GetUnitAbilityLevel(c,'KI14')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<20 and (LoadBoolean(DMG_IHT,cid,'I01Q') or GetUnitAbilityLevel(c,'KI16')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<30 and (LoadBoolean(DMG_IHT,cid,'I01S') or GetUnitAbilityLevel(c,'KI18')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<20 and (LoadBoolean(DMG_IHT,cid,'I01U') or GetUnitAbilityLevel(c,'KI20')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<25 and (LoadBoolean(DMG_IHT,cid,'IBSI') or GetUnitAbilityLevel(c,'KI0Y')>0) and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<7.5+3.5*GetUnitAbilityLevel(c,'A0IR') and GetUnitAbilityLevel(c,'A0IR')>0 and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetHeroLevel(c)>5 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<15 and GetUnitAbilityLevel(c,'CS02')>0 and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 and GetHeroLevel(c)>5 then
-        set critcoef=critcoef+1
-    endif
-    if GetRandomInt(0,100)<30 and GetUnitAbilityLevel(c,'WAE1')>0 and IsUnitType(c, UNIT_TYPE_HERO) and nb>0 and GetUnitAbilityLevel(c,'A3WR')==0 then
-        set critcoef=critcoef+0.5
+    if nb>0 and IsUnitType(c, UNIT_TYPE_HERO) and IsUnitIllusion(c)==false and GetUnitAbilityLevel(c,'A3WR')==0 then
+        if (LoadBoolean(DMG_IHT,cid,'I01J') or GetUnitAbilityLevel(c,'KI06')>0) and GetRandomInt(0,100)<15 then
+            set critcoef=critcoef+0.5
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01I') or GetUnitAbilityLevel(c,'KI08')>0) and GetRandomInt(0,100)<15 then
+            set critcoef=critcoef+0.75
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01K') or GetUnitAbilityLevel(c,'KI10')>0) and GetRandomInt(0,100)<15 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01L') or GetUnitAbilityLevel(c,'KI12')>0) and GetRandomInt(0,100)<15 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01O') or GetUnitAbilityLevel(c,'KI14')>0) and GetRandomInt(0,100)<20 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01Q') or GetUnitAbilityLevel(c,'KI16')>0) and GetRandomInt(0,100)<20 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01S') or GetUnitAbilityLevel(c,'KI18')>0) and GetRandomInt(0,100)<30 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'I01U') or GetUnitAbilityLevel(c,'KI20')>0) and GetRandomInt(0,100)<20 then
+            set critcoef=critcoef+1
+        endif
+        if (LoadBoolean(DMG_IHT,cid,'IBSI') or GetUnitAbilityLevel(c,'KI0Y')>0) and GetRandomInt(0,100)<25 then
+            set critcoef=critcoef+1
+        endif
+        if GetUnitAbilityLevel(c,'A0IR')>0 and GetHeroLevel(c)>5 and GetRandomInt(0,100)<7.5+3.5*GetUnitAbilityLevel(c,'A0IR') then
+            set critcoef=critcoef+1
+        endif
+        if GetUnitAbilityLevel(c,'CS02')>0 and GetHeroLevel(c)>5 and GetRandomInt(0,100)<15 then
+            set critcoef=critcoef+1
+        endif
+        if GetUnitAbilityLevel(c,'WAE1')>0 and GetRandomInt(0,100)<30 then
+            set critcoef=critcoef+0.5
+        endif
     endif
 endif
 
@@ -81821,12 +81925,7 @@ endif
             set nb=0
         endif
 		if GetUnitAbilityLevel(c, 'MaE3') > 0 and nb > 50 then
-			//if CurrentEventAttack then
-                call HealTextTag(c,c,nb*0.25*myCustomHeal2(c,1),"HealthRes")
-				call SetWidgetLife(c, GetWidgetLife(c) + nb*0.25)
-			//else
-				//call SetWidgetLife(c, GetWidgetLife(c) + GetWidgetMaxLife(c) * 0.06)
-			//endif
+			call CH_Heal(c,c,nb*0.25,CH_HEAL_LEECH)
 		endif
 
      //DeadMaster6Start
@@ -84007,8 +84106,7 @@ endif
                 set nb=nb+GetHeroStr(c,true)*1*myCustomDamage2(u,1)
                 call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\OPm (828).mdl",u,"origin"))
             elseif GetHeroPrimaryAttribute(c)==HERO_ATTRIBUTE_AGI then
-                call HealTextTag(c,c,(GetWidgetMaxLife(c)*0.03+25)*myCustomHeal2(c,1),"HealthRes")
-                call SetWidgetLife(c, GetWidgetLife(c)+ GetWidgetMaxLife(c)*0.03+25)
+                call CH_Heal(c,c,GetWidgetMaxLife(c)*0.03+25,CH_HEAL_ITEM)
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Human\\Heal\\HealTarget.mdl", c, "origin"))
             endif
         endif
@@ -84220,9 +84318,8 @@ endif
         else
         call UnitRemoveAbilityTimed(c, 'M1CD', 0.2)
         endif
-        call HealTextTag(c,c,GetWidgetMaxLife(c)*0.005*myCustomHeal2(c,1),"HealthRes")
+        call CH_Heal(c,c,GetWidgetMaxLife(c)*0.005,CH_HEAL_ITEM)
         call HealTextTag(c,c,GetWidgetMaxMana(c)*0.005*myCustomMana2(c,1),"ManaRes")
-        call SetWidgetLife(c, GetWidgetLife(c)+ GetWidgetMaxLife(c)*0.005)
         call SetWidgetMana(c, GetWidgetMana(c)+ GetWidgetMaxMana(c)*0.005)
         if GetUnitAbilityLevel(c,'A1WR')>0 then
         //call SetEventDamage(nb+(GetHeroStr(c, true)+GetHeroAgi(c, true)+GetHeroInt(c, true))*0.1)
@@ -84244,8 +84341,7 @@ endif
         call DestroyEffect(AddSpecialEffectTarget("Abilities\\Spells\\Undead\\ReplenishMana\\ReplenishManaCaster.mdl", u, "origin"))
     endif
     if nb>35 and (LoadBoolean(DMG_IHT,cid,'IOS4') or GetUnitAbilityLevel(c, 'KI0O')>0) and GetUnitAbilityLevel(c, 'IOb1')==0 then
-        call HealTextTag(c,c,GetWidgetMaxLife(c)*0.05*myCustomHeal2(c,1),"HealthRes")
-        call SetWidgetLife(c, GetWidgetLife(c)+ GetWidgetMaxLife(c)*0.05)
+        call CH_Heal(c,c,GetWidgetMaxLife(c)*0.05,CH_HEAL_ITEM)
         call UnitAddAbility(c, 'IOb1')
         call UnitMakeAbilityPermanent(c, true, 'IOb1')
         call UnitRemoveAbilityTimed_ExD(c, 'IOb1', 10)
@@ -84258,8 +84354,7 @@ endif
         call SetWidgetMana(c, GetWidgetMana(c)+ nb*0.10)
     endif
     if nb>6 and ((LoadBoolean(DMG_IHT,cid,'IGlA') or GetUnitAbilityLevel(c, 'KI1I')>0) or (LoadBoolean(DMG_IHT,cid,'IPlA') or GetUnitAbilityLevel(c, 'KI1K')>0) or (LoadBoolean(DMG_IHT,cid,'I043') or GetUnitAbilityLevel(c,'KIL8')>0)) then
-        call HealTextTag(c,c,nb*0.075*myCustomHeal2(c,1),"HealthRes")
-        call SetWidgetLife(c, GetWidgetLife(c)+ nb*0.075)
+        call CH_Heal(c,c,nb*0.075,CH_HEAL_LEECH)
     endif
     if CurrentEventAttack and nb>0 and LoadReal(HH,cid,SH_yamato)==1 then
         call SaveReal(HH,cid,SH_yamato,0) //Yamato
@@ -84468,16 +84563,13 @@ endif
 
     if CurrentEventAttack or GetUnitAbilityLevel(c,'A3WR')>0 then
         if (LoadBoolean(DMG_IHT,cid,'I04F') or GetUnitAbilityLevel(c,'KIN6')>0) and GetUnitAttackRangeByIndex(c,0)<250+B2I(UnitHasBow(c))*GetUnitAttackRangeByIndex(c,0)*0.3+50  and nb>0 then
-            call HealTextTag(c,c,nb*0.2*myCustomHeal2(c,1),"HealthRes")
-            call SetWidgetLife(c, GetWidgetLife(c)+ nb*0.2)
+            call CH_Heal(c,c,nb*0.2,CH_HEAL_LEECH)
         endif
         if GetUnitAbilityLevel(c,'A06R')>0 and nb>0 then
-            call HealTextTag(c,c,nb*0.45*myCustomHeal2(c,1),"HealthRes")
-            call SetWidgetLife(c, GetWidgetLife(c)+ nb*0.45)
+            call CH_Heal(c,c,nb*0.45,CH_HEAL_LEECH)
         endif
         if GetUnitAbilityLevel(c,'B06N')>0 and nb>0 and GetUnitAttackRangeByIndex(c,0)<250+B2I(UnitHasBow(c))*GetUnitAttackRangeByIndex(c,0)*0.3+50 then
-            call HealTextTag(c,c,nb*0.3*myCustomHeal2(c,1),"HealthRes")
-            call SetWidgetLife(c, GetWidgetLife(c)+ nb*0.3)
+            call CH_Heal(c,c,nb*0.3,CH_HEAL_LEECH)
         endif
     endif
 
@@ -206179,46 +206271,46 @@ function GilgameshModifiedAttack takes unit newCaster, unit newTarget returns bo
 		endif
 	endif
 	
-	if IsUnitType(newCaster,UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false and miss==false then
-        if (LoadReal(HH,GetHandleId(newCaster),SH_yamato)==1 or GetRandomInt(0,100)<15) and (UnitHasItemOfTypeBJ(newCaster,'I02V') or GetUnitAbilityLevel(newCaster,'KIG4')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+	if IsUnitType(newCaster,UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false and miss==false and GetUnitAbilityLevel(newCaster,'A3WR')==0 then
+        if (UnitHasItemOfTypeBJ(newCaster,'I02V') or GetUnitAbilityLevel(newCaster,'KIG4')>0) and (LoadReal(HH,GetHandleId(newCaster),SH_yamato)==1 or GetRandomInt(0,100)<15) then
             call DestroyEffect(AddSpecialEffectTarget("war3mapImported\\BloodEX.mdx",newTarget,"chest"))
             call SaveReal(HH,GetHandleId(newCaster),SH_yamato,0)
             set critcoef=critcoef+2
         endif
-        if GetRandomInt(0,100)<15 and (UnitHasItemOfTypeBJ(newCaster,'I01J') or GetUnitAbilityLevel(newCaster,'KI06')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01J') or GetUnitAbilityLevel(newCaster,'KI06')>0) and GetRandomInt(0,100)<15 then
             set critcoef=critcoef+0.5
         endif
-        if GetRandomInt(0,100)<15 and (UnitHasItemOfTypeBJ(newCaster,'I01I') or GetUnitAbilityLevel(newCaster,'KI08')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01I') or GetUnitAbilityLevel(newCaster,'KI08')>0) and GetRandomInt(0,100)<15 then
             set critcoef=critcoef+0.75
         endif
-        if GetRandomInt(0,100)<15 and (UnitHasItemOfTypeBJ(newCaster,'I01K') or GetUnitAbilityLevel(newCaster,'KI10')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01K') or GetUnitAbilityLevel(newCaster,'KI10')>0) and GetRandomInt(0,100)<15 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<15 and (UnitHasItemOfTypeBJ(newCaster,'I01L') or GetUnitAbilityLevel(newCaster,'KI12')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01L') or GetUnitAbilityLevel(newCaster,'KI12')>0) and GetRandomInt(0,100)<15 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<20 and (UnitHasItemOfTypeBJ(newCaster,'I01O') or GetUnitAbilityLevel(newCaster,'KI14')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01O') or GetUnitAbilityLevel(newCaster,'KI14')>0) and GetRandomInt(0,100)<20 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<20 and (UnitHasItemOfTypeBJ(newCaster,'I01Q') or GetUnitAbilityLevel(newCaster,'KI16')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01Q') or GetUnitAbilityLevel(newCaster,'KI16')>0) and GetRandomInt(0,100)<20 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<30 and (UnitHasItemOfTypeBJ(newCaster,'I01S') or GetUnitAbilityLevel(newCaster,'KI18')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01S') or GetUnitAbilityLevel(newCaster,'KI18')>0) and GetRandomInt(0,100)<30 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<20 and (UnitHasItemOfTypeBJ(newCaster,'I01U') or GetUnitAbilityLevel(newCaster,'KI20')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'I01U') or GetUnitAbilityLevel(newCaster,'KI20')>0) and GetRandomInt(0,100)<20 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<25 and (UnitHasItemOfTypeBJ(newCaster,'IBSI') or GetUnitAbilityLevel(newCaster,'KI0Y')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if (UnitHasItemOfTypeBJ(newCaster,'IBSI') or GetUnitAbilityLevel(newCaster,'KI0Y')>0) and GetRandomInt(0,100)<25 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<7.5+3.5*GetUnitAbilityLevel(newCaster,'A0IR') and GetUnitAbilityLevel(newCaster,'A0IR')>0 and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false and GetHeroLevel(newCaster)>5 then
+        if GetUnitAbilityLevel(newCaster,'A0IR')>0 and GetHeroLevel(newCaster)>5 and GetRandomInt(0,100)<7.5+3.5*GetUnitAbilityLevel(newCaster,'A0IR') then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<15 and GetUnitAbilityLevel(newCaster,'CS02')>0 and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false and GetHeroLevel(newCaster)>5 then
+        if GetUnitAbilityLevel(newCaster,'CS02')>0 and GetHeroLevel(newCaster)>5 and GetRandomInt(0,100)<15 then
             set critcoef=critcoef+1
         endif
-        if GetRandomInt(0,100)<30 and GetUnitAbilityLevel(newCaster,'WAE1')>0 and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
+        if GetUnitAbilityLevel(newCaster,'WAE1')>0 and GetRandomInt(0,100)<30 then
             set critcoef=critcoef+0.5
         endif
         if (UnitHasItemOfTypeBJ(newTarget,'IAoF') or GetUnitAbilityLevel(newTarget,'KI1A')>0) and IsUnitType(newCaster, UNIT_TYPE_HERO) and IsUnitIllusion(newCaster)==false then
