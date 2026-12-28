@@ -1040,6 +1040,8 @@ group     CH_Watch                    = CreateGroup()
 group     CH_Work                     = CreateGroup()
 timer     CH_Timer                    = CreateTimer()
 boolean   CH_Running                  = false
+timer     CH_ScanTimer                = CreateTimer()
+boolean   CH_ScanRunning              = false
 constant integer SabracSwordsHash     = StringHash("SabracSwords")
 constant integer BGRageHash           = StringHash("BGRage")
 constant integer BGRageIHash          = StringHash("BGRageI")
@@ -10623,8 +10625,11 @@ function UnitIsAlive takes unit u returns boolean
 return IsUnitType(u,UNIT_TYPE_DEAD)==false and GetUnitTypeId(u)!=0 and GetWidgetLife(u)>0
 endfunction
 function CH_SyncHP takes unit chU returns nothing
+local integer chId=0
 if chU!=null and GetUnitTypeId(chU)!=0 then
-call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetLife(chU))
+set chId=GetHandleId(chU)
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
 endif
 endfunction
 function CH_RecalcMinusHeal takes unit chU returns nothing
@@ -10712,10 +10717,13 @@ local integer chOsLvl=0
 local integer chHyLvl=0
 local real chTime=0.
 local real chCur=0.
+local real chMax=0.
 local real chPrev=0.
+local real chPrevMax=0.
 local real chGain=0.
 local real chAfter=0.
-local real chMh=0.
+local real chMult=1.
+local real chTargetHp=0.
 local real chHyBlock=0.
 local boolean chInRound=udg_B and DU2
 local boolean chAlive=false
@@ -10826,29 +10834,25 @@ call RemoveSavedReal(HH,chId,SODENOSHIRAYUKI_CONDITION)
 set chSoActive=false
 endif
 endif
-if chInRound and chAlive and (HealRes<0 or chN>0 or chOsLvl>0 or chHyLvl>0) then
+set chMult=RecoveryAdjusted(chU,1.,true)
+if chInRound and chAlive and (chMult!=1. or chHyLvl>0) then
 set chCur=GetWidgetLife(chU)
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
 set chPrev=LoadReal(CH_HT,chId,0)
-if chCur>chPrev then
+set chPrevMax=LoadReal(CH_HT,chId,1)
+if chMax>chPrevMax and chPrevMax>0. then
+set chPrev=chPrev*(chMax/chPrevMax)
+endif
+if chCur>chPrev+0.001 then
 set chGain=chCur-chPrev
-set chAfter=chGain
-if HealRes<0 then
-set chAfter=chAfter*RMaxBJ(0.,1.+HealRes*0.01)
+set chAfter=chGain*chMult
+set chTargetHp=RMinBJ(chMax,chPrev+chAfter)
+if chMult!=1. then
+call SetWidgetLife(chU,chTargetHp)
 endif
-set chMh=LoadReal(HH,chId,MinusHealHash)
-if chMh>0. and chMh<1. then
-set chAfter=chAfter*chMh
-endif
-set chHyBlock=0.
-if chHyLvl>0 then
-set chHyBlock=chAfter*RMinBJ(1.,I2R(chHyLvl)*0.25)
-set chAfter=chAfter-chHyBlock
-endif
-if chAfter<chGain then
-set chCur=chPrev+chAfter
-call SetWidgetLife(chU,chCur)
-endif
-if chHyLvl>=3 and chHyBlock>0. then
+if chHyLvl>=3 and chMult>0. then
+set chHyBlock=RMinBJ(chMax-chPrev,chAfter*4.)-(chTargetHp-chPrev)
+if chHyBlock>0. then
 set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
 if chHyOwn!=null and chHyOwn!=chU and UnitIsAlive(chHyOwn) then
 call CH_Heal(chHyOwn,chHyOwn,chHyBlock*0.5,CH_HEAL_RETURN)
@@ -10856,16 +10860,22 @@ endif
 set chHyOwn=null
 endif
 endif
+endif
 call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,chMax)
 elseif not chAlive then
-call SaveReal(CH_HT,chId,0,GetWidgetMaxLife(chU))
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
+call SaveReal(CH_HT,chId,0,chMax)
+call SaveReal(CH_HT,chId,1,chMax)
 else
 call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
 endif
-set chKeep=(chN>0 or chOsLvl>0 or chHyLvl>0 or chSoActive) or (chInRound and HealRes!=0 and IsUnitType(chU,UNIT_TYPE_HERO))
+set chKeep=(chN>0 or chOsLvl>0 or chHyLvl>0 or chSoActive) or (chInRound and chMult!=1. and IsUnitType(chU,UNIT_TYPE_HERO))
 if not chKeep then
 call GroupRemoveUnit(CH_Watch,chU)
 call RemoveSavedReal(CH_HT,chId,0)
+call RemoveSavedReal(CH_HT,chId,1)
 endif
 endif
 endloop
@@ -10877,15 +10887,20 @@ set chU=null
 set chHyOwn=null
 endfunction
 function CH_WatchUnit takes unit chU returns nothing
+local integer chId=0
+local real chMax=0.
 if chU==null or GetUnitTypeId(chU)==0 then
 return
 endif
 if not IsUnitInGroup(chU,CH_Watch) then
+set chId=GetHandleId(chU)
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
 call GroupAddUnit(CH_Watch,chU)
+call SaveReal(CH_HT,chId,1,chMax)
 if UnitIsAlive(chU) then
-call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
 else
-call SaveReal(CH_HT,GetHandleId(chU),0,GetWidgetMaxLife(chU))
+call SaveReal(CH_HT,chId,0,chMax)
 endif
 endif
 if not CH_Running then
@@ -10893,18 +10908,47 @@ set CH_Running=true
 call TimerStart(CH_Timer,CH_TICK_DT,true,function CH_AntiHealTick)
 endif
 endfunction
-function CH_WakeGlobal takes nothing returns nothing
+function CH_ScanTick takes nothing returns nothing
 local integer chI=0
-if HealRes==0 or not udg_B or not DU2 then
+local unit chH=null
+if not udg_B or not DU2 then
+call PauseTimer(CH_ScanTimer)
+set CH_ScanRunning=false
 return
 endif
 loop
 exitwhen chI>=10
-if Hero[chI]!=null and GetUnitTypeId(Hero[chI])!=0 then
-call CH_WatchUnit(Hero[chI])
+set chH=Hero[chI]
+if chH!=null and GetUnitTypeId(chH)!=0 and UnitIsAlive(chH) and not IsUnitInGroup(chH,CH_Watch) then
+if RecoveryAdjusted(chH,1.,true)!=1. then
+call CH_WatchUnit(chH)
+endif
 endif
 set chI=chI+1
 endloop
+set chH=null
+endfunction
+function CH_WakeGlobal takes nothing returns nothing
+local integer chI=0
+local unit chH=null
+if not udg_B or not DU2 then
+return
+endif
+if not CH_ScanRunning then
+set CH_ScanRunning=true
+call TimerStart(CH_ScanTimer,0.5,true,function CH_ScanTick)
+endif
+loop
+exitwhen chI>=10
+set chH=Hero[chI]
+if chH!=null and GetUnitTypeId(chH)!=0 and UnitIsAlive(chH) then
+if HealRes!=0 or RecoveryAdjusted(chH,1.,true)!=1. then
+call CH_WatchUnit(chH)
+endif
+endif
+set chI=chI+1
+endloop
+set chH=null
 endfunction
 function Push_without_facing2 takes nothing returns nothing
 local integer id=GetHandleId(GetExpiredTimer())

@@ -3,9 +3,9 @@
 **Дата:** 2026-12-28  
 **Репозиторий:** `Choice-Battle` (`https://github.com/wolfkill3/Choice-Battle.git`), ветка **`3.2`**  
 **Версия карты:** `3.10.3` (после `cec07092`)  
-**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок, 0 предупреждений** (`389 889` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `371 904` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
-**`cb-crash-scan.cjs` (diff):** `scannedFunctions: 23`, **`issuesCount: 0`**.  
-**Сборка карт:** пока **НЕ** собирались (собрать и протестировать на домашнем ПК).  
+**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок, 0 предупреждений** (`389 933` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `371 948` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`, `issuesCount: 0`).  
+**`cb-crash-scan.cjs` (diff):** `issuesCount: 0`.  
+**Сборка карт:** собраны `Choice_Battle_3_10_3.w3x` (`base`) и `Choice_Battle_3_10_3_Beta1.w3x` (`beta1`).  
 **`.mix`-паки:** не менялись.
 
 ---
@@ -42,11 +42,12 @@
   - `CH_SyncHP(chU)`: синхронизирует `prevHp` в `CH_HT[uid][0]`, чтобы `CH_AntiHealTick` не резал `CH_Heal` повторно.
   - `CH_RecalcMinusHeal(chU)`: пересчитывает `MinusHealHash` напрямую как произведение активных стаков `ReduceHeal` × `0.75` (при активном `'IOb3'` Онидзуки) — **устраняет старый баг `OnizukaSet_ReduceHeal` (`0 * 0.75 = 0`) и погрешность деления**.
   - `CH_Heal(chFrom, chTo, chBase, chFlags)`: единая точка лечения — расчёт через `RecoveryAdjusted`, учёт `chGap = maxHP - curHP`, `HealTextTag` до `SetWidgetLife`, `CH_SyncHP`, кража `50%` реально заблокированного (без оверхила) на 3 стаках Часов Юкирин (`IHYs`) через `CH_Heal(..., CH_HEAL_RETURN)` с защитой от рекурсии.
-  - `CH_AntiHealTick` (`0.05с`) + `CH_WatchUnit` / `CH_WakeGlobal`: схлопнуты **5 старых `0.01с`-поллеров** (`ReduceHeal2`, `GlobalReduceHeal2`, `HY_ReduceHeal_Periodic`, `OS_ReduceHeal_Periodic`, `SodeNoReduceCR2`, ~L27990–L28090) в один событийный тикер:
-    - крутится только при непустой группе `CH_Watch`, при пустой группе / вне раунда (`not udg_B or not DU2`) полностью останавливается (`PauseTimer`);
+  - `CH_AntiHealTick` (`0.05с`) + `CH_WatchUnit` / `CH_ScanTick` (`0.5с` в раунде) / `CH_WakeGlobal`: схлопнуты **5 старых `0.01с`-поллеров** (`ReduceHeal2`, `GlobalReduceHeal2`, `HY_ReduceHeal_Periodic`, `OS_ReduceHeal_Periodic`, `SodeNoReduceCR2`, ~L27990–L28090) в один событийный тикер:
+    - крутится только при непустой группе `CH_Watch` (где есть активный дебаф или `RecoveryAdjusted(u, 1., true) != 1.`), при пустой группе / вне раунда (`not udg_B or not DU2`) полностью останавливается (`PauseTimer`);
+    - **без `SetUnitRegen` и без правки `.ini`** применяет полный множитель `RecoveryAdjusted(u, 1., true)` — как ослабления (`< 1`), так и усиления (`> 1`: `B074`, `I00D`, `DMT2`, `BfHl`, пассивка Буу `>5` ур., Доппель Мории) к нативному регену HP и немигрированным старым хилам;
+    - хранит `prevMaxHp` (`CH_HT[uid][1]`) и масштабирует `prevHp` при росте `MaxHP`, полностью исключая ложный хил при надевании предметов на +HP / силу;
     - в таймстопе (`IsUnitInGroup(chU, TSE_G)`) не тикает длительности дебафов у замороженных юнитов, но продолжает работать для кастера таймстопа и незамороженных;
-    - для нативного регена и немигрированных старых хилов сохраняет прежний срез (`HealRes`, `MinusHealHash`, `IHYs` + кража 50% на 3 стаках);
-    - снимает `'IOb3'` / `'IHYs'` / `'IOb5'` через `SafeRemoveUnitAbility`;
+    - на 3 стаках `IHYs` передаёт 50% реально срезанного через `CH_Heal(..., CH_HEAL_RETURN)`; снимает `'IOb3'` / `'IHYs'` / `'IOb5'` через `SafeRemoveUnitAbility`;
     - дополнительно вызывается `CH_WakeGlobal()` в `GlobalReduceHeal()`, `ResistReductionFunction()` и `ResistReductionFunction2()`.
 - **Переведены на `CH_Heal` (убран двойной срез):**
   - `Bof_Heal` (~L18315) и `Rem_VampHeal` (~L18931, перелив в щит `SH_RemTmpLife` полностью сохранён).
