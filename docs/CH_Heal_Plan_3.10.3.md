@@ -3,7 +3,7 @@
 ## Статус выполнения
 - **Этап 1:** ✅ выполнен (`4b22e3d3`, `6e38f735`).
 - **Этап 2:** ✅ выполнен (`a0196395` — полная миграция оставшихся 134 точек лечения на `CH_Heal`, удаление 4 конфликтующих `0.01с`-поллеров усиления хила, аудит diff и 4 доработки).
-- **Этап 3:** ✅ выполнен (событийная система маны `CH_Mana`, объединение всех 11 старых `0.01с`-поллеров маны в `CH_AntiHealTick`, перевод 52 точек восстановления маны и фикс 4 старых багов).
+- **Этап 3:** ✅ выполнен (`85a6e8e8` + аудит-фиксы: `CH_Mana`/`CH_FlushMP`, объединение всех 11 `0.01с`-поллеров маны и 2 последних `0.01с`-поллеров HP `Essence2`/`FrozenCast2` в `CH_AntiHealTick`, перевод оставшихся 10 точек маны, фиксы `ByakuranFMove`/`YujiD_Target_Periodic`/`CH_WatchUnit`/`CH_SyncMP`).
 
 ## Цель
 Уйти от разрозненного `0.01с`-поллинга изменения HP (`if CurrentHP > PreviousHP`) к единой точке лечения `CH_Heal(...)` и одному событийному тикеру `0.05с` (для нативного регена HP и длительностей дебафов), чтобы:
@@ -32,3 +32,8 @@
 - Все 11 старых `0.01с`-поллеров маны (`BloodSphereMPRegenCast`, `GoldenAmuletMPRegenCast`, `PerfectAmuletMPRegenCast`, `IceBootsRegenCast`, `IceSphereRegenCast`, `MinusManaMoriaCast`, `FrozenMinusManaIchigoCast`, `FrozenMinusManaSS3Cast`, `FrozenMinusManaCast3`, `FrozenMinusManaCast`, `FrozenManaCast`) переведены на `CH_AntiHealTick` (`0.05с`, ключи `5`/`6`/`7` для `'A26F'`/`'A25F'`/`'A15F'`) с учётом `HRHash`, `prevMaxMp`, паузы в таймстопе и гардом `if not udg_B` в `FrozenMinusManaCast3`.
 - Добавлен `CH_SyncMP` в `Bof_xa`, `HomuraRefundMana`, `HomuraChangeForm` (вместе с `CH_SyncHP`), `Frieren_T1_Bonus` и `FrFmana`.
 - Переведены все 52 игровые точки восстановления маны (оставлены `myCustomMana2` только в UI `TimeAct` и `-he`), попутно исправлены баги `MadokaF3`/`F4` (`MaxLife` → `MaxMana`), `OrochimaruF4Cast3` (`mh` → `mm`) и `Trig_Text_Damage_Actions` (`IOS2`/`KI0K`: `c` → `u`).
+- **Аудит Этапа 3 + добивка `BNC1`/`BNC2`:**
+  - Добавлен `CH_FlushMP` в начало `CH_Mana` (защита скидки расхода MP `myCustomMana3` при мгновенном `CH_Mana` в тот же тик), перенесён `CH_Mana` до `UnitAddAbility('A15F')` в `FrozenManaCast`, добавлен `CH_SyncMP` во все 8 воскрешений (9 точек), Изанаги Данзо (с `CH_SyncHP`), fallback `HomuraChangeForm`, `ShikaiAizenCast2`, `LevelSixCast2`.
+  - В `CH_WatchUnit` закрыто `0.05с` слепое окно инициализации ключей `3`/`4` для юнитов, уже находящихся в `CH_Watch`.
+  - Убран `0.01с`-поллер `Essence2` (`'BNC1'`, Некроз -> `CH_WatchUnit`), в `FrozenCast2` (`'BNC2'`, Обморожение) снят дублирующий HP-поллинг и DoT-таймер замедлен с `0.01с` до `0.05с` (+ `CH_WatchUnit`).
+  - Переведены последние 10 точек восстановления маны (`A3WT`/`A4WT`/`SH_MadaraF`, `ZeroPoint`, `PowerDownBroly`, `ManaDrain2`, `ShieldaECast`, `WRinCast2`, `Death_Master_Drain`/`Heal`, `ByakuranFMove`, `YujiD_Target_Periodic`) и исправлены баги `ByakuranFMove` (`RemoveSavedHandle` → `RemoveSavedReal`) и `YujiD_Target_Periodic` (`hp_persent` → `mp_persent`).
