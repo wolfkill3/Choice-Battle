@@ -100,6 +100,8 @@
 
 ### 1. Собрать `3.10.3` (`base` и `beta1`) и провести полевые тесты в WC3
 
+> **📋 Подробный пошаговый тест-план:** [docs/CH_Test_Plan_3.10.3.md](docs/CH_Test_Plan_3.10.3.md) — чат-команды, подготовка, точные ожидаемые числа, критерии провала, шаблон баг-репорта и чек-лист. Порядок: **C (мана, P0) → A → B → D → E**. Ниже — краткая сводка.
+
 #### A. Лечение (`CH_Heal`, Этапы 1–2)
 - **1-й раунд (`HealRes = -25%`) и Deathmatch (`HealRes` до `-90%`)**:
   - Активный хил (`Bof_Heal`, `HolyChain`, `ShosenJutsu`, `Madoka W/Q`, `SunRing`, `BuffGrimoire`, `ByakuranF`, `Death_Master`) и вампиризм (`Excalibur`, `I043`, `IGlA`/`IPlA`, `Vergil Q`, `Gilgamesh`, `Karna`, `Sinon`) режутся **ровно 1 раз**; `HealTextTag` совпадает с фактической прибавкой HP, оверхил не спамит.
