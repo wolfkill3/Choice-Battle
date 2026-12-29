@@ -10643,6 +10643,40 @@ call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
 call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
 endif
 endfunction
+function CH_FlushHP takes unit chU returns nothing
+local integer chId=0
+local real chCur=0.
+local real chMax=0.
+local real chPrev=0.
+local real chPrevMax=0.
+local real chMult=1.
+if not (udg_B and DU2) or chU==null or GetUnitTypeId(chU)==0 or not UnitIsAlive(chU) then
+return
+endif
+set chId=GetHandleId(chU)
+if not HaveSavedReal(CH_HT,chId,1) then
+return
+endif
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
+if chMax<=0. then
+return
+endif
+set chMult=RecoveryAdjusted(chU,1.,true)
+if chMult==1. then
+return
+endif
+set chCur=GetWidgetLife(chU)
+set chPrev=LoadReal(CH_HT,chId,0)
+set chPrevMax=LoadReal(CH_HT,chId,1)
+if chMax!=chPrevMax and chPrevMax>0. then
+set chPrev=chPrev*(chMax/chPrevMax)
+endif
+if chCur>chPrev+0.001 then
+call SetWidgetLife(chU,RMinBJ(chMax,RMaxBJ(0.406,chPrev+(chCur-chPrev)*chMult)))
+endif
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,chMax)
+endfunction
 function CH_RecalcMinusHeal takes unit chU returns nothing
 local integer chId=0
 local integer chN=0
@@ -10684,6 +10718,7 @@ local integer chKind=0
 if chBase<=0. or chTo==null or GetUnitTypeId(chTo)==0 or not UnitIsAlive(chTo) then
 return 0.
 endif
+call CH_FlushHP(chTo)
 set chId=GetHandleId(chTo)
 set chBefore=GetWidgetLife(chTo)
 set chMax=GetUnitState(chTo,UNIT_STATE_MAX_LIFE)
@@ -10951,7 +10986,7 @@ set chTime=chTime-CH_TICK_DT
 call SaveReal(CH_HT,chId,5,chTime)
 endif
 if chTime<=0. or GetUnitAbilityLevel(chU,'A26F')<=0 or not chInRound or not chAlive or LoadInteger(HH,chId,SH_cold3)==1 then
-call UnitRemoveAbility(chU,'A26F')
+call SafeRemoveUnitAbility(chU,'A26F')
 call RemoveSavedReal(CH_HT,chId,5)
 set chMpA26=false
 endif
@@ -10965,7 +11000,7 @@ set chTime=chTime-CH_TICK_DT
 call SaveReal(CH_HT,chId,6,chTime)
 endif
 if chTime<=0. or GetUnitAbilityLevel(chU,'A25F')<=0 or not chInRound or not chAlive or LoadInteger(HH,chId,SH_cold3)==1 then
-call UnitRemoveAbility(chU,'A25F')
+call SafeRemoveUnitAbility(chU,'A25F')
 call RemoveSavedReal(CH_HT,chId,6)
 set chMpA25=false
 endif
@@ -10981,7 +11016,7 @@ set chTime=chTime-CH_TICK_DT
 call SaveReal(CH_HT,chId,7,chTime)
 endif
 if chTime<=0. or GetUnitAbilityLevel(chU,'A15F')<=0 or chMpA25 or not chInRound or not chAlive or LoadInteger(HH,chId,SH_cold2)==1 then
-call UnitRemoveAbility(chU,'A15F')
+call SafeRemoveUnitAbility(chU,'A15F')
 call RemoveSavedReal(CH_HT,chId,7)
 call SaveInteger(HH,chId,SH_cold2,0)
 set chMpA15=false
@@ -10993,7 +11028,7 @@ set chCur=GetWidgetLife(chU)
 set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
 set chPrev=LoadReal(CH_HT,chId,0)
 set chPrevMax=LoadReal(CH_HT,chId,1)
-if chMax>chPrevMax and chPrevMax>0. then
+if chMax!=chPrevMax and chPrevMax>0. then
 set chPrev=chPrev*(chMax/chPrevMax)
 endif
 if chCur>chPrev+0.001 then
@@ -75438,7 +75473,7 @@ call UnitAddAbility(u,'A25F')
 call SaveReal(CH_HT,id,6,RMaxBJ(LoadReal(CH_HT,id,6),Duration))
 call SaveInteger(HH,id,SH_cold3,0)
 if GetUnitAbilityLevel(u,'A15F')>0 then
-call UnitRemoveAbility(u,'A15F')
+call SafeRemoveUnitAbility(u,'A15F')
 call RemoveSavedReal(CH_HT,id,7)
 call SaveInteger(HH,id,SH_cold2,0)
 endif
@@ -77092,6 +77127,8 @@ function MadokaF3_Periodic takes nothing returns nothing
         call SaveReal(h, id, TIME_HASH, time + 0.1)
         call SetWidgetLife(caster, GetWidgetMaxLife(caster))
         call SetWidgetMana(caster, GetWidgetMaxMana(caster))
+        call CH_SyncHP(caster)
+        call CH_SyncMP(caster)
         call MapPauseUnit(caster, true)
         call SetUnitInvulnerable(caster, true)
         call SetUnitX(dummy0, GetUnitX(caster) + 300 * Cos(LoadReal(h, id, AngleHash)))
@@ -77165,6 +77202,7 @@ function MadokaF3_Periodic takes nothing returns nothing
         call UnitRemoveBuffs(caster, false, true)
         call SetUnitState(caster,UNIT_STATE_LIFE,1)
         call SetUnitState(caster,UNIT_STATE_MANA,1)
+        call CH_SyncHP(caster)
         call CH_SyncMP(caster)
         call CH_Heal(caster,caster,GetWidgetMaxLife(caster)*0.65-1.,CH_HEAL_SPELL)
         call CH_Mana(caster,caster,GetWidgetMaxMana(caster)*0.65-1.,CH_MP_SPELL)
@@ -77233,6 +77271,7 @@ function MadokaF4_Periodic takes nothing returns nothing
     local real time=LoadReal(h, id, TIME_HASH)
     if time < 5.0 then
                 call SetWidgetLife(caster, GetWidgetMaxLife(caster)*0.5)
+        call CH_SyncHP(caster)
         call SaveReal(h, id, TIME_HASH, time + 0.1)
         call MapPauseUnit(caster, true)
         call SetUnitInvulnerable(caster, true)
@@ -77363,6 +77402,7 @@ function MadokaF_Death takes unit newCaster,unit newSource returns nothing
     call SetUnitAnimationByIndex(newCaster, 10)
     call SaveBoolean(HH,GetHandleId(newCaster),'mdf+',true)
     call SetWidgetLife(newCaster, GetWidgetMaxLife(newCaster) * 0.5)
+    call CH_SyncHP(newCaster)
     if LoadInteger(HH,GetHandleId(newCaster),MadokaMHash)==0 then
         call MadokaF1_Cast(newCaster , newSource , CreateTimer())
     elseif LoadInteger(HH,GetHandleId(newCaster),MadokaMHash)==3 then
@@ -82161,6 +82201,7 @@ endif
                     //call SetEventDamage(0.05)
 				    set nb=GetWidgetMaxLife(u)*0.15*DeathSaveCleanse(u) // 3.8.2: снимает некроз / эссенцию льда, с ними — половина
                     call SetWidgetLife(u, 1)
+                    call CH_SyncHP(u)
                     call CH_Heal(u,u,nb-1.,CH_HEAL_ITEM)
 				    set bjLCT=CreateTimer()
 				    call SaveUnitHandle(h, GetHandleId(bjLCT), 0, u)
@@ -82169,7 +82210,7 @@ endif
 				    call TSE_TimerStart(bjLCT, 1, true, function AnbuSet_CD)
 				    set bjLCT=null
                     call SetWidgetMana(u, GetWidgetMana(u)-GetWidgetMaxMana(u)*0.25)
-                    call AllTextTag("|c0000DF38+"+I2S(R2I(nb))+"|r",u)
+                    call CH_SyncMP(u)
                     call IssueImmediateOrder(u, "stop")
                     //call ShowUnit(u, false)
                     //call MapPauseUnit(u, true)
@@ -84729,6 +84770,7 @@ endif
                 set nb=0.
             else
                 call SetWidgetLife(u, GetWidgetMaxLife(u) * 0.5 * DeathSaveCleanse(u)) // 3.8.2: снимает некроз / эссенцию льда, с ними — половина
+                call CH_SyncHP(u)
                 call MadokaF_Death(u , c)
                 set nb=0
             endif
