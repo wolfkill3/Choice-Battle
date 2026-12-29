@@ -1,6 +1,6 @@
 ---
 name: wc3-reverse-engineering
-description: Reverse-engineer WC3 1.26 (Game.dll, Storm.dll) and UjAPI.dll (1.1.35.343) crash dumps, ASLR module+RVA offsets, CUnit/CAbility/CEffect/CFrame memory layouts, and UjAPI native wrappers.
+description: Reverse-engineer WC3 1.26 (Game.dll, Storm.dll) and UjAPI.dll (1.1.35.343) crash dumps, ASLR module+RVA offsets, JASS native handlers, CUnit/CAbility/CEffect/CFrame memory layouts, and UjAPI native wrappers.
 ---
 
 # WC3 1.26 & UjAPI Reverse Engineering (`wc3-reverse-engineering`)
@@ -31,7 +31,22 @@ WC3 1.26 (`build 6401`) and `UjAPI.dll` (`1.1.35.343`) relocate across runs (ASL
 - **`Game.dll+0xD7066` / `+0xD7073`**:
   - JASS VM handle table dereference on a destroyed/dangling handle (`timer`, `trigger`, `effect`, `group`).
 
-## 3. Verification Discipline
+## 3. Inspecting JASS Natives in `game.dll` & `UjAPI.dll`
+
+When gameplay logic, simulation, or bug analysis depends on exact WC3 1.26 / UjAPI native behavior (clamping, `float32` rounding, lazy regen, max HP/MP scaling, native overrides), inspect the binaries directly instead of assuming Reforged or standard behavior:
+
+- **Default binary paths (Home PC)**:
+  - `C:\Program Files (x86)\Warcraft III\game.dll` (image base `0x6F000000`, WC3 1.26 build 6401)
+  - `C:\Program Files (x86)\Warcraft III\UjAPIFiles\UjAPI.dll` (image base `0x10000000`)
+- **Locating native handlers**:
+  - **`game.dll`**: search `.rdata` for the null-terminated ASCII native name, then find code refs matching `mov edx, <name_va>; mov ecx, <handler_va>; call RegisterNative` (`BA <name> B9 <handler> E8 ...`).
+  - **`UjAPI.dll`**: search `.rdata` for the native name, then find `mov eax, <handler_va>; test bl, bl; ... mov edx, <name_va>; push <sig>; cmovne ecx, eax; call 0x10080120`. Always check whether `UjAPI.dll` overrides a standard `game.dll` native (in-game init passes `cl=1` to `0x100803C0`, so UjAPI overrides like `GetUnitState`, `SetUnitState`, `GetUnitAbilityLevel`, and `UnitAddAbility` are active).
+- **Disassembly hygiene**:
+  - Use a scratch Python PE loader + `capstone` (`CS_ARCH_X86`, `CS_MODE_32`, installed with `pip install --target <scratch>/pydeps capstone` to avoid modifying global Python).
+  - Never name a scratch helper `dis.py` (it shadows Python's stdlib `dis` and breaks `capstone`/`inspect`).
+- **Verified native internals**: see [references/native-internals.md](./references/native-internals.md) for already-verified RVAs and exact semantics (`GetWidgetLife`/`SetWidgetLife`, `GetUnitState`/`SetUnitState`, lazy HP/MP regen, `MaxHP`/`MaxMP` scaling, `MathRealFloor`, `IsUnitAlive`, `GetUnitAbilityLevel`, `GetAbilityIntegerLevelField`, and `float32`/`R2I` helpers).
+
+## 4. Verification Discipline
 
 - **Never guess** `Game.dll` / `UjAPI.dll` RVAs, struct offsets, or native signatures from memory.
 - Always verify UjAPI native signatures via `cb-ujapi.cjs` against local `common.j` and verify crash RVAs/stack frames directly from `Errors/*.txt` or binary inspection.
