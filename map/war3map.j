@@ -10643,27 +10643,33 @@ call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
 call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
 endif
 endfunction
-function CH_FlushHP takes unit chU returns nothing
+function CH_FlushHP_Core takes unit chU returns real
 local integer chId=0
+local integer chHyLvl=0
 local real chCur=0.
 local real chMax=0.
 local real chPrev=0.
 local real chPrevMax=0.
+local real chGain=0.
+local real chAfter=0.
+local real chTargetHp=0.
+local real chHyBlock=0.
 local real chMult=1.
 if not (udg_B and DU2) or chU==null or GetUnitTypeId(chU)==0 or not UnitIsAlive(chU) then
-return
+return 0.
 endif
 set chId=GetHandleId(chU)
 if not HaveSavedReal(CH_HT,chId,1) then
-return
+return 0.
 endif
 set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
 if chMax<=0. then
-return
+return 0.
 endif
 set chMult=RecoveryAdjusted(chU,1.,true)
-if chMult==1. then
-return
+set chHyLvl=GetUnitAbilityLevel(chU,'IHYs')
+if chMult==1. and chHyLvl<3 then
+return 0.
 endif
 set chCur=GetWidgetLife(chU)
 set chPrev=LoadReal(CH_HT,chId,0)
@@ -10672,10 +10678,25 @@ if chMax!=chPrevMax and chPrevMax>0. then
 set chPrev=chPrev*(chMax/chPrevMax)
 endif
 if chCur>chPrev+0.001 then
-call SetWidgetLife(chU,RMinBJ(chMax,RMaxBJ(0.406,chPrev+(chCur-chPrev)*chMult)))
+set chGain=chCur-chPrev
+set chAfter=chGain*chMult
+set chTargetHp=RMinBJ(chMax,RMaxBJ(0.406,chPrev+chAfter))
+if chMult!=1. then
+call SetWidgetLife(chU,chTargetHp)
 endif
 call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
 call SaveReal(CH_HT,chId,1,chMax)
+if chHyLvl>=3 and chMult>0. then
+set chHyBlock=RMinBJ(chMax-chPrev,chAfter*4.)-(chTargetHp-chPrev)
+if chHyBlock>0. then
+return chHyBlock*0.5
+endif
+endif
+else
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,chMax)
+endif
+return 0.
 endfunction
 function CH_RecalcMinusHeal takes unit chU returns nothing
 local integer chId=0
@@ -10712,14 +10733,22 @@ local real chGap=0.
 local real chNet=0.
 local real chActual=0.
 local real chSteal=0.
+local real chFlushSteal=0.
 local unit chSrc=null
 local unit chHyOwn=null
 local integer chKind=0
 if chBase<=0. or chTo==null or GetUnitTypeId(chTo)==0 or not UnitIsAlive(chTo) then
 return 0.
 endif
-call CH_FlushHP(chTo)
 set chId=GetHandleId(chTo)
+set chFlushSteal=CH_FlushHP_Core(chTo)
+if chFlushSteal>0. then
+set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
+if chHyOwn!=null and chHyOwn!=chTo and UnitIsAlive(chHyOwn) then
+call CH_Heal(chHyOwn,chHyOwn,chFlushSteal,CH_HEAL_RETURN)
+endif
+set chHyOwn=null
+endif
 set chBefore=GetWidgetLife(chTo)
 set chMax=GetUnitState(chTo,UNIT_STATE_MAX_LIFE)
 set chGap=chMax-chBefore
@@ -10752,6 +10781,17 @@ endif
 set chHyOwn=null
 endif
 return chActual
+endfunction
+function CH_FlushHP takes unit chU returns nothing
+local real chFlushSteal=CH_FlushHP_Core(chU)
+local unit chHyOwn=null
+if chFlushSteal>0. then
+set chHyOwn=LoadUnitHandle(CH_HT,GetHandleId(chU),2)
+if chHyOwn!=null and chHyOwn!=chU and UnitIsAlive(chHyOwn) then
+call CH_Heal(chHyOwn,chHyOwn,chFlushSteal,CH_HEAL_RETURN)
+endif
+set chHyOwn=null
+endif
 endfunction
 function CH_SyncMP takes unit chU returns nothing
 local integer chId=0
@@ -10887,6 +10927,72 @@ set chId=GetHandleId(chU)
 set chAlive=UnitIsAlive(chU)
 set chFrozen=IsUnitInGroup(chU,TSE_G)
 set chDirtyMh=false
+set chHyLvl=GetUnitAbilityLevel(chU,'IHYs')
+set chMult=RecoveryAdjusted(chU,1.,true)
+if chInRound and chAlive and (chMult!=1. or chHyLvl>0) then
+set chCur=GetWidgetLife(chU)
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
+set chPrev=LoadReal(CH_HT,chId,0)
+set chPrevMax=LoadReal(CH_HT,chId,1)
+if chMax!=chPrevMax and chPrevMax>0. then
+set chPrev=chPrev*(chMax/chPrevMax)
+endif
+if chCur>chPrev+0.001 then
+set chGain=chCur-chPrev
+set chAfter=chGain*chMult
+set chTargetHp=RMinBJ(chMax,chPrev+chAfter)
+if chMult!=1. then
+call SetWidgetLife(chU,chTargetHp)
+endif
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,chMax)
+if chHyLvl>=3 and chMult>0. then
+set chHyBlock=RMinBJ(chMax-chPrev,chAfter*4.)-(chTargetHp-chPrev)
+if chHyBlock>0. then
+set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
+if chHyOwn!=null and chHyOwn!=chU and UnitIsAlive(chHyOwn) then
+call CH_Heal(chHyOwn,chHyOwn,chHyBlock*0.5,CH_HEAL_RETURN)
+endif
+set chHyOwn=null
+endif
+endif
+else
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,chMax)
+endif
+elseif not chAlive then
+set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
+call SaveReal(CH_HT,chId,0,chMax)
+call SaveReal(CH_HT,chId,1,chMax)
+else
+call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
+call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
+endif
+set chMpMult=RecoveryAdjusted(chU,1.,false)
+set chMpCost=myCustomMana3(chU,1.)
+if chInRound and chAlive and (chMpMult!=1. or chMpCost!=1.) then
+set chMpCur=GetWidgetMana(chU)
+set chMpMax=GetUnitState(chU,UNIT_STATE_MAX_MANA)
+if HaveSavedReal(CH_HT,chId,4) and chMpMax>0. then
+set chMpPrev=LoadReal(CH_HT,chId,3)
+set chMpPrevMax=LoadReal(CH_HT,chId,4)
+if chMpMax!=chMpPrevMax and chMpPrevMax>0. then
+set chMpPrev=chMpPrev*(chMpMax/chMpPrevMax)
+endif
+if LoadInteger(h,chId,HRHash)!=1 then
+if chMpCur>chMpPrev+0.001 and chMpMult!=1. then
+call SetWidgetMana(chU,RMinBJ(chMpMax,RMaxBJ(0.,chMpPrev+(chMpCur-chMpPrev)*chMpMult)))
+elseif chMpCur<chMpPrev-0.001 and chMpCost!=1. then
+call SetWidgetMana(chU,RMinBJ(chMpMax,RMaxBJ(0.,chMpPrev-(chMpPrev-chMpCur)*chMpCost)))
+endif
+endif
+endif
+call SaveReal(CH_HT,chId,3,GetWidgetMana(chU))
+call SaveReal(CH_HT,chId,4,chMpMax)
+else
+call RemoveSavedReal(CH_HT,chId,3)
+call RemoveSavedReal(CH_HT,chId,4)
+endif
 set chN=LoadInteger(CH_HT,chId,10)
 if chN>0 then
 if not chInRound or not chAlive then
@@ -11023,64 +11129,9 @@ set chMpA15=false
 endif
 endif
 set chMult=RecoveryAdjusted(chU,1.,true)
-if chInRound and chAlive and (chMult!=1. or chHyLvl>0) then
-set chCur=GetWidgetLife(chU)
-set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
-set chPrev=LoadReal(CH_HT,chId,0)
-set chPrevMax=LoadReal(CH_HT,chId,1)
-if chMax!=chPrevMax and chPrevMax>0. then
-set chPrev=chPrev*(chMax/chPrevMax)
-endif
-if chCur>chPrev+0.001 then
-set chGain=chCur-chPrev
-set chAfter=chGain*chMult
-set chTargetHp=RMinBJ(chMax,chPrev+chAfter)
-if chMult!=1. then
-call SetWidgetLife(chU,chTargetHp)
-endif
-if chHyLvl>=3 and chMult>0. then
-set chHyBlock=RMinBJ(chMax-chPrev,chAfter*4.)-(chTargetHp-chPrev)
-if chHyBlock>0. then
-set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
-if chHyOwn!=null and chHyOwn!=chU and UnitIsAlive(chHyOwn) then
-call CH_Heal(chHyOwn,chHyOwn,chHyBlock*0.5,CH_HEAL_RETURN)
-endif
-set chHyOwn=null
-endif
-endif
-endif
-call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
-call SaveReal(CH_HT,chId,1,chMax)
-elseif not chAlive then
-set chMax=GetUnitState(chU,UNIT_STATE_MAX_LIFE)
-call SaveReal(CH_HT,chId,0,chMax)
-call SaveReal(CH_HT,chId,1,chMax)
-else
-call SaveReal(CH_HT,chId,0,GetWidgetLife(chU))
-call SaveReal(CH_HT,chId,1,GetUnitState(chU,UNIT_STATE_MAX_LIFE))
-endif
 set chMpMult=RecoveryAdjusted(chU,1.,false)
 set chMpCost=myCustomMana3(chU,1.)
-if chInRound and chAlive and (chMpMult!=1. or chMpCost!=1.) then
-set chMpCur=GetWidgetMana(chU)
-set chMpMax=GetUnitState(chU,UNIT_STATE_MAX_MANA)
-if HaveSavedReal(CH_HT,chId,4) and chMpMax>0. then
-set chMpPrev=LoadReal(CH_HT,chId,3)
-set chMpPrevMax=LoadReal(CH_HT,chId,4)
-if chMpMax!=chMpPrevMax and chMpPrevMax>0. then
-set chMpPrev=chMpPrev*(chMpMax/chMpPrevMax)
-endif
-if LoadInteger(h,chId,HRHash)!=1 then
-if chMpCur>chMpPrev+0.001 and chMpMult!=1. then
-call SetWidgetMana(chU,RMinBJ(chMpMax,RMaxBJ(0.,chMpPrev+(chMpCur-chMpPrev)*chMpMult)))
-elseif chMpCur<chMpPrev-0.001 and chMpCost!=1. then
-call SetWidgetMana(chU,RMinBJ(chMpMax,RMaxBJ(0.,chMpPrev-(chMpPrev-chMpCur)*chMpCost)))
-endif
-endif
-endif
-call SaveReal(CH_HT,chId,3,GetWidgetMana(chU))
-call SaveReal(CH_HT,chId,4,chMpMax)
-else
+if not (chInRound and chAlive and (chMpMult!=1. or chMpCost!=1.)) then
 call RemoveSavedReal(CH_HT,chId,3)
 call RemoveSavedReal(CH_HT,chId,4)
 endif
@@ -76298,6 +76349,7 @@ function Resist_Damage takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
 call SetUnitMaxLife(LoadUnitHandle(h,id,11),GetUnitState(LoadUnitHandle(h,id,11), UNIT_STATE_MAX_LIFE)-LoadReal(h,id,12))
+call CH_SyncHP(LoadUnitHandle(h,id,11))
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -76476,6 +76528,7 @@ local real per=GetWidgetLife(u)/GetUnitState(u,UNIT_STATE_MAX_LIFE)
 call SetHeroAgi(u,GetHeroAgi(u,false)-LoadInteger(h,id,1),true)
 call SetUnitMaxLife(u,GetWidgetMaxLife(u)-LoadInteger(h,id,2))
 call SetUnitState(u,UNIT_STATE_LIFE,GetUnitState(u,UNIT_STATE_MAX_LIFE)*per)
+call CH_SyncHP(u)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
@@ -77200,6 +77253,11 @@ function MadokaF3_Periodic takes nothing returns nothing
         call MapPauseUnit(caster, false)
         call SetUnitInvulnerable(caster, false)
         call UnitRemoveBuffs(caster, false, true)
+        call SafeRemoveUnitAbility(caster,'IHYs')
+        call SafeRemoveUnitAbility(caster,'IHYb')
+        call SafeRemoveUnitAbility(caster,'IHYp')
+        call RemoveSavedReal(HH,GetHandleId(caster),HYUKIRIN_CONDITION)
+        call RemoveSavedHandle(CH_HT,GetHandleId(caster),2)
         call SetUnitState(caster,UNIT_STATE_LIFE,1)
         call SetUnitState(caster,UNIT_STATE_MANA,1)
         call CH_SyncHP(caster)
@@ -77300,6 +77358,11 @@ function MadokaF4_Periodic takes nothing returns nothing
         call ReviveHero(target, GetUnitX(target), GetUnitY(target), true)
         call SetUnitControlCount(target, 11,0)
         call UnitRemoveBuffs(target, false, true)
+        call SafeRemoveUnitAbility(target,'IHYs')
+        call SafeRemoveUnitAbility(target,'IHYb')
+        call SafeRemoveUnitAbility(target,'IHYp')
+        call RemoveSavedReal(HH,GetHandleId(target),HYUKIRIN_CONDITION)
+        call RemoveSavedHandle(CH_HT,GetHandleId(target),2)
         call SetUnitState(target,UNIT_STATE_LIFE,1)
         call SetUnitState(target,UNIT_STATE_MANA,1)
         call CH_SyncMP(target)
@@ -77332,6 +77395,11 @@ function MadokaF4_Periodic takes nothing returns nothing
         call UnitRemoveAbility(caster,'A0QL')
         call SetUnitTargetable(caster, true)
         call UnitRemoveBuffs(caster, false, true)
+        call SafeRemoveUnitAbility(caster,'IHYs')
+        call SafeRemoveUnitAbility(caster,'IHYb')
+        call SafeRemoveUnitAbility(caster,'IHYp')
+        call RemoveSavedReal(HH,GetHandleId(caster),HYUKIRIN_CONDITION)
+        call RemoveSavedHandle(CH_HT,GetHandleId(caster),2)
         if udg_B then
             call UnitAddAbility(caster, 'MaF2')
             call UnitAddAbility(caster, 'A0WR')
@@ -83279,6 +83347,7 @@ endif
             set cjlocgn_00000000=CreateTimer()
             call SetHeroAgi(u,GetHeroAgi(u,false)+R2I(5*(nb/(ll*0.05))),true)
             call SetUnitMaxLife(u,GetWidgetMaxLife(u)+R2I(100*(nb/(ll*0.05))))
+            call CH_SyncHP(u)
             call SaveUnitHandle(h,GetHandleId(cjlocgn_00000000),0,u)
             call SaveInteger(h,GetHandleId(cjlocgn_00000000),1,R2I(5*(nb/(ll*0.05))))
             call SaveInteger(h,GetHandleId(cjlocgn_00000000),2,R2I(100*(nb/(ll*0.05))))
@@ -323132,6 +323201,7 @@ call UnitRemoveAbility(caster,'GyMv')
 call UnitRemoveAbility(caster,'GyMp')
 if LoadReal(HH,id,14)>0. then
 call SetUnitMaxLife(caster,GetUnitState(caster,UNIT_STATE_MAX_LIFE)-LoadReal(HH,id,14))
+call CH_SyncHP(caster)
 endif
 // ауру снимаем до смены модели (см. Guy_E_AuraOff)
 call Guy_E_AuraOff(id)
@@ -327265,6 +327335,7 @@ function Sak_HeroTick takes nothing returns nothing
         if GetWidgetLife(skU)>skNewMax then
             call SetWidgetLife(skU,skNewMax)
         endif
+        call CH_SyncHP(skU)
         call SaveReal(HH,skUid,StringHash("SakLastMaxHp"),skNewMax)
         call SaveReal(HH,skUid,StringHash("SakHpMult"),skHpMult)
         call SaveBoolean(HH,skUid,StringHash("SakHpInit"),true)
@@ -327281,6 +327352,7 @@ function Sak_HeroTick takes nothing returns nothing
             if GetWidgetLife(skU)>skNewMax then
                 call SetWidgetLife(skU,skNewMax)
             endif
+            call CH_SyncHP(skU)
             call SaveReal(HH,skUid,StringHash("SakLastMaxHp"),skNewMax)
             call SaveReal(HH,skUid,StringHash("SakHpMult"),skHpMult)
         endif
