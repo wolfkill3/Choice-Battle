@@ -35,16 +35,18 @@ WC3 1.26 (`build 6401`) and `UjAPI.dll` (`1.1.35.343`) relocate across runs (ASL
 
 When gameplay logic, simulation, or bug analysis depends on exact WC3 1.26 / UjAPI native behavior (clamping, `float32` rounding, lazy regen, max HP/MP scaling, native overrides), inspect the binaries directly instead of assuming Reforged or standard behavior:
 
-- **Default binary paths (Home PC)**:
-  - `C:\Program Files (x86)\Warcraft III\game.dll` (image base `0x6F000000`, WC3 1.26 build 6401)
-  - `C:\Program Files (x86)\Warcraft III\UjAPIFiles\UjAPI.dll` (image base `0x10000000`)
+- **Default binary paths**:
+  - Home PC: `C:\Program Files (x86)\Warcraft III\game.dll`, `C:\Program Files (x86)\Warcraft III\UjAPIFiles\UjAPI.dll`
+  - Work PC: `C:\Program Files (x86)\Warcraft 3 Frozen Throne\Game.dll` (`ImageBase 0x6F000000`, `SizeOfImage 0xBB5000`, `Timestamp 0x4D83BB00`)
 - **Locating native handlers**:
   - **`game.dll`**: search `.rdata` for the null-terminated ASCII native name, then find code refs matching `mov edx, <name_va>; mov ecx, <handler_va>; call RegisterNative` (`BA <name> B9 <handler> E8 ...`).
   - **`UjAPI.dll`**: search `.rdata` for the native name, then find `mov eax, <handler_va>; test bl, bl; ... mov edx, <name_va>; push <sig>; cmovne ecx, eax; call 0x10080120`. Always check whether `UjAPI.dll` overrides a standard `game.dll` native (in-game init passes `cl=1` to `0x100803C0`, so UjAPI overrides like `GetUnitState`, `SetUnitState`, `GetUnitAbilityLevel`, and `UnitAddAbility` are active).
 - **Disassembly hygiene**:
   - Use a scratch Python PE loader + `capstone` (`CS_ARCH_X86`, `CS_MODE_32`, installed with `pip install --target <scratch>/pydeps capstone` to avoid modifying global Python).
   - Never name a scratch helper `dis.py` (it shadows Python's stdlib `dis` and breaks `capstone`/`inspect`).
-- **Verified native internals**: see [references/native-internals.md](./references/native-internals.md) for already-verified RVAs and exact semantics (`GetWidgetLife`/`SetWidgetLife`, `GetUnitState`/`SetUnitState`, lazy HP/MP regen, `MaxHP`/`MaxMP` scaling, `MathRealFloor`, `IsUnitAlive`, `GetUnitAbilityLevel`, `GetAbilityIntegerLevelField`, and `float32`/`R2I` helpers).
+- **Verified references**:
+  - JASS native internals & UjAPI overrides: [references/native-internals.md](./references/native-internals.md)
+  - Engine render, bones, drawlists, emitters/ribbons, IAT hooks, LAA/`TSList` warning & UjAPI 232–428 conflict map: [references/engine-render-internals.md](./references/engine-render-internals.md)
 
 ## 4. Verification Discipline
 
