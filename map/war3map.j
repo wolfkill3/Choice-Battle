@@ -1485,6 +1485,11 @@ integer CBS_QcKey=-1
 integer CBS_QcWait=0
 // квиккаст предмета: слот + 1 (0 — нет)
 integer CBS_QcIt=0
+integer CBS_AimAb=0
+integer CBS_AimIt=-1
+integer CBS_AimItT=0
+integer CBS_AimWait=0
+boolean CBS_AimLmbWas=false
 boolean CBS_QcLmbWas=false
 boolean CBS_QcLmbPend=false
 group CBS_QcG=null
@@ -11618,6 +11623,70 @@ function StatusIndicatorTooltip takes framehandle icon, string tex returns nothi
     set tip=null
     set tx=null
 endfunction
+// клик по портрету союзника в верхней панели в режиме прицеливания: каст способности или предмета по этому союзнику
+function HeroBarTargetLocal takes integer hbi returns boolean
+    local integer hbMe=JudgeHid(PId(GetLocalPlayer()))
+    local unit hbMeU=null
+    local unit hbT=null
+    local integer hbAb=0
+    local integer hbIt=-1
+    local integer hbItT=0
+    if not IsCursorInTargetMode() or hbMe<0 or hbMe>9 then
+        return false
+    endif
+    set hbMeU=Hero[hbMe]
+    set hbT=Hero[hbi]
+    if hbMeU==null or hbT==null or GetUnitTypeId(hbMeU)==0 or GetUnitTypeId(hbT)==0 or IsUnitType(hbMeU,UNIT_TYPE_DEAD) or IsUnitType(hbT,UNIT_TYPE_DEAD) then
+        set hbMeU=null
+        set hbT=null
+        return false
+    endif
+    if hbT!=hbMeU and (FFAMode or TeamOfP(hbi)!=TeamOfP(hbMe)) then
+        set hbMeU=null
+        set hbT=null
+        return false
+    endif
+    if CBS_AimIt>=0 and CBS_AimIt<=5 then
+        set hbIt=CBS_AimIt
+        set hbItT=CBS_AimItT
+        if hbItT==0 then
+            set hbItT=CBS_ItT[hbMe*9+hbIt]
+        endif
+    elseif CBS_QcIt>0 and CBS_QcIt<=6 then
+        set hbIt=CBS_QcIt-1
+        set hbItT=CBS_ItT[hbMe*9+hbIt]
+    elseif CBS_AimAb!=0 then
+        set hbAb=CBS_AimAb
+    elseif CBS_QcAb>0 then
+        set hbAb=CBS_QcAb
+    endif
+    set hbMeU=null
+    set hbT=null
+    if hbIt>=0 and hbIt<=5 and hbItT!=0 then
+        call ForceUICancel()
+        call SendSyncData("CBHT","I;"+I2S(hbIt)+";"+I2S(hbi)+";"+I2S(hbItT))
+        set CBS_AimAb=0
+        set CBS_AimIt=-1
+        set CBS_AimItT=0
+        set CBS_AimWait=0
+        set CBS_QcAb=0
+        set CBS_QcIt=0
+        set CBS_QcLmbPend=false
+        return true
+    elseif hbAb!=0 then
+        call ForceUICancel()
+        call SendSyncData("CBHT","A;"+I2S(hbAb)+";"+I2S(hbi)+";0")
+        set CBS_AimAb=0
+        set CBS_AimIt=-1
+        set CBS_AimItT=0
+        set CBS_AimWait=0
+        set CBS_QcAb=0
+        set CBS_QcIt=0
+        set CBS_QcLmbPend=false
+        return true
+    endif
+    return false
+endfunction
 // нажатие на иконку героя (локально): анимация, выделение и разовый перевод камеры на героя. Свой и союзники; противник —
 // только между раундами (udg_B==false), иначе по выделению можно отличить настоящего героя от иллюзий; наблюдатели — любые
 function HeroBarPress takes integer hbi returns nothing
@@ -11637,7 +11706,9 @@ endfunction
 function HeroBarClick takes nothing returns nothing
     local integer hbi=LoadInteger(HH,GetHandleId(GetTriggerFrame()),HB_IDX)-1
     if hbi>=0 and TrigP()==GetLocalPlayer() and HB_Shown then
-        call HeroBarPress(hbi)
+        if not HeroBarTargetLocal(hbi) then
+            call HeroBarPress(hbi)
+        endif
     endif
 endfunction
 // суммарное HP щитов на юните (щиты с запасом прочности)
@@ -50083,7 +50154,7 @@ local item ittarg=GetTriggerItemTargetItem()
 local integer slotTarget=GetTriggerItemTargetSlot()
 local integer slotSource=GetTriggerItemSourceSlot()
 local integer itemId=GetItemTypeId(it)
-local integer ittargId=GetItemTypeId(it)
+local integer ittargId=GetItemTypeId(ittarg)
 local real cd=GetItemRemainingCooldown(it)
 local real cdtar=GetItemRemainingCooldown(ittarg)
 local player p=OwnerOf(u)
@@ -70193,6 +70264,123 @@ endif
 set cbF=null
 set CBS_QcIt=0
 endfunction
+function CBS_OverHeroBar takes real cbMx,real cbMy returns boolean
+local integer cbH=0
+if not HB_Shown then
+return false
+endif
+loop
+exitwhen cbH>=10
+if HeroBarIcon[cbH]!=null and IsFrameVisible(HeroBarIcon[cbH]) and CBS_InFr(HeroBarIcon[cbH],cbMx,cbMy) then
+return true
+endif
+set cbH=cbH+1
+endloop
+return false
+endfunction
+function CBS_ItSlotHovered takes nothing returns integer
+local integer cbS=0
+local real cbMx=GetMouseScreenRelativeX()
+local real cbMy=GetMouseScreenRelativeY()
+local framehandle cbF=null
+loop
+exitwhen cbS>5
+set cbF=GetOriginFrame(ORIGIN_FRAME_ITEM_BUTTON,cbS)
+if cbF!=null and IsFrameVisible(cbF) and CBS_InFr(cbF,cbMx,cbMy) then
+set cbF=null
+return cbS
+endif
+set cbS=cbS+1
+endloop
+set cbF=null
+return -1
+endfunction
+function CBS_AbBySlot takes integer cbPl,integer cbSlot returns integer
+local integer cbI=0
+local integer cbIdx=0
+local integer cbN=0
+if cbPl<0 or cbPl>9 or cbSlot<0 or cbSlot>11 then
+return 0
+endif
+set cbN=CBS_AbN[cbPl]
+loop
+exitwhen cbI>=cbN
+set cbIdx=cbPl*60+cbI
+if CBS_AbSlot[cbIdx]==cbSlot and CBS_AbOk[cbIdx] and CBS_Ab[cbIdx]!=0 then
+return CBS_Ab[cbIdx]
+endif
+set cbI=cbI+1
+endloop
+return 0
+endfunction
+function CBS_AimTrack takes integer cbE,integer cbPl,boolean cbLmb returns nothing
+local integer cbAb=0
+local integer cbIt=-1
+local integer cbHSlot=-1
+local integer cbHEntry=-1
+local boolean cbTgt=IsCursorInTargetMode()
+if cbE>=0 then
+set cbAb=CBS_AbByKeyT(CBS_KeyCode[cbE],true)
+if cbAb==0 then
+set cbAb=CBS_AbByKey(CBS_KeyCode[cbE])
+endif
+if cbAb!=0 then
+set CBS_AimAb=cbAb
+set CBS_AimIt=-1
+set CBS_AimItT=0
+set CBS_AimWait=0
+else
+set cbIt=CBS_ItSlotByKey(cbE)
+if cbIt>=0 and cbIt<=5 and CBS_ItT[cbPl*9+cbIt]!=0 then
+set CBS_AimAb=0
+set CBS_AimIt=cbIt
+set CBS_AimItT=CBS_ItT[cbPl*9+cbIt]
+set CBS_AimWait=0
+endif
+endif
+elseif cbLmb and not CBS_AimLmbWas then
+if not cbTgt or (CBS_AimAb==0 and CBS_AimIt<0) then
+set cbIt=CBS_ItSlotHovered()
+if cbIt>=0 and CBS_ItT[cbPl*9+cbIt]!=0 then
+set CBS_AimAb=0
+set CBS_AimIt=cbIt
+set CBS_AimItT=CBS_ItT[cbPl*9+cbIt]
+set CBS_AimWait=0
+else
+set cbHSlot=CBS_RangeHoveredSlot()
+if cbHSlot>=0 then
+set cbAb=CBS_AbBySlot(cbPl,cbHSlot)
+if cbAb==0 then
+set cbHEntry=CBS_RangeEntry(cbPl,cbHSlot,0)
+if cbHEntry>=0 then
+set cbAb=CBS_Ab[cbHEntry]
+endif
+endif
+if cbAb!=0 then
+set CBS_AimAb=cbAb
+set CBS_AimIt=-1
+set CBS_AimItT=0
+set CBS_AimWait=0
+endif
+endif
+endif
+endif
+endif
+set CBS_AimLmbWas=cbLmb
+if CBS_AimAb!=0 or CBS_AimIt>=0 then
+if cbTgt then
+set CBS_AimWait=0
+else
+set CBS_AimWait=CBS_AimWait+1
+if CBS_AimWait>5 then
+set CBS_AimAb=0
+set CBS_AimIt=-1
+set CBS_AimItT=0
+set CBS_AimWait=0
+endif
+endif
+endif
+endfunction
 // квиккаст: клавиша способности включила прицеливание — сразу каст в курсор; смарткаст: каст, когда клавишу отпустили.
 // Только когда выбран свой герой (IsUnitSelected — без GetUnitSelected, он давал рассинхрон). cbB — сейчас нельзя
 function CBS_QcTick takes boolean cbB returns nothing
@@ -70216,10 +70404,16 @@ endloop
 if cbB or cbPl>9 or Hero[cbPl]==null or IsUnitSelected(Hero[cbPl],GetLocalPlayer())==false then
 set CBS_QcAb=0
 set CBS_QcIt=0
+set CBS_AimAb=0
+set CBS_AimIt=-1
+set CBS_AimItT=0
+set CBS_AimWait=0
+set CBS_AimLmbWas=cbLmb
 set CBS_QcLmbPend=false
 set CBS_QcLmbWas=cbLmb
 return
 endif
+call CBS_AimTrack(cbE,cbPl,cbLmb)
 if not CBS_QC and not CBS_SC then
 if not CBS_AA then
 set CBS_QcAb=0
@@ -70280,7 +70474,7 @@ return
 endif
 if cbLmb and not CBS_QcLmbWas then
 set cbMy=GetMouseScreenRelativeY()
-if (cbMy>=0.18 and cbMy<=0.96) or CBS_InFr(GetOriginFrame(ORIGIN_FRAME_PORTRAIT,0),GetMouseScreenRelativeX(),cbMy) then
+if ((cbMy>=0.18 and cbMy<=0.96) and not CBS_OverHeroBar(GetMouseScreenRelativeX(),cbMy)) or CBS_InFr(GetOriginFrame(ORIGIN_FRAME_PORTRAIT,0),GetMouseScreenRelativeX(),cbMy) then
 set CBS_QcLmbPend=true
 endif
 endif
@@ -71892,6 +72086,84 @@ endloop
 set cbU=null
 return false
 endfunction
+function CBS_HbSync takes nothing returns nothing
+local integer cbP=CBS_Me(PId(GetTriggerSyncPlayer()))
+local string cbD=GetTriggerSyncData()
+local string cbKind=CBS_Tok(cbD,0)
+local integer cbVal=S2I(CBS_Tok(cbD,1))
+local integer cbTp=S2I(CBS_Tok(cbD,2))
+local integer cbItT=S2I(CBS_Tok(cbD,3))
+local unit cbU=null
+local unit cbT=null
+local item cbI=null
+local ability cbA=null
+local integer cbS=0
+local integer cbO=0
+local integer cbId=0
+if cbP<0 or cbP>9 or cbTp<0 or cbTp>9 then
+return
+endif
+set cbU=Hero[cbP]
+set cbT=Hero[cbTp]
+if cbU==null or cbT==null or GetUnitTypeId(cbU)==0 or GetUnitTypeId(cbT)==0 or IsUnitType(cbU,UNIT_TYPE_DEAD) or IsUnitType(cbT,UNIT_TYPE_DEAD) or IsUnitHidden(cbT) or GetUnitAbilityLevel(cbT,'Aloc')>0 then
+set cbU=null
+set cbT=null
+return
+endif
+if cbT!=cbU and (FFAMode or TeamOfP(cbTp)!=TeamOfP(cbP)) and not IsUnitAlly(cbT,OwnerOf(cbU)) then
+set cbU=null
+set cbT=null
+return
+endif
+if cbKind=="I" then
+if cbVal>=0 and cbVal<=5 then
+set cbI=UnitItemInSlot(cbU,cbVal)
+if cbItT!=0 and (cbI==null or GetItemTypeId(cbI)!=cbItT) then
+set cbI=null
+set cbS=0
+loop
+exitwhen cbS>5 or cbI!=null
+if GetItemTypeId(UnitItemInSlot(cbU,cbS))==cbItT then
+set cbI=UnitItemInSlot(cbU,cbS)
+endif
+set cbS=cbS+1
+endloop
+endif
+if cbI!=null then
+if not UnitUseItemTarget(cbU,cbI,cbT) then
+call UnitUseItemPoint(cbU,cbI,GetUnitX(cbT),GetUnitY(cbT))
+endif
+endif
+endif
+elseif cbKind=="A" then
+set cbId=cbVal
+if HomuraIsQ(cbId) then
+if GetUnitTypeId(cbU)=='HHom' then
+set cbId=LoadInteger(HH,GetHandleId(cbU),StringHash("HomuraQFront"))
+if cbId==0 then
+set cbId=HomuraQModeId(LoadInteger(HH,GetHandleId(cbU),StringHash("HomuraWeapon")))
+endif
+endif
+endif
+set cbA=GetUnitAbility(cbU,cbId)
+if cbA!=null and GetUnitAbilityLevel(cbU,cbId)>0 and IsUnitAbilityVisible(cbU,cbId) then
+set cbO=CBS_QcOrd(cbU,cbId)
+if cbO!=0 then
+if CBS_QcUnitOk(cbU,cbId) then
+if not IssueTargetOrderById(cbU,cbO,cbT) and not CBS_QcUnitOnly(cbU,cbId) then
+call IssuePointOrderById(cbU,cbO,GetUnitX(cbT),GetUnitY(cbT))
+endif
+else
+call IssuePointOrderById(cbU,cbO,GetUnitX(cbT),GetUnitY(cbT))
+endif
+endif
+endif
+endif
+set cbA=null
+set cbI=null
+set cbT=null
+set cbU=null
+endfunction
 function CBS_QcSync takes nothing returns nothing
 local integer cbP=CBS_Me(PId(GetTriggerSyncPlayer()))
 local string cbD=GetTriggerSyncData()
@@ -71906,6 +72178,10 @@ local unit cbT=null
 local unit cbB=null
 local real cbR=60.*60.
 local string cbOs
+if GetTriggerSyncPrefix()=="CBHT" then
+call CBS_HbSync()
+return
+endif
 if GetTriggerSyncPrefix()=="CBQI" then
 call CBS_QiSync()
 return
@@ -72697,6 +72973,7 @@ loop
 exitwhen cbK>11
 call BlzTriggerRegisterPlayerSyncEvent(cbS,PlayerV(cbK),"CBQC",false)
 call BlzTriggerRegisterPlayerSyncEvent(cbS,PlayerV(cbK),"CBQI",false)
+call BlzTriggerRegisterPlayerSyncEvent(cbS,PlayerV(cbK),"CBHT",false)
 set cbK=cbK+1
 endloop
 call TriggerAddAction(cbS,function CBS_QcSync)
@@ -367121,13 +367398,17 @@ local integer beLowScore=0
 local integer beScore=0
 local integer beBest=0
 local integer bePass=0
+local integer beItemId=0
+local real beCd=0.
+local real beCdOther=0.
 local item beItem=null
 local item beOther=null
 local item beBestItem=null
 loop
 exitwhen beSide>=9
 set beItem=UnitItemInSlot(beUnit,beSide)
-if beItem!=null and GetItemRemainingCooldown(beItem)<=0. then
+set beItemId=GetItemTypeId(beItem)
+if beItem!=null and not (beItemId=='I04V' or beItemId=='I13R' or beItemId=='I13S' or beItemId=='IMDi') then
 set beLow=-1
 set beLowScore=2147483647
 set beMain=0
@@ -367144,8 +367425,33 @@ set beLow=beMain
 endif
 set beMain=beMain+1
 endloop
-if beLow>=0 and BOT_EquipScoreFor(bePlayer,GetItemTypeId(beItem))>beLowScore then
+set beCd=GetItemRemainingCooldown(beItem)
+if beLow>=0 and BOT_EquipScoreFor(bePlayer,beItemId)>beLowScore then
+set beOther=UnitItemInSlot(beUnit,beLow)
+if (beOther==null and beCd<=0.11) or (beOther!=null and beCd<=0. and GetItemRemainingCooldown(beOther)<=0.) then
 call UnitDropItemSlot(beUnit,beItem,beLow)
+if UnitItemInSlot(beUnit,beSide)==beItem and IsAbilityEnabled(GetUnitAbility(beUnit,'AInv')) then
+if beOther==null then
+call UnitRemoveItem(beUnit,beItem)
+call UnitAddItemToSlot(beUnit,beItem,beLow)
+if beCd>0.11 then
+call SetItemRemainingCooldown(beItem,beCd)
+else
+call SetItemRemainingCooldown(beItem,0.)
+endif
+call DmgItemsRefresh(beUnit)
+else
+set beCdOther=GetItemRemainingCooldown(beOther)
+call UnitRemoveItem(beUnit,beItem)
+call UnitRemoveItem(beUnit,beOther)
+call UnitAddItemToSlot(beUnit,beItem,beLow)
+call UnitAddItemToSlot(beUnit,beOther,beSide)
+call SetItemRemainingCooldown(beItem,beCd)
+call SetItemRemainingCooldown(beOther,beCdOther)
+call DmgItemsRefresh(beUnit)
+endif
+endif
+endif
 endif
 endif
 set beSide=beSide+1
@@ -367231,6 +367537,7 @@ local integer bgRecPart=0
 local integer bgSlot
 local integer bgFree=0
 local integer bgGold
+local integer bgMissingNonRec=0
 local item bgItem
 local boolean bgReady=true
 local boolean bgDone=false
@@ -367296,7 +367603,32 @@ call SetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(bgOwner,PL
 call Sh_Give(bgOwner,bgPlayer,bgGoal)
 set bgDone=true
 endif
+elseif bgReady then
+// All components of a scrollless/runeless recipe are already on hero: combine directly.
+set bgIndex=0
+loop
+set bgPart=Sh_RecComp(bgRecipe,bgIndex)
+exitwhen bgPart==0
+if bgPart!='I00E' and not Condition_RecipeString(bgPart) then
+set bgNeed=Sh_RecCnt(bgRecipe,bgIndex)
+set bgSlot=0
+loop
+exitwhen bgSlot>=10 or bgNeed<=0
+set bgItem=UnitItemInSlot(bgUnit,bgSlot)
+if GetItemTypeId(bgItem)==bgPart then
+call RemoveItem(bgItem)
+call DmgItemsRefresh(bgUnit)
+set bgNeed=bgNeed-1
+endif
+set bgSlot=bgSlot+1
+endloop
+endif
+set bgIndex=bgIndex+1
+endloop
+call Sh_Give(bgOwner,bgPlayer,bgGoal)
+set bgDone=true
 elseif not bgReady then
+set bgMissingNonRec=0
 set bgIndex=0
 loop
 set bgPart=Sh_RecComp(bgRecipe,bgIndex)
@@ -367304,7 +367636,9 @@ exitwhen bgPart==0 or bgDone
 if bgPart!='I00E' and BOT_ItemCount(bgUnit,bgPart)<Sh_RecCnt(bgRecipe,bgIndex) then
 if Condition_RecipeString(bgPart) then
 set bgRecPart=bgPart
-elseif Chest[bgPlayer]!=null and BOT_ItemCount(Chest[bgPlayer],bgPart)>0 then
+else
+set bgMissingNonRec=bgMissingNonRec+1
+if Chest[bgPlayer]!=null and BOT_ItemCount(Chest[bgPlayer],bgPart)>0 then
 set bgDone=BOT_Fetch(bgPlayer,bgPart)
 elseif BOT_ItemCount(bgUnit,bgPart)>0 then
 // Repeated leaf components (e.g. two Medals) must still be purchased twice.
@@ -367324,11 +367658,34 @@ else
 set bgDone=BOT_BuyGoal(bgPlayer,bgPart,bgDepth+1)
 endif
 endif
+endif
 set bgIndex=bgIndex+1
 endloop
-if not bgDone and bgRecPart!=0 and GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgRecPart) then
-// All non-recipe components are already in inventory; recipe rune does not require a free slot.
-set bgDone=Sh_Purchase(bgOwner,bgPlayer,bgRecPart)
+if not bgDone and bgMissingNonRec==0 and bgRecPart!=0 and GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)>=Sh_Cost(bgRecPart) then
+// All non-recipe components are in inventory: combine directly so full 10/10 slots never drop or miss the recipe rune.
+set bgIndex=0
+loop
+set bgPart=Sh_RecComp(bgRecipe,bgIndex)
+exitwhen bgPart==0
+if bgPart!='I00E' and not Condition_RecipeString(bgPart) then
+set bgNeed=Sh_RecCnt(bgRecipe,bgIndex)
+set bgSlot=0
+loop
+exitwhen bgSlot>=10 or bgNeed<=0
+set bgItem=UnitItemInSlot(bgUnit,bgSlot)
+if GetItemTypeId(bgItem)==bgPart then
+call RemoveItem(bgItem)
+call DmgItemsRefresh(bgUnit)
+set bgNeed=bgNeed-1
+endif
+set bgSlot=bgSlot+1
+endloop
+endif
+set bgIndex=bgIndex+1
+endloop
+call SetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(bgOwner,PLAYER_STATE_RESOURCE_GOLD)-Sh_Cost(bgRecPart))
+call Sh_Give(bgOwner,bgPlayer,bgGoal)
+set bgDone=true
 endif
 endif
 endif
@@ -367454,6 +367811,61 @@ loop
 endloop
 return 0
 endfunction
+function BOT_SellOrphanParts takes integer playerId,integer oldGoal,integer depth returns nothing
+local integer rec=Sh_RecipeOf(oldGoal)
+local integer idx=0
+local integer part=0
+local integer slot=0
+local unit u=Hero[playerId]
+local unit chest=Chest[playerId]
+local player p=PlayerV(playerId)
+local item it=null
+if oldGoal==0 or depth>6 or u==null then
+set chest=null
+set u=null
+set p=null
+return
+endif
+if rec>=0 then
+loop
+set part=Sh_RecComp(rec,idx)
+exitwhen part==0
+if part!='I00E' and not Condition_RecipeString(part) then
+if not BOT_NeedItem(playerId,part) and not BOT_IsBoot(part) then
+set slot=0
+loop
+exitwhen slot>=9
+set it=UnitItemInSlot(u,slot)
+if it!=null and GetItemTypeId(it)==part and GetItemRemainingCooldown(it)<=0. then
+call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell(part))
+call RemoveItem(it)
+call DmgItemsRefresh(u)
+endif
+set slot=slot+1
+endloop
+if chest!=null then
+set slot=0
+loop
+exitwhen slot>=10
+set it=UnitItemInSlot(chest,slot)
+if it!=null and GetItemTypeId(it)==part and GetItemRemainingCooldown(it)<=0. then
+call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD)+Sh_Sell(part))
+call RemoveItem(it)
+endif
+set slot=slot+1
+endloop
+endif
+endif
+call BOT_SellOrphanParts(playerId,part,depth+1)
+endif
+set idx=idx+1
+endloop
+endif
+set it=null
+set chest=null
+set p=null
+set u=null
+endfunction
 function BOT_Shop takes integer bi returns nothing
 local unit u=Hero[bi]
 local player p=PlayerV(bi)
@@ -367516,6 +367928,7 @@ call SetPlayerState(p,PLAYER_STATE_RESOURCE_GOLD,GetPlayerState(p,PLAYER_STATE_R
 endif
 set bgIndex=bgIndex-1
 endloop
+call BOT_Inventory(bi,true)
 elseif not Sh_ItemAllowed(bgGoal) or BOT_ConflictingDefense(bi,bgGoal) or BOT_GrailTaken(bi,bgGoal) then
     set replacement=BOT_ReplacementItem(bi)
     if LoadInteger(BOT_DB,bi,233)==bgGoal then
@@ -367525,6 +367938,8 @@ elseif not Sh_ItemAllowed(bgGoal) or BOT_ConflictingDefense(bi,bgGoal) or BOT_Gr
     else
         set BOT_Buy[bi]=BOT_Buy[bi]+1
     endif
+    call BOT_SellOrphanParts(bi,bgGoal,0)
+    call BOT_Inventory(bi,true)
 elseif BOT_Buy[bi]<bgStart then
 if BOT_MakeRoom(bi) and Sh_Purchase(p,bi,bgGoal) then
 set BOT_Buy[bi]=BOT_Buy[bi]+1

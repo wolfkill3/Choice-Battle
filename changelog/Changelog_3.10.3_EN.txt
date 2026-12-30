@@ -3,6 +3,8 @@
 - Unified healing, lifesteal, and mana system (better performance and less popup spam): amplifiers, anti-heal, mana locks, Necrosis, and Frostbite now work consistently with regen, pause in Time Stop, and clear properly.
 - Fixed calculation and display bugs for damage, healing, mana, and shields (incl. Atalanta, Goku Black, Homura Akemi, Ichigo Kurosaki, Kurapika, Laxus Dreyar, Madoka Kaname, Muten Roshi, Saber Nero, Sabrac, Sakai Yuji, Stylish Jacket, Naruto, Accelerator, Byakuran, Touma).
 - Illusions can no longer crit; bots toggle Prelati's Grimoire by HP/MP; fixed lingering 8th ability border in the tavern; added `-chstats` command (match healing and mana stats).
+- Added targeting allies (and yourself) with abilities and items by clicking their portraits on the top hero bar.
+- Improved bot item building and slot management: backpack items now reliably move into empty main slots, and recipe assembly stalls and orphaned components are fixed.
 
 **Heroes**
 **Hit**

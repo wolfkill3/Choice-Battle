@@ -3,9 +3,9 @@
 **Дата:** 2026-12-30  
 **Репозиторий:** `Choice-Battle` (`https://github.com/wolfkill3/Choice-Battle.git`), ветка **`3.2`**  
 **Версия карты:** `3.10.3`  
-**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`390 237` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `372 147` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
-**Сборка карт:** `base` (`Choice_Battle_3_10_3.w3x`) и `beta1` (`Choice_Battle_3_10_3_Beta1.w3x`) собраны и скопированы в `C:\Games\Choice\` и `WC3\Maps\Download\`.  
-**Статус полевых тестов:** **ещё не проводились** (пользователь занимался переделкой `.mix`).  
+**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`390 552` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `372 567` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
+**Сборка карт:** `base` (`Choice_Battle_3_10_3.w3x`) и `beta1` (`Choice_Battle_3_10_3_Beta1.w3x`) собраны и скопированы в `C:\Choice\` и `WC3\Maps\Download\`.  
+**Статус полевых тестов:** базовые тесты `CH_Heal`/`CH_Mana` проведены на домашнем ПК; осталось перепроверить свежие правки ботов и таргетинга по верхней панели.  
 **`.mix`-паки (в репо):** не менялись.
 
 ---
@@ -115,7 +115,19 @@
   - `RecoveryAdjusted` + `CH_RecalcMinusHeal`: `MinusHealHash` переведён с `!= 0` / `SaveReal(..., 0.)` на `HaveSavedReal` / `RemoveSavedReal` (поддержка 100% `ReduceHeal`).
   - Добавлены `CH_SetFactor(chKind, chFactor)` / `CH_Amount(chBase, chKind)` (множители по категориям `CH_HEAL_*` / `CH_MP_*`, по умолчанию `1.0x`) и диагностическая чат-команда **`-chstats`** (`CH_ShowStats`, RU+EN, последний хил/мана, текущие коэффициенты и статистика за матч по категориям).
   - **Закрыт проскок высокого нативного регена (`20–100 HP/с`) при частом DoT под антихилом/Некрозом**: в `Trig_Text_Damage_Actions` добавлен `CH_FlushHP(u)` до расчёта урона и сохранение пост-уронного `prevHp` (`GetWidgetLife(u) - nb`) после `SetEventDamage(nb)`.
-- **Чейнджлоги `3.10.3`**: подготовлены и упрощены (только в `C:\Games\Choice\Changelog_3.10.3_RU.txt` и `EN.txt`, не в репо/карте).
+- **Чейнджлоги `3.10.3`**: подготовлены и упрощены (`changelog/Changelog_3.10.3_RU.txt` и `EN.txt`).
+
+### 7. Боты (Shielder / Ruler) и таргетинг союзников по верхней панели (работа → дом, 2026-12-30)
+- **Раскладка слотов у ботов (`BOT_Inventory`, `BOT_Shop`, `Trig_MoveItem_Actions`)**:
+  - Предметы из рюкзака (`6..8`) надёжно переносятся в пустые основные слоты (`0..5`) с обходом служебного `0.1с` КД от подбора, fallback через `UnitRemoveItem` + `UnitAddItemToSlot` (с гардом `IsAbilityEnabled(GetUnitAbility(beUnit,'AInv'))`) и вызовом `BOT_Inventory(bi, true)` в ветке `bgGoal == 0`.
+  - Поправлена опечатка `ittargId = GetItemTypeId(it)` → `GetItemTypeId(ittarg)` в `Trig_MoveItem_Actions`.
+- **Сборка рецептов у ботов (`BOT_BuyGoal`, `BOT_SellOrphanParts`, `BOT_Shop`)**:
+  - Исправлена преждевременная покупка руны рецепта (`bgMissingNonRec == 0`), добавлена прямая сборка для рецептов с руной (`IYM0`, `IGP0`, `I06P`, `I06S`, `I06T`, `ITS0` и т.д.) и рецептов без свитка/руны (`elseif bgReady then`, `I040`, `I068`, `I04V`, `IMDi`).
+  - Добавлена продажа осиротевших компонентов (и у героя, и в `Chest[playerId]`) при замене цели из-за `BOT_GrailTaken` / `BOT_ConflictingDefense` / `not Sh_ItemAllowed`.
+- **Таргетинг союзников и себя по верхней панели героев (`HeroBarTargetLocal`, `CBS_AimTrack`, `CBS_HbSync`, префикс `"CBHT"`)**:
+  - Работает у всех игроков (включая выключенные Quickcast/Smartcast/Aim Assist и судью после `-take N`), поддерживает хоткеи и клики мышью по кнопкам способностей и слотам предметов `0..5`.
+  - Разрешён строго по своему герою и союзникам по команде (на врагов не работает); для предметов поддержаны `UnitUseItemTarget` и fallback `UnitUseItemPoint`, для способностей — `IssueTargetOrderById` и `IssuePointOrderById`.
+- **Ченжлоги `3.10.3`**: дополнены новыми пунктами и синхронизированы в `C:\Choice\`.
 
 ---
 
