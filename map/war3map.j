@@ -10725,8 +10725,21 @@ else
 call RemoveSavedReal(HH,chId,MinusHealHash)
 endif
 endfunction
+function CH_SetFactor takes integer chKind,real chFactor returns nothing
+call SaveReal(CH_HT,0,chKind,RMaxBJ(0.,chFactor))
+endfunction
+function CH_Amount takes real chBase,integer chKind returns real
+if chBase<=0. then
+return 0.
+endif
+if HaveSavedReal(CH_HT,0,chKind) then
+return chBase*LoadReal(CH_HT,0,chKind)
+endif
+return chBase
+endfunction
 function CH_Heal takes unit chFrom,unit chTo,real chBase,integer chFlags returns real
 local integer chId=0
+local integer chPid=0
 local real chBefore=0.
 local real chMax=0.
 local real chGap=0.
@@ -10741,6 +10754,10 @@ if chBase<=0. or chTo==null or GetUnitTypeId(chTo)==0 or not UnitIsAlive(chTo) t
 return 0.
 endif
 set chId=GetHandleId(chTo)
+set chKind=ModuloInteger(chFlags,CH_HEAL_NO_TAG)
+call SaveReal(CH_HT,chId,20,chBase)
+call SaveReal(CH_HT,chId,21,0.)
+call SaveInteger(CH_HT,chId,22,chKind)
 set chFlushSteal=CH_FlushHP_Core(chTo)
 if chFlushSteal>0. then
 set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
@@ -10755,23 +10772,27 @@ set chGap=chMax-chBefore
 if chGap<=0. then
 return 0.
 endif
-set chNet=RecoveryAdjusted(chTo,chBase,true)
+set chNet=RecoveryAdjusted(chTo,CH_Amount(chBase,chKind),true)
 if chNet<=0. then
 call CH_SyncHP(chTo)
 return 0.
 endif
 set chActual=RMinBJ(chGap,chNet)
-set chKind=ModuloInteger(chFlags,CH_HEAL_NO_TAG)
-if chFlags<CH_HEAL_NO_TAG then
 set chSrc=chFrom
 if chSrc==null then
 set chSrc=chTo
 endif
+if chFlags<CH_HEAL_NO_TAG then
 call HealTextTag(chSrc,chTo,chActual,"HealthRes")
-set chSrc=null
 endif
 call SetWidgetLife(chTo,chBefore+chActual)
 call CH_SyncHP(chTo)
+call SaveReal(CH_HT,chId,21,chActual)
+if chActual>0. and not IsUnitIllusion(chTo) then
+set chPid=GetHandleId(OwnerOf(chSrc))
+call SaveReal(CH_HT,chPid,30+chKind,LoadReal(CH_HT,chPid,30+chKind)+chActual)
+endif
+set chSrc=null
 if GetUnitAbilityLevel(chTo,'IHYs')>=3 and chKind!=CH_HEAL_RETURN then
 set chSteal=(RMinBJ(chGap,chNet*4.)-chActual)*0.5
 set chHyOwn=LoadUnitHandle(CH_HT,chId,2)
@@ -10843,6 +10864,8 @@ call SaveReal(CH_HT,chId,4,chMax)
 endfunction
 function CH_Mana takes unit chFrom,unit chTo,real chBase,integer chFlags returns real
 local integer chId=0
+local integer chPid=0
+local integer chKind=0
 local real chBefore=0.
 local real chMax=0.
 local real chGap=0.
@@ -10854,29 +10877,56 @@ return 0.
 endif
 call CH_FlushMP(chTo)
 set chId=GetHandleId(chTo)
+set chKind=ModuloInteger(chFlags,CH_MP_NO_TAG)
+call SaveReal(CH_HT,chId,23,chBase)
+call SaveReal(CH_HT,chId,24,0.)
 set chBefore=GetWidgetMana(chTo)
 set chMax=GetUnitState(chTo,UNIT_STATE_MAX_MANA)
 set chGap=chMax-chBefore
 if chGap<=0. then
 return 0.
 endif
-set chNet=RecoveryAdjusted(chTo,chBase,false)
+set chNet=RecoveryAdjusted(chTo,CH_Amount(chBase,chKind),false)
 if chNet<=0. then
 call CH_SyncMP(chTo)
 return 0.
 endif
 set chActual=RMinBJ(chGap,chNet)
-if chFlags<CH_MP_NO_TAG then
 set chSrc=chFrom
 if chSrc==null then
 set chSrc=chTo
 endif
+if chFlags<CH_MP_NO_TAG then
 call HealTextTag(chSrc,chTo,chActual,"ManaRes")
-set chSrc=null
 endif
 call SetWidgetMana(chTo,chBefore+chActual)
 call CH_SyncMP(chTo)
+call SaveReal(CH_HT,chId,24,chActual)
+if chActual>0. and not IsUnitIllusion(chTo) then
+set chPid=GetHandleId(OwnerOf(chSrc))
+call SaveReal(CH_HT,chPid,30+chKind,LoadReal(CH_HT,chPid,30+chKind)+chActual)
+endif
+set chSrc=null
 return chActual
+endfunction
+function CH_ShowStats takes nothing returns nothing
+local player chP=GetTriggerPlayer()
+local unit chHero=Hero[PId(chP)]
+local integer chId=0
+local integer chPid=GetHandleId(chP)
+if chHero!=null and GetUnitTypeId(chHero)!=0 then
+set chId=GetHandleId(chHero)
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,"|cff75ddffChoice Battle 3.10.3  •  CH_Heal / CH_Mana|r")
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Последнее HP: ","Last HP: ")+R2SW(LoadReal(CH_HT,chId,20),1,1)+" -> "+R2SW(LoadReal(CH_HT,chId,21),1,1)+Lng("  •  MP: ","  •  MP: ")+R2SW(LoadReal(CH_HT,chId,23),1,1)+" -> "+R2SW(LoadReal(CH_HT,chId,24),1,1))
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Эффективность HP: ","HP efficiency: ")+R2SW(RecoveryAdjusted(chHero,100.,true),1,1)+"%  •  "+Lng("MP: ","MP: ")+R2SW(RecoveryAdjusted(chHero,100.,false),1,1)+"%  •  "+Lng("Расход MP: ","MP cost: ")+R2SW(myCustomMana3(chHero,100.),1,1)+"%")
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,"|cff94edab"+Lng("Восстановлено за матч (по категориям)","Restored this match (by category)")+"|r")
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Способности HP: ","Spell HP: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_HEAL_SPELL)))+"  •  "+Lng("Вампиризм: ","Lifesteal: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_HEAL_LEECH)))+"  •  "+Lng("Предметы HP: ","Item HP: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_HEAL_ITEM)))+"  •  "+Lng("Юкирин: ","Yukirin: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_HEAL_RETURN))))
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Способности MP: ","Spell MP: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_MP_SPELL)))+"  •  "+Lng("Предметы MP: ","Item MP: ")+I2S(R2I(LoadReal(CH_HT,chPid,30+CH_MP_ITEM))))
+else
+call DisplayTimedTextToPlayer(chP,0.,0.,4.,Lng("Выбери героя для проверки статистики лечения.","Select a hero to check healing stats."))
+endif
+set chP=null
+set chHero=null
 endfunction
 function CH_AntiHealTick takes nothing returns nothing
 local unit chU=null
@@ -62195,6 +62245,17 @@ function InitTrig_cd takes nothing returns nothing
     //call TriggerRegisterPlayerChatEvent(gg_trg_cd,Player(11),"-cd",true)
     call TriggerAddCondition(gg_trg_cd,Condition(function Trig_test_Condition))
     call TriggerAddAction(gg_trg_cd,function Trig_cd_Actions)
+endfunction
+function InitTrig_chstats takes nothing returns nothing
+    local trigger t=CreateTrigger()
+    local integer i=0
+    loop
+        exitwhen i>9
+        call TRPCE(t,PlayerV(i),"-chstats",true)
+        set i=i+1
+    endloop
+    call TriggerAddAction(t,function CH_ShowStats)
+    set t=null
 endfunction
 function InitTrig_heal takes nothing returns nothing
     set gg_trg_heal=CreateTrigger()
@@ -356826,6 +356887,7 @@ call InitTrig_shd1_test()
 call InitTrig_codeon_test()
 call InitTrig_codeon2_test()
 call InitTrig_UIunlock()
+call InitTrig_chstats()
 call InitTrig_heal()
 call InitTrig_unheal()
 call InitTrig_mr()

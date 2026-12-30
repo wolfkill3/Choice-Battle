@@ -1,10 +1,10 @@
 # HANDOFF_WORK — Перенос контекста (Дом ↔ Работа)
 
-**Дата:** 2026-12-29  
+**Дата:** 2026-12-30  
 **Репозиторий:** `Choice-Battle` (`https://github.com/wolfkill3/Choice-Battle.git`), ветка **`3.2`**  
 **Версия карты:** `3.10.3`  
-**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`389 993` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `372 008` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
-**Сборка карт:** `base` (`Choice_Battle_3_10_3.w3x`) и `beta1` (`Choice_Battle_3_10_3_Beta1.w3x`) собраны и скопированы в `C:\Choice\`.  
+**Статус `pjass`:** `cb-audit.cjs` (`pjass +shadow +filter`) — **0 ошибок** (`390 237` строк: `common.j` + `Blizzard.j` + `map/war3map.j` `372 147` строк, UTF-8 BOM + CRLF, `dupGlobals: 0`).  
+**Сборка карт:** `base` (`Choice_Battle_3_10_3.w3x`) и `beta1` (`Choice_Battle_3_10_3_Beta1.w3x`) собраны и скопированы в `C:\Games\Choice\` и `WC3\Maps\Download\`.  
 **Статус полевых тестов:** **ещё не проводились** (пользователь занимался переделкой `.mix`).  
 **`.mix`-паки (в репо):** не менялись.
 
@@ -100,6 +100,21 @@
 - **`CH_AntiHealTick`**: проверка `MaxHP` выровнена с MP (`chMax != chPrevMax` вместо одностороннего `>`), чтобы падение `MaxHP` в один тик с регеном не пропускало антихил.
 - **`SafeRemoveUnitAbility`**: заменил сырой `UnitRemoveAbility` на `'A26F'`, `'A25F'`, `'A15F'` в `CH_AntiHealTick` и `FrozenMinusManaCast`.
 - **`CH_FlushHP`**: добавлен симметрично `CH_FlushMP` и вызывается в начале `CH_Heal`, чтобы родной HP-реген между частыми тиками HoT тоже масштабировался.
+
+### 6. Симуляция 3.10.2 vs 3.10.3, внешнее ревью и финализация (дом → работа, 2026-12-30)
+- **Дизассемблирование `game.dll` (1.26) + `UjAPI.dll` + `/learn`**: точная семантика нативов (`float32`, ленивый реген, 3 режима `SetMax`, `R2I`, `MathRealFloor`, `UjAPI` оверрайды) сохранена в `.agents/plugins/wc3-jass/skills/wc3-reverse-engineering/references/native-internals.md` и обновлена в скиллах `wc3-reverse-engineering` и `choice-battle-damage-control`.
+- **Автоматическая `float32` симуляция `3.10.2` vs `3.10.3` (`28` сценариев + `60с` бой, коммит `1ef1e8f1`)**:
+  - Подтверждено снижение нагрузки за 60с боя: **-96.5% тиков таймеров** (`110 140 → 3 800`) и **-77.6% вызовов `HealTextTag`** (`8 022 → 1 800`).
+  - По результатам симуляции исправлены 4 краевых случая:
+    1. `CH_FlushHP_Core` + `CH_Heal` + `CH_FlushHP`: добавлена кража `'IHYs'` ур. 3 при сбросе накопленного нативного регена.
+    2. `MadokaF3_Periodic` / `MadokaF4_Periodic`: рядом с `UnitRemoveBuffs(..., false, true)` добавлена очистка ауры `'IHYs'`/`'IHYb'`/`'IHYp'` + `HYUKIRIN_CONDITION` + `CH_HT` ключ `2`.
+    3. `CH_SyncHP` добавлен после 6 боевых `SetUnitMaxLife` (`Resist_Damage`, `CloudMare`, `I065`/`KIX2`, `Guy_E_Close`, `Sak_HeroTick`).
+    4. `CH_AntiHealTick`: обработка дельт HP/MP перенесена ДО тика и снятия истекающих баффов (`A15F` на `t=7.98с` больше не теряет скидку на тике `8.00с`).
+- **По результатам внешнего ревью (Codex / сравнение с S05, коммит `1f471fd2` + текущий коммит)**:
+  - `NewSaphireCast2`: союзный хил `5% MaxHP` переведён на `CH_Heal(..., CH_HEAL_ITEM)`; снятие `'IHYs'`/`'IOb3'` переведено на `SafeRemoveUnitAbility` со сбросом таймеров и вызовом `CH_RecalcMinusHeal(E)`.
+  - `RecoveryAdjusted` + `CH_RecalcMinusHeal`: `MinusHealHash` переведён с `!= 0` / `SaveReal(..., 0.)` на `HaveSavedReal` / `RemoveSavedReal` (поддержка 100% `ReduceHeal`).
+  - Добавлены `CH_SetFactor(chKind, chFactor)` / `CH_Amount(chBase, chKind)` (множители по категориям `CH_HEAL_*` / `CH_MP_*`, по умолчанию `1.0x`) и диагностическая чат-команда **`-chstats`** (`CH_ShowStats`, RU+EN, последний хил/мана, текущие коэффициенты и статистика за матч по категориям).
+- **Чейнджлоги `3.10.3`**: подготовлены и упрощены (только в `C:\Games\Choice\Changelog_3.10.3_RU.txt` и `EN.txt`, не в репо/карте).
 
 ---
 
