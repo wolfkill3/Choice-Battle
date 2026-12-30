@@ -6795,8 +6795,8 @@ function RecoveryAdjusted takes unit refTarget,real refValue,boolean refHP retur
     if refHP then
     set refId=GetHandleId(refTarget)
     set refAmount = refAmount*(1+HealRes*0.01)
-    set refFactor=LoadReal(HH,refId,MinusHealHash)
-    if refFactor!=0 then
+    if HaveSavedReal(HH,refId,MinusHealHash) then
+        set refFactor=LoadReal(HH,refId,MinusHealHash)
         set refAmount = refAmount * refFactor
     endif
     if GetUnitAbilityLevel(refTarget,'BHSP') > 0 then // Цветы Хаширамы
@@ -10722,7 +10722,7 @@ endif
 if chHas then
 call SaveReal(HH,chId,MinusHealHash,chMult)
 else
-call SaveReal(HH,chId,MinusHealHash,0.)
+call RemoveSavedReal(HH,chId,MinusHealHash)
 endif
 endfunction
 function CH_Heal takes unit chFrom,unit chTo,real chBase,integer chFlags returns real
@@ -85712,12 +85712,17 @@ set ide=GetHandleId(E)
         call NewSaphireCast3(E)
                 call DestroyEffect(AddSpecialEffectTarget("Abilities\\Weapons\\BlackKeeperMissile\\BlackKeeperMissile.mdl",E,"head"))
         elseif IsUnitAlly(E,p) and E!=LoadUnitHandle(HH,idg2,ide) and E!=u then
-                call UnitRemoveAbility(E, 'IHYs')
-                call UnitRemoveAbility(E, 'IHYb')
-                call UnitRemoveAbility(E, 'IOb3')
-                call UnitRemoveAbility(E, 'IO3b')
-        call SetUnitState(E,UNIT_STATE_LIFE,GetWidgetLife(E)+0.05*GetUnitState(E,UNIT_STATE_MAX_LIFE))
-        call SaveUnitHandle(HH,idg2,ide,E)
+                call SafeRemoveUnitAbility(E, 'IHYs')
+                call SafeRemoveUnitAbility(E, 'IHYb')
+                call SafeRemoveUnitAbility(E, 'IHYp')
+                call RemoveSavedReal(HH, ide, HYUKIRIN_CONDITION)
+                call RemoveSavedHandle(CH_HT, ide, 2)
+                call SafeRemoveUnitAbility(E, 'IOb3')
+                call SafeRemoveUnitAbility(E, 'IO3b')
+                call RemoveSavedReal(HH, ide, ONIZUKASET_CONDITION)
+                call CH_RecalcMinusHeal(E)
+                call CH_Heal(u, E, 0.05*GetUnitState(E,UNIT_STATE_MAX_LIFE), CH_HEAL_ITEM)
+                call SaveUnitHandle(HH,idg2,ide,E)
                 call DestroyEffect(AddSpecialEffect("war3mapImported\\Blue Lightning.mdx", GetUnitX(E),GetUnitY(E)))
         endif
 call GroupRemoveUnit(g,E)
