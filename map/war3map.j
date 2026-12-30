@@ -81095,6 +81095,7 @@ set u=null
 return
 endif
 // кэш предметов цели и источника — лениво (обновляется по событиям инвентаря)
+call CH_FlushHP(u)
 call DmgItemsEnsure(u)
 if c!=null and c!=u then
     call DmgItemsEnsure(c)
@@ -85028,6 +85029,10 @@ if nb>0 then
     if HomuraVowDamageSave(u,nb,isTargetEnemy) then
         call SetEventDamage(0.)
         set nb=0.
+    endif
+    if nb>0. and HaveSavedReal(CH_HT,uid,1) then
+        call SaveReal(CH_HT,uid,0,RMaxBJ(0.,GetWidgetLife(u)-nb))
+        call SaveReal(CH_HT,uid,1,GetUnitState(u,UNIT_STATE_MAX_LIFE))
     endif
     if nb>0 and nb>GetUnitState(u,UNIT_STATE_LIFE) and (duid=='H02H' or duid=='H018') then
         call MapPauseUnit(u, false)

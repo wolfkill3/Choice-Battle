@@ -114,6 +114,7 @@
   - `NewSaphireCast2`: союзный хил `5% MaxHP` переведён на `CH_Heal(..., CH_HEAL_ITEM)`; снятие `'IHYs'`/`'IOb3'` переведено на `SafeRemoveUnitAbility` со сбросом таймеров и вызовом `CH_RecalcMinusHeal(E)`.
   - `RecoveryAdjusted` + `CH_RecalcMinusHeal`: `MinusHealHash` переведён с `!= 0` / `SaveReal(..., 0.)` на `HaveSavedReal` / `RemoveSavedReal` (поддержка 100% `ReduceHeal`).
   - Добавлены `CH_SetFactor(chKind, chFactor)` / `CH_Amount(chBase, chKind)` (множители по категориям `CH_HEAL_*` / `CH_MP_*`, по умолчанию `1.0x`) и диагностическая чат-команда **`-chstats`** (`CH_ShowStats`, RU+EN, последний хил/мана, текущие коэффициенты и статистика за матч по категориям).
+  - **Закрыт проскок высокого нативного регена (`20–100 HP/с`) при частом DoT под антихилом/Некрозом**: в `Trig_Text_Damage_Actions` добавлен `CH_FlushHP(u)` до расчёта урона и сохранение пост-уронного `prevHp` (`GetWidgetLife(u) - nb`) после `SetEventDamage(nb)`.
 - **Чейнджлоги `3.10.3`**: подготовлены и упрощены (только в `C:\Games\Choice\Changelog_3.10.3_RU.txt` и `EN.txt`, не в репо/карте).
 
 ---
