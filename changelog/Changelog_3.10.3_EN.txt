@@ -1,0 +1,60 @@
+@here
+3.10.3
+- Unified healing, lifesteal, and mana system (better performance and less popup spam): amplifiers, anti-heal, mana locks, Necrosis, and Frostbite now work consistently with regen, pause in Time Stop, and clear properly.
+- Fixed calculation and display bugs for damage, healing, mana, and shields (incl. Atalanta, Goku Black, Homura Akemi, Ichigo Kurosaki, Kurapika, Laxus Dreyar, Madoka Kaname, Muten Roshi, Saber Nero, Sabrac, Sakai Yuji, Stylish Jacket, Naruto, Accelerator, Byakuran, Touma).
+- Illusions can no longer crit; bots toggle Prelati's Grimoire by HP/MP; fixed lingering 8th ability border in the tavern; added `-chstats` command (match healing and mana stats).
+
+**Heroes**
+**Hit**
+**Q**
+- Faster approach, dash cancels past `1400` range; added overhead `1–5` mark counter.
+**E**
+- Instant cast; counter freezes and stuns for `1.0`s (`0.8 → 1.0`, even vs Time-Stop-resistant heroes) and grants `0.4`s invulnerability.
+**F**
+- Added `0.6`s cooldown on cancel (`F2`).
+**T**
+- Final burst damage now triggers at Time Stop end with stun and knockback.
+
+**Madoka Kaname**
+**E2**
+- Death heal now properly targets only allies.
+**F3 / F4**
+- Cutscenes/resurrection now cleanse Yukirin's Hourglass stacks.
+
+**Ouma Shu**
+**T**
+- Heals for every enemy hero hit instead of once per tick.
+
+**Sakuya Izayoi**
+**D / T**
+- Starts with `3`s Time on initial spawn; Graze tooltip updated (`+0.35 → +1`s).
+
+**Sir Crocodile**
+- Fixed tavern card borders and removed unused form swaps.
+**D**
+- Speed beyond limit: `+150 + 2*INT` → `+100 + 0.5*INT` (max `900`).
+
+**Items**
+**Anbu Set**
+- Removed duplicate heal popup; `25%` Max MP cost is no longer reduced by MP cost discounts.
+
+**Blood Sphere**
+- MP recovery bonus fixed from `+10%` to `+15%`; no longer stacks with Golden/Perfect Amulet.
+
+**Ice Boots**
+- `-25%` and `-55%` (`8`s) MP discounts apply immediately for the full duration and are no longer overwritten by mana restores; active restores `15%` MP before buffing.
+
+**Ice Essence**
+- MP lock (`0%`) dispels Ice Boots' active buff.
+
+**Kaleidoscepter Sapphire**
+- Ally heal (`5%` Max HP) now shows popups, counts in stats, and immediately clears anti-heal before healing.
+
+**Key of Bab-ilu**
+- Added `[Utility]` tag.
+
+**Yamato**
+- 4 passive clones are excluded from Time Stop and removed after `0.35`s.
+
+**Yukirin's Hourglass**
+- Fixed `-25%` anti-heal per stack (1–3); 3-stack steal (`50%`) scales off actual blocked healing (including concurrent regen) with no overheal or recursion.
