@@ -1,0 +1,19 @@
+## 📊 `126OptFix.mix` Benchmarks — Progression Stock 1.26 → v3.0 → v3.1
+
+**Setup:** WC3 `1.26.0.6401` + `UjAPI 343` | main 3D pass | `100%` lossless | `0` crashes | `0` AntiHack detections.
+
+### 1. Emitters & FX *(10 heroes, 200 → 900 emitters + bursts every 0.5s)*
+- Phase 1 (200 emitters): Stock `44.8` → v3.0 `~45` (+1%) → v3.1 **`91.3 FPS`** (**+104%**) | 1% Low `16.3 → 41.0` (**+151%**)
+- Phase 2 (500 emitters): Stock `24.2` → v3.0 `~24` (~0%) → v3.1 **`53.3 FPS`** (**+121%**) | 1% Low `9.4 → 24.9` (**+165%**)
+- Phase 3 (900 emitters): Stock `23.2` → v3.0 `~23` (~0%) → v3.1 **`40.9 FPS`** (**+76%**) | 1% Low `6.5 → 17.8` (**+175%**)
+- **Overall:** Stock `28.7` → v3.0 `~29` (+0.2%) → v3.1 **`58.5 FPS`** (**2.04× / +104%**) | 1% Low `7.1 → 20.3` (**2.86× / +188%**)
+
+### 2. Models, Bones & Emitters *(300 → 480 units + 740 emitters, up to 41k bones)*
+- Map 3D load (`libjpeg-turbo`): `9.88 s` → **`6.02 s`** (**−39%**)
+- Max frame spikes: `310–360 ms` → v2/v3.0 `117 ms` → v3.1 `89–197 ms` (**up to 3× smaller**)
+- Phase 1 (300 units): Stock `11.6` → v3.0 `+51%` → v3.1 **`34.5 FPS`** (**+198%**) | 1% Low `6.5 → 23.1` (**+255%**)
+- Phase 2 (+380 emitters): Stock `6.3` → v3.0 `+30%` → v3.1 **`18.5 FPS`** (**+195%**) | 1% Low `5.3 → 14.6` (**+176%**)
+- Phase 3 (480u + 740e, 41k bones): Stock `6.1` *(exploded >30k)* → v3.0 `clean (40k)` → v3.1 **`10.9 FPS`** (**+79%**, `41,009` bones clean)
+- **Overall:** Stock `7.7` → v3.1 **`20.1 FPS`** (**2.61× / +162%**) | 1% Low `4.3 → 9.1` (**2.12× / +111%**)
+
+Memory (peak WorkingSet): `+8.5–12.8 MB` (<1% of 2 GB cap), zero leaks.

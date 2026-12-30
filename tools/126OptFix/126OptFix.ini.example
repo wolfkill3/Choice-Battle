@@ -1,0 +1,16 @@
+[modules]
+log=1
+rings=1
+drawlists=1
+osort=1
+psort=1
+fx_cull=1
+fx_batch=1
+jpeg=1
+audio=1
+audio_ch=1
+cpu_opt=1
+crashlog=1
+timer=1
+noghost=1
+cursor_lock=0
