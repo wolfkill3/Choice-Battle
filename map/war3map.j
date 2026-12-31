@@ -10921,7 +10921,7 @@ local integer chId=0
 local integer chPid=GetHandleId(chP)
 if chHero!=null and GetUnitTypeId(chHero)!=0 then
 set chId=GetHandleId(chHero)
-call DisplayTimedTextToPlayer(chP,0.,0.,12.,"|cff75ddffChoice Battle 3.10.3  •  CH_Heal / CH_Mana|r")
+call DisplayTimedTextToPlayer(chP,0.,0.,12.,"|cff75ddffChoice Battle 3.10.4  •  CH_Heal / CH_Mana|r")
 call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Последнее HP: ","Last HP: ")+R2SW(LoadReal(CH_HT,chId,20),1,1)+" -> "+R2SW(LoadReal(CH_HT,chId,21),1,1)+Lng("  •  MP: ","  •  MP: ")+R2SW(LoadReal(CH_HT,chId,23),1,1)+" -> "+R2SW(LoadReal(CH_HT,chId,24),1,1))
 call DisplayTimedTextToPlayer(chP,0.,0.,12.,Lng("Эффективность HP: ","HP efficiency: ")+R2SW(RecoveryAdjusted(chHero,100.,true),1,1)+"%  •  "+Lng("MP: ","MP: ")+R2SW(RecoveryAdjusted(chHero,100.,false),1,1)+"%  •  "+Lng("Расход MP: ","MP cost: ")+R2SW(myCustomMana3(chHero,100.),1,1)+"%")
 call DisplayTimedTextToPlayer(chP,0.,0.,12.,"|cff94edab"+Lng("Восстановлено за матч (по категориям)","Restored this match (by category)")+"|r")
@@ -63876,6 +63876,7 @@ function HomuraVowSave takes unit homuraVowAlly returns boolean
             endif
             call HomuraVowClear(homuraVowProtector)
             call SetWidgetLife(homuraVowAlly,GetWidgetMaxLife(homuraVowAlly)*homuraVowFraction)
+            call CH_SyncHP(homuraVowAlly)
             call HomuraFxAt("Homura\\HomuraTimeDial.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+12.,0.,1.23,0.55,238,132,211,188)
             call HomuraFxAt("Gear.mdx",GetUnitX(homuraVowAlly),GetUnitY(homuraVowAlly),GetUnitZ(homuraVowAlly)+16.,0.,1.1,0.65,220,165,255,175)
             call SaveReal(HH,GetHandleId(homuraVowAlly),StringHash("HomuraSaveUntil"),TimerGetElapsed(ShnClock)+1.)
@@ -145939,6 +145940,58 @@ endfunction
 function FinalFlashCond takes nothing returns boolean
 return GetSpellAbilityId()=='A0RJ' and udg_B==true
 endfunction
+function FinalFlashCleanTick takes nothing returns nothing
+local timer ct=GetExpiredTimer()
+local integer cid=GetHandleId(ct)
+local integer fxCount=LoadInteger(h,cid,0)
+local integer fxPos=LoadInteger(h,cid,1)
+local integer uCount=LoadInteger(h,cid,2)
+local integer uPos=LoadInteger(h,cid,3)
+local integer step=0
+local effect eff=null
+local unit vu=null
+loop
+exitwhen step>=16 or fxPos>=fxCount
+set eff=LoadEffectHandle(h,cid,100+fxPos)
+if eff!=null then
+    call RemoveSavedBoolean(HH,GetHandleId(eff),StringHash("TSEOwnFx"))
+    if HandleListContainsHandle(TSE_Eff,eff) then
+        call HandleListRemoveHandle(TSE_Eff,eff)
+        call FlushChildHashtable(TSE_HT,GetHandleId(eff))
+    endif
+    call SetSpecialEffectVisible(eff,false)
+    call DestroyEffect(eff)
+endif
+set fxPos=fxPos+1
+set step=step+1
+endloop
+set step=0
+loop
+exitwhen step>=2 or uPos>=uCount
+set vu=LoadUnitHandle(h,cid,10000+uPos)
+if vu!=null then
+    call RemoveUnit(vu)
+endif
+set uPos=uPos+1
+set step=step+1
+endloop
+call SaveInteger(h,cid,1,fxPos)
+call SaveInteger(h,cid,3,uPos)
+if fxPos>=fxCount and uPos>=uCount then
+    call FlushChildHashtable(h,cid)
+    call PauseTimer(ct)
+    call TSE_DestroyTimer(ct)
+endif
+set eff=null
+set vu=null
+set ct=null
+endfunction
+function FinalFlashCleanStart takes nothing returns nothing
+local timer ct=GetExpiredTimer()
+call PauseTimer(ct)
+call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
+set ct=null
+endfunction
 function FinalFlashCast4 takes nothing returns nothing
 local timer t=GetExpiredTimer()
 local integer id=GetHandleId(t)
@@ -145956,39 +146009,69 @@ local real temp=LoadReal(h,id,15)
 local group g=LoadGroupHandle(h,id,12)
 local integer idg2=GetHandleId(g)
 local player p=OwnerOf(u)
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local integer uCount=0
+local effect eff=null
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
+endif
+set cid=GetHandleId(ct)
 if dist>0 and RectContainsUnit(WorldBoundsR(),l__d) and UnitIsAlive(l__d) and udg_B then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,Cg1*.018,Cg1*.018,Cg1*.018)
 call SaveReal(h,id,14,FinalFlashNextHitRadius(Cg1,dist,lvl))
+set fxCount=LoadInteger(h,cid,0)
+set uCount=LoadInteger(h,cid,2)
 if temp==0 then
     set n=CreateUnit(p,'e1CK',x+95*Cos(a),y+95*Sin(a),a*bj_RADTODEG+GetRandomReal(-20,20))
-    call UnitApplyTimedLife(n,'BTLF',1+dist/4150)
     call SetUnitScale(n,scale*1.1,scale*1.1,scale*1.1)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
     set n=CreateUnit(p,'e0LN',GetUnitX(u),GetUnitY(u),a*bj_RADTODEG+GetRandomReal(-20,20))
     call SetUnitFlyHeight(n,10,0)
-    call UnitApplyTimedLife(n,'BTLF',2)
     call SetUnitScale(n,scale/3.3,scale/3.3,scale/3.3)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
 elseif temp>=9 then
     set n=CreateUnit(p,'e2PT',x,y,a*bj_RADTODEG+GetRandomReal(-20,20))
-    call UnitApplyTimedLife(n,'BTLF',1+dist/4150)
     call SetUnitScale(n,Cg1*.012,Cg1*.012,Cg1*.012)
     call SetUnitFlyHeight(n,10,0)
     call SetUnitTimeScale(n,1)
-//    set n=CreateUnit(p,'e0LN',GetUnitX(u),GetUnitY(u),a*bj_RADTODEG)
-//    call SetUnitFlyHeight(n,10,0)
-//    call UnitApplyTimedLife(n,'BTLF',1)
-//    call SetUnitScale(n,scale/3,scale/3,scale/3)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
     set temp=0 // 3.8.1: сброс счётчика через локальную (раньше SaveReal(15,0) ниже перезаписывался temp+1, и след e2PT ставился каждый тик вместо раза в 9)
 endif
-set n=CreateUnit(p,'e1PT',x,y,a*bj_RADTODEG+GetRandomReal(-20,20))
-call UnitApplyTimedLife(n,'BTLF',1+dist/4150)
-call SetUnitScale(n,Cg1*.015,Cg1*.015,Cg1*.015)
-call SetUnitVertexColor(n,255,220,40,50)
-call SetUnitTimeScale(n,7)
-set n=CreateUnit(p,'e0PT',x,y,a*bj_RADTODEG+GetRandomReal(-20,20))
-call UnitApplyTimedLife(n,'BTLF',1+dist/4150)
-call SetUnitScale(n,Cg1*.037,Cg1*.037,Cg1*.037)
-call SetUnitVertexColor(n,255,220,40,170)
+call SaveInteger(h,cid,2,uCount)
+set eff=AddSpecialEffect("war3mapImported\\FinalKamehameha2.mdl",x,y)
+call SetSpecialEffectHeight(eff,100.)
+call SetSpecialEffectScale(eff,Cg1*.015)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG+GetRandomReal(-20,20))
+call SetSpecialEffectPitch(eff,180.)
+call SetSpecialEffectVertexColour(eff,255,220,40,50)
+call SetSpecialEffectTimeScale(eff,7.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\Ball2.mdl",x,y)
+call SetSpecialEffectAnimation(eff,"stand")
+call SetSpecialEffectHeight(eff,100.)
+call SetSpecialEffectScale(eff,Cg1*.037)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG+GetRandomReal(-20,20))
+call SetSpecialEffectPitch(eff,180.)
+call SetSpecialEffectVertexColour(eff,255,220,40,170)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+call SaveInteger(h,cid,0,fxCount)
 call SaveReal(h,id,2,dist-VEGETA_FLASH_STEP)
 call SaveReal(h,id,15,temp+1)
 call GroupEnumUnitsInRange(g,x,y,Cg1,Base)
@@ -146014,7 +146097,14 @@ call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
+if udg_B then
+    call TSE_TimerStart(ct,0.85,false,function FinalFlashCleanStart)
+else
+    call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
 endif
+endif
+set eff=null
+set ct=null
 set g=null
 set u=null
 set l__d=null
@@ -147347,24 +147437,100 @@ local real dmg2=LoadReal(h,id,10)
 local group g=LoadGroupHandle(h,id,6)
 local player p=OwnerOf(u)
 local real dmg=10*GetHeroAgi(u,true)+125+dmg2
-if l__d<3000 then
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local integer uCount=0
+local integer vStep=LoadInteger(h,id,15)
+local effect eff=null
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
+endif
+set cid=GetHandleId(ct)
+if udg_B and l__d<3000 then
 set x=x+l__d*Cos(a)
 set y=y+l__d*Sin(a)
-set n=CreateUnit(p,'e0Q1',x,y,(a*bj_RADTODEG))
-call UnitApplyTimedLife(n,'BTLF',0.35)
-set n=CreateUnit(p,'e0Q2',x,y,(a*bj_RADTODEG))
-call UnitApplyTimedLife(n,'BTLF',0.75)
-set n=CreateUnit(p,'e0Q4',x,y,(a*bj_RADTODEG))
-call UnitApplyTimedLife(n,'BTLF',0.75)
-if dmg2>0 then
-set n=CreateUnit(p,'e08J',x1,y1,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.5)
-call SetUnitScale(n,1.5,1.5,1.5)
-call SetUnitTimeScale(n,1.5)
-call SetUnitVertexColor(n,0,0,0,125)
-call UnitApplyTimedLife(CreateUnit(p,'e0F5',x1+GetRandomReal(-75,75),y1+GetRandomReal(-75,75),0),'BTLF',1)
-call UnitApplyTimedLife(CreateUnit(p,'e0F3',x+GetRandomReal(-75,75),y+GetRandomReal(-75,75),0),'BTLF',1)
+set fxCount=LoadInteger(h,cid,0)
+set uCount=LoadInteger(h,cid,2)
+if vStep==0 then
+    set n=CreateUnit(p,'e0EE',x,y,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveInteger(h,id,15,1)
+elseif vStep>=8 then
+    set n=CreateUnit(p,'e0EE',x,y,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveInteger(h,id,15,1)
+else
+    call SaveInteger(h,id,15,vStep+1)
 endif
+call SaveInteger(h,cid,2,uCount)
+set eff=AddSpecialEffect("war3mapImported\\SolarBall.mdl",x,y)
+call SetSpecialEffectHeight(eff,75.)
+call SetSpecialEffectScale(eff,0.55)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\misaka railgun big.mdl",x,y)
+call SetSpecialEffectHeight(eff,120.)
+call SetSpecialEffectScale(eff,0.35)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,180.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("Abilities\\Weapons\\Bolt\\BoltImpact.mdl",x,y)
+call SetSpecialEffectHeight(eff,75.)
+call SetSpecialEffectScale(eff,3.)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,270.)
+call SetSpecialEffectVertexColour(eff,255,75,0,255)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+if dmg2>0 then
+set eff=AddSpecialEffect("war3mapImported\\DustWaveAnimate.mdl",x1,y1)
+call SetSpecialEffectScale(eff,3.75)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectTimeScale(eff,1.5)
+call SetSpecialEffectVertexColour(eff,0,0,0,125)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\BlackLightning.mdl",x1+GetRandomReal(-75,75),y1+GetRandomReal(-75,75))
+call SetSpecialEffectScale(eff,3.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\DarkLightning.mdl",x+GetRandomReal(-75,75),y+GetRandomReal(-75,75))
+call SetSpecialEffectHeight(eff,-150.)
+call SetSpecialEffectScale(eff,3.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+endif
+call SaveInteger(h,cid,0,fxCount)
 call SaveReal(h,id,5,l__d+90)
 call GroupEnumUnitsInRange(g,x,y,250,Base)
 set idg=GetHandleId(g)
@@ -147394,6 +147560,7 @@ endloop
 else
 set x=x+l__d*Cos(a)
 set y=y+l__d*Sin(a)
+if udg_B then
 call StartSound(soundStr[47])
 call UnitApplyTimedLife(CreateUnit(p,'e0NJ',x,y,GetRandomReal(0,359)),'BTLF',3)
 //call UnitApplyTimedLife(CreateUnit(p,'e0NK',x,y,GetRandomReal(0,359)),'BTLF',5)
@@ -147401,13 +147568,25 @@ call UnitApplyTimedLife(CreateUnit(p,'e0NI',x,y,GetRandomReal(0,359)),'BTLF',3)
 call UnitApplyTimedLife(CreateUnit(p,'e0NL',x,y,GetRandomReal(0,359)),'BTLF',3)
 call UnitApplyTimedLife(CreateUnit(p,'e0NM',x,y,GetRandomReal(0,359)),'BTLF',3)
 call UnitApplyTimedLife(CreateUnit(p,'e0MI',x,y,GetRandomReal(0,359)),'BTLF',0.75)
+endif
 set idg=GetHandleId(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call DestroyGroup(g)
 call FlushChildHashtable(h,id)
 call FlushChildHashtable(h,idg)
+if udg_B then
+    if dmg2>0 then
+        call TSE_TimerStart(ct,1.0,false,function FinalFlashCleanStart)
+    else
+        call TSE_TimerStart(ct,0.75,false,function FinalFlashCleanStart)
+    endif
+else
+    call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
 endif
+endif
+set eff=null
+set ct=null
 set p=null
 set u=null
 set g=null
@@ -160449,6 +160628,12 @@ local real s1=LoadReal(h,id,13)
 local real s2=LoadReal(h,id,10)
 local real s3=LoadReal(h,id,14)
 local real s4=LoadReal(h,id,15)
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local integer uCount=0
+local integer vStep=LoadInteger(h,id,20)
+local effect eff=null
 if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
     if g!=null then
         call FlushChildHashtable(h,GetHandleId(g))
@@ -160457,6 +160642,15 @@ if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
     call PauseTimer(t)
     call TSE_DestroyTimer(t)
     call FlushChildHashtable(h,id)
+    if ct!=null then
+        if udg_B then
+            call TSE_TimerStart(ct,2.0,false,function FinalFlashCleanStart)
+        else
+            call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
+        endif
+    endif
+    set eff=null
+    set ct=null
     set t=null
     set u=null
     set l__d=null
@@ -160464,46 +160658,103 @@ if l__d==null or GetUnitTypeId(l__d)==0 or not UnitIsAlive(l__d) then
     set g=null
     return
 endif
-if dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
+endif
+set cid=GetHandleId(ct)
+if udg_B and dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,s2,s2,s2)
 call SaveReal(h,id,10,s2+0.09)
 call SaveReal(h,id,13,s1+0.05)
 call SaveReal(h,id,14,s3+5.45)
 call SaveReal(h,id,15,s4+0.05)
-set n=CreateUnit(p,'e0QG',x1,y1,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,1,1,1)
-call SetUnitVertexColor(n,255,255,255,75)
-set n=CreateUnit(p,'e0QG',x1,y1,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,1.5,1.5,1.5)
-call SetUnitVertexColor(n,255,255,255,50)
-set n=CreateUnit(p,'e0QG',x1,y1,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,2,2,2)
-call SetUnitVertexColor(n,255,255,255,25)
-set n=CreateUnit(p,'e0QO',x1,y1,GetRandomReal(0,359))
-call SetUnitTimeScale(n,3)
-call UnitApplyTimedLife(n,'BTLF',0.1)
-set n=CreateUnit(p,'e0SZ',x,y,a*bj_RADTODEG)
-call UnitApplyTimedLife(n,'BTLF',2)
-call SetUnitTimeScale(n,0.35)
-call SetUnitAnimation(n,"death")
-call SetUnitScale(n,s1,s1,s1)
-set n=CreateUnit(p,'e0QH',x,y,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',2)
-call SetUnitScale(n,s2,s2,s2)
-set n=CreateUnit(p,'e0T0',x,y,a*bj_RADTODEG)
-call UnitApplyTimedLife(n,'BTLF',1)
-call SetUnitScale(n,s4,s4,s4)
-if GetRandomInt(0, 4)==0 then
-        set n=CreateUnit(p,'d054',x,y,GetRandomInt(0, 360))
-        call UnitApplyTimedLife(n,'BTLF',1.2)
-        call SetUnitFlyHeight(n, 50, 0)
-        call SetUnitScale(n,s4/2,s4/2,s4/2)
-        call MyRemoveUnit(n, 2)
+set fxCount=LoadInteger(h,cid,0)
+set uCount=LoadInteger(h,cid,2)
+if vStep==0 then
+    set n=CreateUnit(p,'e0EE',x1,y1,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveInteger(h,id,20,1)
+elseif vStep>=16 then
+    set n=CreateUnit(p,'e0EE',x,y,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveInteger(h,id,20,1)
+else
+    call SaveInteger(h,id,20,vStep+1)
 endif
+call SaveInteger(h,cid,2,uCount)
+set eff=AddSpecialEffect("war3mapImported\\LighWaveYellow.mdl",x1,y1)
+call SetSpecialEffectScale(eff,3.)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectVertexColour(eff,255,255,255,75)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\LighWaveYellow.mdl",x1,y1)
+call SetSpecialEffectScale(eff,4.5)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectVertexColour(eff,255,255,255,50)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\LighWaveYellow.mdl",x1,y1)
+call SetSpecialEffectScale(eff,6.)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectVertexColour(eff,255,255,255,25)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\GokuSSAura2.mdl",x1,y1)
+call SetSpecialEffectHeight(eff,-200.)
+call SetSpecialEffectScale(eff,3.)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectTimeScale(eff,3.)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\LighWaveYellow.mdl",x,y)
+call SetSpecialEffectHeight(eff,100.)
+call SetSpecialEffectScale(eff,s1*0.4)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,90.)
+call SetSpecialEffectTimeScale(eff,0.35)
+call SetSpecialEffectAnimation(eff,"death")
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\LaxusSpark.mdl",x,y)
+call SetSpecialEffectHeight(eff,100.)
+call SetSpecialEffectScale(eff,s2*0.75)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\YellowBoom.mdl",x,y)
+call SetSpecialEffectHeight(eff,100.)
+call SetSpecialEffectScale(eff,s4*0.5)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,90.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+if GetRandomInt(0, 4)==0 then
+    set eff=AddSpecialEffect("krk (1849).mdl",x,y)
+    call SetSpecialEffectHeight(eff,50.)
+    call SetSpecialEffectScale(eff,s4*0.5)
+    call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+    call SetSpecialEffectPitch(eff,90.)
+    call HandleListAddHandle(TSE_Eff,eff)
+    if TSE_On then
+        call TSE_EffFreeze(eff)
+    endif
+    call SaveEffectHandle(h,cid,100+fxCount,eff)
+    set fxCount=fxCount+1
+endif
+call SaveInteger(h,cid,0,fxCount)
 call GroupEnumUnitsInRange(g,x,y,s3,Base)
 set idg=GetHandleId(g)
 call SaveReal(h,id,2,dist-45)
@@ -160526,7 +160777,14 @@ call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
+if udg_B then
+    call TSE_TimerStart(ct,2.0,false,function FinalFlashCleanStart)
+else
+    call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
 endif
+endif
+set eff=null
+set ct=null
 set g=null
 set u=null
 set t=null
@@ -179032,22 +179290,63 @@ local player p=OwnerOf(u)
 local group g=LoadGroupHandle(h,id,12)
 local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local integer uCount=0
+local effect eff=null
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
+endif
+set cid=GetHandleId(ct)
 if udg_B and UnitIsAlive(u) and dist>0 and RectContainsUnit(WorldBoundsR(),l__d)and UnitIsAlive(l__d)then
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,0.10+s1,0.10+s1,0.10+s1)
 call SaveReal(h,id,10,s1+0.11)
-set n=CreateUnit(p,'e0XZ',x,y,a*bj_RADTODEG)
-call UnitApplyTimedLife(n,'BTLF',1.75)
-call SetUnitTimeScale(n,1)
-call SetUnitFlyHeight(n,85+s1*40,0)
-call SetUnitScale(n,1+s1,1+s1,1+s1)
-call SetUnitVertexColor(n,255,255,255,150)
-set n=CreateUnit(p,'e0Y2',x,y,a*bj_RADTODEG)
-call UnitApplyTimedLife(n,'BTLF',1.75)
-call SetUnitTimeScale(n,1)
-call SetUnitFlyHeight(n,85+s1*40,0)
-call SetUnitScale(n,0.5+s1,0.5+s1,0.5+s1)
-call SetUnitVertexColor(n,255,255,255,255)
+set fxCount=LoadInteger(h,cid,0)
+set uCount=LoadInteger(h,cid,2)
+if time==0 then
+    set n=CreateUnit(p,'e0EE',x1,y1,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveReal(h,id,15,1)
+elseif time>=10 then
+    set n=CreateUnit(p,'e0EE',x,y,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
+    call SaveReal(h,id,15,1)
+else
+    call SaveReal(h,id,15,time+1)
+endif
+call SaveInteger(h,cid,2,uCount)
+set eff=AddSpecialEffect("war3mapImported\\SaiyanAura_New.mdl",x,y)
+call SetSpecialEffectHeight(eff,85+s1*40)
+call SetSpecialEffectScale(eff,(1+s1)*0.5)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,85.)
+call SetSpecialEffectVertexColour(eff,255,255,255,150)
+call SetSpecialEffectTimeScale(eff,1.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\YellowBigExplosion2.mdl",x,y)
+call SetSpecialEffectHeight(eff,85+s1*40)
+call SetSpecialEffectScale(eff,(0.5+s1)*0.5)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,85.)
+call SetSpecialEffectVertexColour(eff,255,255,255,255)
+call SetSpecialEffectTimeScale(eff,1.)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+call SaveInteger(h,cid,0,fxCount)
 call GroupEnumUnitsInRange(g,x,y,SABER_EXCALIBUR_START_RADIUS+(SABER_EXCALIBUR_REACH-dist)*SABER_EXCALIBUR_RADIUS_GROWTH,Base)
 set idg=GetHandleId(g)
 call SaveReal(h,id,2,dist-75)
@@ -179072,7 +179371,14 @@ call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
+if udg_B then
+    call TSE_TimerStart(ct,1.75,false,function FinalFlashCleanStart)
+else
+    call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
 endif
+endif
+set eff=null
+set ct=null
 set g=null
 set u=null
 set t=null
@@ -179094,6 +179400,7 @@ local real dmg=LoadReal(h,id,4)
 local real dist=LoadReal(h,id,2)
 local real time=LoadReal(h,id,16)
 local real scale=LoadReal(h,id,10)
+local effect eff=null
 call SaveReal(h,id,16,time+0.1)
 if not udg_B or not UnitIsAlive(u) then
 call SafeRemoveUnitAbility(u,'A14I')
@@ -179112,21 +179419,27 @@ call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
 elseif time<1.8 then
-set n=CreateUnit(p,'e0U6',x,y,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,1,1,1)
-call SetUnitFlyHeight(n,30,0)
-call SetUnitVertexColor(n,255,255,255,75)
-set n=CreateUnit(p,'e0U6',x,y,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,1.65,1.65,1.65)
-call SetUnitFlyHeight(n,30,0)
-call SetUnitVertexColor(n,255,255,255,55)
-set n=CreateUnit(p,'e0U6',x,y,GetRandomReal(0,359))
-call UnitApplyTimedLife(n,'BTLF',0.01)
-call SetUnitScale(n,1.3,1.3,1.3)
-call SetUnitFlyHeight(n,30,0)
-call SetUnitVertexColor(n,255,255,255,35)
+set eff=AddSpecialEffect("war3mapImported\\DBZPowerDust.mdl",x,y)
+call SetSpecialEffectHeight(eff,30.)
+call SetSpecialEffectScale(eff,1.)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectPitch(eff,30.)
+call SetSpecialEffectVertexColour(eff,255,255,255,75)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\DBZPowerDust.mdl",x,y)
+call SetSpecialEffectHeight(eff,30.)
+call SetSpecialEffectScale(eff,1.65)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectPitch(eff,30.)
+call SetSpecialEffectVertexColour(eff,255,255,255,55)
+call DestroyEffect(eff)
+set eff=AddSpecialEffect("war3mapImported\\DBZPowerDust.mdl",x,y)
+call SetSpecialEffectHeight(eff,30.)
+call SetSpecialEffectScale(eff,1.3)
+call SetSpecialEffectYaw(eff,GetRandomReal(0,359))
+call SetSpecialEffectPitch(eff,30.)
+call SetSpecialEffectVertexColour(eff,255,255,255,35)
+call DestroyEffect(eff)
 else
 call SafeRemoveUnitAbility(u,'A14I')
 call RemoveUnit(l__d)
@@ -179149,6 +179462,7 @@ call StartSound(soundplay)
 call TSE_BindUnitTimer(t,LoadUnitHandle(h,id,7))
 call TSE_TimerStart(t,0.025,true,function ExcaliburCast3)
 endif
+set eff=null
 set l__d=null
 set p=null
 set u=null
@@ -210135,17 +210449,34 @@ local group g=LoadGroupHandle(h,id,12)
 local real s1=LoadReal(h,id,10)
 local real time=LoadReal(h,id,15)
 local integer i=-8
-if dist>0 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false and UnitIsAlive(l__d)then
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local integer uCount=0
+local effect eff=null
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
+endif
+set cid=GetHandleId(ct)
+if udg_B and dist>0 and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false and UnitIsAlive(l__d)then
+set fxCount=LoadInteger(h,cid,0)
+set uCount=LoadInteger(h,cid,2)
 if time<9 then
 call SaveReal(h,id,15,time+1)
 else
 loop
-    set EFF=AddSpecialEffect("nitu.mdx", x1 + 170 * Cos(a-( i * 30 ) * bj_DEGTORAD), y1 + 170 * Sin(a-( i * 30 ) * bj_DEGTORAD))
-    call SetSpecialEffectScale(EFF , 1.1)
-    call SetSpecialEffectFacing(EFF , a* bj_RADTODEG -( i * 30 ) + 180)
-    call SetSpecialEffectTimeScale(EFF , 0.7)
-    call SetSpecialEffectAlphaTimed(EFF , 255 , 255 , 255 , 170 , 2)
-    call DestroyEffect(EFF)
+    set eff=AddSpecialEffect("nitu.mdx", x1 + 170 * Cos(a-( i * 30 ) * bj_DEGTORAD), y1 + 170 * Sin(a-( i * 30 ) * bj_DEGTORAD))
+    call SetSpecialEffectScale(eff , 1.1)
+    call SetSpecialEffectFacing(eff , a* bj_RADTODEG -( i * 30 ) + 180)
+    call SetSpecialEffectTimeScale(eff , 0.7)
+    call SetSpecialEffectVertexColour(eff , 255 , 255 , 255 , 170)
+    call HandleListAddHandle(TSE_Eff,eff)
+    if TSE_On then
+        call TSE_EffFreeze(eff)
+    endif
+    call SaveEffectHandle(h,cid,100+fxCount,eff)
+    set fxCount=fxCount+1
     set i=i + 1
     exitwhen i == -3
 endloop
@@ -210154,31 +210485,50 @@ endif
 call SetUnitXY_1(l__d,x,y, false)
 call SetUnitScale(l__d,0.05+s1,0.05+s1,0.05+s1)
 call SaveReal(h,id,10,s1+0.115)
-set EFF=AddSpecialEffect("GogetaAura_New.mdx", x, y)
-call SetSpecialEffectOrientation(EFF , a* bj_RADTODEG,-90,0)
-call SetSpecialEffectScale(EFF , 1+s1*1.15)
-call SetSpecialEffectZ(EFF , 105+s1*10)
+set eff=AddSpecialEffect("GogetaAura_New.mdx", x, y)
+call SetSpecialEffectOrientation(eff , a* bj_RADTODEG,-90,0)
+call SetSpecialEffectScale(eff , 1+s1*1.15)
+call SetSpecialEffectZ(eff , 105+s1*10)
 if LoadReal(h,id,17)==0 then
-call SetSpecialEffectVertexColour(EFF, 180,180,255,120-R2I(s1*2))
+call SetSpecialEffectVertexColour(eff, 180,180,255,120-R2I(s1*2))
 else
-call SetSpecialEffectVertexColour(EFF, 25,25,255,220-R2I(s1*2.1))
+call SetSpecialEffectVertexColour(eff, 25,25,255,220-R2I(s1*2.1))
 endif
-call RemoveEffect(EFF,0.4+(dist / 3850),false,CreateTimer())
-set EFF=AddSpecialEffect("war3mapImported\\YellowBlueExplosion2.mdx", x, y)
-call SetSpecialEffectOrientation(EFF , a* bj_RADTODEG,-90,0)
-call SetSpecialEffectScale(EFF , 0.1+s1*0.75)
-call SetSpecialEffectZ(EFF , 130+s1*30)
-call RemoveEffect(EFF,0.4+(dist / 3850),false,CreateTimer())
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+set eff=AddSpecialEffect("war3mapImported\\YellowBlueExplosion2.mdx", x, y)
+call SetSpecialEffectOrientation(eff , a* bj_RADTODEG,-90,0)
+call SetSpecialEffectScale(eff , 0.1+s1*0.75)
+call SetSpecialEffectZ(eff , 130+s1*30)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
 if LoadReal(h,id,17)==1 and ModuloReal(dist,200)<1 then
-    set EFF=AddSpecialEffect("KiritoWind.mdx", x, y)
-    call SetSpecialEffectScale(EFF , 0.1+s1*0.65)
-    call SetSpecialEffectTimeScale(EFF , 0.6)
-    call SetSpecialEffectFacing(EFF , a* bj_RADTODEG)
-    call RemoveEffect(EFF,0.4,true,CreateTimer())
+    set eff=AddSpecialEffect("KiritoWind.mdx", x, y)
+    call SetSpecialEffectScale(eff , 0.1+s1*0.65)
+    call SetSpecialEffectTimeScale(eff , 0.6)
+    call SetSpecialEffectFacing(eff , a* bj_RADTODEG)
+    call HandleListAddHandle(TSE_Eff,eff)
+    if TSE_On then
+        call TSE_EffFreeze(eff)
+    endif
+    call SaveEffectHandle(h,cid,100+fxCount,eff)
+    set fxCount=fxCount+1
 endif
 if (dist==700 or dist == 1400 or dist == 2100 or dist == 2800) and IsTerrainPathable(x,y,PATHING_TYPE_FLYABILITY)==false then
-call UnitApplyTimedLife(CreateUnit(p,'dumm',x,y,a*bj_RADTODEG),'BTLF',0.05) 
+    set n=CreateUnit(p,'dumm',x,y,a*bj_RADTODEG)
+    call SaveUnitHandle(h,cid,10000+uCount,n)
+    set uCount=uCount+1
 endif
+call SaveInteger(h,cid,0,fxCount)
+call SaveInteger(h,cid,2,uCount)
 call GroupEnumUnitsInRange(g,x,y,150+(3000-dist)*0.18,Base)
 set idg=GetHandleId(g)
 call SaveReal(h,id,2,dist-50)
@@ -210203,7 +210553,14 @@ call DestroyGroup(g)
 call PauseTimer(t)
 call TSE_DestroyTimer(t)
 call FlushChildHashtable(h,id)
+if udg_B then
+    call TSE_TimerStart(ct,0.85,false,function FinalFlashCleanStart)
+else
+    call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
 endif
+endif
+set eff=null
+set ct=null
 set g=null
 set u=null
 set t=null
@@ -210226,22 +210583,69 @@ local real dist=LoadReal(h,id,2)
 local real scale=LoadReal(h,id,10)
 local real time=LoadReal(h,id,16)
 local integer i=-8
-if time<1.2 then
-if ModuloReal(time,0.3)<0.01 then
-set EFF=AddSpecialEffect("boros-19.mdx", x+55*Cos(a),y+55*Sin(a))
-call SetSpecialEffectScale(EFF , 1.45)
-call SetSpecialEffectFacing(EFF , a* bj_RADTODEG)
-call RemoveEffect(EFF,1.3,true,CreateTimer())
+local timer ct=LoadTimerHandle(h,id,19)
+local integer cid=0
+local integer fxCount=0
+local effect eff=null
+if ct==null then
+    set ct=CreateTimer()
+    call SaveTimerHandle(h,id,19,ct)
 endif
-call UnitApplyTimedLife(CreateUnit(p,'e18S',x+55*Cos(a),y+55*Sin(a),a*bj_RADTODEG+90),'BTLF',0.15) 
+set cid=GetHandleId(ct)
+set fxCount=LoadInteger(h,cid,0)
+if not udg_B then
+if LoadReal(h,id,17)==1 then
+call DestroyEffect(LoadEffectHandle(h,id,SH_Effect3))
+endif
+if l__d!=null then
+call RemoveUnit(l__d)
+endif
+call SetUnitTimeScale(u,1)
+call MapPauseUnit(u,false)
+call SetUnitInvulnerable(u,false)
+if LoadGroupHandle(h,id,12)!=null then
+call FlushChildHashtable(h,GetHandleId(LoadGroupHandle(h,id,12)))
+call DestroyGroup(LoadGroupHandle(h,id,12))
+endif
+call PauseTimer(t)
+call TSE_DestroyTimer(t)
+call FlushChildHashtable(h,id)
+call TSE_TimerStart(ct,0.02,true,function FinalFlashCleanTick)
+elseif time<1.2 then
+if ModuloReal(time,0.3)<0.01 then
+set eff=AddSpecialEffect("boros-19.mdx", x+55*Cos(a),y+55*Sin(a))
+call SetSpecialEffectScale(eff , 1.45)
+call SetSpecialEffectFacing(eff , a* bj_RADTODEG)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+endif
+set eff=AddSpecialEffect("war3mapImported\\ShockwaveGogeta.mdl",x+55*Cos(a),y+55*Sin(a))
+call SetSpecialEffectHeight(eff,95.)
+call SetSpecialEffectScale(eff,0.75)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG+90)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
 if time==0.0 then
 loop
-set EFF=AddSpecialEffect("nitu.mdx", x + 150 * Cos(a-( i * 30 ) * bj_DEGTORAD), y + 150 * Sin(a-( i * 30 ) * bj_DEGTORAD))
-call SetSpecialEffectScale(EFF , 0.6)
-call SetSpecialEffectFacing(EFF , a* bj_RADTODEG -( i * 30 ) + 180)
-call SetSpecialEffectTimeScale(EFF , 0.5)
-call SetSpecialEffectAlphaTimed(EFF , 255 , 255 , 255 , 190 , 2)
-call DestroyEffect(EFF)
+set eff=AddSpecialEffect("nitu.mdx", x + 150 * Cos(a-( i * 30 ) * bj_DEGTORAD), y + 150 * Sin(a-( i * 30 ) * bj_DEGTORAD))
+call SetSpecialEffectScale(eff , 0.6)
+call SetSpecialEffectFacing(eff , a* bj_RADTODEG -( i * 30 ) + 180)
+call SetSpecialEffectTimeScale(eff , 0.5)
+call SetSpecialEffectVertexColour(eff , 255 , 255 , 255 , 190)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
 set i=i + 1
 exitwhen i == -3
 endloop
@@ -210257,13 +210661,13 @@ set soundplay=SndN(2869) // Sound\Music\mp3Music\Gogeta\GogetaE2-jap.mp3
 endif
 call StartSound(soundplay)
 //call KillSoundWhenDone(soundplay) // звук из массива soundStr — не удалять
-set EFF=AddSpecialEffect("supershinythingyR.mdl", x+70*Cos(a),y+70*Sin(a))
-call SaveEffectHandle(h,id,SH_Effect3,EFF)
-call SetSpecialEffectVertexColour(EFF, 50,100,250,150)
-call SetSpecialEffectOrientation(EFF , a* bj_RADTODEG,-90,0)
-call SetSpecialEffectScale(EFF , 0.6)
-call SetSpecialEffectZ(EFF , 150)
-call DestroyEffect(EFF)
+set eff=AddSpecialEffect("supershinythingyR.mdl", x+70*Cos(a),y+70*Sin(a))
+call SaveEffectHandle(h,id,SH_Effect3,eff)
+call SetSpecialEffectVertexColour(eff, 50,100,250,150)
+call SetSpecialEffectOrientation(eff , a* bj_RADTODEG,-90,0)
+call SetSpecialEffectScale(eff , 0.6)
+call SetSpecialEffectZ(eff , 150)
+call DestroyEffect(eff)
 else
 call SaveReal(h,id,17,0)
 call SetUnitAnimationByIndex(u,12)
@@ -210278,20 +210682,35 @@ call StartSound(soundplay)
 endif
 endif
 if time>0.3 then
+set eff=AddSpecialEffect("war3mapImported\\Raigo.mdl",x+55*Cos(a),y+55*Sin(a))
+call SetSpecialEffectHeight(eff,110.)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,85.)
 if LoadReal(h,id,17)==0 then
-set n=CreateUnit(p,'e2XZ',x+55*Cos(a),y+55*Sin(a),a*bj_RADTODEG) 
-call UnitApplyTimedLife(n,'BTLF',1.15)
-call SetUnitScale(n,0.26-time / 5,0.26-time / 5 ,0.26-time / 5)
+call SetSpecialEffectScale(eff,(0.26-time / 5)*0.5)
 else
-set n=CreateUnit(p,'e2XZ',x+55*Cos(a),y+55*Sin(a),a*bj_RADTODEG) 
-call UnitApplyTimedLife(n,'BTLF',1.15)
-call SetUnitScale(n,0.35-time / 4,0.35-time / 4 ,0.35-time / 4)
+call SetSpecialEffectScale(eff,(0.35-time / 4)*0.5)
 endif
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
+endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
 else
-set n=CreateUnit(p,'e0NQ',x+5*Cos(a),y+5*Sin(a),a*bj_RADTODEG) 
-call UnitApplyTimedLife(n,'BTLF',1.15)
-call SetUnitScale(n,0.47-time / 4,0.47-time / 4 ,0.47-time / 4)
+set eff=AddSpecialEffect("war3mapImported\\Rasengan3.mdl",x+5*Cos(a),y+5*Sin(a))
+call SetSpecialEffectHeight(eff,75.)
+call SetSpecialEffectYaw(eff,a*bj_RADTODEG)
+call SetSpecialEffectPitch(eff,90.)
+call SetSpecialEffectScale(eff,0.47-time / 4)
+call HandleListAddHandle(TSE_Eff,eff)
+if TSE_On then
+    call TSE_EffFreeze(eff)
 endif
+call SaveEffectHandle(h,cid,100+fxCount,eff)
+set fxCount=fxCount+1
+endif
+call SaveInteger(h,cid,0,fxCount)
 call SaveReal(h,id,16,time+0.1)
 else
 //call UnitRemoveAbility(u,'A0IW')
@@ -210305,6 +210724,8 @@ call SetUnitInvulnerable(u,true)
 call PauseTimer(t)
 call TSE_TimerStart(t,0.02,true,function GogetaECast3)
 endif
+set eff=null
+set ct=null
 set l__d=null
 set p=null
 set u=null
@@ -275951,7 +276372,12 @@ function HomuraRecallDeath takes nothing returns nothing
     loop
         exitwhen homuraSlot>=12
         if LoadUnitHandle(HH,GetHandleId(Hero[homuraSlot]),StringHash("HomuraVowTarget"))==homuraDead then
-            call HomuraVowClear(Hero[homuraSlot])
+            if HomuraVowReady(Hero[homuraSlot],homuraDead) and udg_B and DU and DU2 then
+                call HomuraVowClear(Hero[homuraSlot])
+                call HomuraUnlockDevil(Hero[homuraSlot])
+            else
+                call HomuraVowClear(Hero[homuraSlot])
+            endif
         endif
         set homuraPending=LoadTimerHandle(HH,GetHandleId(Hero[homuraSlot]),StringHash("HomuraRecall"))
         if homuraPending!=null and (Hero[homuraSlot]==homuraDead or LoadUnitHandle(h,GetHandleId(homuraPending),1)==homuraDead) then
@@ -336037,6 +336463,7 @@ local integer ggx_n
 local integer frame
 if Gengetsu_Core_Alive(u)then
 call SetWidgetLife(u,.50*GetUnitMaxLife(u))
+call CH_SyncHP(u)
 call Gengetsu_Core_Protect(u,id)
 if t!=null and LoadInteger(Gengetsu_Core_JokiStateTable,k,6)==6 then
 set ggx_n=LoadInteger(Gengetsu_Core_JokiStateTable,id,6)+1
@@ -336117,6 +336544,7 @@ call SaveInteger(Gengetsu_Core_JokiStateTable,GetHandleId(pulse),0,id)
 call SaveBoolean(Gengetsu_Core_JokiStateTable,id,8,udg_B and DU2)
 call PauseTimer(t)
 call SetWidgetLife(u,.50*GetUnitMaxLife(u))
+call CH_SyncHP(u)
 set cast=LoadTimerHandle(Gengetsu_Core_Combat,GetHandleId(u),100)
 if cast!=null then
 call Gengetsu_Q_EndCast(cast)
@@ -336155,10 +336583,14 @@ if GetUnitTypeId(u)==Gengetsu_Core_Hero and GetEventDamage()>0.then
 if HaveSavedHandle(Gengetsu_Core_JokiStateTable,id,92)then
 call SetEventDamage(0.)
 elseif GetWidgetLife(u)-GetEventDamage()<=.405 and GetHeroLevel(u)>=Gengetsu_T2_DeathLevel and Gengetsu_Core_Alive(u)and IsUnitType(u,UNIT_TYPE_HERO)and not IsUnitIllusion(u)then
+if HomuraVowDamageSave(u,GetEventDamage(),IsUnitEnemy(u,OwnerOf(GetEventDamageSource()))) then
+call SetEventDamage(0.)
+else
 set t=LoadTimerHandle(Gengetsu_Core_JokiStateTable,id,90)
 if t!=null and Gengetsu_Core_Alive(LoadUnitHandle(Gengetsu_Core_JokiStateTable,GetHandleId(t),3))then
 call SetEventDamage(0.)
 call Gengetsu_T_StartRescue(u,GetEventDamageSource(),t)
+endif
 endif
 endif
 endif
@@ -357103,9 +357535,9 @@ call LANG_F("IDLE_PEON_DESC","You can put things here.")
 call LANG_F("LUMBER","Victory points")
 call LANG_F("RESOURCE_UBERTIP_GOLD","Gold is earned by winning rounds and by defeating heroes.")
 call LANG_F("RESOURCE_UBERTIP_LUMBER","Victory points are earned for winning a round, by reaching a certain number of points you win.")
-call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10.3 EN|r")
-call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10.3 EN|r")
-call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10.3 EN|r")
+call LANG_F("UPKEEP_HIGH","|c0000FF00Choice Battle |r|c0000FFFFv3.10.4 EN|r")
+call LANG_F("UPKEEP_LOW","|c0000FF00Choice Battle |r|c0000FFFFv3.10.4 EN|r")
+call LANG_F("UPKEEP_NONE","|c0000FF00Choice Battle |r|c0000FFFFv3.10.4 EN|r")
 endfunction
 //LANG_DATA_END
 function InitCustomTriggers takes nothing returns nothing

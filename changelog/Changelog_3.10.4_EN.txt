@@ -1,0 +1,17 @@
+@here
+3.10.4
+- Optimized effects and cleanup for heavy beam abilities (eliminated FPS drops while preserving vision, visuals, and Time Stop compatibility):
+  - **Gogeta (E)** — Big Bang Kamehameha
+  - **Laxus Dreyar (R)** — Dragon Roar
+  - **Misaka Mikoto (T)** — Railgun
+  - **Saber (T)** — Excalibur
+  - **Vegeta (T)** — Final Flash
+
+**Heroes**
+**Gengetsu Hozuki**
+**T**
+- Homura's Vow now triggers before the lvl 35 Joki Boy death explosion, preserving Gengetsu's passive and no longer locking Homura's morph.
+
+**Homura Akemi**
+**D**
+- Fixed Devil morph button permanently locking if the vowed ally died bypassing normal damage (Gengetsu's death passive, executes, etc.).
