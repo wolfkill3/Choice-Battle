@@ -132,33 +132,37 @@ call SaveStr(LANG_HT,-41,lgId,lgTo)
 endif
 endfunction
 // Порция перевода: 250 на старте, 400 при ручном переключении.
+// Русский оригинал кэшируется здесь же, перед LANG_Set: отдельный проход кэша не нужен.
 function LANG_Step takes nothing returns nothing
 local integer lgE=LANG_I+400
+local string lgTo
 if not LANG_Ready then
 set lgE=LANG_I+250
 endif
 if lgE>LANG_N then
 set lgE=LANG_N
 endif
-// язык этого игрока не менялся (или на старте выбран RU) — пролистываем порцию вхолостую (число потоков у всех одинаковое)
-if not LANG_Dirty or (not LANG_Ready and not LANG_EN) then
-set LANG_I=lgE
-return
-endif
+// Одинаковая работа у всех клиентов: пропуск порции и записи в LANG_HT только у EN давали десинк при разных языках.
+// Отличается только текст, который LANG_Set выставляет локально.
+// Запись того же текста пропускаем: Set*BaseStringField трогает общие данные объектов, которые живут дольше
+// карты, и перезапись всех текстов на старте могла ронять повторный запуск без закрытия Warcraft.
 loop
 exitwhen LANG_I>=lgE
-if LANG_EN then
 if not HaveSavedString(LANG_HT,LANG_I,4) then
 call SaveStr(LANG_HT,LANG_I,4,LANG_Get(LANG_I))
 endif
-call LANG_Track(LANG_I,LoadStr(LANG_HT,LANG_I,5))
-call LANG_Set(LANG_I,LoadStr(LANG_HT,LANG_I,5))
-elseif HaveSavedString(LANG_HT,LANG_I,4) then
-call LANG_Track(LANG_I,LoadStr(LANG_HT,LANG_I,4))
-call LANG_Set(LANG_I,LoadStr(LANG_HT,LANG_I,4))
+if LANG_EN then
+set lgTo=LoadStr(LANG_HT,LANG_I,5)
+else
+set lgTo=LoadStr(LANG_HT,LANG_I,4)
+endif
+call LANG_Track(LANG_I,lgTo)
+if LANG_Get(LANG_I)!=lgTo then
+call LANG_Set(LANG_I,lgTo)
 endif
 set LANG_I=LANG_I+1
 endloop
+set lgTo=null
 endfunction
 function LANG_ItemFix takes item lgIt returns nothing
 local integer lgId=GetItemTypeId(lgIt)
@@ -177,7 +181,7 @@ if HaveSavedString(LANG_HT,-20-lgF,lgId) then
 set lgOld=LoadStr(LANG_HT,-20-lgF,lgId)
 set lgNew=LoadStr(LANG_HT,-30-lgF,lgId)
 set lgCur=GetItemStringField(lgIt,LANG_IF(lgF))
-if lgCur==lgOld then
+if lgCur==lgOld and lgOld!=lgNew then
 call SetItemStringField(lgIt,LANG_IF(lgF),lgNew)
 elseif lgF==0 and StringLength(lgOld)>0 and SubString(lgCur,0,StringLength(lgOld))==lgOld then
 // имя с припиской владельца после подбора: «Имя (ник)»
@@ -200,7 +204,7 @@ set lgU=FirstOfGroup(LANG_G)
 exitwhen lgU==null or lgC>=40
 call GroupRemoveUnit(LANG_G,lgU)
 if HaveSavedString(LANG_HT,-40,GetUnitTypeId(lgU)) then
-if GetUnitStringField(lgU,UNIT_SF_NAME)==LoadStr(LANG_HT,-40,GetUnitTypeId(lgU)) then
+if GetUnitStringField(lgU,UNIT_SF_NAME)==LoadStr(LANG_HT,-40,GetUnitTypeId(lgU)) and LoadStr(LANG_HT,-40,GetUnitTypeId(lgU))!=LoadStr(LANG_HT,-41,GetUnitTypeId(lgU)) then
 call SetUnitStringField(lgU,UNIT_SF_NAME,LoadStr(LANG_HT,-41,GetUnitTypeId(lgU)))
 endif
 endif
@@ -216,7 +220,7 @@ set lgC=lgC+1
 endloop
 set lgU=null
 endfunction
-// Только у игрока, сменившего язык; хэндлов не создаёт (прямоугольник карты LANG_R — один на всю игру)
+// У всех клиентов одинаково; хэндлов не создаёт (прямоугольник карты LANG_R — один на всю игру)
 function LANG_Refresh takes nothing returns nothing
 local integer lgWas
 if not LANG_Dirty then
@@ -232,25 +236,6 @@ call ExecuteFunc("LANG_UnitStep")
 exitwhen CountUnitsInGroup(LANG_G)==lgWas
 endloop
 call GroupClear(LANG_G)
-endfunction
-// Русские оригиналы — у всех на загрузке (одинаковая работа у всех): иначе первая смена RU -> EN в игре читала
-// и запоминала 14 тыс. текстов за один кадр (вдвое тяжелее следующих смен)
-function LANG_CacheStep takes nothing returns nothing
-local integer lgE=LANG_I+250
-if lgE>LANG_N then
-set lgE=LANG_N
-endif
-if not LANG_EN then
-set LANG_I=lgE
-return
-endif
-loop
-exitwhen LANG_I>=lgE
-if not HaveSavedString(LANG_HT,LANG_I,4) then
-call SaveStr(LANG_HT,LANG_I,4,LANG_Get(LANG_I))
-endif
-set LANG_I=LANG_I+1
-endloop
 endfunction
 // Выполняется у всех игроков одинаково (без ExecuteFunc внутри GetLocalPlayer). Пропуск работы у тех, чей язык
 // не менялся, давал десинк — поэтому вся работа выполняется у всех
@@ -368,12 +353,6 @@ set LANG_Chunk=LANG_Chunk-1
 set lgK=lgK+1
 endloop
 if LANG_Chunk<0 then
-set LANG_LoadPhase=1
-set LANG_I=0
-endif
-elseif LANG_LoadPhase==1 then
-call ExecuteFunc("LANG_CacheStep")
-if LANG_I>=LANG_N then
 set LANG_LoadPhase=2
 set LANG_I=0
 set LANG_Dirty=true

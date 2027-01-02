@@ -35,3 +35,7 @@ All addresses below were verified directly against `game.dll` (base `0x6F000000`
 - **`IsUnitAlive` (`0x10051B00` → `0x100FF4D0`)**: validates agent handle and returns `!((unit[+0x5C] >> 8) & 1)`.
 - **`GetUnitAbilityLevel` (`0x10052D70`)**: checks `(abilId & 0xFF000000) == 0x41000000` (`'A'` prefix) → returns `[abil+0x50] + 1`; for non-`'A'` rawcodes (e.g., `'IHYs'`, `'BNC1'`, `'BNC2'`, `'BHSP'`) returns `[abil+0xB0] + 1`.
 - **`GetAbilityIntegerLevelField` (`0x10022AD0` → `0x100DD030`)**: for `ABILITY_ILF_TARGET_TYPE` (`'Ncl2'`, `0x4E636C32`) checks `[abil+0x30] == 'ANcl'` (`0x414E636C`), reads `float32 [levelData+0x24]` (`DataB`), and converts to int.
+
+## Armor natives (UjAPI.dll, verified 2027-01-01)
+- `GetUnitArmour` (`0x10055AF0`) reads `float32 [unit+0xE0]`; `SetUnitArmour`/`BlzSetUnitArmor` (`0x10055B90` -> `0x101034B0`) write the same `[unit+0xE0]` and call `0x10100420` (refresh). `BlzGetUnitArmor` jumps to `GetUnitArmour`.
+- Get/Set are symmetric on the base field, so relative changes must be `SetUnitArmour(u, GetUnitArmour(u)+delta)`. Subtracting `GetUnitBonusRealAttribute(..ARMOUR..)` drifts base armor by -bonus on every call (Excalibur -1232 armor bug).
