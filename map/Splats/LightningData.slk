@@ -316,7 +316,7 @@ P;EArial;M200;SB
 P;EArial;M200;L9
 P;EArial;M200;L9
 F;P0;DG0G8;M255
-B;Y95;X16;D0 0 94 15
+B;Y96;X16;D0 0 95 15
 O;L;D;V0;K47;G100 0.001
 F;W2 2 28
 F;W3 3 33
@@ -580,12 +580,12 @@ C;X2;K"Magic Leash"
 C;X3;K"ReplaceableTextures\Weather"
 C;X4;K"lariatCaught.blp"
 C;X5;K50
-C;X6;K80
+C;X6;K10
 C;X7;K255
 C;X8;K255
 C;X9;K255
 C;X10;K255
-C;X11;K0.01
+C;X11;K0
 C;X12;K0
 C;X13;K2
 C;X14;K1
@@ -1049,4 +1049,18 @@ F;P0;FG0R;X15
 F;P0;FG0R;Y95;X10
 F;P0;FG0R;X11
 F;P0;FG0R;X12
+C;Y96;X1;K"CBRL"
+C;X2;K"Choice ability preview boundary"
+C;X3;K"ReplaceableTextures\CameraMasks"
+C;X4;K"White_mask.blp"
+C;X5;K100
+C;X6;K6
+C;X7;K255
+C;X8;K255
+C;X9;K255
+C;X10;K0
+C;X11;K0
+C;X12;K0.5
+C;X13;K99999
+C;X14;K0
 E

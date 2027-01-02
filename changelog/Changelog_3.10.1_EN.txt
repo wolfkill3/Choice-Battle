@@ -1,0 +1,30 @@
+@here
+3.10.1
+- Fixed an immediate desync when enabling bots in multiplayer games.
+- Added AoE target snapping around the cursor for normal casting (without quickcast or smartcast): if a left-click misses a unit's hitbox, unit-targeted abilities and items will cast on the nearest valid target near the cursor (point-targeted abilities no longer snap to nearby units).
+- Improved bot positioning: backline and support bots no longer try to position themselves behind other supports or backline allies.
+- Fixed hotkey reset in Settings so extra slots are reset properly as well.
+- Added item build guides for Frieren, Gengetsu Hozuki, and Sakuya Izayoi.
+
+**Heroes**
+**Frieren**
+Q / T
+- Enhanced Zoltraak: fixed a bug where Frieren could slow down right next to a fleeing target and follow it for several seconds without triggering the hit; the dash now consistently travels at a constant speed until impact.
+- Killing Magic: Zoltraak: fixed cases where the ability could fail to cast or cancel immediately on cast/quickcast; fixed active Q-form detection for quickcast and smartcast.
+- Activating T now automatically switches Q to Killing Magic: Zoltraak unless a multi-beam Zoltraak chain (x2–x5) is currently active.
+G
+- Fixed mounting and dismounting the golem via double left-click (including when the golem is already selected).
+- The golem's death no longer counts as a kill on Frieren.
+
+**Gengetsu Hozuki**
+Q
+- Fixed aiming so the shot consistently fires toward the chosen point.
+
+**Hit**
+- Fixed quickcast and smartcast during ability chains (including with rebound hotkeys).
+
+**Sakuya Izayoi**
+W / T
+- Base W and T buttons are now properly hidden while their second stages (Misdirection and Time Stop knife rings) are active, with the second stages occupying their slots.
+F
+- Added the standard Level 16 requirement indicator on Time Paradox.

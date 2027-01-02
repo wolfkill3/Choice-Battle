@@ -1,0 +1,52 @@
+@here
+3.10.4
+- Heavy beams (Gogeta `E`, Laxus Dreyar `R`, Misaka Mikoto/Saber/Vegeta `T`) optimized: fewer FPS drops, visuals/Time Stop preserved.
+- Localization: no cross-language desync, ~`6` sec. loading, less memory when relaunching without closing Warcraft.
+- Item passives work only from active slots, not the backpack.
+- Stat steal (Patriot/Kage Kage) and Akatsuki Set buff hit the clone/illusion, not the hero; end if it disappears (incl. Omnislash).
+
+**Heroes**
+**Gengetsu Hozuki**
+**T**
+- Homura's Vow before the lvl `35` Joki Boy death explosion.
+
+**Goku Black**
+**E / GE / FE / FGE / T**
+- Combo, projectiles (incl. Zamasu), animation and `T` clones ignore other Time Stop.
+**Passive**
+- Illusions get no HP restore or Rage: original only.
+
+**Hit**
+- INT `15+1.5 → 19+2.2`.
+**Q**
+- Mana `-30` at all levels (`30/45/60/75/90`).
+
+**Homura Akemi**
+**D**
+- No permanent Devil lock if the vowed ally dies bypassing normal damage.
+
+**Jellal Fernandes**
+**G**
+- Flame of Rebuke: allies only, not self.
+
+**Sakuya Izayoi**
+**Q**
+- Range `1250 → 1550`.
+**D**
+- Knife pickup `135 → 200`, damage AoE `350 → 450`; max HP cut from lvl `10` (`+1%`/lvl, max `25%`).
+**E**
+- Jump `900 → 1050`; `0.1` sec. invulnerability after teleport.
+**G**
+- Knife eating: touch `240 → 360`, count/consume `550 → 825`.
+**T**
+- Held-damage cap (`50%` max HP) only on frozen targets; resets each stop.
+**W1**
+- Knives spawn/are found by `E1` even if the model fails to load.
+**W2**
+- Ground knife search `1200 → 1800`.
+
+**Items**
+**Excalibur**
+- Fixed `-3` armor stacks/restore (`10` sec.) for Karna/Sinon; doesn't work from backpack.
+**Patriot**
+- Active steals from clone/illusion (incl. Alastor), not hero; returns after `10` sec./if clone disappears; doesn't work from backpack.
